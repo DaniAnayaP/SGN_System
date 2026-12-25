@@ -1499,6 +1499,18 @@ const SEEDS = [
             en: ["The meal stays apart from the break.", "If you leave early, the reason is kept and approved or not.", "Overtime you did not punch can be requested.", "A notice reminds you to clock in."],
         },
     },
+    {
+        key: 'checador-grupo-festivos-extra-2026-12-24', authorizedAt: '2026-12-25T01:26:00Z', liveAt: '2026-12-25T01:26:00Z', scopes: ['app2'],
+        title: { es: "Checador de grupo: festivos, vacaciones y tiempo extra por autorizar", en: "Group time clock: holidays, vacation and overtime to approve" },
+        what: {
+            es: "En «Mi equipo», quien administra el grupo marca el año: obligatorios, festivos y asuetos para todos, y vacaciones, incapacidad o permiso por persona; esos días ya no cuentan como falta. Cada quien puede pedir tiempo extra desde «Checar»: entra a sus horas cuando quien administra lo autoriza, y en «Mis checadas» ve en qué quedó. El año marcado se ve en «Mi jornada».",
+            en: "In “My team”, whoever manages the group marks the year: official holidays and days off for everyone, and vacation, sick leave or permits per person; those days no longer count as absences. Anyone can ask for overtime from “Clock”: it counts once the manager approves it, and “My punches” shows where it stands. The marked year appears in “My schedule”.",
+        },
+        benefits: {
+            es: ["Un festivo o tus vacaciones ya no salen como falta.", "El tiempo extra cuenta solo cuando se autoriza.", "Ves en qué quedó tu solicitud y la cancelas si sigue pendiente.", "Quien administra ve en «Hoy» lo que falta por autorizar."],
+            en: ["A holiday or your vacation no longer shows as an absence.", "Overtime counts only once it is approved.", "You see where your request stands and can cancel it while pending.", "The manager sees what is waiting for approval on “Today”."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
