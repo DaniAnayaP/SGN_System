@@ -36,6 +36,9 @@ const MESSAGES = {
         CHKT_PLACE_GEO: 'La ubicación del lugar no es válida.', CHKT_PLACE_LIMIT: 'El grupo ya tiene 20 lugares. Quita uno para agregar otro.', CHKT_PLACE_DUP: 'Ya hay un lugar con ese nombre en el grupo.', CHKT_LABEL: 'Escribe el nombre de la persona (hasta 40 letras).',
         CHKT_MEMBER_LIMIT: 'El grupo ya tiene el máximo de 50 personas entre integrantes e invitaciones pendientes.', CHKT_CODE_INVALID: 'Ese código no sirve: está mal escrito, ya se usó, venció o lo anularon.', CHKT_OWN_GROUP: 'Este grupo es tuyo: no puedes unirte como integrante.',
         CHKT_ALREADY_MEMBER: 'Ya eres integrante de ese grupo.', CHKT_MEMBERSHIP_LIMIT: 'Ya estás en 10 grupos. Sal de uno para unirte a otro.', CHKT_CONSENT: 'Para unirte tienes que aceptar lo que se va a ver.', CHKT_RANGE: 'Ese periodo no es válido (hasta 62 días).',
+        CHK_X_DATE: 'Elige un día de los últimos 7.', CHK_X_TIME: 'Escribe de qué hora a qué hora (de 15 minutos a 12 horas).', CHK_X_FUTURE: 'Ese rato todavía no pasa.', CHK_X_NOTE: 'Escribe qué hiciste: se necesita para autorizarlo.',
+        CHK_X_OVERLAP: 'Ese horario se encima con lo que ya checaste o ya pediste.', CHK_X_TOO_MANY: 'Ya tienes muchas solicitudes pendientes.', CHK_X_DECIDED: 'Ese tiempo extra ya fue decidido.',
+        CHK_CAL_DATES: 'Revisa las fechas: hasta 62 días, del año pasado, este o el que sigue.', CHK_CAL_MARK: 'Esa marca no vale aquí.',
     },
     en: {
         ...PERSONAL.en, CHKT_OFF: 'The team time clock is not available right now.', CHKT_PAUSED: 'This group is paused: the person who runs it no longer has the service. You can see your history or leave.',
@@ -44,6 +47,9 @@ const MESSAGES = {
         CHKT_PLACE_GEO: 'The location of the place is not valid.', CHKT_PLACE_LIMIT: 'The group already has 20 places. Remove one to add another.', CHKT_PLACE_DUP: 'There is already a place with that name in the group.', CHKT_LABEL: 'Write the name of the person (up to 40 letters).',
         CHKT_MEMBER_LIMIT: 'The group already has the maximum of 50 people between members and pending invitations.', CHKT_CODE_INVALID: 'That code does not work: it is misspelled, already used, expired or cancelled.', CHKT_OWN_GROUP: 'This group is yours: you cannot join as a member.',
         CHKT_ALREADY_MEMBER: 'You are already a member of that group.', CHKT_MEMBERSHIP_LIMIT: 'You are already in 10 groups. Leave one to join another.', CHKT_CONSENT: 'To join you have to accept what will be seen.', CHKT_RANGE: 'That period is not valid (up to 62 days).',
+        CHK_X_DATE: 'Choose a day within the last 7.', CHK_X_TIME: 'Write from what time to what time (15 minutes to 12 hours).', CHK_X_FUTURE: 'That time has not happened yet.', CHK_X_NOTE: 'Write what you did: it is needed to approve it.',
+        CHK_X_OVERLAP: 'That time overlaps what you already clocked or asked for.', CHK_X_TOO_MANY: 'You already have many pending requests.', CHK_X_DECIDED: 'That overtime was already decided.',
+        CHK_CAL_DATES: 'Check the dates: up to 62 days, from last year, this one or the next.', CHK_CAL_MARK: 'That mark is not valid here.',
     },
 };
 
@@ -120,6 +126,15 @@ module.exports = function registerEndChecadorTeamRoutes(app, deps) {
         const yes = (req.body || {}).yes; if (typeof yes !== 'boolean') return bad(req, res, 'BAD_INPUT');
         return reply(req, res, store.decide(personId(req), idOf(req.params.gid), idOf(req.params.pid), yes));
     });
+    // «Autorizar» (o no) un tiempo extra que no se checó
+    app.post('/api/public/mi/chkt/groups/:gid(\\d+)/extra/:xid(\\d+)/decide', ...ownerWrite, (req, res) => {
+        const yes = (req.body || {}).yes; if (typeof yes !== 'boolean') return bad(req, res, 'BAD_INPUT');
+        return reply(req, res, store.decideExtra(personId(req), idOf(req.params.gid), idOf(req.params.xid), yes));
+    });
+    // «El año» del grupo: qué es cada día, para todos o para una persona
+    const todayOf = (raw) => { const tz = Number(raw); const tzv = Number.isInteger(tz) && tz >= -840 && tz <= 840 ? tz : -360; return new Date(Date.now() + tzv * 60000).toISOString().slice(0, 10); };
+    app.get('/api/public/mi/chkt/groups/:gid(\\d+)/year', ...owner, (req, res) => reply(req, res, store.calendarOf(personId(req), idOf(req.params.gid), idOf(q(req, 'member') || '0'), q(req, 'y'), todayOf(q(req, 'tz')))));
+    app.put('/api/public/mi/chkt/groups/:gid(\\d+)/year', ...ownerWrite, (req, res) => reply(req, res, store.setCalendar(personId(req), idOf(req.params.gid), req.body, todayOf((req.body || {}).tz))));
     app.delete('/api/public/mi/chkt/groups/:gid(\\d+)', ...ownerWrite, (req, res) => reply(req, res, store.deleteGroup(personId(req), idOf(req.params.gid))));
     app.put('/api/public/mi/chkt/groups/:gid(\\d+)/schedule', ...ownerWrite, (req, res) => {
         const r = store.readSchedule(req.body); if (r.error) return bad(req, res, r.error);
@@ -239,6 +254,11 @@ module.exports = function registerEndChecadorTeamRoutes(app, deps) {
     });
     app.post('/api/public/mi/chkt/g/:gid(\\d+)/punch', ...read, punchLimiter, (req, res) => { const m = memberCtx(req, res, { needService: true }); if (!m) return undefined; return reply(req, res, store.punch(m, req.body)); });
     app.post('/api/public/mi/chkt/g/:gid(\\d+)/undo', ...read, punchLimiter, (req, res) => { const m = memberCtx(req, res, { needService: true }); if (!m) return undefined; return reply(req, res, store.undo(m, idOf((req.body || {}).punchId))); });
+    // tiempo extra que no checó: pedirlo (con el grupo en pausa no) y cancelarlo mientras nadie lo decida
+    app.post('/api/public/mi/chkt/g/:gid(\\d+)/extra', ...read, punchLimiter, (req, res) => { const m = memberCtx(req, res, { needService: true }); if (!m) return undefined; return reply(req, res, store.addExtra(m, req.body), 201); });
+    app.post('/api/public/mi/chkt/g/:gid(\\d+)/extra/:xid(\\d+)/cancel', ...read, punchLimiter, (req, res) => { const m = memberCtx(req, res); if (!m) return undefined; return reply(req, res, store.cancelExtra(m, idOf(req.params.xid), (req.body || {}).tz)); });
+    // «El año» como le toca a ella/él (solo para leer)
+    app.get('/api/public/mi/chkt/g/:gid(\\d+)/year', ...read, readLimiter, (req, res) => { const m = memberCtx(req, res); if (!m) return undefined; return reply(req, res, store.myCalendar(m, q(req, 'y'), todayOf(q(req, 'tz')))); });
     app.post('/api/public/mi/chkt/g/:gid(\\d+)/consent', ...read, punchLimiter, (req, res) => { const m = memberCtx(req, res); if (!m) return undefined; return reply(req, res, { ok: true, consent: true }); }); // al unirse ya aceptó; la pantalla de checar lo pregunta igual
     app.post('/api/public/mi/chkt/g/:gid(\\d+)/leave', ...read, editLimiter, (req, res) => { const m = memberCtx(req, res, { needOn: false }); if (!m) return undefined; return reply(req, res, store.leave(personId(req), m.group_id)); });
 
@@ -256,9 +276,13 @@ module.exports = function registerEndChecadorTeamRoutes(app, deps) {
         const kindText = (p) => (p.meal && p.kind === 'break_start' ? (en ? 'Meal' : 'Salida a comer') : p.meal && p.kind === 'break_end' ? (en ? 'Back from the meal' : 'Regreso de comer') : KIND[p.kind] || p.kind);
         const AUTH = en ? { pending: 'waiting for approval', yes: 'approved', no: 'not approved' } : { pending: 'por autorizar', yes: 'autorizada', no: 'no autorizada' };
         const early = (p) => (p.earlyMin > 0 ? ` — ${en ? 'left early by' : 'salida antes de tiempo, faltaron'} ${hm(p.earlyMin)}${p.note ? `: “${p.note}”` : ''}${AUTH[p.auth] ? ` (${AUTH[p.auth]})` : ''}` : '');
+        const XT = en ? { pending: 'waiting for approval', approved: 'approved', rejected: 'not approved', cancelled: 'cancelled' } : { pending: 'por autorizar', approved: 'autorizado', rejected: 'no autorizado', cancelled: 'cancelado' };
+        const MK = en ? { work: 'Work', rest: 'Rest', obl: 'Official holiday', fes: 'Holiday', asu: 'Day off given', vac: 'Vacation', inc: 'Sick leave', per: 'Permission' } : { work: 'Trabajo', rest: 'Descanso', obl: 'Descanso obligatorio', fes: 'Festivo', asu: 'Asueto', vac: 'Vacaciones', inc: 'Incapacidad', per: 'Permiso' };
+        const extraLines = (list) => (list || []).map((x) => `\n      · ${en ? 'Overtime added' : 'Tiempo extra agregado'}: ${x.date} ${x.from}–${x.to} (${XT[x.status] || x.status})${x.note ? `: “${x.note}”` : ''}`).join('');
+        const dayLines = (title, list) => (list && list.length ? `\n    ${title}: ${list.map((d) => `${d.date} ${MK[d.mark] || d.mark}`).join(' · ')}` : '');
         const pun = (list) => (list.length ? list.map((p) => `   · ${p.localDate} ${p.time} ${kindText(p)} — ${p.inside === true ? L.inside : p.inside === false ? L.outside : L.noLoc}${p.geo ? ` (${L.loc}: ${p.geo.lat}, ${p.geo.lng})` : ''}${early(p)}`).join('\n') : `   ${L.none}`);
-        const owned = all.owned.length ? all.owned.map((g) => `■ ${g.group.name} — ${L.tol}: ${g.group.tolMin}\n  ${L.sched}\n${sched(g.schedule)}\n  ${L.places}\n${g.places.length ? g.places.map((p) => `   · ${p.name} (${L.radius} ${p.radiusM} m)${p.readable ? ` ${p.lat}, ${p.lng}` : ''}`).join('\n') : `   ${L.none}`}\n  ${L.members}\n${g.members.length ? g.members.map((m) => `   ▸ ${m.member.anonymized || !m.member.label ? L.gone : m.member.label} (${L.state[m.member.state] || m.member.state})\n${pun(m.punches).replace(/^ {3}/gm, '      ')}`).join('\n') : `   ${L.none}`}`).join('\n\n') : `  ${L.none}`;
-        const mine = all.mine.length ? all.mine.map((g) => `■ ${g.group.name} (${L.state[g.member.state] || g.member.state}) — ${L.joined}: ${String(g.member.joinedAt).slice(0, 10)} · ${L.consent}: ${String(g.consentAt).slice(0, 10)}\n  ${L.sched}\n${sched(g.schedule)}\n  ${L.punches}\n${pun(g.punches)}`).join('\n\n') : `  ${L.none}`;
+        const owned = all.owned.length ? all.owned.map((g) => `■ ${g.group.name} — ${L.tol}: ${g.group.tolMin}\n  ${L.sched}\n${sched(g.schedule)}\n  ${L.places}\n${g.places.length ? g.places.map((p) => `   · ${p.name} (${L.radius} ${p.radiusM} m)${p.readable ? ` ${p.lat}, ${p.lng}` : ''}`).join('\n') : `   ${L.none}`}\n  ${L.members}\n${g.members.length ? g.members.map((m) => `   ▸ ${m.member.anonymized || !m.member.label ? L.gone : m.member.label} (${L.state[m.member.state] || m.member.state})\n${pun(m.punches).replace(/^ {3}/gm, '      ')}${extraLines(m.extras)}${dayLines(en ? 'Their days' : 'Sus días', m.days)}`).join('\n') : `   ${L.none}`}${dayLines(en ? 'Days for the whole group' : 'Días de todo el grupo', g.days)}`).join('\n\n') : `  ${L.none}`;
+        const mine = all.mine.length ? all.mine.map((g) => `■ ${g.group.name} (${L.state[g.member.state] || g.member.state}) — ${L.joined}: ${String(g.member.joinedAt).slice(0, 10)} · ${L.consent}: ${String(g.consentAt).slice(0, 10)}\n  ${L.sched}\n${sched(g.schedule)}\n  ${L.punches}\n${pun(g.punches)}${extraLines(g.extras)}${dayLines(en ? 'Days for the whole group' : 'Días de todo el grupo', g.groupDays)}${dayLines(en ? 'Your days' : 'Tus días', g.days)}`).join('\n\n') : `  ${L.none}`;
         res.set({ 'Content-Type': 'text/plain; charset=utf-8', 'Content-Disposition': `attachment; filename="${en ? 'my-team-time-clock' : 'mi-checador-equipo'}.txt"`, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' });
         res.send(`${L.head}\n${L.note}\n\n${L.owned}\n${owned}\n\n${L.mine}\n${mine}\n`);
     });

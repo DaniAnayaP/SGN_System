@@ -45,7 +45,7 @@
 .chk-chip.chk-good { color: var(--k-ok); border-color: color-mix(in srgb, var(--k-ok) 45%, transparent); background: color-mix(in srgb, var(--k-ok) 12%, transparent); }
 .chk-chip.chk-warn { color: var(--k-warn); border-color: color-mix(in srgb, var(--k-warn) 45%, transparent); background: color-mix(in srgb, var(--k-warn) 13%, transparent); }
 .chk-chip.chk-bad { color: var(--k-bad); border-color: color-mix(in srgb, var(--k-bad) 45%, transparent); background: color-mix(in srgb, var(--k-bad) 12%, transparent); }
-.chk-chip.chk-info { color: var(--k-blue); border-color: color-mix(in srgb, var(--k-blue) 45%, transparent); background: color-mix(in srgb, var(--k-blue) 12%, transparent); }
+.chk-chip.chk-info { flex-direction: row; gap: 0.25rem; color: var(--k-blue); border-color: color-mix(in srgb, var(--k-blue) 45%, transparent); background: color-mix(in srgb, var(--k-blue) 12%, transparent); }
 .chk-chip.chk-muted { color: var(--k-muted); border-style: dashed; }
 
 /* lista de días */
@@ -188,6 +188,8 @@
 /* Panel «Hoy» del equipo y resúmenes (2026-12-22): la hora de entrada, ya checaron, quién falta, cumplimiento. Siempre con icono Y palabra (nunca solo color). */
 .chkt-ic { width: 1em; height: 1em; flex: none; margin-right: 0.3em; vertical-align: -0.12em; }
 .chkt-sw { margin: 0 0 0.4rem; }
+.chkt-calwho { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 0.2rem; }
+.chkt-calwho button { flex: 0 0 auto; }
 .chkt-date { margin: 0.2rem 0 0; font-size: 1rem; }
 .chkt-date::first-letter { text-transform: uppercase; }
 .chkt-hero { border: 1px solid var(--k-line); border-radius: 0.9rem; background: var(--k-card); padding: 0.75rem 0.85rem; display: flex; flex-direction: column; gap: 0.5rem; }

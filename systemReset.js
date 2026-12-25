@@ -356,6 +356,8 @@ const TABLES = {
     chkt_members: { action: WIPE, group: 'captures' }, // los integrantes y lo que aceptaron
     chkt_invites: { action: WIPE, group: 'captures' }, // las invitaciones de un solo uso (solo su huella)
     chkt_punches: { action: WIPE, group: 'captures' }, // cada checada de un integrante en un grupo (la ubicación va cifrada)
+    chkt_days: { action: WIPE, group: 'captures' }, // «el año» de un grupo: festivos, vacaciones…
+    chkt_extra: { action: WIPE, group: 'captures' }, // tiempo extra que alguien pidió que le cuenten (la nota va cifrada)
     ec_train_cert_seq: { action: WIPE, group: 'captures' },
     training_sessions: { action: WIPE, group: 'captures' }, // TI › Configuración Compañía › Sesiones de capacitación (las registra el implementador)
     // Capacitación (Daniel, 2026-12-21): las capacitaciones del negocio, las personas elegidas y el avance de cada una (cuelgan de clients/trn_trainings: se van con ellos)

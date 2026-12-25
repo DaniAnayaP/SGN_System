@@ -22,7 +22,7 @@ const TXT = {
         ch_early: 'Salida antes de tiempo: faltaron {t}', ch_au_pending: 'Por autorizar', ch_au_yes: 'Autorizada', ch_au_no: 'No autorizada', ch_au_covered: 'Ya completaste tu día',
         ch_fix: 'Corregir', ch_fix_missing: 'Corregir una checada', ch_fix_line: 'Corregida: {k} {h} · {r}', ch_fix_rm: 'Quitar', ch_r_forgot: 'Se me olvidó', ch_r_nosignal: 'No tuve señal', ch_r_other: 'Otro',
         ch_visit_act: 'Enviar o borrar', ch_res_done: 'Terminado', ch_res_return: 'Falta, regreso otro día', ch_res_failed: 'No se pudo',
-        ch_reqs_h: 'Solicitudes de tiempo libre', ch_req_cancel: 'Cancelar', ch_st_pending: 'Pendiente', ch_st_approved: 'Autorizada', ch_st_rejected: 'Rechazada', ch_st_cancelled: 'Cancelada', ch_by: 'Lo decidió {name}',
+        ch_xt_h: 'Tiempo extra que pediste', ch_xt_cancel: 'Cancelar', ch_xt_cancelled: 'Solicitud cancelada.', ch_xs_pending: 'Por autorizar', ch_xs_approved: 'Autorizado', ch_xs_rejected: 'No autorizado', ch_reqs_h: 'Solicitudes de tiempo libre', ch_req_cancel: 'Cancelar', ch_st_pending: 'Pendiente', ch_st_approved: 'Autorizada', ch_st_rejected: 'Rechazada', ch_st_cancelled: 'Cancelada', ch_by: 'Lo decidió {name}',
         ch_team_today: '«{g}» hoy', ch_st_in: 'En turno', ch_st_break: 'En descanso', ch_st_out: 'Ya salieron', ch_st_none: 'Sin checar', ch_team_hours: 'Horas de tu gente en este periodo', ch_team_nogroup: 'Todavía no estás en un equipo. Crea uno o entra con un código.', ch_team_go: 'Ir a Equipo', ch_team_new: 'Crear o entrar a un equipo', ch_team_byperson: 'Horas por persona',
         ch_biz_none: 'Todavía no agregas un empleo. Escanea el código QR que te dé RH.', ch_biz_go: 'Agregar mi empleo', ch_jobs_sum: '{v} visita(s) · {c} cliente(s)', ch_jobs_clients: 'Tiempo por cliente',
         ch_log_h: 'Mis checadas', ch_day_none: 'Ese día no hay checadas.', ch_line: 'Línea del día', ch_ongoing: 'En curso', ch_absent_day: 'Falta', ch_abs_key: 'Borde rojo: falta en tu empleo', ch_where: 'Dónde estuve',
@@ -37,7 +37,7 @@ const TXT = {
         m_chk_h_fix: 'Te lleva a «Checar» con esa sola marca abierta, para poner la hora real.', m_chk_h_fix_e: 'Ayer se te olvidó la salida: tocas «Corregir» y pones la hora.',
         m_chk_h_unfix: 'Te lleva a «Checar» para quitar esa corrección.', m_chk_h_unfix_e: 'Pusiste mal la hora: la quitas y la vuelves a poner.',
         m_chk_h_visit: 'Te lleva a «Checar» con esa visita, para mandar el enlace a tu cliente o borrarla.', m_chk_h_visit_e: 'Tu cliente te pide el comprobante: lo mandas.',
-        m_chk_h_reqcancel: 'Te lleva a «Checar» para cancelar esa solicitud de tiempo libre.', m_chk_h_reqcancel_e: 'Cambió tu plan: la cancelas.',
+        m_chk_h_xcancel: 'Cancela un tiempo extra que todavía no te contestan.', m_chk_h_xcancel_e: 'Te equivocaste de día: lo cancelas.', m_chk_h_reqcancel: 'Te lleva a «Checar» para cancelar esa solicitud de tiempo libre.', m_chk_h_reqcancel_e: 'Cambió tu plan: la cancelas.',
     },
     en: {
         ch_week: 'Week', ch_month: 'Month', ch_fortnight: '14 days', ch_half: 'Half month', ch_year: 'Year', ch_range_aria: 'How much to see', ch_p_week: 'Week {n}', ch_p_weeks: 'Weeks {a} and {b}', ch_p_weeks_to: 'Weeks {a} to {b}', ch_p_half1: '1st half of the month', ch_p_half2: '2nd half of the month', ch_p_year: 'Whole year', ch_cat_shift: 'Does your two-week period start on another week? Switch', ch_chart_m: 'Hours by month and record', ch_col_month: 'Month', ch_by_aria: 'How to see the month', ch_by_date: 'By date', ch_by_dow: 'By weekday', ch_multi_aria: 'How many days to see', ch_multi_whole: 'Whole month', ch_sum_h: 'Month summary', ch_sum_h_week: 'Week summary', ch_sum_h_fortnight: '14-day summary', ch_sum_h_half: 'Half month summary', ch_multi_whole_week: 'Whole week', ch_multi_whole_fortnight: 'All 14 days', ch_multi_whole_half: 'Whole half', ch_hist_h_week: 'Week history', ch_hist_h_fortnight: '14-day history', ch_hist_h_half: 'Half month history', ch_month_none_week: 'No punches this week.', ch_month_none_fortnight: 'No punches in these 14 days.', ch_month_none_half: 'No punches this half month.', ch_hist_h: 'Month history', ch_month_none: 'No punches this month.', ch_hist_hint: 'Tap a day to see its punches.', ch_year_h: 'History of the year', ch_sum_year: 'Summary of the year', ch_year_tap: 'Tap a month to see its days.', ch_year_none: 'No punches this year.', ch_mo_day1: '1 day', ch_mo_days: '{n} days', ch_multi_one: 'One day', ch_multi_many: 'Several days', ch_multi_all: 'All with punches', ch_multi_none: 'Clear all', ch_multi_hint: 'Tap the days you want to see on the calendar.', ch_multi_n: '{n} days', ch_multi_n1: '1 day', ch_dow_note: 'Mondays together, Tuesdays together… “avg” counts only the days you punched.', ch_swipe: 'Swipe sideways to see every day', ch_avg_s: 'avg {t}', ch_cmp_half: 'Both halves of {m}.', ch_cmp_fort: 'The two-week periods ending in {m}.', ch_chart_dow: 'Hours by date, grouped by weekday', ch_chart_part: 'Hours by period and record', ch_col_dow: 'Weekday', ch_col_avg: 'Average', ch_col_days: 'Days', m_chk_h_by: 'Changes the month chart: each date, or weekdays grouped together.', m_chk_h_by_e: 'Tap “By weekday”, swipe and see all your Mondays together to compare them, then your Tuesdays.', ch_prev: 'Previous', ch_next: 'Next', ch_loading: 'Gathering your punches…', ch_retry: 'Try again', ch_fail: 'We could not load this part.',
@@ -53,7 +53,7 @@ const TXT = {
         ch_early: 'Left early: {t} short', ch_au_pending: 'Waiting for approval', ch_au_yes: 'Approved', ch_au_no: 'Not approved', ch_au_covered: 'You made up your day',
         ch_fix: 'Correct', ch_fix_missing: 'Correct a punch', ch_fix_line: 'Corrected: {k} {h} · {r}', ch_fix_rm: 'Remove', ch_r_forgot: 'I forgot', ch_r_nosignal: 'I had no signal', ch_r_other: 'Other',
         ch_visit_act: 'Send or delete', ch_res_done: 'Finished', ch_res_return: 'Not yet, I come back another day', ch_res_failed: 'Could not be done',
-        ch_reqs_h: 'Time-off requests', ch_req_cancel: 'Cancel', ch_st_pending: 'Pending', ch_st_approved: 'Approved', ch_st_rejected: 'Rejected', ch_st_cancelled: 'Cancelled', ch_by: 'Decided by {name}',
+        ch_xt_h: 'Overtime you asked for', ch_xt_cancel: 'Cancel', ch_xt_cancelled: 'Request cancelled.', ch_xs_pending: 'Waiting for approval', ch_xs_approved: 'Approved', ch_xs_rejected: 'Not approved', ch_reqs_h: 'Time-off requests', ch_req_cancel: 'Cancel', ch_st_pending: 'Pending', ch_st_approved: 'Approved', ch_st_rejected: 'Rejected', ch_st_cancelled: 'Cancelled', ch_by: 'Decided by {name}',
         ch_team_today: '“{g}” today', ch_st_in: 'On shift', ch_st_break: 'On break', ch_st_out: 'Left', ch_st_none: 'Not clocked', ch_team_hours: 'Your people’s hours in this period', ch_team_nogroup: 'You are not in a team yet. Create one or join with a code.', ch_team_go: 'Go to Team', ch_team_new: 'Create or join a team', ch_team_byperson: 'Hours by person',
         ch_biz_none: 'You have not added a job yet. Scan the QR code HR gives you.', ch_biz_go: 'Add my job', ch_jobs_sum: '{v} visit(s) · {c} client(s)', ch_jobs_clients: 'Time per client',
         ch_log_h: 'My punches', ch_day_none: 'No punches that day.', ch_line: 'Day line', ch_ongoing: 'In progress', ch_absent_day: 'Absent', ch_abs_key: 'Red border: absence at your job', ch_where: 'Where I was',
@@ -68,7 +68,7 @@ const TXT = {
         m_chk_h_fix: 'Takes you to “Clock” with only that punch open, to set the real time.', m_chk_h_fix_e: 'You forgot to clock out yesterday: tap “Correct” and set the time.',
         m_chk_h_unfix: 'Takes you to “Clock” to remove that correction.', m_chk_h_unfix_e: 'You set the wrong time: remove it and set it again.',
         m_chk_h_visit: 'Takes you to “Clock” with that visit, to send the link to your client or delete it.', m_chk_h_visit_e: 'Your client asks for the proof: you send it.',
-        m_chk_h_reqcancel: 'Takes you to “Clock” to cancel that time-off request.', m_chk_h_reqcancel_e: 'Your plan changed: you cancel it.',
+        m_chk_h_xcancel: 'Cancels overtime that has not been answered yet.', m_chk_h_xcancel_e: 'You picked the wrong day: you cancel it.', m_chk_h_reqcancel: 'Takes you to “Clock” to cancel that time-off request.', m_chk_h_reqcancel_e: 'Your plan changed: you cancel it.',
     },
 };
 
@@ -305,6 +305,7 @@ window.ChkHome = { make(H, O) {
                     t.k.xday += n0(tt.extraDayMin); t.k.xweek += n0(tt.extraWeekMin); t.k.absent += n0(tt.absentCount);
                     if (n0(tt.targetMin)) t.src = 'group';
                     dayBlocks('team', g.id, g.name, g.data);
+                    (g.data.extras || []).forEach((x) => (t.xts = t.xts || []).push({ ...x, ref: g.id, ctx: g.name }));
                 });
                 t.owned = o.owned.map((g) => ({
                     id: g.id, name: g.name,
@@ -324,6 +325,7 @@ window.ChkHome = { make(H, O) {
                 const sh = l.data.shift;
                 if (sh && Array.isArray(sh.dayList)) { const len = (n0(sh.endMin) - n0(sh.startMin) + 1440) % 1440; const mine = dates.filter((d) => upto(d) && (range !== 'year' || d >= (sh.validFrom || '')) && sh.dayList.includes(dowOf(d))); mine.forEach((d) => addTgt('biz', d, len)); t.target += mine.length * len; t.src = 'biz'; }
                 dayBlocks('biz', l.id, l.name, l.data);
+                (l.data.extras || []).forEach((x) => (t.xts = t.xts || []).push({ ...x, ref: l.id, ctx: l.name }));
             });
             if (!t.target) { t.target = ownTarget('biz'); if (t.target) t.src = 'own'; }
             // saldo de tiempo libre y solicitudes de cada empleo
@@ -723,6 +725,15 @@ window.ChkHome = { make(H, O) {
         const li = list.slice(0, 8).map((r) => `<li><div class="chkh-rq"><b>${esc(cap(fmt(r.day, { weekday: 'short', day: 'numeric', month: 'short' })))} · ${esc(hm(r.minutes))}</b><span class="chk-chip ${ST[r.status] || ''}">${esc(T(`ch_st_${r.status}`))}</span></div>${many || r.decidedBy || r.note ? `<p class="chkh-sub">${esc([many ? r.business : '', r.decidedBy ? T('ch_by', { name: r.decidedBy }) : '', r.note ? `“${r.note}”` : ''].filter(Boolean).join(' · '))}</p>` : ''}${r.status === 'pending' && r.canAsk ? btn('chk-link', 'chk-h-reqcancel', esc(T('ch_req_cancel')), ` data-ref="${esc(r.link)}"`) : ''}</li>`).join('');
         return `<section class="mi-card"><h3>${esc(T('ch_reqs_h'))}</h3><ul class="chkh-rqs">${li}</ul></section>`;
     }
+    // lo que pidió que le cuenten como tiempo extra (grupo o empleo), con en qué quedó; mientras nadie lo conteste se puede cancelar
+    function askedHtml(m, f) {
+        const list = [];
+        ['team', 'biz'].forEach((k) => { if (f === 'all' || f === k) ((m.types[k] && m.types[k].xts) || []).forEach((x) => { if (x.status !== 'cancelled' && x.date >= m.p.from && x.date <= m.p.to) list.push({ ...x, kind: k }); }); });
+        if (!list.length) return '';
+        const ST = { pending: 'chk-info', approved: 'chk-good', rejected: 'chk-bad' };
+        const li = list.sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 8).map((x) => `<li><div class="chkh-rq"><b>${esc(cap(fmt(x.date, { weekday: 'short', day: 'numeric', month: 'short' })))} · ${esc(`${clock(minOf(x.from))} – ${clock(minOf(x.to))}`)} · ${esc(hm(x.minutes))}</b><span class="chk-chip ${ST[x.status] || ''}">${esc(T(`ch_xs_${x.status}`))}</span></div><p class="chkh-sub">${esc([x.ctx, x.note ? `“${x.note}”` : ''].filter(Boolean).join(' · '))}</p>${x.status === 'pending' ? btn('chk-link', 'chk-h-xcancel', esc(T('ch_xt_cancel')), ` data-ref="${esc(`${x.kind}:${x.ref}:${x.id}`)}"`) : ''}</li>`).join('');
+        return `<section class="mi-card"><h3>${esc(T('ch_xt_h'))}</h3><ul class="chkh-rqs">${li}</ul></section>`;
+    }
     // los días que se ven abajo: uno, o los que marcó en el calendario («por día, o varios días»)
     const pickedDays = (m) => (X.multi && m.range !== 'year' ? X.days.filter((d) => d >= m.p.from && d <= m.p.to).sort() : [pickDay(m)]);
     const sumOf = (list) => list.reduce((a, b) => a + b.worked, 0);
@@ -795,7 +806,7 @@ window.ChkHome = { make(H, O) {
         const how = m.range === 'year' ? '' : `<div class="chkh-seg chkh-by" role="group" aria-label="${esc(T('ch_multi_aria'))}">${[['all', byRange('ch_multi_whole', m)], ['one', 'ch_multi_one'], ['many', 'ch_multi_many']].map(([v, k]) => btn('', 'chk-h-multi', esc(T(k)), ` data-v="${v}" aria-pressed="${v === (whole ? 'all' : multi ? 'many' : 'one')}"`)).join('')}</div>`;
         const pick = multi ? `<div class="chkh-pick">${btn('chk-link', 'chk-h-pick', esc(T('ch_multi_all')), ' data-v="all"')}${days.length ? btn('chk-link', 'chk-h-pick', esc(T('ch_multi_none')), ' data-v="none"') : ''}</div>` : '';
         const cal = whole || yearly ? monthSum(m) : `<div class="chkh-calw${multi ? ' many' : ''}">${calendar(m, sel, known)}</div>`;
-        return `<div class="chk chkh"><h2 class="mi-sr">${esc(T('ch_log_h'))}</h2>${periodBar()}${bodyOf(`${toolRow(m)}${how}${cal}${pick}${dayCard}${requestsHtml(m, f)}`)}</div>`;
+        return `<div class="chk chkh"><h2 class="mi-sr">${esc(T('ch_log_h'))}</h2>${periodBar()}${bodyOf(`${toolRow(m)}${how}${cal}${pick}${dayCard}${askedHtml(m, f)}${requestsHtml(m, f)}`)}</div>`;
     }
 
     // ------------------------------------------------------------ acciones
@@ -824,6 +835,12 @@ window.ChkHome = { make(H, O) {
         if (act === 'chk-h-unfix') { const b = dayBlock('personal'); const fix = b && b.fixes.find((x) => String(x.id) === ref); if (fix) await O.open('personal', 0, { unfix: fix }); return; }
         if (act === 'chk-h-visit') { const b = dayBlock('jobs', ref); if (b) await O.open('jobs', 0, { visit: b.visit }); return; }
         if (act === 'chk-h-reqcancel') { await O.open('biz', ref, { ask: true }); return; }
+        if (act === 'chk-h-xcancel') {
+            const [kind, id, xid] = ref.split(':');
+            const path = `${kind === 'team' ? `/chkt/g/${encodeURIComponent(id)}` : `/chk/${encodeURIComponent(id)}`}/extra/${encodeURIComponent(xid)}/cancel`;
+            try { await H.api('POST', path, { tz: -new Date().getTimezoneOffset(), lang: H.lang() }); H.toast(T('ch_xt_cancelled')); } catch (e) { if (!H.fail(e, true)) H.toast(H.errText(e)); }
+            stale(); load(); return;
+        }
         if (/^chk-h-(spot|all|name|other|save)$/.test(act) && spots) await spots.click(act.slice(6), el);
     }
     function afterRender() {

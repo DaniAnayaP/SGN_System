@@ -3,6 +3,7 @@
 // descanso obligatorio»; «si vengan marcados como descanso»). Este archivo NO hace nada al cargarse: solo define `window.ChkYear`; lo arma chk-jor.js.
 // Se ve el año en 12 meses chiquitos → se toca un mes → se toca un día → «¿Qué es este día?». Se guarda solo (PUT /chkp/year). Un día marcado como descanso, festivo, vacaciones… no cuenta como falta.
 // El mismo dibujo, SOLO PARA LEER (`readOnly` + `source`), enseña el año que le armó su negocio («solo lo ve el empleado aquí en la app Umbral»).
+// «Mi equipo» lo reusa (chk-team.js) con `source` y `save` del grupo, sus `marks`, sus textos (`title`, `note`, `resetText`) y `reload` (lo de una persona se ve encima de lo del grupo: se vuelve a pedir).
 // ---------------------------------------------------------------------------
 (function () {
 'use strict';
@@ -78,7 +79,7 @@ window.ChkYear = { make(H, O) {
     const monthName = (m, style) => cap(fmt(`2026-${pad(m)}-15`, { month: style }).replace('.', ''));
     const clock = (min) => new Date(Date.UTC(2000, 0, 1, Math.floor(min / 60) % 24, min % 60)).toLocaleTimeString(H.locale(), { timeZone: 'UTC', hour: 'numeric', minute: '2-digit' });
     const hm = (m) => { const h = Math.floor(m / 60); const r = m % 60; return h ? `${h} h${r ? ` ${r} min` : ''}` : `${r} min`; };
-    const inView = () => S.tab === 'me' && S.view === 'me-pf-jor';
+    const inView = () => (O && O.inView ? O.inView() : S.tab === 'me' && S.view === 'me-pf-jor');
     const paint = () => { if (inView()) H.render(); };
 
     async function load() {
@@ -159,7 +160,7 @@ window.ChkYear = { make(H, O) {
     function view(kind, opts) {
         X.kind = kind; by = (opts && opts.by) || '';
         const key = keyOf(); const D = X.data[key];
-        const title = X.month ? cap(fmt(`${X.year}-${pad(X.month)}-15`, { month: 'long', year: 'numeric' })) : RO ? String(X.year) : T('cy_t', { y: X.year }); // solo lectura: arriba ya dice «El año en …»
+        const title = X.month ? cap(fmt(`${X.year}-${pad(X.month)}-15`, { month: 'long', year: 'numeric' })) : O && O.title ? O.title(X.kind, X.year) : RO ? String(X.year) : T('cy_t', { y: X.year }); // solo lectura: arriba ya dice «El año en …»
         const owner = RO ? `<h3 class="chky-by">${esc(T('cy_ro_t', { b: by }))}</h3>` : '';
         const head = X.month
             ? nav(title, 'chk-y-mprev', 'chk-y-mnext', X.month > 1 || canYear(X.year - 1), X.month < 12 || canYear(X.year + 1), T('cy_mprev'), T('cy_mnext'))
@@ -167,7 +168,7 @@ window.ChkYear = { make(H, O) {
         let body;
         if (X.fail[key]) body = `<p class="chk-muted">${esc(T('cy_fail'))}</p><button type="button" class="mi-btn ghost" data-act="chk-y-retry">${esc(T('cy_retry'))}</button>`;
         else if (!D) body = `<p class="chk-muted" role="status">${esc(T('cy_loading'))}</p>`;
-        else body = `${X.month ? monthGrid(D) : yearGrid(D)}${legend()}${X.month ? '' : counts(D)}<p class="chk-muted chk-small">${esc(RO ? T('cy_ro', { b: by }) : `${T('cy_official')} ${T('cy_scope')}`)}</p>`;
+        else body = `${X.month ? monthGrid(D) : yearGrid(D)}${legend()}${X.month ? '' : counts(D)}<p class="chk-muted chk-small">${esc(O && O.note ? O.note(X.kind, by) : RO ? T('cy_ro', { b: by }) : `${T('cy_official')} ${T('cy_scope')}`)}</p>`;
         return `${opts && opts.summary && D ? summary(D) : ''}<section class="mi-card chky" id="chky">${owner}${head}${body}</section>`;
     }
     // después de pintar: si falta el año que se ve, se pide
@@ -177,11 +178,11 @@ window.ChkYear = { make(H, O) {
         const D = X.data[keyOf()]; const sel = X.sel; if (RO || !D || !sel || m.type !== 'chk-y-day') return '';
         const now = markOf(D, sel.from);
         const title = cap(fmt(sel.from, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }));
-        const opts = MARKS.map((k) => `<button type="button" data-act="chk-y-set" data-v="${k}" aria-pressed="${k === now}"${X.busy ? ' disabled' : ''}>${ICONS[k]}<span>${esc(T(`cy_m_${k}`))}</span></button>`).join('');
+        const opts = ((O && O.marks && O.marks(X.kind)) || MARKS).map((k) => `<button type="button" data-act="chk-y-set" data-v="${k}" aria-pressed="${k === now}"${X.busy ? ' disabled' : ''}>${ICONS[k]}<span>${esc(T(`cy_m_${k}`))}</span></button>`).join('');
         const many = sel.multi
             ? `<div class="mi-field"><label for="chky-to">${esc(T('cy_to'))}</label><input type="date" id="chky-to" min="${sel.from}" max="${addDays(sel.from, SPAN - 1)}" value="${sel.to}"></div>`
             : `<button type="button" class="chk-link" data-act="chk-y-multi">${esc(T('cy_multi'))}</button>`;
-        const back = D.marks[sel.from] ? `<button type="button" class="chk-link" data-act="chk-y-set" data-v="">${esc(T('cy_reset'))}</button>` : '';
+        const back = (D.own || D.marks)[sel.from] ? `<button type="button" class="chk-link" data-act="chk-y-set" data-v="">${esc(O && O.resetText ? O.resetText(X.kind) : T('cy_reset'))}</button>` : '';
         return `<div class="mi-modal-bg" role="presentation"><div class="mi-modal chky-sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><h2>${esc(title)}</h2><p class="mi-muted">${esc(T('cy_q'))}</p>
             <div class="chky-opts">${opts}</div>${many}${back}<button type="button" class="mi-btn ghost block" data-act="modal-close">${esc(T('cy_close'))}</button></div></div>`;
     }
@@ -193,10 +194,19 @@ window.ChkYear = { make(H, O) {
         if (to < sel.from || dayNum(to) - dayNum(sel.from) > SPAN - 1) { H.toast(T('cy_bad_to')); return; }
         sel.to = to; X.busy = true; H.render(); const mine = seq;
         try {
-            const r = await H.api('PUT', '/chkp/year', { from: sel.from, to, mark, tz: -new Date().getTimezoneOffset(), lang: H.lang() });
+            const tz = -new Date().getTimezoneOffset();
+            const dest = O && O.save ? O.save(X.kind) : { path: '/chkp/year', body: {} };
+            const r = await H.api('PUT', dest.path, { ...dest.body, from: sel.from, to, mark, tz, lang: H.lang() });
             if (mine !== seq) return;
-            // lo marcado es de la persona: se aplica a todo lo que ya se trajo
-            Object.values(X.data).forEach((D) => { (r.dates || []).forEach((d) => { if (Number(d.slice(0, 4)) !== D.year) return; if (mark) D.marks[d] = mark; else delete D.marks[d]; }); });
+            if (O && O.reload) { // se trae de nuevo ANTES de cerrar la hoja (sin enseñar un estado a medias)
+                const key = keyOf(); let fresh = null;
+                try { fresh = await H.api('GET', O.source(X.kind, X.year, tz)); } catch { /* se pedirá al pintar */ }
+                if (mine !== seq) return;
+                X.data = fresh ? { [key]: fresh } : {};
+            } else {
+                // lo marcado es de la persona: se aplica a todo lo que ya se trajo
+                Object.values(X.data).forEach((D) => { (r.dates || []).forEach((d) => { if (Number(d.slice(0, 4)) !== D.year) return; if (mark) D.marks[d] = mark; else delete D.marks[d]; }); });
+            }
             X.sel = null; S.modal = null; H.toast(!r.days ? T('cy_none_vac') : r.days > 1 ? T('cy_saved_n', { n: r.days }) : T('cy_saved'));
             if (O && O.changed) O.changed();
         } catch (e) {

@@ -9,7 +9,7 @@
 const TXT = {
     es: {
         cj_intro: 'Qué días y en qué horario trabajas. Cada tipo de registro tiene la suya: con ella se mide tu avance y tu tiempo extra.',
-        cj_from_group: 'Del grupo', cj_from_hr: 'De RH', cj_missing: 'Falta', cj_week: '{t} a la semana', cj_rest: 'Descanso', cj_loading: 'Cargando tu jornada…', cj_retry: 'Volver a intentar', cj_fail: 'No pudimos traer tu jornada.',
+        cj_from_group: 'Del grupo', cj_team_ro: 'El año lo marca quien administra el grupo. Aquí solo lo ves; si algo no está bien, avísale.', cj_from_hr: 'De RH', cj_missing: 'Falta', cj_week: '{t} a la semana', cj_rest: 'Descanso', cj_loading: 'Cargando tu jornada…', cj_retry: 'Volver a intentar', cj_fail: 'No pudimos traer tu jornada.',
         cj_team_h: 'La pone quien administra «{g}»', cj_own_h: 'La pones tú en tu grupo «{g}»', cj_own_btn: 'Cambiarla en Administrar grupo', cj_hr_h: 'La pone RH de {b}', cj_which: 'De cuál negocio', cj_hr_none: '{b} todavía no te asignó turno.',
         cj_d0: 'Lunes', cj_d1: 'Martes', cj_d2: 'Miércoles', cj_d3: 'Jueves', cj_d4: 'Viernes', cj_d5: 'Sábado', cj_d6: 'Domingo',
         m_chk_j_open: 'Abre «Mi jornada» en tu perfil.', m_chk_j_open_e: 'Para poner tus horas de Trabajos.', m_chk_j_type: 'Elige de cuál registro es la jornada.', m_chk_j_type_e: '«Empleos» enseña el turno que te puso RH.',
@@ -17,7 +17,7 @@ const TXT = {
     },
     en: {
         cj_intro: 'Which days and hours you work. Each kind of record has its own: it measures your progress and overtime.',
-        cj_from_group: 'Group', cj_from_hr: 'From HR', cj_missing: 'Missing', cj_week: '{t} a week', cj_rest: 'Rest', cj_loading: 'Loading your schedule…', cj_retry: 'Try again', cj_fail: 'We could not load your schedule.',
+        cj_from_group: 'Group', cj_team_ro: 'Whoever runs the group marks the year. You can only view it here; if something is wrong, tell them.', cj_from_hr: 'From HR', cj_missing: 'Missing', cj_week: '{t} a week', cj_rest: 'Rest', cj_loading: 'Loading your schedule…', cj_retry: 'Try again', cj_fail: 'We could not load your schedule.',
         cj_team_h: 'Set by whoever runs “{g}”', cj_own_h: 'You set it in your group “{g}”', cj_own_btn: 'Change it in Manage group', cj_hr_h: 'Set by HR of {b}', cj_which: 'Which business', cj_hr_none: '{b} has not assigned you a shift yet.',
         cj_d0: 'Monday', cj_d1: 'Tuesday', cj_d2: 'Wednesday', cj_d3: 'Thursday', cj_d4: 'Friday', cj_d5: 'Saturday', cj_d6: 'Sunday',
         m_chk_j_open: 'Opens “My schedule” in your profile.', m_chk_j_open_e: 'To set your hours for Gigs.', m_chk_j_type: 'Choose which record the schedule belongs to.', m_chk_j_type_e: '“Jobs” shows the shift HR gave you.',
@@ -37,9 +37,12 @@ window.ChkJor = { make(H, O) {
     const year = window.ChkYear && typeof window.ChkYear.make === 'function' ? window.ChkYear.make(H, { changed: () => { if (O.saved) O.saved(); } }) : null;
     // el año que armó el negocio: el mismo dibujo, solo para leer
     const bizYear = window.ChkYear && typeof window.ChkYear.make === 'function' ? window.ChkYear.make(H, { readOnly: true, source: (id, y, tz) => `/chk/${encodeURIComponent(id)}/year?y=${y}&tz=${tz}` }) : null;
+    // el año de un grupo donde checo, como me toca (lo marca quien administra)
+    const teamYear = window.ChkYear && typeof window.ChkYear.make === 'function' ? window.ChkYear.make(H, { readOnly: true, source: (id, y, tz) => `/chkt/g/${encodeURIComponent(id)}/year?y=${y}&tz=${tz}`, note: () => T('cj_team_ro') }) : null;
+    const teamShown = () => { const d = X.data; if (current() !== 'team' || !d || X.fail || !d.member.length) return null; return d.member[X.link] || d.member[0]; };
     const bizShown = () => { const d = X.data; if (current() !== 'biz' || !d || X.fail || mine('biz')) return null; return d.biz[X.link] || d.biz[0] || null; };
     const drop = () => {};
-    const reset = () => { plan.reset(); if (year) year.reset(); if (bizYear) bizYear.reset(); Object.assign(X, { type: 'personal', data: null, loading: false, fail: false, edit: false, link: 0 }); X.seq += 1; };
+    const reset = () => { plan.reset(); if (year) year.reset(); if (bizYear) bizYear.reset(); if (teamYear) teamYear.reset(); Object.assign(X, { type: 'personal', data: null, loading: false, fail: false, edit: false, link: 0 }); X.seq += 1; };
     // sin Checador personal (solo empleo o grupo) no hay nada propio que capturar: se ve lo que puso su negocio o su grupo
     const modes = () => TYPES.filter((t) => O.modes().includes(t) && (O.persAccess() || t === 'biz' || (t === 'team' && official(t))));
     const inView = () => S.tab === 'me' && S.view === 'me-pf-jor';
@@ -58,7 +61,7 @@ window.ChkJor = { make(H, O) {
             const [kinds, personal, groups] = await Promise.all([own ? get('/chkp/jornadas') : null, own ? get('/chkp/jornada') : null, O.modes().includes('team') ? get('/chkt/groups') : null]);
             out.kinds = (kinds && kinds.kinds) || {}; out.personal = (personal && personal.jornada) || null;
             if (groups && !groups.failed) {
-                for (const g of (groups.member || []).slice(0, 3)) { const r = await get(`/chkt/g/${encodeURIComponent(g.id)}/rules`); if (!r.failed && r.schedule && r.schedule.defined) out.member.push({ name: g.name, schedule: r.schedule }); }
+                for (const g of (groups.member || []).slice(0, 3)) { const r = await get(`/chkt/g/${encodeURIComponent(g.id)}/rules`); if (!r.failed && r.schedule && r.schedule.defined) out.member.push({ id: g.id, name: g.name, schedule: r.schedule }); }
                 for (const g of (groups.owned || []).slice(0, 3)) { const r = await get(`/chkt/groups/${encodeURIComponent(g.id)}`); if (!r.failed && r.schedule && r.schedule.defined) out.owned.push({ id: g.id, name: g.name, schedule: r.schedule }); }
             }
             if (has.includes('biz')) for (const l of (O.links() || []).slice(0, 5)) { const r = await get(`/chk/${encodeURIComponent(l.id)}/state?tz=${-new Date().getTimezoneOffset()}`); out.biz.push({ id: l.id, name: l.business, shift: r.failed ? null : r.shift || null }); }
@@ -94,8 +97,11 @@ window.ChkJor = { make(H, O) {
         if (!d) return `<p class="chk-muted" role="status">${esc(T('cj_loading'))}</p>`;
         if (X.fail) return `<p class="chk-muted">${esc(T('cj_fail'))}</p><button type="button" class="mi-btn ghost" data-act="chk-j-retry">${esc(T('cj_retry'))}</button>`;
         if (t === 'team' && official(t)) {
+            const shownG = teamShown();
+            const pickG = d.member.length > 1 && shownG ? `<div class="chkj-types" role="group">${d.member.map((g, i) => `<button type="button" data-act="chk-j-link" data-v="${i}" aria-pressed="${g === shownG}"><span>${esc(g.name)}</span></button>`).join('')}</div>` : '';
+            const yearG = teamYear && shownG ? pickG + teamYear.view(shownG.id, { by: shownG.name }) : '';
             return d.member.map((g) => `<section class="mi-card"><h3>${esc(T('cj_team_h', { g: g.name }))}</h3><p class="chk-muted">${esc(T('cj_week', { t: hm(sum(g.schedule.minutes)) }))}</p>${weekList(g.schedule.minutes, g.schedule.starts)}</section>`).join('')
-                + d.owned.map((g) => `<section class="mi-card"><h3>${esc(T('cj_own_h', { g: g.name }))}</h3><p class="chk-muted">${esc(T('cj_week', { t: hm(sum(g.schedule.minutes)) }))}</p>${weekList(g.schedule.minutes, g.schedule.starts)}<button type="button" class="mi-btn ghost block" data-act="chk-j-team" data-id="${esc(g.id)}">${esc(T('cj_own_btn'))}</button></section>`).join('');
+                + d.owned.map((g) => `<section class="mi-card"><h3>${esc(T('cj_own_h', { g: g.name }))}</h3><p class="chk-muted">${esc(T('cj_week', { t: hm(sum(g.schedule.minutes)) }))}</p>${weekList(g.schedule.minutes, g.schedule.starts)}<button type="button" class="mi-btn ghost block" data-act="chk-j-team" data-id="${esc(g.id)}">${esc(T('cj_own_btn'))}</button></section>`).join('') + yearG;
         }
         if (t === 'biz') {
             const cards = d.biz.map((b) => {
@@ -116,20 +122,20 @@ window.ChkJor = { make(H, O) {
     }
     function afterRender() {
         if (!X.data && !X.loading) load();
-        const t = current(); if (bizShown() && bizYear) bizYear.bind();
+        const t = current(); if (bizShown() && bizYear) bizYear.bind(); if (teamShown() && teamYear) teamYear.bind();
         if (!mine(t)) return;
         const s = screen(t);
         if (s === 'edit' || s === 'new') plan.bind(t);
         if (year && (s === 'year' || s === 'new')) year.bind();
     }
     // al entrar a la pantalla: datos de ahora
-    function enter(type) { plan.reset(); if (year) year.enter(); if (bizYear) bizYear.enter(); X.link = 0; X.data = null; X.loading = false; X.fail = false; X.edit = false; X.seq += 1; if (type && TYPES.includes(type)) X.type = type; }
+    function enter(type) { plan.reset(); if (year) year.enter(); if (bizYear) bizYear.enter(); if (teamYear) teamYear.enter(); X.link = 0; X.data = null; X.loading = false; X.fail = false; X.edit = false; X.seq += 1; if (type && TYPES.includes(type)) X.type = type; }
     async function click(act, el) {
         if (/^chk-j-pl-/.test(act)) { await plan.click(current(), act, el); return; }
         if (act === 'chk-j-type') { const v = el.dataset.v; if (v !== X.type) { X.type = v; X.edit = false; H.render(); } return; }
         if (act === 'chk-j-edit' || act === 'chk-j-view') { X.edit = act === 'chk-j-edit'; H.render(); window.scrollTo(0, 0); return; }
         if (act === 'chk-j-link') { X.link = Number(el.dataset.v) || 0; H.render(); return; }
-        if (/^chk-y-/.test(act)) { const y = current() === 'biz' && bizShown() ? bizYear : year; if (y) await y.click(act, el); return; }
+        if (/^chk-y-/.test(act)) { const y = current() === 'biz' && bizShown() ? bizYear : current() === 'team' && teamShown() ? teamYear : year; if (y) await y.click(act, el); return; }
         if (act === 'chk-j-retry') { enter(); H.render(); return; }
         if (act === 'chk-j-team') { O.openTeam(Number(el.dataset.id) || 0); return; }
     }

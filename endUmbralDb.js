@@ -66,7 +66,7 @@ const SERVICES = {
     },
     checador: {
         item: 'saas-db-checador',
-        tables: ['chkp_places', 'chkp_jornada', 'chkp_jornada_kinds', 'chkp_plans', 'chkp_plan_periods', 'chkp_days', 'chkp_punches', 'chkp_consents', 'chkw_clients', 'chkw_visits', 'chkt_groups', 'chkt_shifts', 'chkt_places', 'chkt_members', 'chkt_invites', 'chkt_punches'],
+        tables: ['chkp_places', 'chkp_jornada', 'chkp_jornada_kinds', 'chkp_plans', 'chkp_plan_periods', 'chkp_days', 'chkp_punches', 'chkp_consents', 'chkw_clients', 'chkw_visits', 'chkt_groups', 'chkt_shifts', 'chkt_places', 'chkt_members', 'chkt_invites', 'chkt_punches', 'chkt_days', 'chkt_extra'],
     },
     // Mercadito (pieza 2, 2026-12-23): las publicaciones de cada persona (mkt_items); sus ajustes (mkt_settings) son de SGN, no de una persona.
     mercadito: { item: 'saas-db-mercadito', tables: ['mkt_items'] },

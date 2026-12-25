@@ -23,10 +23,13 @@
 const crypto = require('crypto');
 const { fromEnv } = require('./fieldCrypto');
 const base = require('./endChecadorDb'); // solo las funciones sueltas de fecha y distancia (nada del negocio)
+const PLAN = require('./endChecadorPlan'); // «el año»: descansos obligatorios y qué marca cada día
 const personal = require('./endChecadorPersonalDb'); // solo las piezas PURAS del análisis (turnos, horas, extra)
 
 const { addDays, daysBetween, isDate, hhmm, localOf, dowOf, haversine, clampInt, oneLine } = base;
-const { rowsByShiftDay, rowsSince, rowsOfDay, dayPunch, analyze, weekStart, earlyOf, earlyList, markCovered, addColumns, EARLY_COLS, NOTE_MAX } = personal;
+const { rowsByShiftDay, rowsSince, rowsOfDay, dayPunch, analyze, weekStart, earlyOf, earlyList, markCovered, addColumns, EARLY_COLS, NOTE_MAX, sessionsOf, parseHm, localToMs } = personal;
+const EXTRA = { backDays: 7, minMin: 15, maxMin: 720, maxPending: 20, listDays: 31 }; // «Agregar tiempo extra»: los mismos topes que el Checador del negocio
+const GROUP_MARKS = ['work', 'rest', 'obl', 'fes', 'asu']; // para TODO el grupo; vacaciones, incapacidad y permiso son siempre de UNA persona
 const EARLY_PENDING_DAYS = 31; // cuánto tiempo sigue en «Por autorizar»
 const SWITCH_KEY = 'chk_team_enabled';
 const SERVICE = 'checador';
@@ -142,6 +145,32 @@ module.exports = function createEndChecadorTeamDb(db, deps = {}) {
         );
         CREATE INDEX IF NOT EXISTS idx_chkt_punches_member ON chkt_punches(member_id, at_utc);
         CREATE UNIQUE INDEX IF NOT EXISTS idx_chkt_punches_action ON chkt_punches(member_id, action_id) WHERE action_id <> '';
+        -- «El año del grupo» (2026-12-24): festivos, asuetos, vacaciones… member_id 0 = todo el grupo. Sin fila = como diga el horario (los obligatorios de ley salen solos)
+        CREATE TABLE IF NOT EXISTS chkt_days (
+            group_id    INTEGER NOT NULL REFERENCES chkt_groups(id) ON DELETE CASCADE,
+            member_id   INTEGER NOT NULL DEFAULT 0,
+            date        TEXT NOT NULL,
+            mark        TEXT NOT NULL,
+            updated_at  TEXT NOT NULL,
+            PRIMARY KEY (group_id, member_id, date)
+        );
+        -- «Tiempo extra que no se checó»: lo pide quien trabaja y solo cuenta cuando quien administra lo autoriza (la nota va cifrada)
+        CREATE TABLE IF NOT EXISTS chkt_extra (
+            id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            group_id    INTEGER NOT NULL REFERENCES chkt_groups(id) ON DELETE CASCADE,
+            member_id   INTEGER NOT NULL REFERENCES chkt_members(id) ON DELETE CASCADE,
+            date        TEXT NOT NULL,
+            in_utc      TEXT NOT NULL,
+            out_utc     TEXT NOT NULL,
+            tz_min      INTEGER NOT NULL,
+            note        TEXT NOT NULL DEFAULT '',
+            status      TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected', 'cancelled')),
+            asked_at    TEXT NOT NULL,
+            decided_at  TEXT NOT NULL DEFAULT '',
+            action_id   TEXT NOT NULL DEFAULT ''
+        );
+        CREATE INDEX IF NOT EXISTS idx_chkt_extra_member ON chkt_extra(member_id, date);
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_chkt_extra_action ON chkt_extra(member_id, action_id) WHERE action_id <> '';
     `);
 
     const readSetting = (key) => { const r = db.prepare('SELECT value FROM system_state WHERE key = ?').get(key); return r ? r.value : null; };
@@ -269,6 +298,7 @@ module.exports = function createEndChecadorTeamDb(db, deps = {}) {
     const activeMemberOf = (pid, gid) => db.prepare("SELECT * FROM chkt_members WHERE group_id = ? AND person_id = ? AND state = 'active'").get(id0(gid), id0(pid)) || null;
     // sus grupos como integrante (los activos)
     const membershipsOf = (pid) => db.prepare("SELECT m.id AS memberId, g.id AS groupId, g.name AS name FROM chkt_members m JOIN chkt_groups g ON g.id = m.group_id WHERE m.person_id = ? AND m.state = 'active' ORDER BY g.name COLLATE NOCASE").all(id0(pid));
+    const wipeExtras = (mid) => { db.prepare("DELETE FROM chkt_extra WHERE member_id = ? AND status IN ('pending', 'cancelled')").run(id0(mid)); db.prepare("UPDATE chkt_extra SET note = '' WHERE member_id = ?").run(id0(mid)); };
     const wipeGeo = (mid) => db.prepare("UPDATE chkt_punches SET geo = '', note = '' WHERE member_id = ? AND (geo <> '' OR note <> '')").run(id0(mid)); // al terminar la pertenencia se borran la ubicación exacta y las observaciones; quedan las horas y «dentro/fuera»
     const inviteView = (r) => ({ id: r.id, label: r.label, createdAt: r.created_at, expiresAt: r.expires_at });
     function createInvite(pid, gid, labelRaw) {
@@ -329,13 +359,13 @@ module.exports = function createEndChecadorTeamDb(db, deps = {}) {
     }
     function leave(pid, gid) {
         const m = activeMemberOf(pid, gid); if (!m) return { error: 'CHKT_NOT_FOUND', status: 404 };
-        db.transaction(() => { closeOpenShift(m.id); db.prepare("UPDATE chkt_members SET state = 'left', left_at = ? WHERE id = ?").run(nowIso(), m.id); wipeGeo(m.id); })();
+        db.transaction(() => { closeOpenShift(m.id); db.prepare("UPDATE chkt_members SET state = 'left', left_at = ? WHERE id = ?").run(nowIso(), m.id); wipeGeo(m.id); wipeExtras(m.id); })();
         return { ok: true };
     }
     function removeMember(pid, gid, mid) {
         const g = ownedRow(pid, gid); if (!g) return { error: 'CHKT_NOT_FOUND', status: 404 };
         const m = memberRow(g.id, mid); if (!m || m.state !== 'active') return { error: 'CHKT_NOT_FOUND', status: 404 };
-        db.transaction(() => { closeOpenShift(m.id); db.prepare("UPDATE chkt_members SET state = 'removed', left_at = ? WHERE id = ?").run(nowIso(), m.id); wipeGeo(m.id); })();
+        db.transaction(() => { closeOpenShift(m.id); db.prepare("UPDATE chkt_members SET state = 'removed', left_at = ? WHERE id = ?").run(nowIso(), m.id); wipeGeo(m.id); wipeExtras(m.id); })();
         return { ok: true };
     }
     function relabel(pid, gid, mid, labelRaw) {
@@ -375,9 +405,39 @@ module.exports = function createEndChecadorTeamDb(db, deps = {}) {
         return { inside: best.inn ? 1 : 0, place: best.p, dist: best.d };
     }
     const tolOf = (gid) => { const g = groupRow(gid); return g ? g.tol_min : LIMITS.defaultTol; };
-    // Cuánto pide el horario del grupo el día en que EMPEZÓ el turno y cuánto le falta
+    // ------------------------------------------------------------------ el año del grupo (2026-12-24)
+    const dayMarks = (gid, mid, from, to) => new Map(db.prepare('SELECT date, mark FROM chkt_days WHERE group_id = ? AND member_id = ? AND date >= ? AND date <= ?').all(gid, mid, from, to).map((r) => [r.date, r.mark]));
+    // El horario del grupo CON el año de esa persona (lo suyo manda sobre lo del grupo): en festivo, vacaciones… no le toca (ni falta ni retardo; lo que trabaje es extra)
+    function planOf(m, from, to) {
+        const sched = scheduleOf(m.group_id);
+        const a = addDays(weekStart(from), -1); const z = addDays(weekStart(to), 7);
+        const marks = dayMarks(m.group_id, 0, a, z); dayMarks(m.group_id, m.id, a, z).forEach((v, k) => marks.set(k, v));
+        const first = sched.minutes.findIndex((x) => x > 0);
+        const markAt = (d) => PLAN.markOn(marks, d);
+        const on = (d) => (sched.defined ? PLAN.applyMark({ min: sched.minutes[dowOf(d)] }, markAt(d), first < 0 ? null : { min: sched.minutes[first] }) : null);
+        // «Trabajo» en su descanso: entra a la hora del primer día con horario
+        const startOn = (d) => (sched.minutes[dowOf(d)] > 0 || first < 0 ? sched.starts[dowOf(d)] : sched.starts[first]);
+        return { sched, on, startOn, markAt };
+    }
+    // ------------------------------------------------------------------ «Agregar tiempo extra»: un rato que ya trabajó y no checó (2026-12-24)
+    const extraNote = (r) => { if (!r.note || !fc.ready()) return ''; try { return fc.open(r.note, AAD('chkt_extra', 'note', r.id)); } catch { return ''; } };
+    const extraView = (r) => {
+        const a = localOf(Date.parse(r.in_utc), r.tz_min); const z = localOf(Date.parse(r.out_utc), r.tz_min);
+        return { id: r.id, date: r.date, from: hhmm(a.min), to: hhmm(z.min), nextDay: z.date > r.date, minutes: Math.round((Date.parse(r.out_utc) - Date.parse(r.in_utc)) / MIN_MS), note: extraNote(r), status: r.status };
+    };
+    const extraRows = (mid, from, to) => db.prepare("SELECT * FROM chkt_extra WHERE member_id = ? AND status <> 'cancelled' AND date >= ? AND date <= ? ORDER BY in_utc, id").all(id0(mid), from, to);
+    // los autorizados entran a las horas como un rato más: sin lugar y sin ser la entrada ni la salida del turno
+    const asPunches = (x) => ['in', 'out'].map((kind) => { const at = kind === 'in' ? x.in_utc : x.out_utc; return { id: 0, kind, at_utc: at, tz_min: x.tz_min, local_date: localOf(Date.parse(at), x.tz_min).date, flags: 'extra', inside: null, geo_state: 'none', place_id: null, meal: 0, early_min: 0, auth_state: '', note: '', xnote: extraNote(x) }; });
+    function withExtras(rows, approved) {
+        if (!approved.length) return rows;
+        const xs = approved.flatMap(asPunches).sort((p, q) => p.at_utc.localeCompare(q.at_utc) || (p.kind === 'out' ? 0 : 1) - (q.kind === 'out' ? 0 : 1));
+        const out = []; let i = 0;
+        xs.forEach((x) => { while (i < rows.length && (rows[i].at_utc < x.at_utc || (rows[i].at_utc === x.at_utc && x.kind === 'in'))) { out.push(rows[i]); i += 1; } out.push(x); });
+        return out.concat(rows.slice(i));
+    }
+    // Cuánto pide el horario del grupo el día en que EMPEZÓ el turno y cuánto le falta (solo con lo CHECADO: un extra no cubre una salida temprana)
     function shiftLeft(m, date, nowMs) {
-        const s = analyze({ rows: rangeRows(m.id, date, date), jornada: scheduleOf(m.group_id).minutes, from: date, to: date, today: date, nowMs }).series[0];
+        const s = analyze({ rows: rangeRows(m.id, date, date), jornada: planOf(m, date, date).on, from: date, to: date, today: date, nowMs }).series[0];
         return { target: s.targetMin, left: s.targetMin - s.workedMin, tol: tolOf(m.group_id) };
     }
     // Una checada del integrante `m` (fila de chkt_members, ACTIVA). body = { kind, at, tz, geo, geoReason, actionId, offline, meal, note }. Fuera del lugar solo se MARCA (inside = 0); jamás se bloquea.
@@ -453,12 +513,12 @@ module.exports = function createEndChecadorTeamDb(db, deps = {}) {
     // ------------------------------------------------------------------ análisis: las horas del integrante contra el horario DEL GRUPO
     const rangeRows = (mid, from, to) => punchRows(mid, weekStart(from), addDays(addDays(weekStart(to), 6), 1));
     // retardos (después de «hora de entrada + tolerancia») y faltas (día con horario, ya pasado, desde que se unió, sin checadas)
-    function decorate(out, sched, tol, joinedDate, today) {
+    function decorate(out, startOn, tol, joinedDate, today) {
         const byDate = new Map(out.days.map((d) => [d.date, d])); let late = 0; let absent = 0;
         out.series.forEach((s) => {
             const d = byDate.get(s.date);
-            if (d && d.in && d.targetMin > 0) {
-                const inMin = localOf(Date.parse(d.in), d.inTz).min; const start = sched.starts[s.dow];
+            if (d && d.in && d.targetMin > 0 && !d.extraOnly) {
+                const inMin = localOf(Date.parse(d.in), d.inTz).min; const start = startOn(s.date);
                 if (inMin > start + tol) { d.lateMin = inMin - start; late += 1; }
             }
             if (!d && s.targetMin > 0 && s.date < today && s.date >= joinedDate) absent += 1;
@@ -467,15 +527,26 @@ module.exports = function createEndChecadorTeamDb(db, deps = {}) {
         return out;
     }
     function daysOf(m, from, to, today, nowMs = Date.now(), opts = {}) {
-        const g = groupRow(m.group_id); const sched = scheduleOf(m.group_id);
-        const out = analyze({ rows: rangeRows(m.id, from, to), jornada: sched.minutes, from, to, today, nowMs });
+        const g = groupRow(m.group_id); const plan = planOf(m, from, to); const sched = plan.sched;
+        const rows = rangeRows(m.id, from, to);
+        const extras = extraRows(m.id, weekStart(from), addDays(weekStart(to), 6));
+        const approved = extras.filter((x) => x.status === 'approved');
+        const out = analyze({ rows: withExtras(rows, approved), jornada: plan.on, from, to, today, nowMs });
+        // la entrada y la salida del día siguen siendo las de SUS checadas (un rato extra antes del turno no es su hora de llegada)
+        if (approved.length) {
+            const real = new Map(analyze({ rows, jornada: plan.on, from, to, today, nowMs }).days.map((d) => [d.date, d]));
+            out.days.forEach((d) => { const r = real.get(d.date); if (!r) { d.extraOnly = true; return; } ['in', 'inTz', 'inTime', 'out', 'outTime', 'outNext', 'inRowId', 'outRowId'].forEach((k) => { d[k] = r[k]; }); });
+        }
         out.jornada = sched; out.rules = { otOn: sched.defined, tolMin: g ? g.tol_min : LIMITS.defaultTol };
+        out.extras = extras.filter((x) => x.date >= from && x.date <= to).map(extraView);
         out.early = earlyList(rangeRows(m.id, from, to), from, to, punchView, out.rules.tolMin); // salidas antes de tiempo, con su observación y su autorización
         if (opts.punches) { // «Mis checadas» de quien checa: cada registro con su sitio
-            const names = new Map(placesOf(m.group_id).map((p) => [p.id, p.name])); const byDay = rowsByShiftDay(punchRows(m.id, addDays(from, -1), addDays(to, 1)));
-            out.days.forEach((d) => { d.punches = (byDay.get(d.date) || []).map((r) => dayPunch(punchView(r, { withGeo: true }), d.date, names.get(r.place_id))); });
+            const names = new Map(placesOf(m.group_id).map((p) => [p.id, p.name])); const byDay = rowsByShiftDay(withExtras(punchRows(m.id, addDays(from, -1), addDays(to, 1)), approved));
+            // un extra autorizado se lista con sus horas, marcado como agregado (y su nota)
+            const shownAs = (r) => { const v = punchView(r, { withGeo: true }); if (r.xnote) v.note = r.xnote; return v; };
+            out.days.forEach((d) => { d.punches = (byDay.get(d.date) || []).map((r) => dayPunch(shownAs(r), d.date, names.get(r.place_id))); });
         }
-        return decorate(out, sched, g ? g.tol_min : LIMITS.defaultTol, String(m.joined_at || '').slice(0, 10), today);
+        return decorate(out, plan.startOn, g ? g.tol_min : LIMITS.defaultTol, String(m.joined_at || '').slice(0, 10), today);
     }
     function stateOf(m, q = {}, nowMs = Date.now()) {
         const tz = clampInt(q.tz, -840, 840); const tzv = tz === null ? -360 : tz;
@@ -493,10 +564,11 @@ module.exports = function createEndChecadorTeamDb(db, deps = {}) {
         const day = daysOf(m, shiftDate, shiftDate, today, nowMs);
         const rec = day.series[0] || { workedMin: 0, targetMin: 0, extraMin: 0 };
         const j = day.jornada; const dayRec = day.days[0] || null;
-        const sh = { target: rec.targetMin, left: rec.targetMin - rec.workedMin }; // `rec` ya es la jornada que se ve (si cruzó la medianoche, la del día en que empezó)
+        const sh = shiftLeft(m, shiftDate, nowMs); // la jornada que se ve (si cruzó la medianoche, la del día en que empezó), contada solo con lo checado
+        const plan = planOf(m, shiftDate, shiftDate);
         return {
-            today, shiftDate, tz: tzv, open: st.open && !forgot, onBreak: st.onBreak && !forgot, since: st.since, forgot, shift: null, isShiftDay: j.minutes[dowOf(today)] > 0, place: null, gpsTolM: GPS_TOL_M, placeMissing: false,
-            last, punches: todayList, workedMin: rec.workedMin, targetMin: rec.targetMin, extraMin: rec.extraMin, jornadaDefined: j.defined, lateMin: dayRec ? dayRec.lateMin : 0, startMin: j.starts[dowOf(shiftDate)], tolMin: day.rules.tolMin,
+            today, shiftDate, tz: tzv, open: st.open && !forgot, onBreak: st.onBreak && !forgot, since: st.since, forgot, shift: null, isShiftDay: rec.targetMin > 0, dayMark: j.defined ? plan.markAt(shiftDate) : '', place: null, gpsTolM: GPS_TOL_M, placeMissing: false,
+            last, punches: todayList, workedMin: rec.workedMin, targetMin: rec.targetMin, extraMin: rec.extraMin, jornadaDefined: j.defined, lateMin: dayRec ? dayRec.lateMin : 0, startMin: plan.startOn(shiftDate), tolMin: day.rules.tolMin,
             onMeal: !!(st.onBreak && !forgot && last && last.meal), shiftTarget: sh.target, shiftLeftMin: sh.left, earlyTolMin: day.rules.tolMin,
             canUndoId: last && nowMs - Date.parse(last.receivedAt) <= UNDO_MS ? last.id : 0, consent: true, placesN: countOf('SELECT COUNT(*) AS n FROM chkt_places WHERE group_id = ?', m.group_id),
         };
@@ -517,7 +589,7 @@ module.exports = function createEndChecadorTeamDb(db, deps = {}) {
     function visibleTo(m, from, to, today, nowMs = Date.now()) {
         const d = daysOf(m, from, to, today, nowMs);
         const punches = punchRows(m.id, from, to).map((r) => { const v = punchView(r); const e = d.early.find((x) => x.punchId === v.id); return { id: v.id, kind: v.kind, localDate: v.localDate, time: v.time, inside: v.inside, geoState: v.geoState, flags: v.flags, meal: v.meal, earlyMin: v.earlyMin, note: v.note, auth: v.auth, covered: !!(e && e.covered) }; });
-        return { member: memberView(m), group: { id: m.group_id, name: (groupRow(m.group_id) || {}).name || '' }, from, to, total: d.total, days: d.days, weeks: d.weeks, series: d.series, jornada: d.jornada, rules: d.rules, early: d.early, punches };
+        return { member: memberView(m), group: { id: m.group_id, name: (groupRow(m.group_id) || {}).name || '' }, from, to, total: d.total, days: d.days, weeks: d.weeks, series: d.series, jornada: d.jornada, rules: d.rules, early: d.early, extras: d.extras, punches };
     }
     // ¿De qué día es la jornada que se ve en «Hoy»? La abierta, del día en que empezó; la que se cerró hoy, también; si no, hoy.
     function shiftDateOf(mid, st, li, forgot, today, atIso) {
@@ -536,14 +608,15 @@ module.exports = function createEndChecadorTeamDb(db, deps = {}) {
             const shiftDate = shiftDateOf(m.id, st, lastInRow, forgot, today, atIso); // quien trabaja de noche sigue saliendo «En turno» o «Ya salió», no «Sin checar»
             const day = daysOf(m, shiftDate, shiftDate, today, nowMs); const rec = day.series[0] || { workedMin: 0, extraMin: 0 }; const d = day.days[0] || null;
             const lastP = punchRows(m.id, shiftDate, addDays(today, 1)).slice(-1)[0] || null;
-            const status = forgot ? 'forgot' : st.onBreak ? 'break' : st.open ? 'in' : (d ? 'out' : 'none');
+            const plan = planOf(m, today, today); const offToday = plan.sched.defined && !((plan.on(today) || {}).min > 0); // festivo, descanso, vacaciones…: hoy no le toca
+            const status = forgot ? 'forgot' : st.onBreak ? 'break' : st.open ? 'in' : (d && !d.extraOnly ? 'out' : offToday ? 'off' : 'none');
             // para el panel «Hoy» (2026-12-22, paso 3): «desde cuándo» con la hora de la propia persona (la zona de su celular al checar): el turno abierto (puede ser de ayer) y el descanso en curso. Son campos NUEVOS; los demás no cambian.
             const localAt = (r) => (r ? { date: r.local_date, time: hhmm(localOf(Date.parse(r.at_utc), r.tz_min).min) } : { date: '', time: '' });
             const openAt = localAt(lastInRow); const brkAt = st.onBreak && !forgot ? localAt(lastPunchRow(m.id, atIso)) : { date: '', time: '' };
-            return { memberId: m.id, label: m.label, status, meal: status === 'break' && !!(lastPunchRow(m.id, atIso) || {}).meal, since: st.since, workedMin: rec.workedMin, extraMin: rec.extraMin, lateMin: d ? d.lateMin : 0, inTime: d ? d.inTime : '', outTime: d ? d.outTime : '', inside: lastInRow ? (lastInRow.inside === null ? null : !!lastInRow.inside) : (lastP && lastP.inside !== null ? !!lastP.inside : null), noLoc: d ? d.noLoc : false, sinceDate: openAt.date, sinceTime: openAt.time, breakTime: brkAt.time, breakMin: d ? d.breakMin : 0 };
+            return { memberId: m.id, label: m.label, status, mark: status === 'off' ? plan.markAt(today) : '', meal: status === 'break' && !!(lastPunchRow(m.id, atIso) || {}).meal, since: st.since, workedMin: rec.workedMin, extraMin: rec.extraMin, lateMin: d ? d.lateMin : 0, inTime: d ? d.inTime : '', outTime: d ? d.outTime : '', inside: lastInRow ? (lastInRow.inside === null ? null : !!lastInRow.inside) : (lastP && lastP.inside !== null ? !!lastP.inside : null), noLoc: d ? d.noLoc : false, sinceDate: openAt.date, sinceTime: openAt.time, breakTime: brkAt.time, breakMin: d ? d.breakMin : 0 };
         });
-        const sum = { in: rows.filter((r) => r.status === 'in').length, break: rows.filter((r) => r.status === 'break').length, out: rows.filter((r) => r.status === 'out').length, none: rows.filter((r) => r.status === 'none').length, forgot: rows.filter((r) => r.status === 'forgot').length };
-        return { today, group: groupView(g), members: rows, summary: sum, pending: openInvitesN(g.id), early: pendingEarly(g, nowMs) };
+        const sum = { off: rows.filter((r) => r.status === 'off').length, in: rows.filter((r) => r.status === 'in').length, break: rows.filter((r) => r.status === 'break').length, out: rows.filter((r) => r.status === 'out').length, none: rows.filter((r) => r.status === 'none').length, forgot: rows.filter((r) => r.status === 'forgot').length };
+        return { today, group: groupView(g), members: rows, summary: sum, pending: openInvitesN(g.id), early: pendingEarly(g, nowMs), extras: pendingExtras(g, nowMs) };
     }
     // Salidas antes de tiempo que siguen «Por autorizar» (de quienes siguen en el grupo); las que ya se cubrieron trabajando después no salen
     function pendingEarly(g, nowMs) {
@@ -564,6 +637,102 @@ module.exports = function createEndChecadorTeamDb(db, deps = {}) {
         if (!r) return { error: 'CHKT_NOT_FOUND', status: 404 };
         db.prepare('UPDATE chkt_punches SET auth_state = ?, auth_at = ? WHERE id = ?').run(yes ? 'yes' : 'no', nowIso(), r.id);
         return { ok: true, punchId: r.id, auth: yes ? 'yes' : 'no' };
+    }
+    // ---- tiempo extra: pedirlo, cancelarlo y decidirlo ----
+    const NF = () => ({ error: 'CHKT_NOT_FOUND', status: 404 });
+    function addExtra(m, body, nowMs = Date.now()) {
+        if (!fc.ready()) return keyError();
+        const b = body && typeof body === 'object' ? body : {};
+        const tz = clampInt(b.tz, -840, 840); if (tz === null) return { error: 'CHK_TZ', status: 400 };
+        const actionId = b.actionId === undefined || b.actionId === null || b.actionId === '' ? '' : String(b.actionId);
+        if (actionId && !/^[A-Za-z0-9_-]{8,64}$/.test(actionId)) return { error: 'CHK_ACTION_ID', status: 400 };
+        const done = (row, replayed) => ({ ok: true, ...(replayed ? { replayed: true } : {}), extra: extraView(row), state: stateOf(m, { tz }, nowMs) });
+        if (actionId) { const again = db.prepare('SELECT * FROM chkt_extra WHERE member_id = ? AND action_id = ?').get(m.id, actionId); if (again) return done(again, true); }
+        if (!isDate(b.date)) return { error: 'CHK_X_DATE' };
+        const fromMin = parseHm(b.from); const toMin = parseHm(b.to);
+        if (fromMin === null || toMin === null || fromMin === toMin) return { error: 'CHK_X_TIME' };
+        const today = localOf(nowMs, tz).date;
+        if (b.date > today) return { error: 'CHK_X_FUTURE', status: 409 };
+        if (b.date < addDays(today, -EXTRA.backDays)) return { error: 'CHK_X_DATE', status: 409 };
+        let a = localToMs(b.date, fromMin, tz); let z = localToMs(toMin > fromMin ? b.date : addDays(b.date, 1), toMin, tz);
+        if (z > nowMs) return { error: 'CHK_X_FUTURE', status: 409 };
+        if (z - a < EXTRA.minMin * MIN_MS || z - a > EXTRA.maxMin * MIN_MS) return { error: 'CHK_X_TIME' };
+        const note = oneLine(b.note, NOTE_MAX); if (!note) return { error: 'CHK_X_NOTE' };
+        const sessions = sessionsOf(punchRows(m.id, addDays(b.date, -2), addDays(b.date, 2)));
+        // «desde la hora en que salí»: la salida real trae segundos, así que el rato empieza justo después de ella
+        const touch = sessions.find((s) => s.outRow && s.outMs >= a && s.outMs - a < MIN_MS);
+        if (touch) { const shift = touch.outMs + 1000 - a; a += shift; z = Math.min(z + shift, nowMs); }
+        if (z - a < MIN_MS) return { error: 'CHK_X_TIME' };
+        const busy = sessions.some((s) => {
+            const end = s.outRow ? s.outMs : (nowMs - s.inMs <= FORGOT_AFTER_H * HOUR_MS ? nowMs : s.inMs); // un turno abierto llega hasta ahora; uno olvidado es solo su entrada
+            return (a < end && z > s.inMs) || (a <= s.inMs && z >= s.inMs);
+        }) || !!db.prepare("SELECT 1 FROM chkt_extra WHERE member_id = ? AND status IN ('pending', 'approved') AND in_utc < ? AND out_utc > ?").get(m.id, isoOf(z), isoOf(a));
+        if (busy) return { error: 'CHK_X_OVERLAP', status: 409 };
+        if (countOf("SELECT COUNT(*) AS n FROM chkt_extra WHERE member_id = ? AND status = 'pending'", m.id) >= EXTRA.maxPending) return { error: 'CHK_X_TOO_MANY', status: 429 };
+        let id = 0;
+        db.transaction(() => {
+            id = Number(db.prepare('INSERT INTO chkt_extra (group_id, member_id, date, in_utc, out_utc, tz_min, asked_at, action_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(m.group_id, m.id, b.date, isoOf(a), isoOf(z), tz, isoOf(nowMs), actionId).lastInsertRowid);
+            db.prepare('UPDATE chkt_extra SET note = ? WHERE id = ?').run(fc.seal(note, AAD('chkt_extra', 'note', id)), id);
+        })();
+        return done(db.prepare('SELECT * FROM chkt_extra WHERE id = ?').get(id), false);
+    }
+    function cancelExtra(m, extraId, tzQ, nowMs = Date.now()) {
+        const r = db.prepare('SELECT id, status FROM chkt_extra WHERE id = ? AND member_id = ?').get(id0(extraId), m.id);
+        if (!r) return NF();
+        if (r.status !== 'pending') return { error: 'CHK_X_DECIDED', status: 409 };
+        db.prepare("UPDATE chkt_extra SET status = 'cancelled' WHERE id = ?").run(r.id);
+        return { ok: true, id: r.id, state: stateOf(m, { tz: tzQ }, nowMs) };
+    }
+    // Quien administra autoriza (o no) un tiempo extra: solo el autorizado cuenta en las horas. Puede cambiar de opinión.
+    function decideExtra(pid, gid, extraId, yes) {
+        const g = ownedRow(pid, gid); if (!g) return NF();
+        const r = db.prepare("SELECT id FROM chkt_extra WHERE id = ? AND group_id = ? AND status <> 'cancelled'").get(id0(extraId), g.id);
+        if (!r) return NF();
+        const status = yes ? 'approved' : 'rejected';
+        db.prepare('UPDATE chkt_extra SET status = ?, decided_at = ? WHERE id = ?').run(status, nowIso(), r.id);
+        return { ok: true, id: r.id, status };
+    }
+    function pendingExtras(g, nowMs) {
+        const since = addDays(isoOf(nowMs).slice(0, 10), -EARLY_PENDING_DAYS);
+        return db.prepare("SELECT x.*, m.label AS label FROM chkt_extra x JOIN chkt_members m ON m.id = x.member_id WHERE x.group_id = ? AND x.status = 'pending' AND m.state = 'active' AND x.date >= ? ORDER BY x.date, x.in_utc, x.id").all(g.id, since).map((r) => ({ ...extraView(r), memberId: r.member_id, label: r.label }));
+    }
+    // ---- «El año»: qué es cada día, para el grupo (quien = 0) o para una persona ----
+    function calendarData(gid, who, year) {
+        const from = `${year}-01-01`; const to = `${year}-12-31`; const sched = scheduleOf(gid);
+        let days = ''; for (let d = from; d <= to; d = addDays(d, 1)) days += !sched.defined ? '-' : sched.minutes[dowOf(d)] > 0 ? 'w' : 'r';
+        const own = Object.fromEntries(dayMarks(gid, who, from, to));
+        const marks = who ? { ...Object.fromEntries(dayMarks(gid, 0, from, to)), ...own } : own;
+        return { year, memberId: who, marks, own, official: PLAN.officialDays(year), days };
+    }
+    const calYear = (raw, today) => { const y = clampInt(raw, 2000, 2200); return y !== null && Math.abs(y - Number(today.slice(0, 4))) <= 1 ? y : 0; };
+    function calendarOf(pid, gid, mid, yearQ, today) {
+        const g = ownedRow(pid, gid); if (!g) return NF();
+        const who = id0(mid); if (who && !memberRow(g.id, who)) return NF();
+        const year = calYear(yearQ, today); if (!year) return { error: 'CHK_CAL_DATES' };
+        return calendarData(g.id, who, year);
+    }
+    const myCalendar = (m, yearQ, today) => { const year = calYear(yearQ, today); return year ? calendarData(m.group_id, m.id, year) : { error: 'CHK_CAL_DATES' }; };
+    // Marcar de `from` a `to` (incluidos). mark '' = quitar la marca. Vacaciones de varios días: los descansos de en medio no se gastan.
+    function setCalendar(pid, gid, body, today) {
+        const g = ownedRow(pid, gid); if (!g) return NF();
+        const b = body && typeof body === 'object' ? body : {};
+        const who = id0(b.memberId); if (who) { const m = memberRow(g.id, who); if (!m || m.state !== 'active') return NF(); }
+        const from = b.from; const to = b.to || b.from; const mark = b.mark;
+        if (!isDate(from) || !isDate(to) || to < from || addDays(from, PLAN.YEAR_SPAN - 1) < to || !calYear(from.slice(0, 4), today) || !calYear(to.slice(0, 4), today)) return { error: 'CHK_CAL_DATES' };
+        if (typeof mark !== 'string' || (mark !== '' && !(who ? PLAN.MARKS : GROUP_MARKS).includes(mark))) return { error: 'CHK_CAL_MARK' };
+        const sched = scheduleOf(g.id); const grp = who ? dayMarks(g.id, 0, from, to) : new Map();
+        const skip = (d) => mark === 'vac' && to > from && ((grp.get(d) ? grp.get(d) !== 'work' : PLAN.officialDays(d.slice(0, 4)).includes(d)) || (sched.defined && !(sched.minutes[dowOf(d)] > 0)));
+        const put = db.prepare('INSERT INTO chkt_days (group_id, member_id, date, mark, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(group_id, member_id, date) DO UPDATE SET mark = excluded.mark, updated_at = excluded.updated_at');
+        const del = db.prepare('DELETE FROM chkt_days WHERE group_id = ? AND member_id = ? AND date = ?');
+        const at = nowIso(); const dates = [];
+        db.transaction(() => {
+            for (let d = from; d <= to; d = addDays(d, 1)) {
+                if (skip(d)) continue;
+                if (mark) put.run(g.id, who, d, mark, at); else if (!del.run(g.id, who, d).changes) continue;
+                dates.push(d);
+            }
+        })();
+        return { ok: true, memberId: who, from, to, mark, dates, days: dates.length };
     }
     function report(pid, gid, from, to, tzQ, nowMs = Date.now()) {
         const g = ownedRow(pid, gid); if (!g) return { error: 'CHKT_NOT_FOUND', status: 404 };
@@ -651,17 +820,19 @@ module.exports = function createEndChecadorTeamDb(db, deps = {}) {
         return { groups, memberships, punches, ownerPunches, total: groups + memberships };
     }
     // Todo lo suyo, ya descifrado: sus grupos de dueño (reglas, personas y checadas de ellas = lo que ya ve) y sus grupos de integrante (SUS checadas)
+    const extrasAll = (mid) => db.prepare('SELECT * FROM chkt_extra WHERE member_id = ? ORDER BY in_utc, id').all(mid).map(extraView);
+    const daysAll = (gid, who) => db.prepare('SELECT date, mark FROM chkt_days WHERE group_id = ? AND member_id = ? ORDER BY date').all(gid, who);
     function exportAll(pid) {
         const id = id0(pid);
         const owned = db.prepare('SELECT * FROM chkt_groups WHERE owner_person_id = ? ORDER BY id').all(id).map((g) => {
             const members = db.prepare('SELECT * FROM chkt_members WHERE group_id = ? ORDER BY id').all(g.id).map((m) => ({
-                member: memberView(m),
+                member: memberView(m), extras: extrasAll(m.id), days: daysAll(g.id, m.id),
                 punches: db.prepare("SELECT * FROM chkt_punches WHERE member_id = ? AND voided_at = '' ORDER BY at_utc, id LIMIT ?").all(m.id, MAX_EXPORT_PUNCHES).map((r) => punchView(r, { withGeo: true })),
             }));
-            return { group: groupView(g), schedule: scheduleOf(g.id), places: placesOf(g.id), members };
+            return { group: groupView(g), schedule: scheduleOf(g.id), places: placesOf(g.id), members, days: daysAll(g.id, 0) };
         });
         const mine = db.prepare('SELECT * FROM chkt_members WHERE person_id = ? ORDER BY id').all(id).map((m) => ({
-            group: { id: m.group_id, name: (groupRow(m.group_id) || {}).name || '' }, member: memberView(m), consentAt: m.consent_at, schedule: scheduleOf(m.group_id),
+            group: { id: m.group_id, name: (groupRow(m.group_id) || {}).name || '' }, member: memberView(m), consentAt: m.consent_at, schedule: scheduleOf(m.group_id), extras: extrasAll(m.id), days: daysAll(m.group_id, m.id), groupDays: daysAll(m.group_id, 0),
             punches: db.prepare("SELECT * FROM chkt_punches WHERE member_id = ? AND voided_at = '' ORDER BY at_utc, id LIMIT ?").all(m.id, MAX_EXPORT_PUNCHES).map((r) => punchView(r, { withGeo: true })),
         }));
         return { owned, mine };
@@ -672,7 +843,7 @@ module.exports = function createEndChecadorTeamDb(db, deps = {}) {
         db.transaction(() => {
             db.prepare('DELETE FROM chkt_groups WHERE owner_person_id = ?').run(id);
             db.prepare("SELECT id FROM chkt_members WHERE person_id = ? AND state = 'active'").all(id).forEach((m) => closeOpenShift(m.id));
-            db.prepare('SELECT id FROM chkt_members WHERE person_id = ?').all(id).forEach((m) => wipeGeo(m.id));
+            db.prepare('SELECT id FROM chkt_members WHERE person_id = ?').all(id).forEach((m) => { wipeGeo(m.id); wipeExtras(m.id); db.prepare('DELETE FROM chkt_days WHERE member_id = ?').run(m.id); });
             db.prepare("UPDATE chkt_members SET person_id = NULL, label = '', anonymized = 1, state = CASE WHEN state = 'active' THEN 'left' ELSE state END, left_at = CASE WHEN left_at = '' THEN ? ELSE left_at END WHERE person_id = ?").run(at, id);
         })();
     }
@@ -681,7 +852,7 @@ module.exports = function createEndChecadorTeamDb(db, deps = {}) {
 
     // ------------------------------------------------------------------ cifrado: al arrancar, vuelve a cerrar con la llave de ahora (rotación)
     let last = { at: '', sealed: 0, resealed: 0, errors: 0, skipped: '' };
-    const SEALED = [{ table: 'chkt_punches', cols: ['geo', 'note'] }, { table: 'chkt_places', cols: ['geo'] }];
+    const SEALED = [{ table: 'chkt_punches', cols: ['geo', 'note'] }, { table: 'chkt_places', cols: ['geo'] }, { table: 'chkt_extra', cols: ['note'] }];
     function unknownKids() {
         const kids = new Set();
         SEALED.forEach((p) => p.cols.forEach((c) => db.prepare(`SELECT DISTINCT substr(${c}, 8, 8) AS k FROM ${p.table} WHERE ${c} LIKE 'enc:v1:%'`).all().forEach((r) => { if (/^[0-9a-f]{8}$/.test(r.k)) kids.add(r.k); })));
@@ -719,7 +890,7 @@ module.exports = function createEndChecadorTeamDb(db, deps = {}) {
         SWITCH_KEY, SERVICE, LIMITS, UNDO_MS, MAX_RANGE_DAYS, MAX_GROUPS, MAX_MEMBERS, MAX_PLACES, MAX_MEMBERSHIPS, GPS_TOL_M, FORGOT_AFTER_H, INVITE_MS, crypto: fc, isEnabled, setEnabled, cryptoReady, cryptoState, boot, status, aggregate,
         readGroup, createGroup, updateGroup, deleteGroup, ownedOf, ownedRow, groupRow, scheduleOf, readSchedule, saveSchedule, placesOf, readPlace, createPlace, updatePlace, deletePlace,
         memberRow, membersOf, activeMemberOf, membershipsOf, createInvite, invitesOf, revokeInvite, peekInvite, previewJoin, join, leave, removeMember, relabel,
-        punch, undo, decide, stateOf, daysOf, whereFor, visibleTo, todayBoard, report, summary, memberDetail, memberWhere, ownerConfig, rulesFor, dataCounts, exportAll, forgetPerson, eraseAll, punchRows, punchView,
+        punch, undo, decide, addExtra, cancelExtra, decideExtra, calendarOf, myCalendar, setCalendar, stateOf, daysOf, whereFor, visibleTo, todayBoard, report, summary, memberDetail, memberWhere, ownerConfig, rulesFor, dataCounts, exportAll, forgetPerson, eraseAll, punchRows, punchView,
     };
 };
 Object.assign(module.exports, { normalizeCode, showCode, hashOf, LIMITS, SWITCH_KEY, MAX_GROUPS, MAX_MEMBERS, MAX_RANGE_DAYS, isDate, daysBetween });

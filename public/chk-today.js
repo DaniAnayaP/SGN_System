@@ -332,8 +332,8 @@ function make(opts = {}) {
         const bs = (a, icon, key, act) => `<button type="button" class="ctd-bs" data-a="${a}" data-act="${act}"${dis}>${icon}<span>${esc(T(key))}</span></button>`;
         if (m.phase === 'working') return `<div class="ctd-acts ctd-three">${bb('out', 'ctd-out', IC.out, 'out', 'chk-out')}${bs('break_start', IC.brk, 'breakStart', 'chk-break')}${bs('meal_start', IC.meal, 'tdMeal', 'chk-meal')}</div>`;
         if (m.phase === 'break') return `<div class="ctd-acts">${bb('break_end', 'ctd-ret', IC.inn, m.meal ? 'tdMealBack' : 'breakEnd', 'chk-break')}${bs('out', IC.out, 'out', 'chk-out')}</div>`;
-        // «Agregar tiempo extra» (solo la persona, y sin turno abierto): chico, debajo del botón principal
-        const xt = opts.canExtra ? `<button type="button" class="ctd-xt" data-a="p:xtopen" data-act="chk-p-xtopen"${dis}>${IC.plus}<span>${esc(T('xtOpen'))}</span></button>` : '';
+        // «Agregar tiempo extra» (sin turno abierto): chico, debajo del botón principal. La persona lo anota ('p:xtopen'); en un grupo se manda a autorizar ('extra')
+        const xt = opts.canExtra ? `<button type="button" class="ctd-xt" data-a="${opts.canExtra === 'send' ? 'extra' : 'p:xtopen'}" data-act="${opts.canExtra === 'send' ? 'chk-extra' : 'chk-p-xtopen'}"${dis}>${IC.plus}<span>${esc(T('xtOpen'))}</span></button>` : '';
         if (m.phase === 'done') return `<div class="ctd-acts ctd-one"><button type="button" class="ctd-bb ctd-quiet" data-a="in" data-act="chk-in"${dis}>${IC.inn}<span>${esc(lab('tdAnother'))}</span></button></div>${xt}`;
         return `<div class="ctd-acts ctd-one">${bb('in', '', IC.inn, 'in', 'chk-in')}</div>${xt}`;
     }
@@ -441,7 +441,8 @@ function make(opts = {}) {
         const esc = c.esc;
         if (!st.jornadaDefined) return `<p class="ctd-sched">${esc(c.T('tmNoSched', { g: gname() }))}</p>`;
         if (Number(st.targetMin) > 0) return `<p class="ctd-sched">${esc(c.T('tdTeamDay', { h: c.clock(st.startMin), t: c.minText(st.targetMin) }))}</p>`;
-        return `<p class="ctd-sched"><b>${esc(c.T('tmRest', { g: gname() }))}.</b> ${esc(c.T('tmRestText'))}</p>`;
+        const mark = st.dayMark && st.dayMark !== 'rest' && st.dayMark !== 'work' ? c.T(`tdMark_${st.dayMark}`) : c.T('tmRest', { g: gname() });
+        return `<p class="ctd-sched"><b>${esc(mark)}.</b> ${esc(c.T('tmRestText'))}</p>`;
     }
     const noticeBox = (c, kind, text, extra) => `<div class="chk-notice chk-${kind}" role="status">${kind === 'ok' ? c.ICONS.ok : c.ICONS.warn}<span>${c.esc(text)}</span>${extra || ''}</div>`;
     const undoBtn = (c) => {

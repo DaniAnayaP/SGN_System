@@ -14,6 +14,11 @@ const TEXTS = {
         tm_home_p: 'Arma grupos para checar con las personas de tu equipo, aunque tu negocio no use SGN. Tú ves las horas; ellas checan gratis.', tm_owned_h: 'Grupos que administro', tm_member_h: 'Grupos donde checo', tm_none_owned: 'Todavía no administras ningún grupo.',
         tm_new: 'Crear un grupo', tm_new_name: 'Nombre del grupo (por ejemplo, Taller Centro)', tm_new_do: 'Crear grupo', tm_join: 'Tengo un código', tm_open: 'Abrir', tm_people_1: '1 persona', tm_people_n: '{n} personas', tm_pending_n: '{n} invitación(es) sin usar', tm_paused: 'En pausa',
         tm_need_h: 'Para crear tu equipo necesitas el servicio Checador', tm_need_p: 'Empieza tu mes de prueba (30 días gratis). Las personas de tu equipo checan gratis.', tm_need_btn: 'Empezar mi mes de prueba', tm_limit: 'Ya tienes 3 grupos. Borra uno para crear otro.',
+        tm_st_off: 'Hoy no le toca', tmh_c_off: 'no les toca hoy', tmh_nobody_shift: 'Hoy nadie tiene turno.', tm_mk_work: 'Trabajo', tm_mk_rest: 'Descanso', tm_mk_obl: 'Descanso obligatorio', tm_mk_fes: 'Festivo', tm_mk_asu: 'Asueto', tm_mk_vac: 'Vacaciones', tm_mk_inc: 'Incapacidad', tm_mk_per: 'Permiso',
+        tmh_xt_h: 'Tiempo extra agregado', tmh_xt_p: 'Tiempo extra que no se checó: cuenta en sus horas solo si lo autorizas.', tmh_xt_line: '{d} · de {a} a {b} · {m}', tmh_xt_yes_for: 'Autorizar el tiempo extra de {name}', tmh_xt_no_for: 'No autorizar el tiempo extra de {name}', tmh_xt_done_yes: 'Tiempo extra autorizado: ya cuenta en sus horas.', tmh_xt_done_no: 'No autorizado: ese rato no cuenta.', tm_xs_pending: 'Por autorizar', tm_xs_approved: 'Autorizado', tm_xs_rejected: 'No autorizado',
+        tm_cal_h: 'Días festivos y permisos', tm_cal_p: 'Festivos y asuetos del grupo, o vacaciones, permisos e incapacidades de una persona. Esos días no cuentan como falta ni retardo.', tm_cal_btn: 'Abrir el año del grupo', tm_cal_back: '‹ Administrar grupo', tm_cal_who: '¿De quién?', tm_cal_all: 'Todo el grupo',
+        tm_cal_note_all: 'Los descansos obligatorios ya vienen marcados. Lo que marques vale para todo el grupo.', tm_cal_note_one: 'Vale solo para {name}. Lo que marques aquí manda sobre lo del grupo.', tm_cal_reset: 'Dejarlo como dice el horario', tm_cal_reset_one: 'Dejarlo como el grupo',
+        tmXtText: 'Si trabajaste un rato y no lo checaste, agrégalo aquí. Cuenta cuando quien administra el grupo lo autorice.', tmXtSent: 'Mandado. Cuenta cuando quien administra el grupo lo autorice.', tmXtSave: 'Mandar a autorizar', tmXtNeed: 'Escribe de qué hora a qué hora y qué hiciste.',
         tm_back: '‹ Mis grupos', tm_back_in: '‹ Volver', tm_nav_punch: 'Checar', tm_nav_days: 'Mis checadas', tm_nav_stats: 'Análisis', tm_nav_home: 'Mis grupos', tm_nav_group: 'Mi grupo', tm_load: 'Cargando…', tm_retry: 'Reintentar', tm_err: 'No se pudo cargar. Revisa tu internet.',
         tm_today_h: 'Quién está checando hoy', tm_st_in: 'Trabajando', tm_st_break: 'En descanso', tm_st_out: 'Ya salió', tm_st_none: 'Sin checar', tm_st_forgot: 'Turno abierto de más', tm_since: 'desde las {t}', tm_late: '{n} min tarde', tm_inside: 'Dentro del lugar', tm_outside: 'Fuera del lugar', tm_noloc: 'Sin ubicación',
         tm_summary: '{a} trabajando · {b} en descanso · {c} ya salieron · {d} sin checar', tm_nobody: 'Todavía no hay personas en el grupo. Invita a la primera en «Administrar grupo».', tm_pend_line: '{n} invitación(es) esperando a que la usen.', tm_worked_today: 'Hoy: {t}',
@@ -21,7 +26,7 @@ const TEXTS = {
         tm_nohours: 'Todavía no hay personas con horas en este periodo.', tm_xnote: '«Extra por día» es lo que pasan del horario de cada día. «Extra de la semana» es lo que pasan del total de la semana. Son dos formas de contarlo; no se suman.', tm_csv: 'Descargar el CSV de horas', tm_csv_done: 'Listo, se descargó el archivo.',
         tm_detail_days: 'Días de {name}', tm_no_days: 'Sin checadas en este periodo.', tm_where: 'Ver dónde', tm_where_none: 'Ese día no hay ubicaciones guardadas.', tm_kind_meal_start: 'Salida a comer', tm_kind_meal_end: 'Regreso de comer', tm_st_meal: 'En comida', tmh_meal_dur: 'Comida · {t}', tmh_early: 'Salida antes de tiempo: faltaron {t}', tm_au_pending: 'Por autorizar', tm_au_yes: 'Autorizada', tm_au_no: 'No autorizada', tm_au_covered: 'Ya completó su día',
         tmh_auth_h: 'Por autorizar ({n})', tmh_auth_p: 'Salidas antes de tiempo. Lo que decidas no cambia sus horas: solo queda escrito.', tmh_auth_line: '{d} · salió a las {t} · faltaron {m}', tmh_auth_nonote: 'Sin observación', tmh_auth_yes: 'Autorizar', tmh_auth_no: 'No autorizar', tmh_auth_yes_for: 'Autorizar la salida de {name}', tmh_auth_no_for: 'No autorizar la salida de {name}', tmh_auth_done_yes: 'Salida autorizada.', tmh_auth_done_no: 'Quedó como no autorizada.',
-        tm_c5: 'Las observaciones que escribas si sales antes de tiempo, para autorizarlas o no.', tm_kind_in: 'Entrada', tm_kind_out: 'Salida', tm_kind_break_start: 'Descanso', tm_kind_break_end: 'Regreso', tm_map: 'Ver en el mapa',
+        tm_c5: 'Las observaciones que escribas si sales antes de tiempo o si agregas tiempo extra, para autorizarlos o no.', tm_kind_in: 'Entrada', tm_kind_out: 'Salida', tm_kind_break_start: 'Descanso', tm_kind_break_end: 'Regreso', tm_map: 'Ver en el mapa',
         tm_people_h: 'Personas del grupo', tm_inv_h: 'Invitar a una persona', tm_inv_label: 'Nombre de la persona (así la verás tú)', tm_inv_do: 'Crear invitación', tm_inv_code_h: 'Invitación lista para {label}', tm_inv_code_p: 'Dale este código. Vale 7 días y se usa una sola vez. Ella o él lo escribe en Umbral, en «Tengo un código» (en Servicios, o en Cuenta › Mi perfil › Checador). El código solo se ve ahora.',
         tm_copy: 'Copiar código', tm_share: 'Compartir', tm_copied: 'Código copiado.', tm_share_msg: 'Te invito a checar en el grupo «{g}» con Umbral. Tu código (vale 7 días, un solo uso): {code}. En Umbral: «Tengo un código» (en Servicios, o en Cuenta › Mi perfil › Checador).', tm_inv_close: 'Listo',
         tm_pend_h: 'Invitaciones sin usar', tm_revoke: 'Anular', tm_expires: 'vence el {d}', tm_members_h: 'Integrantes', tm_rename: 'Cambiar nombre', tm_remove: 'Quitar', tm_remove_ask: '¿Quitar a «{name}»? Se conservan sus horas ya trabajadas y se borra su ubicación exacta.', tm_remove_yes: 'Sí, quitar', tm_no: 'No',
@@ -43,6 +48,10 @@ const TEXTS = {
         tm_del_data_ask: 'Se borran los grupos que administras y tus checadas en los grupos donde checas quedan como «Persona que salió», sin ubicación. No se puede deshacer. Escribe tu PIN para confirmar.', tm_pin: 'Tu PIN', tm_del_do: 'Sí, borrar todo', tm_del_done: 'Se borraron tus datos del Checador de equipo.', tm_dl_done: 'Listo, se descargó tu archivo.',
         tm_e_BAD_CREDENTIALS: 'El PIN no es correcto.', tm_e_PIN: 'Escribe tu PIN de 4 a 6 números.', tm_e_LOCKED: 'Demasiados intentos. Espera un momento.',
         locOn: 'Tu ubicación solo se guarda en el momento de checar.', closedTitle: 'Este grupo no está disponible ahora', closedText: 'Puede que SGN tenga cerrado el Checador de equipo por ahora. Tus checadas siguen guardadas.', gpsHint: 'Si tu celular no da la ubicación, igual se guarda tu checada como «Sin ubicación».', pTarget: 'Horario del grupo', pColTarget: 'Horario',
+        m_chk_t_xauth: 'Autoriza (o no) un tiempo extra que la persona no checó. Solo lo autorizado cuenta en sus horas.', m_chk_t_xauth_e: 'Ana se quedó a hacer inventario y lo agregó.',
+        m_chk_t_cal: 'Abre el año del grupo: marcas festivos, asuetos y las vacaciones o permisos de cada quien.', m_chk_t_cal_e: 'El 24 de diciembre no se trabaja.',
+        m_chk_t_cal_back: 'Regresa a «Administrar grupo».', m_chk_t_cal_back_e: 'Ya marcaste las vacaciones.',
+        m_chk_t_cal_who: 'Elige si los días que marques son para todo el grupo o para una persona.', m_chk_t_cal_who_e: 'Las vacaciones de Ana.',
         m_chk_t_home: 'Regresa a la lista de tus grupos.', m_chk_t_home_e: 'Terminas de ver un grupo y vuelves a «Mis grupos».',
         m_chk_t_group: 'Abre ese grupo: si lo administras, ves quién está checando hoy; si solo checas en él, ves tu pantalla de checar.', m_chk_t_group_e: 'Tocas «Abrir» en «Taller Centro».',
         m_chk_t_admin: 'Abre las personas y las reglas del grupo: invitar, cambiar el horario, los lugares o borrar el grupo.', m_chk_t_admin_e: 'Entra alguien nuevo y le creas su invitación.',
@@ -108,6 +117,11 @@ const TEXTS = {
         tm_home_p: 'Create groups to clock with the people of your team, even if your business does not use SGN. You see the hours; they clock for free.', tm_owned_h: 'Groups I run', tm_member_h: 'Groups where I clock', tm_none_owned: 'You do not run any group yet.',
         tm_new: 'Create a group', tm_new_name: 'Group name (for example, Downtown Workshop)', tm_new_do: 'Create group', tm_join: 'I have a code', tm_open: 'Open', tm_people_1: '1 person', tm_people_n: '{n} people', tm_pending_n: '{n} unused invitation(s)', tm_paused: 'Paused',
         tm_need_h: 'To create your team you need the Time clock service', tm_need_p: 'Start your trial month (30 days free). The people of your team clock for free.', tm_need_btn: 'Start my trial month', tm_limit: 'You already have 3 groups. Delete one to create another.',
+        tm_st_off: 'Not scheduled today', tmh_c_off: 'not scheduled today', tmh_nobody_shift: 'Nobody has a shift today.', tm_mk_work: 'Work', tm_mk_rest: 'Rest', tm_mk_obl: 'Official holiday', tm_mk_fes: 'Holiday', tm_mk_asu: 'Day off given', tm_mk_vac: 'Vacation', tm_mk_inc: 'Sick leave', tm_mk_per: 'Permission',
+        tmh_xt_h: 'Added overtime', tmh_xt_p: 'Overtime that was not clocked: it counts in their hours only if you approve it.', tmh_xt_line: '{d} · from {a} to {b} · {m}', tmh_xt_yes_for: 'Approve {name}’s overtime', tmh_xt_no_for: 'Do not approve {name}’s overtime', tmh_xt_done_yes: 'Overtime approved: it now counts in their hours.', tmh_xt_done_no: 'Not approved: that time does not count.', tm_xs_pending: 'Waiting for approval', tm_xs_approved: 'Approved', tm_xs_rejected: 'Not approved',
+        tm_cal_h: 'Holidays and leave', tm_cal_p: 'Holidays for the group, or vacation, permission and sick leave for one person. Those days are not an absence or a late arrival.', tm_cal_btn: 'Open the group’s year', tm_cal_back: '‹ Manage group', tm_cal_who: 'For whom?', tm_cal_all: 'Whole group',
+        tm_cal_note_all: 'Official holidays come already marked. What you mark applies to the whole group.', tm_cal_note_one: 'Applies only to {name}. What you mark here overrides the group.', tm_cal_reset: 'Leave it as the schedule says', tm_cal_reset_one: 'Leave it as the group',
+        tmXtText: 'If you worked some time and did not clock it, add it here. It counts when whoever runs the group approves it.', tmXtSent: 'Sent. It counts when whoever runs the group approves it.', tmXtSave: 'Send for approval', tmXtNeed: 'Write from what time to what time and what you did.',
         tm_back: '‹ My groups', tm_back_in: '‹ Back', tm_nav_punch: 'Clock', tm_nav_days: 'My punches', tm_nav_stats: 'Analysis', tm_nav_home: 'My groups', tm_nav_group: 'My group', tm_load: 'Loading…', tm_retry: 'Try again', tm_err: 'It could not be loaded. Check your internet.',
         tm_today_h: 'Who is clocking today', tm_st_in: 'Working', tm_st_break: 'On break', tm_st_out: 'Already out', tm_st_none: 'Not clocked', tm_st_forgot: 'Shift open too long', tm_since: 'since {t}', tm_late: '{n} min late', tm_inside: 'Inside the place', tm_outside: 'Outside the place', tm_noloc: 'No location',
         tm_summary: '{a} working · {b} on break · {c} already out · {d} not clocked', tm_nobody: 'There are no people in the group yet. Invite the first one in “Manage group”.', tm_pend_line: '{n} invitation(s) waiting to be used.', tm_worked_today: 'Today: {t}',
@@ -115,7 +129,7 @@ const TEXTS = {
         tm_nohours: 'There are no people with hours in this period yet.', tm_xnote: '“Overtime per day” is what they go over the schedule of each day. “Overtime of the week” is what they go over the weekly total. They are two ways to count it; they do not add up.', tm_csv: 'Download the hours CSV', tm_csv_done: 'Done, the file was downloaded.',
         tm_detail_days: 'Days of {name}', tm_no_days: 'No punches in this period.', tm_where: 'See where', tm_where_none: 'There are no saved locations that day.', tm_kind_meal_start: 'Went to eat', tm_kind_meal_end: 'Back from the meal', tm_st_meal: 'At their meal', tmh_meal_dur: 'Meal · {t}', tmh_early: 'Left early: {t} short', tm_au_pending: 'Waiting for approval', tm_au_yes: 'Approved', tm_au_no: 'Not approved', tm_au_covered: 'Made up their day',
         tmh_auth_h: 'To approve ({n})', tmh_auth_p: 'Early clock-outs. What you decide does not change their hours: it is only written down.', tmh_auth_line: '{d} · left at {t} · {m} short', tmh_auth_nonote: 'No note', tmh_auth_yes: 'Approve', tmh_auth_no: 'Do not approve', tmh_auth_yes_for: 'Approve the early clock-out of {name}', tmh_auth_no_for: 'Do not approve the early clock-out of {name}', tmh_auth_done_yes: 'Early clock-out approved.', tmh_auth_done_no: 'Saved as not approved.',
-        tm_c5: 'The notes you write if you leave early, to approve them or not.', tm_kind_in: 'Clock in', tm_kind_out: 'Clock out', tm_kind_break_start: 'Break', tm_kind_break_end: 'Back', tm_map: 'See on the map',
+        tm_c5: 'The notes you write if you leave early or add overtime, to approve them or not.', tm_kind_in: 'Clock in', tm_kind_out: 'Clock out', tm_kind_break_start: 'Break', tm_kind_break_end: 'Back', tm_map: 'See on the map',
         tm_people_h: 'People in the group', tm_inv_h: 'Invite a person', tm_inv_label: 'Name of the person (how you will see them)', tm_inv_do: 'Create invitation', tm_inv_code_h: 'Invitation ready for {label}', tm_inv_code_p: 'Give them this code. It is valid for 7 days and works once. They type it in Umbral, in “I have a code” (in Services, or in Account › My profile › Time clock). The code is only shown now.',
         tm_copy: 'Copy code', tm_share: 'Share', tm_copied: 'Code copied.', tm_share_msg: 'I invite you to clock in the group “{g}” with Umbral. Your code (valid 7 days, one use): {code}. In Umbral: “I have a code” (in Services, or in Account › My profile › Time clock).', tm_inv_close: 'Done',
         tm_pend_h: 'Unused invitations', tm_revoke: 'Cancel', tm_expires: 'expires {d}', tm_members_h: 'Members', tm_rename: 'Change name', tm_remove: 'Remove', tm_remove_ask: 'Remove “{name}”? Their hours already worked are kept and their exact location is deleted.', tm_remove_yes: 'Yes, remove', tm_no: 'No',
@@ -137,6 +151,10 @@ const TEXTS = {
         tm_del_data_ask: 'The groups you run are deleted and your punches in the groups where you clock stay as “Person who left”, without location. It cannot be undone. Write your PIN to confirm.', tm_pin: 'Your PIN', tm_del_do: 'Yes, delete everything', tm_del_done: 'Your team time clock data was deleted.', tm_dl_done: 'Done, your file was downloaded.',
         tm_e_BAD_CREDENTIALS: 'The PIN is not correct.', tm_e_PIN: 'Write your PIN of 4 to 6 digits.', tm_e_LOCKED: 'Too many attempts. Wait a moment.',
         locOn: 'Your location is only saved at the moment you clock.', closedTitle: 'This group is not available right now', closedText: 'SGN may have the team time clock closed for now. Your punches are still saved.', gpsHint: 'If your phone does not give the location, your punch is still saved as “No location”.', pTarget: 'Schedule of the group', pColTarget: 'Schedule',
+        m_chk_t_xauth: 'Approves (or not) overtime the person did not clock. Only approved time counts in their hours.', m_chk_t_xauth_e: 'Ana stayed to take inventory and added it.',
+        m_chk_t_cal: 'Opens the group’s year: mark holidays and each person’s vacation or permission.', m_chk_t_cal_e: 'Nobody works on December 24.',
+        m_chk_t_cal_back: 'Goes back to “Manage group”.', m_chk_t_cal_back_e: 'You marked the vacation.',
+        m_chk_t_cal_who: 'Choose whether the days you mark are for the whole group or one person.', m_chk_t_cal_who_e: 'Ana’s vacation.',
         m_chk_t_home: 'Goes back to the list of your groups.', m_chk_t_home_e: 'You finish looking at a group and return to “My groups”.',
         m_chk_t_group: 'Opens that group: if you run it, you see who is clocking today; if you only clock in it, you see your clock screen.', m_chk_t_group_e: 'You tap “Open” on “Downtown Workshop”.',
         m_chk_t_admin: 'Opens the people and rules of the group: invite, change the schedule, the places or delete the group.', m_chk_t_admin_e: 'Someone new joins and you create their invitation.',
@@ -200,7 +218,7 @@ const TEXTS = {
 };
 // Los botones que el Modo ayuda explica (mi-help.js los tiene en su lista; el texto de cada uno es m_chk_t_* en mi-chk.js)
 const ACTS = ['chk-t-home', 'chk-t-group', 'chk-t-admin', 'chk-t-admin-back', 'chk-t-hours-back', 'chk-t-new', 'chk-t-join', 'chk-t-period', 'chk-t-prev', 'chk-t-next', 'chk-t-csv', 'chk-t-person', 'chk-t-where', 'chk-t-inv-copy', 'chk-t-inv-share', 'chk-t-inv-close', 'chk-t-revoke', 'chk-t-remove', 'chk-t-remove-yes', 'chk-t-remove-no', 'chk-t-rename',
-    'chk-t-fill', 'chk-t-place-del', 'chk-t-place-del-yes', 'chk-t-place-del-no', 'chk-t-del', 'chk-t-del-yes', 'chk-t-del-no', 'chk-t-leave', 'chk-t-leave-yes', 'chk-t-leave-no', 'chk-t-back', 'chk-t-retry', 'chk-t-new-do', 'chk-t-inv-do', 'chk-t-rel-do', 'chk-t-rules-do', 'chk-t-place-do', 'chk-t-code-do', 'chk-t-consent-do', 'chk-t-download', 'chk-t-data-ask', 'chk-t-data-do', 'chk-t-card-open', 'chk-t-card-join', 'chk-t-switch', 'chk-t-more', 'chk-t-refresh', 'chk-t-person-week', 'chk-t-cmp', 'chk-t-csv2', 'chk-t-auth'];
+    'chk-t-fill', 'chk-t-place-del', 'chk-t-place-del-yes', 'chk-t-place-del-no', 'chk-t-del', 'chk-t-del-yes', 'chk-t-del-no', 'chk-t-leave', 'chk-t-leave-yes', 'chk-t-leave-no', 'chk-t-back', 'chk-t-retry', 'chk-t-new-do', 'chk-t-inv-do', 'chk-t-rel-do', 'chk-t-rules-do', 'chk-t-place-do', 'chk-t-code-do', 'chk-t-consent-do', 'chk-t-download', 'chk-t-data-ask', 'chk-t-data-do', 'chk-t-card-open', 'chk-t-card-join', 'chk-t-switch', 'chk-t-more', 'chk-t-refresh', 'chk-t-person-week', 'chk-t-cmp', 'chk-t-csv2', 'chk-t-auth', 'chk-t-xauth', 'chk-t-cal', 'chk-t-cal-back', 'chk-t-cal-who'];
 const DAY_MS = 86400000;
 const pad = (n) => String(n).padStart(2, '0');
 const ymd = (d) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
@@ -236,8 +254,8 @@ function boardOrder(members) { return [...(members || [])].sort((a, b) => rankOf
 // «7 de 9»: ya checaron HOY = quien tiene una checada de hoy. Quien trae un turno abierto desde AYER todavía no checó hoy (sale aparte como «turno abierto de más»); los contadores de abajo suman el total.
 function boardCounts(b) {
     const ms = (b && b.members) || []; const total = ms.length; const n = (st) => ms.filter((m) => m.status === st).length;
-    const none = n('none'); const today = b && b.today; const oldOpen = ms.filter((m) => m.status === 'forgot' && today && m.sinceDate && m.sinceDate < today).length;
-    return { total, arrived: total - none - oldOpen, none, odd: ms.filter((m) => m.status === 'forgot' || m.inside === false).length, outside: ms.filter((m) => m.status !== 'none' && m.inside === false).length, working: n('in'), onBreak: n('break'), out: n('out'), forgot: n('forgot'), late: ms.filter((m) => Number(m.lateMin) > 0).length };
+    const none = n('none'); const off = n('off'); const today = b && b.today; const oldOpen = ms.filter((m) => m.status === 'forgot' && today && m.sinceDate && m.sinceDate < today).length;
+    return { total: total - off, off, arrived: total - off - none - oldOpen, none, odd: ms.filter((m) => m.status === 'forgot' || m.inside === false).length, outside: ms.filter((m) => m.status !== 'none' && m.inside === false).length, working: n('in'), onBreak: n('break'), out: n('out'), forgot: n('forgot'), late: ms.filter((m) => Number(m.lateMin) > 0).length };
 }
 const hmMin = (t) => Number(String(t).slice(0, 2)) * 60 + Number(String(t).slice(3, 5));
 const minDiff = (a, b) => (((hmMin(b) - hmMin(a)) % 1440) + 1440) % 1440;
@@ -263,7 +281,7 @@ function make(H) {
     H.addTexts('es', TEXTS.es); H.addTexts('en', TEXTS.en);
     const X = { screen: 'home', gid: 0, otab: 'today', groups: null, loading: false, err: false, cfg: null, board: null, report: null, period: 'week', off: 0, detail: null, detailMember: null, where: null, whereDate: '', msg: null, busy: false, invite: null,
         confirm: '', rename: 0, placeBusy: false, newOpen: false, leaveAsk: false, mctl: null, mgid: 0, sched: null,
-        showAll: false, boardAt: 0, detailKind: 'week', detailRow: null, cmp: false };
+        showAll: false, boardAt: 0, detailKind: 'week', detailRow: null, cmp: false, cal: null };
     const lang = () => H.lang();
     const loc = () => (lang() === 'en' ? 'en-US' : 'es-MX');
     const min = (m) => { const h = Math.floor(m / 60); const r = m % 60; return h ? `${h} ${T('tm_h')}${r ? ` ${r} ${T('tm_min')}` : ''}` : `${r} ${T('tm_min')}`; };
@@ -279,6 +297,9 @@ function make(H) {
     const auChip = (p) => { const k = p.auth === 'pending' && p.covered ? ['tm_au_covered', 'chk-good'] : { pending: ['tm_au_pending', 'chk-warn'], yes: ['tm_au_yes', 'chk-good'], no: ['tm_au_no', 'chk-bad'] }[p.auth]; return k ? `<span class="chk-chip ${k[1]}">${esc(T(k[0]))}</span>` : ''; };
     const whyLine = (p) => (p.earlyMin > 0 ? `<span class="chkt-why">${esc(T('tmh_early', { t: min(p.earlyMin) }))}${p.note ? ` · “${esc(p.note)}”` : ''} ${auChip(p)}</span>` : '');
     const authBtns = (id, name, now) => `<span class="chkt-authbtns">${now === 'yes' ? '' : `<button type="button" class="mi-btn small" data-act="chk-t-auth" data-id="${id}" data-yes="1" aria-label="${esc(T('tmh_auth_yes_for', { name }))}">${esc(T('tmh_auth_yes'))}</button>`}${now === 'no' ? '' : `<button type="button" class="mi-btn small ghost" data-act="chk-t-auth" data-id="${id}" data-yes="0" aria-label="${esc(T('tmh_auth_no_for', { name }))}">${esc(T('tmh_auth_no'))}</button>`}</span>`;
+    // tiempo extra que no se checó: sus botones y su renglón (con en qué quedó)
+    const xtBtns = (id, name, now) => `<span class="chkt-authbtns">${now === 'approved' ? '' : `<button type="button" class="mi-btn small" data-act="chk-t-xauth" data-id="${id}" data-yes="1" aria-label="${esc(T('tmh_xt_yes_for', { name }))}">${esc(T('tmh_auth_yes'))}</button>`}${now === 'rejected' ? '' : `<button type="button" class="mi-btn small ghost" data-act="chk-t-xauth" data-id="${id}" data-yes="0" aria-label="${esc(T('tmh_xt_no_for', { name }))}">${esc(T('tmh_auth_no'))}</button>`}</span>`;
+    const xtBlock = (list, name) => ((list || []).length ? `<h4>${esc(T('tmh_xt_h'))}</h4><ul class="chkt-list">${list.map((x) => `<li class="chkt-req"><span>${esc(T('tmh_xt_line', { d: dayText(x.date), a: clock(hmMin(x.from)), b: clock(hmMin(x.to)), m: min(x.minutes) }))}</span><span><span class="chk-chip ${{ pending: 'chk-warn', approved: 'chk-good', rejected: 'chk-bad' }[x.status] || ''}">${esc(T(`tm_xs_${x.status}`))}</span></span>${x.note ? `<span class="chkt-note">“${esc(x.note)}”</span>` : ''}${xtBtns(x.id, name, x.status)}</li>`).join('')}</ul>` : '');
     const owner = () => !!(S.me && S.me.chkt && S.me.chkt.owner);
     async function run(fn) { // una acción: ocupado → hecho → pinta; los errores salen como aviso (y la sesión vencida la atiende la app)
         if (X.busy) return; X.busy = true; X.msg = null;
@@ -313,7 +334,7 @@ function make(H) {
             X.err = false;
         } catch (e) { if (!H.fail(e, true)) X.err = true; }
     }
-    const goHome = () => { X.screen = 'home'; X.gid = 0; X.detail = null; X.where = null; X.invite = null; X.msg = null; X.confirm = ''; X.rename = 0; X.leaveAsk = false; if (X.mctl) { X.mctl.destroy(); X.mctl = null; } };
+    const goHome = () => { X.screen = 'home'; X.cal = null; X.gid = 0; X.detail = null; X.where = null; X.invite = null; X.msg = null; X.confirm = ''; X.rename = 0; X.leaveAsk = false; if (X.mctl) { X.mctl.destroy(); X.mctl = null; } };
 
     // ---------------- «Checar»: solo marcar (elegir el grupo) ----------------
     const waitHtml = () => (X.err ? `<p class="mi-muted" role="status">${esc(T('tm_err'))}</p><button type="button" class="mi-btn" data-act="chk-t-retry">${esc(T('tm_retry'))}</button>` : !X.groups ? `<p class="mi-muted" role="status">${esc(T('tm_load'))}</p>` : '');
@@ -346,7 +367,7 @@ function make(H) {
     // ---- iconos chicos (siempre con su palabra al lado: nunca solo color) ----
     const ic = (inner) => `<svg class="chkt-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
     const TI = {
-        none: ic('<circle cx="12" cy="12" r="8" stroke-dasharray="3 3"/>'), in: ic('<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4.5l3 1.8M9 3h6"/>'), break: ic('<path d="M5 9h11v4a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10h1.5a2.5 2.5 0 0 1 0 5H16M8 3.5v2M12 3.5v2"/>'),
+        none: ic('<circle cx="12" cy="12" r="8" stroke-dasharray="3 3"/>'), off: ic('<path d="M3 18v-8h13a5 5 0 0 1 5 5v3M3 14h18M3 18v2M21 18v2"/>'), in: ic('<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4.5l3 1.8M9 3h6"/>'), break: ic('<path d="M5 9h11v4a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10h1.5a2.5 2.5 0 0 1 0 5H16M8 3.5v2M12 3.5v2"/>'),
         out: ic('<path d="M5 12.5l4.5 4.5L19 7.5"/>'), odd: ic('<path d="M12 4l9 16H3z M12 10v4.5M12 17.5h.01"/>'), pin: ic('<path d="M12 21s7-6.2 7-11.2A7 7 0 0 0 5 9.8C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.4"/>'), refresh: ic('<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>'),
         up: ic('<path d="M12 19V6M6 11l6-6 6 6"/>'), down: ic('<path d="M12 5v13M6 13l6 6 6-6"/>'), same: ic('<path d="M5 9h14M5 15h14"/>'),
     };
@@ -368,8 +389,8 @@ function make(H) {
         return '';
     }
     function whoRow(m, today) {
-        const cfg = { none: ['tm_st_none', TI.none, ''], forgot: ['tm_st_forgot', TI.odd, 'chk-warn'], in: ['tm_st_in', TI.in, 'chk-good'], break: ['tm_st_break', TI.break, 'chk-info'], out: ['tm_st_out', TI.out, ''] }[m.status] || ['tm_st_none', TI.none, ''];
-        const stName = m.status === 'break' && m.meal ? 'tm_st_meal' : cfg[0]; const since = sinceLine(m, today); const work = m.workedMin && m.status !== 'none' ? T('tm_worked_today', { t: min(m.workedMin) }) : '';
+        const cfg = { none: ['tm_st_none', TI.none, ''], forgot: ['tm_st_forgot', TI.odd, 'chk-warn'], in: ['tm_st_in', TI.in, 'chk-good'], break: ['tm_st_break', TI.break, 'chk-info'], out: ['tm_st_out', TI.out, ''], off: [m.mark && m.mark !== 'rest' && m.mark !== 'work' ? `tm_mk_${m.mark}` : 'tm_st_off', TI.off, 'chk-info'] }[m.status] || ['tm_st_none', TI.none, ''];
+        const stName = m.status === 'break' && m.meal ? 'tm_st_meal' : cfg[0]; const since = sinceLine(m, today); const work = m.workedMin && m.status !== 'none' && m.status !== 'off' ? T('tm_worked_today', { t: min(m.workedMin) }) : '';
         const ini = [...String(m.label || '?').trim()][0] || '?';
         // aquí, en esta fila, es donde después se sumará «Avisar» a quien falta (paso 4: pide consentimiento al unirse y revisión del abogado)
         return `<li class="chkt-who chkt-who-${m.status}"><span class="chkt-av" aria-hidden="true">${esc(ini.toUpperCase())}</span><div class="chkt-wbody"><b>${esc(m.label)}</b>
@@ -388,11 +409,13 @@ function make(H) {
         const ct = (cls, icon, n, label) => (n > 0 ? `<li class="chkt-ct ${cls}">${icon}<b>${n}</b> <span>${esc(label)}</span></li>` : '');
         const hero = cts.total ? `<section class="chkt-hero" aria-label="${esc(T('tmh_bar_aria', { a: cts.arrived, b: cts.total }))}"><p class="chkt-bigline"><b>${esc(T('tmh_of', { a: cts.arrived, b: cts.total }))}</b> <span>${esc(T('tmh_checked'))}</span></p>
             <div class="chkt-bar" role="img" aria-label="${esc(T('tmh_bar_aria', { a: cts.arrived, b: cts.total }))}"><i style="width:${pct}%"></i></div>
-            <ul class="chkt-cts">${ct('chkt-ct-none', TI.none, cts.none, T('tm_st_none'))}${ct('chkt-ct-odd', TI.odd, cts.forgot, T('tm_st_forgot'))}${ct('chkt-ct-in', TI.in, cts.working, T('tm_st_in'))}${ct('chkt-ct-brk', TI.break, cts.onBreak, T('tm_st_break'))}${ct('chkt-ct-out', TI.out, cts.out, T('tmh_c_out'))}${ct('chkt-ct-odd chkt-ct-attr', TI.pin, cts.outside, T('tm_outside'))}</ul>${cts.none === 0 ? `<p class="mi-muted chkt-allin">${esc(T('tmh_all_in'))}</p>` : ''}</section>` : '';
+            <ul class="chkt-cts">${ct('chkt-ct-none', TI.none, cts.none, T('tm_st_none'))}${ct('chkt-ct-odd', TI.odd, cts.forgot, T('tm_st_forgot'))}${ct('chkt-ct-in', TI.in, cts.working, T('tm_st_in'))}${ct('chkt-ct-brk', TI.break, cts.onBreak, T('tm_st_break'))}${ct('chkt-ct-out', TI.out, cts.out, T('tmh_c_out'))}${ct('chkt-ct-odd chkt-ct-attr', TI.pin, cts.outside, T('tm_outside'))}${ct('chkt-ct-out', TI.off, cts.off, T('tmh_c_off'))}</ul>${cts.none === 0 ? `<p class="mi-muted chkt-allin">${esc(T('tmh_all_in'))}</p>` : ''}</section>` : cts.off ? `<section class="chkt-hero"><p class="chkt-bigline">${TI.off} <span>${esc(T('tmh_nobody_shift'))}</span></p></section>` : '';
         const upd = X.boardAt ? (() => { const d = new Date(X.boardAt); const mm = d.getHours() * 60 + d.getMinutes(); return T(((d.getHours() % 12) || 12) === 1 ? 'tmh_updated1' : 'tmh_updated', { t: clock(mm) }); })() : '';
         const foot = `<div class="chkt-foot"><button type="button" class="chk-link chkt-refresh" data-act="chk-t-refresh"${X.busy ? ' disabled' : ''}>${TI.refresh}${esc(T('tmh_refresh'))}</button>${upd ? `<span class="mi-muted chk-small">${esc(upd)}</span>` : ''}</div>`;
-        const early = b.early || [];
-        const auth = early.length ? `<section class="chkt-auth"><h4>${esc(T('tmh_auth_h', { n: early.length }))}</h4><p class="mi-muted chk-small">${esc(T('tmh_auth_p'))}</p><ul class="chkt-list">${early.map((e) => `<li class="chkt-req"><b>${esc(e.label)}</b><span class="mi-muted chk-small">${esc(T('tmh_auth_line', { d: dayWord(e.date, b.today), t: hm(e.time), m: min(e.min) }))}</span><span class="chkt-note">${e.note ? `“${esc(e.note)}”` : esc(T('tmh_auth_nonote'))}</span>${authBtns(e.punchId, e.label)}</li>`).join('')}</ul></section>` : '';
+        const early = b.early || []; const xts = b.extras || []; const waiting = early.length + xts.length;
+        const earlyList = early.length ? `<p class="mi-muted chk-small">${esc(T('tmh_auth_p'))}</p><ul class="chkt-list">${early.map((e) => `<li class="chkt-req"><b>${esc(e.label)}</b><span class="mi-muted chk-small">${esc(T('tmh_auth_line', { d: dayWord(e.date, b.today), t: hm(e.time), m: min(e.min) }))}</span><span class="chkt-note">${e.note ? `“${esc(e.note)}”` : esc(T('tmh_auth_nonote'))}</span>${authBtns(e.punchId, e.label)}</li>`).join('')}</ul>` : '';
+        const xtList = xts.length ? `<p class="mi-muted chk-small">${esc(T('tmh_xt_p'))}</p><ul class="chkt-list">${xts.map((x) => `<li class="chkt-req"><b>${esc(x.label)}</b><span class="mi-muted chk-small">${esc(T('tmh_xt_line', { d: dayWord(x.date, b.today), a: hm(x.from), b: hm(x.to), m: min(x.minutes) }))}</span><span class="chkt-note">${x.note ? `“${esc(x.note)}”` : ''}</span>${xtBtns(x.id, x.label, x.status)}</li>`).join('')}</ul>` : '';
+        const auth = waiting ? `<section class="chkt-auth"><h4>${esc(T('tmh_auth_h', { n: waiting }))}</h4>${earlyList}${xtList}</section>` : '';
         return `${switchHtml()}<h3 class="chkt-date">${esc(T('tmh_today', { d: dayLong(b.today) }))}</h3>${hero}${auth}${rows ? `<ul class="chkt-list chkt-whos">${rows}</ul>${more}` : `<p class="mi-muted">${esc(T('tm_nobody'))}</p>`}${b.pending ? `<p class="mi-muted chk-small">${esc(T('tm_pend_line', { n: b.pending }))}</p>` : ''}${foot}
             <section class="chkt-privacy"><p class="chk-small">${esc(T('tmh_privacy'))}</p><p class="mi-muted chk-small">${esc(T('tmh_names'))}</p></section>`;
     }
@@ -442,7 +465,7 @@ function make(H) {
         const back = `<button type="button" class="chk-link" data-act="chk-t-back">${esc(T('tm_back_in'))}</button>`;
         if (!d) return `${back}<p class="mi-muted" role="status">${esc(X.err ? T('tm_err') : T('tm_load'))}</p>`;
         const day = d.days[0] || null; const items = dayTimeline(d.punches || []);
-        const head = row ? `<p class="chkt-wline"><span class="chk-chip ${{ forgot: 'chk-warn', in: 'chk-good', break: 'chk-info' }[row.status] || ''}">${esc(T({ none: 'tm_st_none', forgot: 'tm_st_forgot', in: 'tm_st_in', break: 'tm_st_break', out: 'tm_st_out' }[row.status] || 'tm_st_none'))}</span>${row.lateMin ? ` <span class="chk-chip chk-warn">${esc(T('tm_late', { n: row.lateMin }))}</span>` : ''} ${whereChips(row)} <span class="mi-muted">${esc(sinceLine(row, today))}</span></p>` : '';
+        const head = row ? `<p class="chkt-wline"><span class="chk-chip ${{ forgot: 'chk-warn', in: 'chk-good', break: 'chk-info' }[row.status] || ''}">${esc(T({ none: 'tm_st_none', forgot: 'tm_st_forgot', in: 'tm_st_in', break: 'tm_st_break', out: 'tm_st_out', off: row.mark && row.mark !== 'rest' && row.mark !== 'work' ? `tm_mk_${row.mark}` : 'tm_st_off' }[row.status] || 'tm_st_none'))}</span>${row.lateMin ? ` <span class="chk-chip chk-warn">${esc(T('tm_late', { n: row.lateMin }))}</span>` : ''} ${whereChips(row)} <span class="mi-muted">${esc(sinceLine(row, today))}</span></p>` : '';
         const li = items.map((it) => {
             if (it.k === 'in') return `<li><span class="chkt-dt"></span><div><b>${esc(hm(it.time))}</b> ${esc(T('tm_kind_in'))} ${it.inside === true ? `<span class="chk-chip chk-good">${TI.pin}${esc(T('tm_inside'))}</span>` : it.inside === false ? `<span class="chk-chip chk-bad">${TI.pin}${esc(T('tm_outside'))}</span>` : it.geoState && it.geoState !== 'ok' ? `<span class="chk-chip">${TI.pin}${esc(T('tm_noloc'))}</span>` : ''}</div></li>`;
             if (it.k === 'out') return `<li><span class="chkt-dt"></span><div><b>${esc(hm(it.time))}</b> ${esc(T('tm_kind_out'))} ${it.inside === true ? `<span class="chk-chip chk-good">${TI.pin}${esc(T('tm_inside'))}</span>` : it.inside === false ? `<span class="chk-chip chk-bad">${TI.pin}${esc(T('tm_outside'))}</span>` : it.geoState && it.geoState !== 'ok' ? `<span class="chk-chip">${TI.pin}${esc(T('tm_noloc'))}</span>` : ''}${whyLine(it)}${it.earlyMin > 0 ? authBtns(it.id, name, it.auth) : ''}</div></li>`;
@@ -452,7 +475,7 @@ function make(H) {
         const t = d.total;
         const kp = `<div class="chk-kpis">${kpi(min(t.workedMin), T('tm_k_worked'))}${kpi(min(day ? day.breakMin || 0 : 0), T(day && day.mealMin ? 'tmh_k_breakmeal' : 'tmh_k_break'))}${kpi(min(t.extraDayMin), T('tm_k_xday'), t.extraDayMin > 0 ? 'chk-good' : '')}${kpi(day && day.lateMin ? min(day.lateMin) : '0 min', T('tm_k_late'))}</div>`;
         return `${back}<h3>${esc(T('tmh_day_h', { name }))}</h3>${head}${items.length ? `<ol class="chkt-tl" aria-label="${esc(T('tmh_tl_aria'))}">${li}</ol>` : `<p class="mi-muted">${esc(T(row && row.status === 'forgot' ? 'tmh_day_forgot' : 'tmh_day_none'))}</p>`}${kp}
-            ${items.length ? `<button type="button" class="chk-link" data-act="chk-t-where" data-date="${esc(d.to)}">${esc(T('tm_where'))}</button>` : ''} <button type="button" class="chk-link" data-act="chk-t-person-week">${esc(T('tmh_week_btn'))}</button>${whereBlock()}`;
+            ${items.length ? `<button type="button" class="chk-link" data-act="chk-t-where" data-date="${esc(d.to)}">${esc(T('tm_where'))}</button>` : ''} <button type="button" class="chk-link" data-act="chk-t-person-week">${esc(T('tmh_week_btn'))}</button>${whereBlock()}${xtBlock(d.extras, name)}`;
     }
     function detailHtml() {
         if (X.detailKind === 'day') return dayDetailHtml();
@@ -461,7 +484,7 @@ function make(H) {
         if (!d) return `${back}<p class="mi-muted" role="status">${esc(X.err ? T('tm_err') : T('tm_load'))}</p>`;
         const t = d.total;
         const rows = d.days.map((r) => `<li class="chkt-row"><div><b>${esc(dayText(r.date))}</b><span class="mi-muted">${esc(r.inTime ? `${clock(Number(r.inTime.slice(0, 2)) * 60 + Number(r.inTime.slice(3)))}${r.outTime ? ` – ${clock(Number(r.outTime.slice(0, 2)) * 60 + Number(r.outTime.slice(3)))}` : ''}` : '')} · ${esc(min(r.workedMin))}</span><span>${r.extraMin ? `<span class="chk-chip chk-good">+${esc(min(r.extraMin))}</span> ` : ''}${r.lateMin ? `<span class="chk-chip chk-warn">${esc(T('tm_late', { n: r.lateMin }))}</span> ` : ''}${r.outside ? `<span class="chk-chip chk-bad">${esc(T('tm_outside'))}</span>` : r.noLoc ? `<span class="chk-chip">${esc(T('tm_noloc'))}</span>` : ''}</span></div><button type="button" class="chk-link" data-act="chk-t-where" data-date="${esc(r.date)}">${esc(T('tm_where'))}</button></li>`).join('');
-        return `${back}<h3>${esc(T('tm_detail_days', { name }))}</h3><p class="mi-muted">${esc(periodLabel({ from: d.from, to: d.to }))}</p><div class="chk-kpis">${kpi(min(t.workedMin), T('tm_k_worked'))}${kpi(min(t.extraDayMin), T('tm_k_xday'), t.extraDayMin > 0 ? 'chk-good' : '')}${kpi(min(t.extraWeekMin), T('tm_k_xweek'), t.extraWeekMin > 0 ? 'chk-good' : '')}${kpi(String(t.lateCount), T('tm_k_late'))}${kpi(String(t.absentCount), T('tm_k_abs'))}${kpi(String(t.outsideCount), T('tm_k_out'))}</div>${rows ? `<ul class="chkt-list">${rows}</ul>` : `<p class="mi-muted">${esc(T('tm_no_days'))}</p>`}${whereBlock()}`;
+        return `${back}<h3>${esc(T('tm_detail_days', { name }))}</h3><p class="mi-muted">${esc(periodLabel({ from: d.from, to: d.to }))}</p><div class="chk-kpis">${kpi(min(t.workedMin), T('tm_k_worked'))}${kpi(min(t.extraDayMin), T('tm_k_xday'), t.extraDayMin > 0 ? 'chk-good' : '')}${kpi(min(t.extraWeekMin), T('tm_k_xweek'), t.extraWeekMin > 0 ? 'chk-good' : '')}${kpi(String(t.lateCount), T('tm_k_late'))}${kpi(String(t.absentCount), T('tm_k_abs'))}${kpi(String(t.outsideCount), T('tm_k_out'))}</div>${xtBlock(d.extras, name)}${rows ? `<ul class="chkt-list">${rows}</ul>` : `<p class="mi-muted">${esc(T('tm_no_days'))}</p>`}${whereBlock()}`;
     }
     function peopleHtml(c) {
         let inv = '';
@@ -498,7 +521,33 @@ function make(H) {
     // «Administrar grupo» = Personas y Reglas juntas · «Hoy» es lo que se opera en «Checar» · «Horas» se abre desde «Análisis» (Daniel, 2026-12-23)
     function adminHtml() {
         const c = X.cfg; if (!c) return `<p class="mi-muted" role="status">${esc(X.err ? T('tm_err') : T('tm_load'))}</p>`;
-        return `${msgHtml()}${peopleHtml(c)}${rulesHtml(c)}`;
+        const year = window.ChkYear ? `<h3>${esc(T('tm_cal_h'))}</h3><p class="mi-muted">${esc(T('tm_cal_p'))}</p><button type="button" class="mi-btn ghost block" data-act="chk-t-cal">${esc(T('tm_cal_btn'))}</button>` : '';
+        return `${msgHtml()}${peopleHtml(c)}${year}${rulesHtml(c)}`;
+    }
+    // el mismo dibujo del año que «Mi jornada» (chk-year.js), pero del grupo o de una de sus personas
+    let cal = null;
+    const calOpen = () => X.screen === 'owner' && X.otab === 'admin' && !!X.cal && S.view === 'checador';
+    const calName = (who) => { const m = ((X.cfg && X.cfg.members) || []).find((x) => x.id === who); return m ? m.label : ''; };
+    function calendar() {
+        if (cal || !window.ChkYear) return cal;
+        cal = window.ChkYear.make(H, {
+            inView: calOpen, reload: true,
+            source: (who, y, tz) => `/chkt/groups/${X.gid}/year?member=${who}&y=${y}&tz=${tz}`,
+            save: (who) => ({ path: `/chkt/groups/${X.gid}/year`, body: { memberId: who } }),
+            marks: (who) => (who ? null : ['work', 'rest', 'obl', 'fes', 'asu']),
+            title: (who, y) => String(y),
+            note: (who) => (who ? T('tm_cal_note_one', { name: calName(who) }) : T('tm_cal_note_all')),
+            resetText: (who) => T(who ? 'tm_cal_reset_one' : 'tm_cal_reset'),
+        });
+        return cal;
+    }
+    function calHtml() {
+        const c = X.cfg; const cl = calendar(); const back = `<button type="button" class="chk-link" data-act="chk-t-cal-back">${esc(T('tm_cal_back'))}</button>`;
+        if (!c || !cl) return `${back}<p class="mi-muted" role="status">${esc(X.err ? T('tm_err') : T('tm_load'))}</p>`;
+        const people = c.members.filter((m) => m.state === 'active');
+        const who = [[0, T('tm_cal_all')], ...people.map((m) => [m.id, m.label])];
+        const chips = people.length ? `<p class="mi-muted chk-small" id="mi-chk-t-calwho">${esc(T('tm_cal_who'))}</p><div class="chk-seg-bar chkt-calwho" role="group" aria-labelledby="mi-chk-t-calwho">${who.map(([id, label]) => `<button type="button" data-act="chk-t-cal-who" data-id="${id}" aria-pressed="${X.cal.who === id}">${esc(label)}</button>`).join('')}</div>` : '';
+        return `${back}<h3>${esc(T('tm_cal_h'))}</h3>${chips}<div class="chkh chkj">${cl.view(X.cal.who)}</div>`;
     }
     function ownerHtml() {
         const g = group(); const title = g ? g.name : (X.cfg ? X.cfg.group.name : '');
@@ -506,6 +555,7 @@ function make(H) {
         const back = X.otab === 'admin' ? link('chk-t-admin-back', 'tm_back_in') : X.otab === 'hours' ? link('chk-t-hours-back', 'tm_back_sum') : link('chk-t-home', 'tm_back');
         const detail = X.detail !== null || !!X.detailMember;
         const admin = X.otab === 'today' && !detail ? `<button type="button" class="mi-btn ghost small" data-act="chk-t-admin" data-id="${X.gid}">${esc(T('tm_admin_full'))}</button>` : '';
+        if (X.otab === 'admin' && X.cal) return `<div class="chkt-head"><h2 class="chkt-title">${esc(title)}</h2></div>${calHtml()}`;
         const body = X.otab === 'admin' ? adminHtml() : detail ? detailHtml() : X.otab === 'hours' ? hoursHtml() : todayHtml();
         return `${back}<div class="chkt-head"><h2 class="chkt-title">${esc(title)}</h2>${admin}</div>${X.otab === 'admin' ? '' : msgHtml()}${body}<p class="mi-muted chk-small">${esc(T('tm_legal'))}</p>`;
     }
@@ -574,7 +624,7 @@ function make(H) {
         const phone = String((H.person() && H.person().phone) || '').replace(/\D/g, '');
         const P = window.ChkPersonal;
         X.mctl = window.ChkMine.mount(host, {
-            lang: () => lang(), scope: `${phone}.team.${gid}`, ownNav: false, helpActs: true, noOpenPing: true, tiles: true, toast: (m) => H.toast(m), texts: { es: { ...P.TEXTS.es, ...TEXTS.es, privacy: TEXTS.es.tmPrivacy, privacyBody: TEXTS.es.tmPrivacyBody, consentText: TEXTS.es.tmConsentText, consentNever: TEXTS.es.tmConsentNever, tabTime: TEXTS.es.tmTabGroup }, en: { ...P.TEXTS.en, ...TEXTS.en, privacy: TEXTS.en.tmPrivacy, privacyBody: TEXTS.en.tmPrivacyBody, consentText: TEXTS.en.tmConsentText, consentNever: TEXTS.en.tmConsentNever, tabTime: TEXTS.en.tmTabGroup } },
+            lang: () => lang(), scope: `${phone}.team.${gid}`, ownNav: false, helpActs: true, noOpenPing: true, tiles: true, toast: (m) => H.toast(m), texts: { es: { ...P.TEXTS.es, ...TEXTS.es, privacy: TEXTS.es.tmPrivacy, privacyBody: TEXTS.es.tmPrivacyBody, consentText: TEXTS.es.tmConsentText, consentNever: TEXTS.es.tmConsentNever, tabTime: TEXTS.es.tmTabGroup, xtText: TEXTS.es.tmXtText, xtSent: TEXTS.es.tmXtSent, xtSave: TEXTS.es.tmXtSave, xtNeed: TEXTS.es.tmXtNeed }, en: { ...P.TEXTS.en, ...TEXTS.en, privacy: TEXTS.en.tmPrivacy, privacyBody: TEXTS.en.tmPrivacyBody, consentText: TEXTS.en.tmConsentText, consentNever: TEXTS.en.tmConsentNever, tabTime: TEXTS.en.tmTabGroup, xtText: TEXTS.en.tmXtText, xtSent: TEXTS.en.tmXtSent, xtSave: TEXTS.en.tmXtSave, xtNeed: TEXTS.en.tmXtNeed } },
             tabs: [['punch', 'tabPunch', 'punch'], ['days', 'tabDays', 'days'], ['stats', 'tabStats', 'stats'], ['time', 'tmTabGroup', 'time']], rangeOf: P.rangeOf, ext: memberExt(`${phone}.team.${gid}`), afterDraw: () => H.syncNav && H.syncNav(),
             queueOnAuth: true, // SESIÓN ÚNICA: una checada con la sesión ya cerrada se guarda en este celular y se manda al volver a entrar (ver ChkMine.js)
             api: async (method, sub, body) => {
@@ -593,6 +643,7 @@ function make(H) {
     }
     function afterRender() {
         if (X.screen === 'member') { const host = document.getElementById('chk-host'); if (host) mountMember(host); return; }
+        if (calOpen()) { const c = calendar(); if (c && X.cfg) c.bind(); return; }
         if (X.screen === 'home' && !X.groups && !X.loading && !X.err) loadGroups().then(() => H.render()); // la lista de grupos se pide al entrar (una vez)
     }
     function tabs() {
@@ -616,7 +667,7 @@ function make(H) {
         if (act === 'chk-t-new') { X.newOpen = true; H.render(); return; }
         if (act === 'chk-t-join') { S.modal = { type: 'chk-join', step: 'code' }; H.render(); return; }
         if (act === 'chk-t-group') {
-            const id = Number(el.dataset.id); X.gid = id; X.msg = null; X.detail = null; X.detailMember = null; X.where = null; X.invite = null; X.confirm = ''; X.cfg = null; X.board = null; X.report = null; X.leaveAsk = false; X.showAll = false; X.cmp = false; X.off = 0;
+            const id = Number(el.dataset.id); X.gid = id; X.msg = null; X.detail = null; X.detailMember = null; X.where = null; X.invite = null; X.confirm = ''; X.cfg = null; X.board = null; X.report = null; X.leaveAsk = false; X.showAll = false; X.cmp = false; X.off = 0; X.cal = null;
             X.screen = el.dataset.kind === 'owner' ? 'owner' : 'member'; X.otab = el.dataset.tab || 'today';
             H.render(); if (X.screen === 'owner') { await loadOwner(); H.render(); }
             return;
@@ -678,6 +729,19 @@ function make(H) {
             });
             return;
         }
+        if (act === 'chk-t-xauth') {
+            const yes = el.dataset.yes === '1'; const xid = Number(el.dataset.id);
+            await run(async () => {
+                await call('POST', `/groups/${X.gid}/extra/${xid}/decide`, { yes });
+                say('ok', T(yes ? 'tmh_xt_done_yes' : 'tmh_xt_done_no'));
+                X.board = await call('GET', `/groups/${X.gid}/today?tz=${tzNow()}&lang=${lang()}`); X.boardAt = Date.now();
+                if (X.detail && X.detailMember) X.detail = await call('GET', `/groups/${X.gid}/members/${X.detailMember.id}/days?from=${X.detail.from}&to=${X.detail.to}&tz=${tzNow()}&lang=${lang()}`);
+            });
+            return;
+        }
+        if (act === 'chk-t-cal') { X.cal = { who: 0 }; const c = calendar(); if (c) c.enter(); H.render(); window.scrollTo(0, 0); return; }
+        if (act === 'chk-t-cal-back') { X.cal = null; H.render(); window.scrollTo(0, 0); return; }
+        if (act === 'chk-t-cal-who') { if (X.cal) { X.cal.who = Number(el.dataset.id) || 0; H.render(); } return; }
         if (act === 'chk-t-back') { X.msg = null; X.detail = null; X.detailMember = null; X.detailRow = null; X.where = null; H.render(); return; }
         if (act === 'chk-t-where') {
             const date = el.dataset.date; X.whereDate = date;
@@ -803,7 +867,9 @@ function make(H) {
     function goMember(gid) { X.screen = 'member'; X.gid = gid; X.leaveAsk = false; }
     // abre un grupo que dirige, directo en la pantalla pedida ('today' | 'hours' | 'admin'), sin pasar por otra
     async function goOwner(gid, tab) { await click('chk-t-group', { dataset: { id: String(gid), kind: 'owner', tab: tab || 'today' } }); }
-    return { view, manageView: manageHtml, tabs, curTab, tabClick, afterRender, click, submit, modal, focus, input, reset, enter, isMember, memberCtl, goHome, goMember, goOwner, loadGroups, owner, dataCard, cards, purgeLocal, X };
+    const calClick = async (act, el) => { if (cal) await cal.click(act, el); };
+    const calModal = (m) => (cal ? cal.modal(m) : '');
+    return { view, calOpen, calClick, calModal, manageView: manageHtml, tabs, curTab, tabClick, afterRender, click, submit, modal, focus, input, reset, enter, isMember, memberCtl, goHome, goMember, goOwner, loadGroups, owner, dataCard, cards, purgeLocal, X };
 }
 const api = { make, TEXTS, ACTS, boardOrder, boardCounts, rankOf, dayTimeline, diffMin, minDiff, periodOf };
 if (typeof module === 'object' && module && module.exports) module.exports = api;
