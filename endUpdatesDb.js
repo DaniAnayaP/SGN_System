@@ -1523,6 +1523,18 @@ const SEEDS = [
             en: ["You can see which punches were made by unlocking the phone.", "No faces or fingerprints are stored.", "It never stops you from clocking.", "Turn it on or off whenever you want."],
         },
     },
+    {
+        key: 'checador-pestana-al-checar-2026-12-24', authorizedAt: '2026-12-25T02:09:00Z', liveAt: '2026-12-25T02:09:00Z', scopes: ['app2'],
+        title: { es: "Checador: la pestaña de arriba ya cambia al momento de checar", en: "Time clock: the top tab now changes as soon as you punch" },
+        what: {
+            es: "En «Personal», «Empleos» y «Equipo», lo que dice la pestaña de arriba se actualiza en cuanto checas o deshaces; antes podía seguir en «Sin checar» hasta recargar. La hora de salida se ve igual que en la pantalla, con a.m. o p.m.",
+            en: "In “Personal”, “Employers” and “Team”, the text on the top tab updates as soon as you punch or undo; before, it could stay on “No punch” until you reloaded. The clock-out time now looks like the one on screen, with a.m. or p.m.",
+        },
+        benefits: {
+            es: ["La pestaña dice lo mismo que la pantalla.", "Ya no hace falta recargar."],
+            en: ["The tab says the same as the screen.", "No need to reload."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
