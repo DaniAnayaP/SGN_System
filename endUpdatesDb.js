@@ -1487,6 +1487,18 @@ const SEEDS = [
             en: ["An improper item stops showing right away.", "The business knows it was taken down.", "It can be put back."],
         },
     },
+    {
+        key: 'checador-negocio-comida-extra-2026-12-24', authorizedAt: '2026-12-25T01:09:00Z', liveAt: '2026-12-25T01:09:00Z', scopes: ['web', 'app1', 'app2'],
+        title: { es: "Checador del negocio: comida, salida antes de tiempo y tiempo extra", en: "Business time clock: meals, early clock-outs and overtime" },
+        what: {
+            es: "En el Checador del negocio (web, app del equipo y «Mis empleos» en Umbral) la salida a comer se marca aparte del descanso; si te vas antes de tiempo, te avisa y puedes escribir el motivo para que se autorice; puedes pedir un rato de tiempo extra que no checaste, cuando el extra está encendido en las reglas; y recibes el aviso «¿ya checaste?» cuando tienes turno.",
+            en: "In the business time clock (web, team app and “My jobs” in Umbral) a meal is punched apart from a break; if you leave early it warns you and you can write the reason so it can be approved; you can ask for overtime you did not punch, when overtime is on in the rules; and you get a “did you clock in?” notice when you have a shift.",
+        },
+        benefits: {
+            es: ["La comida queda aparte del descanso.", "Si sales antes, queda el motivo y se autoriza o no.", "El extra que no checaste se puede pedir.", "Un aviso te recuerda checar."],
+            en: ["The meal stays apart from the break.", "If you leave early, the reason is kept and approved or not.", "Overtime you did not punch can be requested.", "A notice reminds you to clock in."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
