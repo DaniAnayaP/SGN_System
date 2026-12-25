@@ -15,6 +15,7 @@ const SYSTEM_COLUMN_KEYS = [
 ];
 const SEARCH_COLUMNS = ['title', 'body', 'when', 'status'];
 const STATES = ['live', 'scheduled', 'draft', 'ended'];
+const BIZ_STATE = { active: 'live', scheduled: 'scheduled', retired: 'retired' };
 const t = (key, params) => {
     let text = Dashboard.t(key);
     Object.entries(params || {}).forEach(([name, value]) => { text = text.split(`{${name}}`).join(String(value)); });
@@ -24,7 +25,7 @@ const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isEn = () => localStorage.getItem('lang') === 'en';
 const locale = () => (isEn() ? 'en-US' : 'es-MX');
-const state = { loaded: false, can: {}, rows: [], counts: {}, today: '', limits: {}, status: '', form: null, saving: false };
+const state = { loaded: false, can: {}, rows: [], biz: [], today: '', limits: {}, status: '', who: '', form: null, saving: false };
 
 // ---- ventanas ----------------------------------------------------------------------------------------------------------------------------------------
 function makeModal(html) {
@@ -82,13 +83,17 @@ const stateText = (s) => t(`admin.nwState_${s}`);
 
 // ---- los conteos y el filtro ---------------------------------------------------------------------------------------------------------------------------
 function renderCounts() {
-    const c = state.counts || {};
-    STATES.forEach((s) => { $(`nw-count-${s}`).textContent = fmtNumber(c[s]); });
+    const c = {};
+    bySource().forEach((r) => { c[r.state] = (c[r.state] || 0) + 1; });
+    STATES.forEach((s) => { $(`nw-count-${s}`).textContent = fmtNumber(c[s] || 0); });
 }
 function renderFilterOptions() {
     const st = $('nw-filter-status');
-    st.innerHTML = [`<option value="">${esc(t('admin.fesFilterAll'))}</option>`, ...STATES.map((s) => `<option value="${s}">${esc(stateText(s))}</option>`)].join('');
+    st.innerHTML = [`<option value="">${esc(t('admin.fesFilterAll'))}</option>`, ...[...STATES, 'retired'].map((s) => `<option value="${s}">${esc(stateText(s))}</option>`)].join('');
     st.value = state.status;
+    const who = $('nw-filter-who');
+    who.innerHTML = [['', 'admin.nwWhoAll'], ['sgn', 'admin.nwWhoSgn'], ['biz', 'admin.nwWhoBiz']].map(([v, k]) => `<option value="${v}">${esc(t(k))}</option>`).join('');
+    who.value = state.who;
 }
 
 // ---- la tabla ------------------------------------------------------------------------------------------------------------------------------------------
@@ -100,7 +105,7 @@ function cell(col, value, extraClass) {
     return td;
 }
 // Las 13 columnas de Control Interno: de SGN (vale para todos), la pantalla y el momento en que se guardó la noticia.
-function systemCells(iso) {
+function systemCells(iso, company) {
     const d = new Date(iso);
     const pad = (n) => String(n).padStart(2, '0');
     const months = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -108,7 +113,7 @@ function systemCells(iso) {
     const start = new Date(d.getFullYear(), 0, 1);
     const week = Math.ceil((Math.floor((d - start) / 86400000) + start.getDay() + 1) / 7);
     const values = {
-        colSysEmpresa: 'SGN', colSysArea: t('menu.umbral'), colSysModulo: 'SaaS', colSysPantalla: t('menu.saasNews'), colSysCentroCostos: '',
+        colSysEmpresa: company || 'SGN', colSysArea: t('menu.umbral'), colSysModulo: 'SaaS', colSysPantalla: t('menu.saasNews'), colSysCentroCostos: '',
         colSysFecha: `${pad(d.getDate())}/${months[d.getMonth()]}/${d.getFullYear()}`, colSysDiaNum: pad(d.getDate()), colSysDiaTexto: days[d.getDay()], colSysMesNum: pad(d.getMonth() + 1), colSysMesTexto: months[d.getMonth()],
         colSysAnio: String(d.getFullYear()), colSysSemana: `Sem${week}_${d.getFullYear()}`, colSysHora: `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`,
     };
@@ -148,8 +153,32 @@ function actionsCell(row) {
     td.appendChild(history);
     return td;
 }
+// Una noticia de un negocio: SGN solo la puede retirar o devolver (y ver el historial)
+function bizActionsCell(row) {
+    const td = document.createElement('td');
+    td.dataset.col = 'actions';
+    td.className = 'admin-table-actions';
+    const off = row.state === 'retired';
+    td.appendChild(iconButton(off ? 'bx-show' : 'bx-hide', off ? 'admin.nwActRestore' : 'admin.nwActRetire', off ? 'nw_restore' : 'nw_retire', !state.can.publish, () => doRetire(row, !off)));
+    const history = document.createElement('button');
+    history.type = 'button';
+    history.className = 'admin-icon-btn';
+    history.setAttribute('data-help-key', 'changeHistory');
+    history.setAttribute('aria-label', t('main.solHistory'));
+    history.title = t('main.solHistory');
+    history.innerHTML = '<i class="bx bx-history" aria-hidden="true"></i>';
+    history.addEventListener('click', () => Dashboard.openChangeHistoryWithRows(t('main.changeHistoryTitle'), Dashboard.saasTableChangesLoader(TABLE_KEY)));
+    td.appendChild(history);
+    return td;
+}
 function buildRow(r) {
     const tr = document.createElement('tr');
+    if (r.biz) {
+        tr.dataset.recordId = `biz-${r.id}`;
+        const tone = r.state === 'live' ? 'fe-live' : r.state === 'retired' ? 'fe-dim' : '';
+        tr.append(...systemCells(r.updatedAt ? `${r.updatedAt.replace(' ', 'T')}Z` : '', r.company), cell('title', r.titles.es), cell('body', short(r.bodies.es.replace(/\s+/g, ' '), 80)), cell('when', whenText(r)), cell('status', stateText(r.state), tone), bizActionsCell(r));
+        return tr;
+    }
     tr.dataset.recordId = String(r.id);
     const cls = r.state === 'live' ? 'fe-live' : r.state === 'ended' ? 'fe-dim' : '';
     tr.append(...systemCells(r.updatedAt || r.createdAt || ''), cell('title', titleOf(r)), cell('body', short(bodyOf(r).replace(/\s+/g, ' '), 80)), cell('when', whenText(r)), cell('status', stateText(r.state), cls), actionsCell(r));
@@ -168,7 +197,8 @@ function ensureEmptyState(tbody) {
     tr.appendChild(td);
     tbody.appendChild(tr);
 }
-const visibleRows = () => state.rows.filter((r) => !state.status || r.state === state.status);
+const bySource = () => [...(state.who === 'biz' ? [] : state.rows), ...(state.who === 'sgn' ? [] : state.biz)];
+const visibleRows = () => bySource().filter((r) => !state.status || r.state === state.status);
 function renderTable() {
     const tbody = getTbody();
     tbody.innerHTML = '';
@@ -183,7 +213,7 @@ function applyFilters() {
     getTbody().querySelectorAll('tr').forEach((tr) => {
         if (tr.querySelector('td.data-table-empty-cell')) return;
         if (!text) { tr.hidden = false; return; }
-        const haystack = SEARCH_COLUMNS.map((col) => tr.querySelector(`[data-col="${col}"]`)?.textContent?.toLowerCase() || '').join(' ');
+        const haystack = ['colSysEmpresa', ...SEARCH_COLUMNS].map((col) => tr.querySelector(`[data-col="${col}"]`)?.textContent?.toLowerCase() || '').join(' ');
         tr.hidden = !SearchSyntax.matches('contains', text, haystack);
     });
 }
@@ -213,6 +243,16 @@ async function doRemove(row) {
     const ok = await confirmDialog({ title: t('admin.nwDlgRemoveTitle', { name: short(titleOf(row), 50) }), text: t(row.status === 'published' ? 'admin.nwDlgRemoveLive' : 'admin.nwDlgRemoveText'), yesLabel: t('admin.fesDlgRemoveYes'), danger: true });
     if (!ok) return;
     try { await call('DELETE', `${API}/${row.id}`); await afterChange('admin.nwDone_removed'); } catch (err) { await failed(err); }
+}
+
+async function doRetire(row, retired) {
+    const ok = await confirmDialog({
+        title: t(retired ? 'admin.nwDlgRetireTitle' : 'admin.nwDlgRestoreTitle', { name: short(row.titles.es, 50) }),
+        text: t(retired ? 'admin.nwDlgRetireText' : 'admin.nwDlgRestoreText', { company: row.company }),
+        yesLabel: t(retired ? 'admin.nwRetireBtn' : 'admin.nwRestoreBtn'),
+    });
+    if (!ok) return;
+    try { await call('POST', `${API}/biz/${row.id}/retire`, { retired }); await afterChange(retired ? 'admin.nwDone_retired' : 'admin.nwDone_restored'); } catch (err) { await failed(err); }
 }
 
 // ---- el editor -----------------------------------------------------------------------------------------------------------------------------------------
@@ -366,14 +406,16 @@ async function save(publish) {
 function apply(out) {
     state.can = out.can || {};
     state.rows = out.rows || [];
-    state.counts = out.counts || {};
     state.today = out.today || '';
     state.limits = out.limits || {};
     state.loaded = true;
 }
+const bizRow = (n) => ({ biz: true, id: n.id, company: n.company, titles: { es: n.title, en: '' }, bodies: { es: n.body, en: '' }, startDate: n.startDate, endDate: n.endDate, state: BIZ_STATE[n.state] || 'ended', updatedAt: n.updatedAt });
 async function load() {
     try {
-        apply(await call('GET', API));
+        const [own, biz] = await Promise.all([call('GET', API), call('GET', `${API}/biz`)]);
+        state.biz = (biz.rows || []).map(bizRow);
+        apply(own);
     } catch (err) {
         showError(explain(err));
         return false;
@@ -393,6 +435,7 @@ function wire() {
     $('nw-refresh').addEventListener('click', async () => { if (await load()) renderAll(); });
     $('nw-new').addEventListener('click', () => openEditor(0));
     $('nw-filter-status').addEventListener('change', (event) => { state.status = event.target.value; renderTable(); applyFilters(); });
+    $('nw-filter-who').addEventListener('change', (event) => { state.who = event.target.value; renderAll(); });
     $('filter-bar')?.addEventListener('data-table:filter-apply', applyFilters);
     $('filter-bar')?.addEventListener('data-table:filter-clear', applyFilters);
     document.addEventListener('dashboard:language-changed', () => {

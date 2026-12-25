@@ -52,10 +52,15 @@ module.exports = function createEndBizNewsDb(db, { endCustomers }) {
         );
         CREATE INDEX IF NOT EXISTS idx_ec_biz_news ON ec_biz_news (client_id, hidden, start_date);
     `);
+    // «Retirada por SGN» (2026-12-24): columnas nuevas en una tabla que ya existe. El negocio no la puede volver a mostrar; solo SGN la devuelve.
+    const have = new Set(db.prepare('PRAGMA table_info(ec_biz_news)').all().map((c) => c.name));
+    if (!have.has('sgn_off')) db.exec('ALTER TABLE ec_biz_news ADD COLUMN sgn_off INTEGER NOT NULL DEFAULT 0');
+    if (!have.has('sgn_off_at')) db.exec("ALTER TABLE ec_biz_news ADD COLUMN sgn_off_at TEXT NOT NULL DEFAULT ''");
+    if (!have.has('sgn_off_by')) db.exec("ALTER TABLE ec_biz_news ADD COLUMN sgn_off_by TEXT NOT NULL DEFAULT ''");
     const nowIso = () => new Date().toISOString().slice(0, 19).replace('T', ' '); // en UTC, como las demás tablas ec_*
     const pid = (v) => Number(v) || 0;
     const todayOf = (clientId) => ec.utcMsToLocal(endCustomers.zoneOf(clientId), Date.now()).date;
-    const stateOf = (r, today) => (r.hidden ? 'hidden' : r.start_date > today ? 'scheduled' : r.end_date && r.end_date < today ? 'expired' : 'active');
+    const stateOf = (r, today) => (r.sgn_off ? 'retired' : r.hidden ? 'hidden' : r.start_date > today ? 'scheduled' : r.end_date && r.end_date < today ? 'expired' : 'active');
     const map = (r, today) => (r ? {
         id: r.id, clientId: r.client_id, title: r.title, body: r.body, from: r.start_date, to: r.end_date || '', audience: r.audience, hidden: !!r.hidden, state: stateOf(r, today),
         createdAt: r.created_at, createdBy: r.created_by, updatedAt: r.updated_at || '', updatedBy: r.updated_by,
@@ -92,12 +97,29 @@ module.exports = function createEndBizNewsDb(db, { endCustomers }) {
     }
 
     // Para la persona: qué negocios tienen algo que no esté oculto y, de cada uno, lo que hoy se ve (`discoverOnly` = quien aún no es su aliado)
-    const clientsWithNews = () => db.prepare('SELECT DISTINCT client_id AS id FROM ec_biz_news WHERE hidden = 0').all().map((r) => r.id);
+    const clientsWithNews = () => db.prepare('SELECT DISTINCT client_id AS id FROM ec_biz_news WHERE hidden = 0 AND sgn_off = 0').all().map((r) => r.id);
     function listPublic(clientId, { discoverOnly = false } = {}) {
         const today = todayOf(clientId);
-        return db.prepare(`SELECT * FROM ec_biz_news WHERE client_id = ? AND hidden = 0 AND start_date <= ? AND (end_date = '' OR end_date >= ?)${discoverOnly ? " AND audience = 'discover'" : ''} ORDER BY start_date DESC, id DESC`)
+        return db.prepare(`SELECT * FROM ec_biz_news WHERE client_id = ? AND hidden = 0 AND sgn_off = 0 AND start_date <= ? AND (end_date = '' OR end_date >= ?)${discoverOnly ? " AND audience = 'discover'" : ''} ORDER BY start_date DESC, id DESC`)
             .all(pid(clientId), today, today).map((r) => map(r, today));
     }
 
-    return { readNews, listOfClient, getOfClient, create, update, remove, clientsWithNews, listPublic, todayOf, limits: { titleMax: text.TITLE_MAX, bodyMax: text.BODY_MAX, maxNews: MAX_NEWS } };
+    // ---- lo que ve y hace SGN: las noticias de todos los negocios que hoy se ven, las que van a salir y las que ella retiró ----
+    function listForSgn() {
+        const today = new Map();
+        const dayOf = (id) => { if (!today.has(id)) today.set(id, todayOf(id)); return today.get(id); };
+        return db.prepare('SELECT n.*, c.company_name AS company FROM ec_biz_news n JOIN clients c ON c.id = n.client_id ORDER BY n.start_date DESC, n.id DESC LIMIT 2000').all()
+            .map((r) => ({ ...map(r, dayOf(r.client_id)), company: r.company, retiredAt: r.sgn_off_at, retiredBy: r.sgn_off_by }))
+            .filter((n) => n.state === 'active' || n.state === 'scheduled' || n.state === 'retired')
+            .slice(0, 500);
+    }
+    function setRetired(id, on, by) {
+        const row = db.prepare('SELECT * FROM ec_biz_news WHERE id = ?').get(pid(id));
+        if (!row) return { error: 'NOT_FOUND' };
+        if (!!row.sgn_off === !!on) return { error: 'STATUS' };
+        db.prepare('UPDATE ec_biz_news SET sgn_off = ?, sgn_off_at = ?, sgn_off_by = ? WHERE id = ?').run(on ? 1 : 0, on ? nowIso() : '', on ? by || '' : '', row.id);
+        return { news: getOfClient(row.client_id, row.id) };
+    }
+
+    return { listForSgn, setRetired, readNews, listOfClient, getOfClient, create, update, remove, clientsWithNews, listPublic, todayOf, limits: { titleMax: text.TITLE_MAX, bodyMax: text.BODY_MAX, maxNews: MAX_NEWS } };
 };

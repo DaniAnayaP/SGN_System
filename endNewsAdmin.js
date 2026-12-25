@@ -44,7 +44,7 @@ const FIELD_LOG = [
 ];
 
 module.exports = function registerEndNewsAdmin(app, deps) {
-    const { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, changedByLabel, endNews: store } = deps;
+    const { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, changedByLabel, endNews: store, endBizNews: biz, logTableChange } = deps;
     const limiter = (max) => rateLimit({ windowMs: 10 * 60 * 1000, max, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT', message: 'Demasiadas acciones seguidas. Espera un momento.' }, keyGenerator: (req) => `u${req.user && req.user.sub}` });
     const readLimiter = limiter(240);
     const writeLimiter = limiter(90);
@@ -119,6 +119,28 @@ module.exports = function registerEndNewsAdmin(app, deps) {
         logSaasChange(req, TABLE_KEY, done.row.id, labelOf(done.row), 'main.nwFieldTitle', labelOf(done.row), '', 'delete');
         noStore(res);
         return res.json({ ok: true, can: canAll(req) });
+    });
+
+    // ---- las noticias que escriben los NEGOCIOS: SGN las ve y puede retirarlas (y devolverlas). No las cambia ni las borra: eso es del negocio. ----
+    const bizView = (n) => ({ id: n.id, company: n.company, title: n.title, body: n.body, startDate: n.from, endDate: n.to, audience: n.audience, state: n.state, createdAt: n.createdAt, updatedAt: n.retiredAt || n.updatedAt || n.createdAt });
+    app.get('/api/admin/umbral-news/biz', requireAuth, requireAdmin, readLimiter, (req, res) => {
+        if (!guard(req, res)) return undefined;
+        noStore(res);
+        return res.json({ rows: biz.listForSgn().map(bizView), can: canAll(req) });
+    });
+    app.post('/api/admin/umbral-news/biz/:id(\\d+)/retire', requireAuth, requireAdmin, writeLimiter, (req, res) => {
+        if (!guard(req, res)) return undefined;
+        if (!can(req, 'publish')) return fail(res, 'FORBIDDEN', 403);
+        const retired = (req.body || {}).retired;
+        if (typeof retired !== 'boolean') return fail(res, 'STATUS');
+        const done = biz.setRetired(idOf(req.params.id), retired, changedByLabel(req));
+        if (done.error) return fail(res, done.error);
+        const n = done.news; const was = retired ? 'Visible' : 'Retirada por SGN'; const now = retired ? 'Retirada por SGN' : 'Visible';
+        const company = (biz.listForSgn().find((x) => x.id === n.id) || {}).company || `Negocio ${n.clientId}`;
+        logSaasChange(req, TABLE_KEY, n.id, clip(`${company}: ${n.title}`).slice(0, 60), 'main.nwFieldStatus', was, now, 'update');
+        logTableChange({ clientId: n.clientId, tableKey: 'ec-noticias', recordId: n.id, recordLabel: n.title, action: 'update', fieldKey: 'main.colBizNewsState', oldValue: was, newValue: now, changedBy: 'SGN' }); // el negocio también lo ve en su historial
+        noStore(res);
+        return res.json({ rows: biz.listForSgn().map(bizView), can: canAll(req) });
     });
 
     // Un error en estas rutas nunca enseña detalles

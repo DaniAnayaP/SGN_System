@@ -51,8 +51,8 @@ function actionBtn(icon, title, helpKey, allowed, onClick) {
     if (!allowed) { btn.disabled = true; btn.title = `${title} · ${lockedTitle()}`; btn.setAttribute('aria-label', btn.title); }
     return btn;
 }
-const STATE_KEY = { active: 'main.bizNewsStActive', scheduled: 'main.bizNewsStScheduled', expired: 'main.bizNewsStExpired', hidden: 'main.bizNewsStHidden' };
-const STATE_CHIP = { active: 'cli-chip-on', scheduled: 'cli-chip-pending', expired: 'cli-chip-off', hidden: 'cli-chip-off' };
+const STATE_KEY = { active: 'main.bizNewsStActive', scheduled: 'main.bizNewsStScheduled', expired: 'main.bizNewsStExpired', hidden: 'main.bizNewsStHidden', retired: 'main.bizNewsStRetired' };
+const STATE_CHIP = { active: 'cli-chip-on', scheduled: 'cli-chip-pending', expired: 'cli-chip-off', hidden: 'cli-chip-off', retired: 'cli-chip-off' };
 const stateText = (n) => t(STATE_KEY[n.state] || STATE_KEY.hidden);
 const audienceText = (n) => t(n.audience === 'discover' ? 'main.bizNewsAudDiscover' : 'main.bizNewsAudAllies');
 const validityText = (n) => (n.to ? t('main.bizNewsFromTo', { from: shortDay(n.from), to: shortDay(n.to) }) : t('main.bizNewsFromOn', { from: shortDay(n.from) }));
