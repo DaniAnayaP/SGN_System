@@ -22,7 +22,7 @@ const WINDOW_DAYS = 14; // los avisos de citas y de videos duran 2 semanas
 const MAX_NOTICES = 60;
 
 module.exports = function registerEndNoticesRoutes(app, deps) {
-    const { rateLimit, endPersons: store, endCustomers, ecApi, learnRoutes, offerRoutes, spaceRoutes, noteRoutes, ticketRoutes, umbralRoutes, soonRoutes, datesRoutes, phrasesRoutes, calendarRoutes, trainRoutes, connectRoutes, checadorAlerts, withPerson, secure, pageLimiter } = deps;
+    const { rateLimit, endPersons: store, endCustomers, ecApi, learnRoutes, offerRoutes, spaceRoutes, noteRoutes, ticketRoutes, umbralRoutes, soonRoutes, datesRoutes, phrasesRoutes, calendarRoutes, trainRoutes, connectRoutes, checadorAlerts, pendingAlerts, withPerson, secure, pageLimiter } = deps;
     const writeLimiter = rateLimit({ windowMs: 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `n${req.mi.person.id}` });
 
     const isoOf = (stamp) => (stamp ? String(stamp).replace(' ', 'T') + 'Z' : '');
@@ -52,6 +52,7 @@ module.exports = function registerEndNoticesRoutes(app, deps) {
                 out.push(...datesRoutes.startedFor(person, time.localYmd(now, tz), (d) => time.zonedIso(d, time.MORNING, tz), now).filter((n) => Date.parse(n.at) >= created));
             } catch (err) { console.error('[avisos] celebraciones:', err && err.message); }
         }
+        if (pendingAlerts) out.push(...pendingAlerts.newsFor(person)); // noticias de SGN y de sus aliados, y los cambios en sus servicios (2026-12-24)
         return out;
     }
 
@@ -72,6 +73,7 @@ module.exports = function registerEndNoticesRoutes(app, deps) {
             ...(soonRoutes ? soonRoutes.noticesFor(person) : []), // «Avísame cuando esté» de Próximamente: el servicio que ella pidió ya abrió (solo el servicio; tampoco se apaga: ella lo pidió)
             ...(datesRoutes ? datesRoutes.noticesFor(person) : []), // sus «Recordarme» de «Ver celebración» que ya llegaron: tampoco se apagan (ella los pidió)
             ...(checadorAlerts ? checadorAlerts.noticesFor(person) : []), // «sigue sin jornada»: salen mientras falte; tampoco se apagan aquí
+            ...(pendingAlerts ? pendingAlerts.noticesFor(person).filter((n) => wants(person, n.source)) : []), // lo pendiente de sus servicios (Cuenta › Notificaciones › «Pendientes» y «Facturas»): sale mientras falte
             ...(trainRoutes ? trainRoutes.noticesFor(person) : []), // Capacitación: las invitaciones que esperan su respuesta y lo que pasó con los planes que armó (nombre del plan y de quien; nunca más)
             ...(calendarRoutes ? calendarRoutes.noticesFor(person) : []), // sus «Avisarme antes» del Calendario que ya llegaron: tampoco se apagan aquí (ella los pidió; el nivel en el teléfono sí se elige)
             ...(connectRoutes ? connectRoutes.noticesFor(person) : []), // Conecta: un mensaje de un negocio sin leer por conversación y los comunicados sin «Enterado» (el nombre del negocio; el texto solo si ella pidió el aviso «completo» de esa conversación); lo leído en el chat deja de salir

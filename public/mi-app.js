@@ -150,7 +150,11 @@ Object.assign(D.es, {
     ac_nHead: 'Qué avisos quieres ver', ac_nHint: 'Esto cambia lo que ves en la campana y en Actividad, dentro de la app, y también lo que te llega al teléfono.',
     ac_n_space: 'Espacios', ac_n_space_h: 'Invitaciones y cambios en tus espacios', ac_n_appt: 'Citas', ac_n_appt_h: 'Cuando un negocio confirma o cancela una cita',
     ac_n_offer: 'Ofertas', ac_n_offer_h: 'Ofertas nuevas de tus aliados', nOffer: 'Oferta nueva en {business}: «{title}»', nOfferGroup: 'Ofertas de tus aliados',
-    ac_n_learn: 'Aprender', ac_n_learn_h: 'Videos y guías nuevos de tus negocios', ac_n_news: 'Novedades', ac_n_news_h: 'La frase del día y las celebraciones que empiezan', nPhraseGroup: 'Frase del día', ac_n_invoice: 'Facturas', ac_n_invoice_h: 'Avisos de tus facturas',
+    ac_n_learn: 'Aprender', ac_n_learn_h: 'Videos y guías nuevos de tus negocios', ac_n_news: 'Novedades', ac_n_news_h: 'Frase del día, celebraciones, noticias y cambios en tus servicios (llegan al teléfono)', nPhraseGroup: 'Frase del día', ac_n_invoice: 'Facturas', ac_n_invoice_h: 'Tickets por facturar y si te falta tu RFC',
+ac_n_pending: 'Pendientes', ac_n_pending_h: 'Pagos, fechas de capacitación y pruebas o contratos por terminar',
+n_pd_pay_late1: 'Tienes un pago vencido.', n_pd_pay_late: 'Tienes {n} pagos vencidos.', n_pd_pay_soon1: 'Tienes un pago por vencer.', n_pd_pay_soon: 'Tienes {n} pagos por vencer.', n_pd_trn1: 'Te falta 1 actividad de «{plan}» para el {date}.', n_pd_trn: 'Te faltan {n} actividades de «{plan}» para el {date}.',
+n_pd_trial1: 'Te queda 1 día de prueba de {svc}.', n_pd_trial: 'Te quedan {n} días de prueba de {svc}.', n_pd_contract: 'Tu contrato de {svc} termina el {date}.', n_pd_tickets1: 'Tienes un ticket por facturar.', n_pd_tickets: 'Tienes {n} tickets por facturar.', n_pd_tk_soon1: '1 vence en 7 días o menos.', n_pd_tk_soon: '{s} vencen en 7 días o menos.', n_pd_rfc: 'Falta tu RFC para pedir tus facturas.',
+n_go_fin: 'Abrir Finanzas', n_go_inv: 'Abrir Facturas', n_go_rfc: 'Poner mi RFC', n_go_trn: 'Abrir Capacitación', n_go_trial: 'Contratar', n_go_jor: 'Ir a mi jornada',
     ac_n_saved: 'Listo, guardado',
     ac_inv_title: 'Te invito a mi app', ac_inv_text: 'Te invito a usar esta app: ahí junto mis servicios y mis cuentas en un solo lugar.',
     ac_inv_copied: 'Enlace copiado. Pégalo donde quieras compartirlo.', ac_inv_manual: 'Copia este enlace para compartir la app: {url}',
@@ -176,7 +180,11 @@ Object.assign(D.en, {
     ac_nHead: 'Which notices you want to see', ac_nHint: 'This changes what you see in the bell and in Activity, inside the app, and also what reaches your phone.',
     ac_n_space: 'Spaces', ac_n_space_h: 'Invitations and changes in your spaces', ac_n_appt: 'Appointments', ac_n_appt_h: 'When a business confirms or cancels an appointment',
     ac_n_offer: 'Offers', ac_n_offer_h: 'New offers from your allies', nOffer: 'New offer at {business}: “{title}”', nOfferGroup: 'Offers from your allies',
-    ac_n_learn: 'Learn', ac_n_learn_h: 'New videos and guides from your businesses', ac_n_news: 'News', ac_n_news_h: 'The phrase of the day and the celebrations that begin', nPhraseGroup: 'Phrase of the day', ac_n_invoice: 'Invoices', ac_n_invoice_h: 'Notices about your invoices',
+    ac_n_learn: 'Learn', ac_n_learn_h: 'New videos and guides from your businesses', ac_n_news: 'News', ac_n_news_h: 'Phrase of the day, celebrations, news and changes to your services (sent to your phone)', nPhraseGroup: 'Phrase of the day', ac_n_invoice: 'Invoices', ac_n_invoice_h: 'Receipts to invoice and a missing tax ID',
+ac_n_pending: 'To-dos', ac_n_pending_h: 'Payments, training deadlines and trials or contracts about to end',
+n_pd_pay_late1: 'You have an overdue payment.', n_pd_pay_late: 'You have {n} overdue payments.', n_pd_pay_soon1: 'You have a payment due soon.', n_pd_pay_soon: 'You have {n} payments due soon.', n_pd_trn1: 'You have 1 activity left in “{plan}” by {date}.', n_pd_trn: 'You have {n} activities left in “{plan}” by {date}.',
+n_pd_trial1: '1 day left in your {svc} trial.', n_pd_trial: '{n} days left in your {svc} trial.', n_pd_contract: 'Your {svc} contract ends on {date}.', n_pd_tickets1: 'You have a receipt to invoice.', n_pd_tickets: 'You have {n} receipts to invoice.', n_pd_tk_soon1: '1 expires in 7 days or less.', n_pd_tk_soon: '{s} expire in 7 days or less.', n_pd_rfc: 'Your tax ID is missing to request your invoices.',
+n_go_fin: 'Open Finance', n_go_inv: 'Open Invoices', n_go_rfc: 'Add my tax ID', n_go_trn: 'Open Training', n_go_trial: 'Subscribe', n_go_jor: 'Go to my schedule',
     ac_n_saved: 'Done, saved',
     ac_inv_title: 'I invite you to my app', ac_inv_text: 'I invite you to use this app: I keep my services and my accounts together in one place.',
     ac_inv_copied: 'Link copied. Paste it wherever you want to share it.', ac_inv_manual: 'Copy this link to share the app: {url}',
@@ -779,7 +787,33 @@ function cartTiles() {
 // ---------- Avisos (la campana) ----------
 // Una sola bandeja: avisos de Espacios, cambios de TUS citas (confirmada / cancelada por el negocio) y videos nuevos de Aprender. Nunca lleva montos. El servidor trae todo ya filtrado para ESTA persona.
 const fmtWhen = (iso) => { const t = Date.parse(iso); if (Number.isNaN(t)) return ''; const d = new Date(t); return `${d.toLocaleDateString(locale(), { day: 'numeric', month: 'short' })} ${d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })}`; };
+const pendingText = (n) => {
+    const one = (key, p) => T(Number(n.n) === 1 ? `${key}1` : key, { n: n.n, ...p });
+    const svc = lang === 'en' ? n.nameEn : n.nameEs;
+    if (n.kind === 'pay-late') return one('n_pd_pay_late');
+    if (n.kind === 'pay-soon') return one('n_pd_pay_soon');
+    if (n.kind === 'trn') return one('n_pd_trn', { plan: n.plan, date: fmtDate(n.due) });
+    if (n.kind === 'trial-end') return one('n_pd_trial', { svc });
+    if (n.kind === 'contract-end') return T('n_pd_contract', { svc, date: fmtDate(n.date) });
+    if (n.kind === 'tickets') return [one('n_pd_tickets'), n.soon ? T(Number(n.soon) === 1 ? 'n_pd_tk_soon1' : 'n_pd_tk_soon', { s: n.soon }) : ''].filter(Boolean).join(' ');
+    if (n.kind === 'rfc') return T('n_pd_rfc');
+    return ''; // un tipo que esta versión no conoce no se enseña
+};
+// El botón para ir a arreglarlo: usa la misma acción de siempre de cada pantalla (`data-from="bell"` cierra primero la campana)
+const noticeGo = (n) => {
+    const go = (act, label, data = '') => `<button type="button" class="mi-btn small mi-notice-go" data-act="${act}" data-from="bell"${data}>${esc(T(label))}</button>`;
+    if (n.source === 'pending') {
+        if (n.kind === 'pay-late' || n.kind === 'pay-soon') return go('fin-open', 'n_go_fin');
+        if (n.kind === 'trn') return go('tr-open', 'n_go_trn');
+        if (n.kind === 'trial-end') return go('um-sub', 'n_go_trial', ` data-svc="${esc(n.service)}"`);
+        return ''; // un contrato vigente todavía no se puede volver a pedir: se avisa sin botón
+    }
+    if (n.source === 'invoice') return n.kind === 'rfc' ? go('pf-open', 'n_go_rfc', ' data-part="rfc"') : go('inv-open', 'n_go_inv');
+    if (n.source === 'checador' && n.kind !== 'bizshift') return go('chk-pf-open', 'n_go_jor', ' data-part="jor"');
+    return '';
+};
 const noticeText = (n) => {
+    if (n.source === 'pending' || n.source === 'invoice') return pendingText(n); // lo pendiente de sus servicios: nunca montos ni nombres de deudas o comercios
     if (n.source === 'training') return trn ? trn.noticeText(n) : ''; // Capacitación: solo el nombre del plan y de quien lo manda
     if (n.source === 'space') return D[lang][`sp_n_${n.kind}`] || D.es[`sp_n_${n.kind}`] ? T(`sp_n_${n.kind}`) : ''; // un tipo de aviso que esta versión no conoce no se enseña
     if (n.source === 'appt') return T(n.kind === 'cancelled' ? 'nApptCancelled' : 'nApptConfirmed', { date: fmtDate(n.date), time: fmtTime(n.time) });
@@ -796,13 +830,13 @@ const noticeText = (n) => {
     if (n.source === 'checador') return chk && chk.noticeText ? chk.noticeText(n) : ''; // «sigue sin jornada»
     return '';
 };
-const NOTICE_LOOK = { checador: ['#1F6F78', () => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'], space: ['#1F6F78', () => ICONS.space], learn: ['#2A62C9', () => ICONS.learn || ''], offer: ['#1B7A4B', () => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h8l10 10-8 8L3 11z"/><circle cx="7.5" cy="7.5" r="1.2"/></svg>'], appt: ['#6F46C2', null], support: ['#0E7490', null], umbral: ['#0B4CC8', null], calendar: ['#2A62C9', () => (cl && cl.icon ? cl.icon : '')], training: ['#0E7490', () => (trn && trn.icon ? trn.icon : '')], dates: ['#8A1C4A', () => (dt ? dt.icon() : '')], phrase: ['#8A1C4A', () => (dt ? dt.tabIcon() : '')], notes: ['#B7791F', () => (nt && nt.icon ? nt.icon : '')], connect: ['#0F8A7A', () => (cn && cn.icon ? cn.icon : '')], soon: ['#5B6472', () => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'] };
+const NOTICE_LOOK = { pending: ['#B45309', () => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 2.8 20h18.4z"/><path d="M12 10v4M12 17v.01"/></svg>'], invoice: ['#7A3FA0', () => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>'], checador: ['#1F6F78', () => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'], space: ['#1F6F78', () => ICONS.space], learn: ['#2A62C9', () => ICONS.learn || ''], offer: ['#1B7A4B', () => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h8l10 10-8 8L3 11z"/><circle cx="7.5" cy="7.5" r="1.2"/></svg>'], appt: ['#6F46C2', null], support: ['#0E7490', null], umbral: ['#0B4CC8', null], calendar: ['#2A62C9', () => (cl && cl.icon ? cl.icon : '')], training: ['#0E7490', () => (trn && trn.icon ? trn.icon : '')], dates: ['#8A1C4A', () => (dt ? dt.icon() : '')], phrase: ['#8A1C4A', () => (dt ? dt.tabIcon() : '')], notes: ['#B7791F', () => (nt && nt.icon ? nt.icon : '')], connect: ['#0F8A7A', () => (cn && cn.icon ? cn.icon : '')], soon: ['#5B6472', () => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'] };
 function noticeGroups(list) {
     const groups = []; const index = new Map();
     for (const n of list) {
         if (!noticeText(n)) continue;
         const key = n.source === 'appt' ? `appt:${n.linkId}` : n.source;
-        if (!index.has(key)) { const g = { key, source: n.source, label: n.source === 'space' ? T('sp_title') : n.source === 'learn' ? T('navLearn') : n.source === 'offer' ? T('nOfferGroup') : n.source === 'support' ? T('sup_bell') : n.source === 'umbral' ? T('py_bell') : n.source === 'dates' ? T('dt_bell') : n.source === 'calendar' ? T('c_bell') : n.source === 'training' ? T('n_tr_bell') : n.source === 'phrase' ? T('nPhraseGroup') : n.source === 'soon' ? T('soon_bell') : n.source === 'checador' ? T('chk_title') : n.source === 'notes' ? T('n_sh_bell') : n.source === 'connect' ? T('cn_n_group') : n.businessName, items: [] }; index.set(key, g); groups.push(g); }
+        if (!index.has(key)) { const g = { key, source: n.source, label: n.source === 'space' ? T('sp_title') : n.source === 'learn' ? T('navLearn') : n.source === 'offer' ? T('nOfferGroup') : n.source === 'support' ? T('sup_bell') : n.source === 'umbral' ? T('py_bell') : n.source === 'dates' ? T('dt_bell') : n.source === 'calendar' ? T('c_bell') : n.source === 'training' ? T('n_tr_bell') : n.source === 'phrase' ? T('nPhraseGroup') : n.source === 'soon' ? T('soon_bell') : n.source === 'checador' ? T('chk_title') : n.source === 'notes' ? T('n_sh_bell') : n.source === 'connect' ? T('cn_n_group') : n.source === 'pending' ? T('ac_n_pending') : n.source === 'invoice' ? T('ac_n_invoice') : n.businessName, items: [] }; index.set(key, g); groups.push(g); }
         index.get(key).items.push(n);
     }
     return groups; // la lista ya viene de lo más nuevo a lo más viejo: los grupos quedan ordenados por su aviso más nuevo
@@ -821,7 +855,7 @@ function noticesView() {
             const look = NOTICE_LOOK[g.source] || NOTICE_LOOK.appt;
             const icon = look[1] ? look[1]() : `<span aria-hidden="true">${esc(Array.from(g.label || '?')[0] || '?').toUpperCase()}</span>`;
             return `<section class="mi-card mi-ngroup"><div class="mi-ngroup-head"><span class="mi-ngroup-ico" style="--svc:${look[0]}" aria-hidden="true">${icon}</span><h2>${esc(g.label)}</h2></div>
-                <ul class="mi-notice-list">${g.items.map((n) => `<li class="mi-notice${n.read ? '' : ' unread'}"><span class="mi-notice-dot" aria-hidden="true"></span><div><p>${esc(noticeText(n))}${n.read ? '' : `<span class="mi-sr"> · ${esc(T('noticeNewTag'))}</span>`}</p><small>${esc([n.source === 'appt' ? n.serviceName : n.source === 'learn' || n.source === 'offer' ? n.businessName : '', n.source === 'dates' && dt && n.kind !== 'started' ? dt.when(n) : fmtWhen(n.at)].filter(Boolean).join(' · '))}</small></div></li>`).join('')}</ul></section>`;
+                <ul class="mi-notice-list">${g.items.map((n) => `<li class="mi-notice${n.read ? '' : ' unread'}"><span class="mi-notice-dot" aria-hidden="true"></span><div><p>${esc(noticeText(n))}${n.read ? '' : `<span class="mi-sr"> · ${esc(T('noticeNewTag'))}</span>`}</p><small>${esc([n.source === 'appt' ? n.serviceName : n.source === 'learn' || n.source === 'offer' ? n.businessName : '', n.source === 'dates' && dt && n.kind !== 'started' ? dt.when(n) : fmtWhen(n.at)].filter(Boolean).join(' · '))}</small>${noticeGo(n)}</div></li>`).join('')}</ul></section>`;
         }).join('') + `<p class="mi-note">${esc(T('noticesNote'))}</p>`;
     }
     return `<main class="mi-main">${back}${unread ? `<div class="mi-card-title" style="justify-content:flex-end"><button type="button" class="mi-btn small" data-act="notices-read">${esc(T('noticesAll'))}</button></div>` : ''}${body}</main>`; // el nombre «Avisos» ya sale en la barra de arriba
@@ -1096,7 +1130,7 @@ function dataView() {
 const helpView = () => meScreen(`${hp ? hp.card() : ''}${sup ? sup.card() : ''}${helpCard()}`);
 const legalView = () => meScreen(legalCard() || `<p class="mi-empty">${esc(T('loading'))}</p>`);
 // Notificaciones: arriba lo del teléfono (mi-push.js: permiso, cuánto se ve, por tipo, horario) y debajo qué avisos quiere ver en la campana y en Actividad (una casilla por categoría; todas activas de inicio). Se guarda en el servidor.
-const NOTICE_CATS = ['space', 'appt', 'learn', 'offer', 'news', 'invoice'];
+const NOTICE_CATS = ['pending', 'space', 'appt', 'learn', 'offer', 'news', 'invoice'];
 function notifView() {
     const P = S.prefs;
     let body;
@@ -1671,6 +1705,7 @@ root.addEventListener('click', async (event) => {
     const el = event.target.closest('[data-act]');
     if (!el) return;
     const act = el.dataset.act; const v = el.dataset.value;
+    if (el.dataset.from === 'bell' && S.view === 'notices') S.view = S.noticesFrom || ''; // un botón de un aviso: la campana se cierra y sigue el camino de siempre
     if (rpt && /^rpx-/.test(act)) { rpt.click(act, el); return; }
     // con el reporte abierto, cualquier botón que lleve a otro lado lo cierra (la ayuda, el soporte y «cerrar ventana» no)
     if (rpt && rpt.active() && !/^(hlp|sup|pu|lk|upd)-|^(modal-close|svcnav-more)$/.test(act)) { rpt.drop(); render(); }

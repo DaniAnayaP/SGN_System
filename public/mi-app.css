@@ -183,6 +183,7 @@ body:has(.mi-umb) .mi-shell { padding-bottom: calc(5.6rem + env(safe-area-inset-
 .mi-notice { display: flex; gap: .6rem; align-items: flex-start; padding: .55rem .7rem; border: 1px solid var(--mi-line); border-radius: 12px; }
 .mi-notice p { margin: 0; font-size: .92rem; }
 .mi-notice small { display: block; color: var(--mi-muted); font-size: .78rem; margin-top: .15rem; }
+.mi-notice-go { margin-top: .5rem; }
 .mi-notice.unread { background: var(--mi-soft); border-color: var(--mi-primary); }
 .mi-notice.unread p { font-weight: 700; }
 .mi-notice-dot { width: .6rem; height: .6rem; border-radius: 50%; margin-top: .4rem; flex: 0 0 auto; background: transparent; }

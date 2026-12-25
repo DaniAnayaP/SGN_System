@@ -177,7 +177,8 @@ module.exports = function registerEndCalendarRoutes(app, deps) {
 
     // Avisos al teléfono solo para lo Urgente (2026-12-22, pieza 3C; endUrgentPush.js): lo mínimo para decidir qué es urgente HOY con las mismas reglas del Inicio. Solo LECTURA y solo lo de esta persona; respeta las mismas puertas
     // (Calendario abierto para eventos y notas; Finanzas y Facturas, cada una la suya). Nunca devuelve títulos, lugares, textos ni montos: solo id, día, hora e importancia (y de Finanzas, solo las deudas). Una capa que falle se omite y se anota.
-    function urgentSource(person, today) {
+    // `back` y `ahead` (2026-12-24): cuántos días atrás y adelante; los avisos de lo pendiente miran más lejos que «lo Urgente» de hoy
+    function urgentSource(person, today, { back: backDays = 7, ahead = 0, owed = ['debt'] } = {}) {
         const id = person.id; const can = (svc) => !!(access && access.can(id, svc));
         const out = { events: [], notes: [], finance: [], invoices: [] };
         const grab = (layers, from, to) => { try { return db.feed(id, { from, to, today, tz: 0, layers }).items; } catch (e) { console.error(`[avisos de lo urgente] la capa falló: ${e && e.message ? e.message : e}`); return []; } };
@@ -187,9 +188,10 @@ module.exports = function registerEndCalendarRoutes(app, deps) {
                 else if (x.layer === 'notes') out.notes.push({ id: x.id, itemId: x.itemId || '', kind: x.kind || '', day: x.day, endDay: x.endDay || '', time: x.time || '', importance: x.importance || null, done: !!x.done });
             });
         }
-        const back = cal.dayAdd(today, -7); // lo atrasado cuenta hasta 7 días (no se avisa para siempre de algo viejo)
-        if (can('finance')) out.finance = grab(['finance'], back, today).filter((x) => x.layer === 'finance' && x.kind === 'debt').map((x) => ({ id: x.id, day: x.day }));
-        if (can('invoices')) out.invoices = grab(['invoices'], back, today).filter((x) => x.layer === 'invoices').map((x) => ({ day: x.day }));
+        const back = cal.dayAdd(today, -backDays); // lo atrasado cuenta hasta `back` días (no se avisa para siempre de algo viejo)
+        const to = ahead ? cal.dayAdd(today, ahead) : today;
+        if (can('finance')) out.finance = grab(['finance'], back, to).filter((x) => x.layer === 'finance' && owed.includes(x.kind)).map((x) => ({ id: x.id, day: x.day }));
+        if (can('invoices')) out.invoices = grab(['invoices'], back, to).filter((x) => x.layer === 'invoices').map((x) => ({ day: x.day, n: x.count }));
         return out;
     }
 
