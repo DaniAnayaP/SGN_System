@@ -137,7 +137,7 @@ window.MiChk = function MiChk(H) {
     // lo del negocio (la liga) y lo personal (el resumen que /me trae: solo conteos y si está abierto para ella)
     const me = () => (S.me && S.me.chkp) || null;
     // Mi equipo (chk-team.js): sale SOLO si su interruptor global está abierto (S.me.chkt.on) y el archivo cargó; apagado, ni se pinta
-    const TH = Object.assign({}, H, { syncNav: () => syncNav(), openTeam: () => openTeam() });
+    const TH = Object.assign({}, H, { syncNav: () => syncNav(), openTeam: () => openTeam(), clockChanged: (st) => clockChanged('team', st) });
     const team = window.ChkTeam && typeof window.ChkTeam.make === 'function' ? window.ChkTeam.make(TH) : null;
     const teamOn = () => !!(team && S.me && S.me.chkt && S.me.chkt.on);
     // Mis trabajos (chk-jobs.js): parte del Checador personal (mismo interruptor y misma prueba o contrato)
@@ -290,10 +290,18 @@ window.MiChk = function MiChk(H) {
         if (!o) return '';
         if (o.open) return T(o.onBreak ? 'chk_st_break' : 'chk_st_working');
         const last = o.last || (o.punches && o.punches[o.punches.length - 1]);
-        return last && last.kind === 'out' ? T('chk_st_left', { t: last.time }) : T('chk_st_none');
+        return last && last.kind === 'out' ? T('chk_st_left', { t: t12(last.time) }) : T('chk_st_none');
+    }
+    // la hora igual que en la pantalla («8:06 p.m.», no «20:06»); lo que ya viene escrito así se deja
+    const t12 = (s) => { const m = /^(\d{1,2}):(\d{2})$/.exec(s || ''); return m ? new Date(Date.UTC(2000, 0, 1, Number(m[1]), Number(m[2]))).toLocaleTimeString(H.lang() === 'en' ? 'en-US' : 'es-MX', { timeZone: 'UTC', hour: 'numeric', minute: '2-digit' }) : String(s || ''); };
+    function paintBar(st) { document.querySelectorAll('.chk-modebar [data-st]').forEach((el) => { el.textContent = st[el.dataset.st] || ''; }); }
+    // la pestaña de arriba dice lo mismo que la pantalla en cuanto algo cambia (antes seguía en «Sin checar» hasta recargar). C.live = lo cambiado mientras loadBar preguntaba: gana sobre lo que conteste
+    function clockChanged(m, o) {
+        if (m === 'team') { const sig = `${!!o.open}|${!!o.onBreak}`; const was = C.teamSig; C.teamSig = sig; if (was !== undefined && was !== sig) loadBar(); return; } // en «Equipo» cuenta a su gente: se vuelve a preguntar
+        const v = clockState(o); C.live = Object.assign({}, C.live, { [m]: v }); C.st = Object.assign(stText(), { [m]: v }); paintBar(C.st);
     }
     async function loadBar() {
-        C.stAt = Date.now();
+        C.stAt = Date.now(); C.live = {};
         const m = modes(); if (m.length < 2) return;
         const tz = -new Date().getTimezoneOffset(); const get = async (path) => { try { return await H.api('GET', path); } catch { return null; } };
         const st = stText();
@@ -308,8 +316,8 @@ window.MiChk = function MiChk(H) {
                 st.team = pend ? T('chk_st_pend', { n: pend }) : T('chk_st_in', { n: on });
             } else st.team = g && g.member && g.member.length ? T('chk_st_group') : '';
         }
-        C.st = st;
-        document.querySelectorAll('.chk-modebar [data-st]').forEach((el) => { el.textContent = st[el.dataset.st] || ''; });
+        C.st = Object.assign(st, C.live);
+        paintBar(C.st);
     }
 
     async function load() {
@@ -326,7 +334,7 @@ window.MiChk = function MiChk(H) {
     // se agregó o se quitó un empleo: se vuelve a preguntar y se pinta el que toque
     async function added(id) { await load(); C.linkId = id; C.top = ''; C.mode = 'biz'; C.addEmp = true; C.stAt = 0; if (C.ctl) C.ctl.destroy(); C.ctl = null; H.render(); }
     async function removed() { await load(); C.linkId = C.info && C.info.links.length ? C.info.links[0].id : 0; C.top = ''; C.mode = 'biz'; C.addEmp = true; C.stAt = 0; if (C.ctl) C.ctl.destroy(); C.ctl = null; H.render(); }
-    function reset() { quickReset(); if (C.ctl) C.ctl.destroy(); if (C.pctl) C.pctl.destroy(); if (team) team.reset(); if (jobs) jobs.reset(); if (home) home.reset(); if (jor) jor.reset(); if (emp) emp.reset(); C.locOn = undefined; dropPlc(); C.from = null; C.adminFrom = ''; C.top = ''; C.ctl = null; C.pctl = null; C.pext = null; C.info = null; C.linkId = 0; C.mode = ''; C.st = null; C.stAt = 0; C.addEmp = false; }
+    function reset() { quickReset(); if (C.ctl) C.ctl.destroy(); if (C.pctl) C.pctl.destroy(); if (team) team.reset(); if (jobs) jobs.reset(); if (home) home.reset(); if (jor) jor.reset(); if (emp) emp.reset(); C.locOn = undefined; dropPlc(); C.from = null; C.adminFrom = ''; C.top = ''; C.ctl = null; C.pctl = null; C.pext = null; C.info = null; C.linkId = 0; C.mode = ''; C.st = null; C.live = {}; C.teamSig = undefined; C.stAt = 0; C.addEmp = false; }
     function purgeLocal() { if (team) team.reset(); try { Object.keys(localStorage).filter((k) => k.startsWith('chk.')).forEach((k) => localStorage.removeItem(k)); } catch { /* sin acceso */ } reset(); }
 
     // La tarjeta del negocio en Servicios: con el servicio abierto y una liga, y solo si la persona NO tiene el Checador personal a la vista (si lo tiene, su tarjeta «Checador» de la lista abre el selector con las dos)
@@ -384,7 +392,7 @@ window.MiChk = function MiChk(H) {
     function personalAdapter(section) {
         const P = window.ChkPersonal;
         return {
-            confirm: window.MiFace ? window.MiFace.confirm : null,
+            confirm: window.MiFace ? window.MiFace.confirm : null, changed: (st) => clockChanged('personal', st),
             lang: () => H.lang(), scope: `${phoneKey()}.personal`, ownNav: false, helpActs: true, tiles: true, toast: (m) => H.toast(m), texts: P.TEXTS, tabs: P.TABS, rangeOf: P.rangeOf, ext: P.make({ openJornada: () => openPf('jor', 'personal'), backToLog: (m) => backToLog(m), scope: `${phoneKey()}.personal`, section, where: { api: (...a) => H.api(...a), daysPath: (q) => `/chkp/days?${q}`, lang: () => H.lang(), toast: (m) => H.toast(m), fail: (e, x) => H.fail(e, x) } }), afterDraw: () => syncNav(),
             queueOnAuth: true, // SESIÓN ÚNICA: una checada con la sesión ya cerrada se guarda en este celular y se manda al volver a entrar (ver ChkMine.js)
             api: async (method, sub, body) => {
@@ -412,7 +420,7 @@ window.MiChk = function MiChk(H) {
         if (!C.ctl) {
             const base = `/chk/${encodeURIComponent(l.id)}`;
             C.ctl = window.ChkMine.mount(host, {
-                confirm: window.MiFace ? window.MiFace.confirm : null,
+                confirm: window.MiFace ? window.MiFace.confirm : null, changed: (st) => clockChanged('biz', st),
                 lang: () => H.lang(), scope: `${phoneKey()}.${l.id}`, ownNav: false, helpActs: true, tiles: true, toast: (m) => H.toast(m), afterDraw: () => syncNav(),
                 askInPunch: true, texts: { es: { ttSent: 'Solicitud enviada. La ves en Mis checadas.' }, en: { ttSent: 'Request sent. You see it in My punches.' } }, // «Pedir tiempo libre» es un botón de «Checar» (Daniel, 2026-12-23)
                 api: async (method, sub, body) => {

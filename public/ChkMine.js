@@ -539,6 +539,7 @@ function mount(root0, ad) {
         const xt = root.querySelector('[data-a="extra"]'); if (xt) xt.dataset.helpKey = 'chkExtra';
         const un = root.querySelector('#chk-undo'); if (un) un.dataset.helpKey = 'chkUndo';
         if (ad.afterDraw) ad.afterDraw(root);
+        if (ad.changed && S.st) ad.changed(S.st); // quien arma la pantalla se entera de cómo quedó el turno (checar, deshacer, sin señal, recarga)
     }
     const onClick = async (e) => {
         const b = e.target.closest('[data-a]'); if (!b || b.closest('.chk-sheet-wrap')) return;
