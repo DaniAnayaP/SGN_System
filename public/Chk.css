@@ -278,6 +278,8 @@
 .chkw-done { color: var(--k-ok); }
 .chkw-return { color: var(--k-warn); }
 .chkw-failed { color: var(--k-bad); }
+.chkw-forgot { align-self: flex-start; }
+.chkw-finish .chkw-two label { min-width: 0; }
 .chkw-note { color: var(--k-muted); font-size: 0.85rem; overflow-wrap: anywhere; }
 .chkw-maps { display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; }
 .chkw-map { display: inline-flex; align-items: center; gap: 0.25rem; font-weight: 600; font-size: 0.85rem; color: var(--k-primary); }

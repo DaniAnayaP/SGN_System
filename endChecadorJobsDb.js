@@ -27,6 +27,9 @@ const SHARE_DAYS = 30;
 const OPEN_SHARE_MS = 2 * DAY_MS;
 const MAX_CLIENTS = 300;
 const MAX_VISITS_PER_DAY = 30;
+const FIX_DAYS = 366; // se puede corregir una visita de hasta un año
+const ADD_DAYS = 60; // y agregar una olvidada de hasta 60 días atrás
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const LIMITS = { name: 60, contact: 60, note: 300, publicName: 40 };
 const RESULTS = ['done', 'return', 'failed'];
 const GEO_REASONS = ['denied', 'unavailable', 'declined'];
@@ -88,6 +91,8 @@ module.exports = function createEndChecadorJobsDb(db, deps = {}) {
             save_site   INTEGER NOT NULL DEFAULT 0 CHECK (save_site IN (0, 1))
         );
     `);
+    // «Hora de llegada puesta a mano» (2026-12-24): columna nueva en una tabla que ya existe
+    if (!db.prepare('PRAGMA table_info(chkw_visits)').all().some((c) => c.name === 'manual_in')) db.exec('ALTER TABLE chkw_visits ADD COLUMN manual_in INTEGER NOT NULL DEFAULT 0');
 
     // ------------------------------------------------------------------ cifrado
     const seal = (table, col, id, text) => (text ? fc.seal(String(text), AAD(table, col, id)) : '');
@@ -115,7 +120,7 @@ module.exports = function createEndChecadorJobsDb(db, deps = {}) {
             id: r.id, ref: r.action_in, clientId: r.client_id, client: c.name, contact: c.contact, date: r.local_date, tz: r.tz_min,
             inAt: r.in_utc, inTime: timeOf(r.in_utc, r.tz_min), outAt: r.out_utc, outTime: timeOf(r.out_utc, r.tz_min), outNext: !!(r.out_utc && localOf(Date.parse(r.out_utc), r.tz_min).date > r.local_date),
             minutes: minutesOf(r, nowMs), pauseMin: r.pause_min, pauseAt: r.pause_at, paused: open && !!r.pause_at, open, stale: open && nowMs - Date.parse(r.in_utc) > STALE_MS,
-            result: r.result, note: unseal('chkw_visits', 'note', r.id, r.note), manualOut: !!r.manual_out,
+            result: r.result, note: unseal('chkw_visits', 'note', r.id, r.note), manualIn: !!r.manual_in, manualOut: !!r.manual_out,
             geoIn: gi ? { lat: gi.lat, lng: gi.lng } : null, geoOut: go ? { lat: go.lat, lng: go.lng } : null,
             token: unseal('chkw_visits', 'token', r.id, r.token),
         };
@@ -178,6 +183,21 @@ module.exports = function createEndChecadorJobsDb(db, deps = {}) {
     const mark = (pid, a) => db.prepare('INSERT OR IGNORE INTO chkw_actions (person_id, action_id, created_at) VALUES (?, ?, ?)').run(pid, a, isoOf(Date.now()));
     const done = (pid, b, nowMs, extra = {}) => ({ ok: true, ...extra, state: stateOf(pid, { tz: b.tz }, nowMs) });
 
+    // De quién es la visita: uno de su lista, o uno nuevo por su nombre (si ya existe con ese nombre, es el mismo)
+    function clientFor(pid, b) {
+        if (b.clientId) { const c = clientRow(pid, Number(b.clientId) || 0); return !c || c.removed_at ? { error: 'CHKW_NOT_FOUND', status: 404 } : { client: c, name: '' }; }
+        const name = oneLine(b.name, LIMITS.name); if (!name) return { error: 'CHKW_CLIENT', status: 400 };
+        const same = clientsOf(pid).find((c) => c.name.toLocaleLowerCase('es') === name.toLocaleLowerCase('es'));
+        if (same) return { client: clientRow(pid, same.id), name };
+        if (db.prepare("SELECT COUNT(*) AS n FROM chkw_clients WHERE person_id = ? AND removed_at = ''").get(pid).n >= MAX_CLIENTS) return { error: 'CHKW_CLIENTS_FULL', status: 409 };
+        return { client: null, name };
+    }
+    function saveClient(pid, b, who, atIso) {
+        if (who.client) { db.prepare('UPDATE chkw_clients SET last_at = ? WHERE id = ? AND last_at < ?').run(atIso, who.client.id, atIso); return who.client.id; }
+        const cid = Number(db.prepare('INSERT INTO chkw_clients (person_id, created_at, last_at) VALUES (?, ?, ?)').run(pid, atIso, atIso).lastInsertRowid);
+        db.prepare('UPDATE chkw_clients SET name = ?, contact = ? WHERE id = ?').run(seal('chkw_clients', 'name', cid, who.name), seal('chkw_clients', 'contact', cid, oneLine(b.contact, LIMITS.contact) || ''), cid);
+        return cid;
+    }
     function arrive(pid, body, nowMs = Date.now()) {
         if (!fc.ready()) return keyError();
         const b = body && typeof body === 'object' ? body : {};
@@ -189,21 +209,10 @@ module.exports = function createEndChecadorJobsDb(db, deps = {}) {
         if (open) return { error: nowMs - Date.parse(open.in_utc) > STALE_MS ? 'CHKW_STALE' : 'CHKW_OPEN', status: 409 };
         const tz = tzOf(b.tz); const atIso = isoOf(t.atMs); const date = localOf(t.atMs, tz).date;
         if (db.prepare('SELECT COUNT(*) AS n FROM chkw_visits WHERE person_id = ? AND local_date = ?').get(pid, date).n >= MAX_VISITS_PER_DAY) return { error: 'CHKW_MANY', status: 429 };
-        let client = null; let name = '';
-        if (b.clientId) { client = clientRow(pid, Number(b.clientId) || 0); if (!client || client.removed_at) return { error: 'CHKW_NOT_FOUND', status: 404 }; }
-        else {
-            name = oneLine(b.name, LIMITS.name); if (!name) return { error: 'CHKW_CLIENT', status: 400 };
-            const same = clientsOf(pid).find((c) => c.name.toLocaleLowerCase('es') === name.toLocaleLowerCase('es'));
-            if (same) client = clientRow(pid, same.id);
-            else if (db.prepare("SELECT COUNT(*) AS n FROM chkw_clients WHERE person_id = ? AND removed_at = ''").get(pid).n >= MAX_CLIENTS) return { error: 'CHKW_CLIENTS_FULL', status: 409 };
-        }
+        const who = clientFor(pid, b); if (who.error) return who;
         const token = typeof b.token === 'string' && TOKEN_RE.test(b.token) && !db.prepare('SELECT 1 FROM chkw_visits WHERE token_hash = ?').get(hashOf(b.token)) ? b.token : crypto.randomBytes(24).toString('base64url');
         db.transaction(() => {
-            let cid = client ? client.id : 0;
-            if (!client) {
-                cid = Number(db.prepare('INSERT INTO chkw_clients (person_id, created_at, last_at) VALUES (?, ?, ?)').run(pid, atIso, atIso).lastInsertRowid);
-                db.prepare('UPDATE chkw_clients SET name = ?, contact = ? WHERE id = ?').run(seal('chkw_clients', 'name', cid, name), seal('chkw_clients', 'contact', cid, oneLine(b.contact, LIMITS.contact) || ''), cid);
-            } else db.prepare('UPDATE chkw_clients SET last_at = ? WHERE id = ?').run(atIso, cid);
+            const cid = saveClient(pid, b, who, atIso);
             const vid = Number(db.prepare('INSERT INTO chkw_visits (person_id, client_id, local_date, tz_min, in_utc, action_in, token_hash, created_at) VALUES (?,?,?,?,?,?,?,?)').run(pid, cid, date, tz, atIso, action, hashOf(token), isoOf(nowMs)).lastInsertRowid);
             db.prepare('UPDATE chkw_visits SET token = ?, geo_in = ? WHERE id = ?').run(seal('chkw_visits', 'token', vid, token), seal('chkw_visits', 'geo_in', vid, geo.geo), vid);
             mark(pid, action);
@@ -246,6 +255,65 @@ module.exports = function createEndChecadorJobsDb(db, deps = {}) {
         return null;
     });
 
+    // ------------------------------------------------------------------ corregir una visita o agregar la que se olvidó (2026-12-24)
+    // Las horas escritas a mano quedan señaladas: el cliente lo lee en su enlace. Nadie puede estar en dos lugares a la vez: no se enciman.
+    const utcOf = (date, time, tz) => Date.parse(`${date}T${time}:00Z`) - tz * MIN_MS;
+    function readSpan(b, date, tz, nowMs) {
+        const inTime = String(b.inTime || ''); const outTime = String(b.outTime || '');
+        if (!TIME_RE.test(inTime) || !TIME_RE.test(outTime)) return { error: 'CHKW_TIMES', status: 400 };
+        const inMs = utcOf(date, inTime, tz); let outMs = utcOf(date, outTime, tz);
+        if (outMs === inMs) return { error: 'CHKW_ORDER', status: 400 };
+        if (outMs < inMs) outMs += DAY_MS; // cruzó la medianoche
+        if (outMs > nowMs + MAX_FUTURE_MS) return { error: 'CHKW_FUTURE', status: 400 };
+        const pause = b.pauseMin === undefined || b.pauseMin === null || b.pauseMin === '' ? 0 : Number(b.pauseMin);
+        if (!Number.isInteger(pause) || pause < 0 || pause >= Math.round((outMs - inMs) / MIN_MS)) return { error: 'CHKW_PAUSE_LONG', status: 400 };
+        const result = RESULTS.includes(b.result) ? b.result : '';
+        if (!result) return { error: 'CHKW_RESULT', status: 400 };
+        return { inAt: isoOf(inMs), outAt: isoOf(outMs), pause, result };
+    }
+    const overlaps = (pid, inAt, outAt, skip) => !!db.prepare("SELECT 1 FROM chkw_visits WHERE person_id = ? AND id <> ? AND in_utc < ? AND (out_utc = '' OR out_utc > ?)").get(pid, skip, outAt, inAt);
+    function fixVisit(pid, id, body, nowMs = Date.now()) {
+        if (!fc.ready()) return keyError();
+        const b = body && typeof body === 'object' ? body : {};
+        const r = visitRow(pid, id); if (!r) return { error: 'CHKW_NOT_FOUND', status: 404 };
+        if (!r.out_utc) return { error: 'CHKW_FIX_OPEN', status: 409 };
+        if (r.local_date < addDays(localOf(nowMs, r.tz_min).date, -FIX_DAYS)) return { error: 'CHKW_FIX_OLD', status: 409 };
+        const x = readSpan(b, r.local_date, r.tz_min, nowMs); if (x.error) return x;
+        // la hora guardada tiene segundos; la que se escribe, no: solo es «cambio» si cambia el minuto que la persona ve
+        const inChanged = String(b.inTime) !== timeOf(r.in_utc, r.tz_min);
+        const nextDay = (iso) => localOf(Date.parse(iso), r.tz_min).date;
+        const outChanged = String(b.outTime) !== timeOf(r.out_utc, r.tz_min) || nextDay(x.outAt) !== nextDay(r.out_utc);
+        const inAt = inChanged ? x.inAt : r.in_utc; const outAt = outChanged ? x.outAt : r.out_utc;
+        if (Date.parse(outAt) <= Date.parse(inAt)) return { error: 'CHKW_ORDER', status: 400 };
+        if (x.pause >= Math.round((Date.parse(outAt) - Date.parse(inAt)) / MIN_MS)) return { error: 'CHKW_PAUSE_LONG', status: 400 };
+        if ((inChanged || outChanged) && overlaps(pid, inAt, outAt, r.id)) return { error: 'CHKW_OVERLAP', status: 409 };
+        db.prepare('UPDATE chkw_visits SET in_utc = ?, out_utc = ?, pause_min = ?, result = ?, note = ?, manual_in = ?, manual_out = ? WHERE id = ?')
+            .run(inAt, outAt, x.pause, x.result, seal('chkw_visits', 'note', r.id, oneLine(b.note, LIMITS.note) || ''), r.manual_in || inChanged ? 1 : 0, r.manual_out || outChanged ? 1 : 0, r.id);
+        return { ok: true, visit: visitView(visitRow(pid, r.id), namesOf(pid), nowMs), state: stateOf(pid, { tz: b.tz }, nowMs) };
+    }
+    function addVisit(pid, body, nowMs = Date.now()) {
+        if (!fc.ready()) return keyError();
+        const b = body && typeof body === 'object' ? body : {};
+        const action = actionOf(b); if (!action) return { error: 'CHK_ACTION_ID', status: 400 };
+        if (seen(pid, action)) return done(pid, b, nowMs, { replayed: true });
+        const tz = tzOf(b.tz); const today = localOf(nowMs, tz).date;
+        const date = String(b.date || '');
+        if (!DATE_RE.test(date) || !Number.isFinite(Date.parse(`${date}T00:00:00Z`)) || date > today || date < addDays(today, -ADD_DAYS)) return { error: 'CHKW_DATE', status: 400 };
+        const x = readSpan(b, date, tz, nowMs); if (x.error) return x;
+        if (overlaps(pid, x.inAt, x.outAt, 0)) return { error: 'CHKW_OVERLAP', status: 409 };
+        if (db.prepare('SELECT COUNT(*) AS n FROM chkw_visits WHERE person_id = ? AND local_date = ?').get(pid, date).n >= MAX_VISITS_PER_DAY) return { error: 'CHKW_MANY', status: 429 };
+        const who = clientFor(pid, b); if (who.error) return who;
+        const token = crypto.randomBytes(24).toString('base64url');
+        db.transaction(() => {
+            const cid = saveClient(pid, b, who, x.inAt);
+            const vid = Number(db.prepare('INSERT INTO chkw_visits (person_id, client_id, local_date, tz_min, in_utc, out_utc, pause_min, result, manual_in, manual_out, action_in, token_hash, created_at) VALUES (?,?,?,?,?,?,?,?,1,1,?,?,?)')
+                .run(pid, cid, date, tz, x.inAt, x.outAt, x.pause, x.result, action, hashOf(token), isoOf(nowMs)).lastInsertRowid);
+            db.prepare('UPDATE chkw_visits SET token = ?, note = ? WHERE id = ?').run(seal('chkw_visits', 'token', vid, token), seal('chkw_visits', 'note', vid, oneLine(b.note, LIMITS.note) || ''), vid);
+            mark(pid, action);
+        })();
+        return done(pid, b, nowMs);
+    }
+
     // ------------------------------------------------------------------ arreglos: enlace, borrar una visita, quitar un cliente, cómo me presento
     function setShare(pid, id, on) {
         if (!fc.ready()) return keyError();
@@ -285,7 +353,7 @@ module.exports = function createEndChecadorJobsDb(db, deps = {}) {
         return {
             name: publicName(r.person_id), status: !open ? 'left' : stale ? 'stale' : r.pause_at ? 'pause' : 'here', result: open ? '' : r.result,
             date: r.local_date, inTime: timeOf(r.in_utc, r.tz_min), outTime: open ? '' : timeOf(r.out_utc, r.tz_min), outNext: !open && localOf(Date.parse(r.out_utc), r.tz_min).date > r.local_date,
-            minutes: minutesOf(r, nowMs), pauseMin: r.pause_min, note: open ? '' : unseal('chkw_visits', 'note', r.id, r.note), manualOut: !!r.manual_out,
+            minutes: minutesOf(r, nowMs), pauseMin: r.pause_min, note: open ? '' : unseal('chkw_visits', 'note', r.id, r.note), manualIn: !!r.manual_in, manualOut: !!r.manual_out,
         };
     }
 
@@ -302,7 +370,7 @@ module.exports = function createEndChecadorJobsDb(db, deps = {}) {
         const RES = en ? { done: 'Finished', return: 'I have to come back', failed: 'Could not be done' } : { done: 'Terminado', return: 'Falta, regreso', failed: 'No se pudo' };
         const hm = (m) => `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`;
         const geo = (g) => (g ? ` (${g.lat}, ${g.lng})` : '');
-        const lines = rows.map((v) => `· ${v.date} ${v.client} — ${v.inTime}${geo(v.geoIn)} → ${v.open ? '…' : `${v.outTime}${geo(v.geoOut)}`} · ${hm(v.minutes)}${v.result ? ` · ${RES[v.result]}` : ''}${v.note ? ` · “${v.note}”` : ''}`);
+        const lines = rows.map((v) => `· ${v.date} ${v.client} — ${v.inTime}${geo(v.geoIn)} → ${v.open ? '…' : `${v.outTime}${geo(v.geoOut)}`} · ${hm(v.minutes)}${v.result ? ` · ${RES[v.result]}` : ''}${v.manualIn || v.manualOut ? ` · ${en ? 'times written by hand' : 'horas escritas a mano'}` : ''}${v.note ? ` · “${v.note}”` : ''}`);
         const clients = [...names.values()].map((c) => `· ${c.name}${c.contact ? ` (${c.contact})` : ''}`);
         return `${en ? 'My jobs' : 'Mis trabajos'}\n${clients.length ? clients.join('\n') : `  ${en ? '(nothing)' : '(nada)'}`}\n\n${en ? 'My visits' : 'Mis visitas'}\n${lines.length ? lines.join('\n') : `  ${en ? '(nothing)' : '(nada)'}`}\n`;
     }
@@ -328,5 +396,5 @@ module.exports = function createEndChecadorJobsDb(db, deps = {}) {
         return stats;
     }
 
-    return { LIMITS, RESULTS, SHARE_DAYS, stateOf, history, arrive, pause, resume, leave, setShare, removeVisit, removeClient, setName, setSite, publicView, dataCounts, exportText, forgetPerson, boot };
+    return { LIMITS, RESULTS, SHARE_DAYS, stateOf, history, arrive, pause, resume, leave, fixVisit, addVisit, setShare, removeVisit, removeClient, setName, setSite, publicView, dataCounts, exportText, forgetPerson, boot };
 };

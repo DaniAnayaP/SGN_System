@@ -3,8 +3,8 @@
 'use strict';
 const en = /^en/i.test(navigator.language || '');
 const T = en
-    ? { load: 'Loading…', gone: 'This link is no longer available.', gone2: 'Ask the person who sent it for a new one.', off: 'No connection. Try again.', retry: 'Try again', here: 'Still there', pause: 'On a short pause', left: 'Already left', stale: 'No leaving time yet', arr: 'Arrived', dep: 'Left', time: 'Time there', res: 'How it ended', done: 'Finished', return: 'Not finished: will come back', failed: 'Could not be done', note: 'Note', next: 'next day', who: 'Visit by {name}', whoNone: 'Visit report', live: 'This updates by itself.', foot: 'The times are marked by that person from their phone: it is not GPS tracking. It is not an invoice or a charge.', manual: 'The leaving time was written afterwards.', h: 'h', min: 'min' }
-    : { load: 'Cargando…', gone: 'Este enlace ya no está disponible.', gone2: 'Pídele uno nuevo a quien te lo mandó.', off: 'Sin conexión. Vuelve a intentar.', retry: 'Reintentar', here: 'Sigue en el lugar', pause: 'En una pausa', left: 'Ya se fue', stale: 'Todavía sin hora de salida', arr: 'Llegó', dep: 'Salió', time: 'Tiempo en el lugar', res: 'Cómo quedó', done: 'Terminado', return: 'Falta: regresa otro día', failed: 'No se pudo', note: 'Nota', next: 'día siguiente', who: 'Visita de {name}', whoNone: 'Reporte de visita', live: 'Se actualiza solo.', foot: 'Las horas las marca esa persona desde su teléfono: no es seguimiento por GPS. No es factura ni cobro.', manual: 'La hora de salida se escribió después.', h: 'h', min: 'min' };
+    ? { load: 'Loading…', gone: 'This link is no longer available.', gone2: 'Ask the person who sent it for a new one.', off: 'No connection. Try again.', retry: 'Try again', here: 'Still there', pause: 'On a short pause', left: 'Already left', stale: 'No leaving time yet', arr: 'Arrived', dep: 'Left', time: 'Time there', res: 'How it ended', done: 'Finished', return: 'Not finished: will come back', failed: 'Could not be done', note: 'Note', next: 'next day', who: 'Visit by {name}', whoNone: 'Visit report', live: 'This updates by itself.', foot: 'The times are marked by that person from their phone: it is not GPS tracking. It is not an invoice or a charge.', manual: 'The leaving time was written afterwards.', manualIn: 'The arrival time was written afterwards.', manualBoth: 'The times were written afterwards.', h: 'h', min: 'min' }
+    : { load: 'Cargando…', gone: 'Este enlace ya no está disponible.', gone2: 'Pídele uno nuevo a quien te lo mandó.', off: 'Sin conexión. Vuelve a intentar.', retry: 'Reintentar', here: 'Sigue en el lugar', pause: 'En una pausa', left: 'Ya se fue', stale: 'Todavía sin hora de salida', arr: 'Llegó', dep: 'Salió', time: 'Tiempo en el lugar', res: 'Cómo quedó', done: 'Terminado', return: 'Falta: regresa otro día', failed: 'No se pudo', note: 'Nota', next: 'día siguiente', who: 'Visita de {name}', whoNone: 'Reporte de visita', live: 'Se actualiza solo.', foot: 'Las horas las marca esa persona desde su teléfono: no es seguimiento por GPS. No es factura ni cobro.', manual: 'La hora de salida se escribió después.', manualIn: 'La hora de llegada se escribió después.', manualBoth: 'Las horas se escribieron después.', h: 'h', min: 'min' };
 document.documentElement.lang = en ? 'en' : 'es';
 document.title = `${T.whoNone} · Umbral`;
 const root = document.getElementById('vs');
@@ -30,7 +30,8 @@ function paint(v) {
     if (v.status !== 'stale') card.append(row(T.time, hm(v.minutes)));
     if (v.result) card.append(row(T.res, T[v.result]));
     if (v.note) { const n = el('div', 'vs-note'); n.append(el('span', 'vs-muted', T.note), el('p', '', v.note)); card.append(n); }
-    if (v.manualOut) card.append(el('p', 'vs-muted vs-small', T.manual));
+    const hand = v.manualIn && v.manualOut ? T.manualBoth : v.manualIn ? T.manualIn : v.manualOut ? T.manual : '';
+    if (hand) card.append(el('p', 'vs-muted vs-small', hand));
     if (v.status !== 'left') card.append(el('p', 'vs-muted vs-small', T.live));
     root.replaceChildren(el('p', 'vs-brand', 'Umbral'), card, el('p', 'vs-muted vs-small vs-foot', T.foot));
 }

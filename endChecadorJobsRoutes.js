@@ -7,6 +7,8 @@
 //   GET    /api/public/mi/chkw/state?tz=            → hoy: la visita abierta, las de hoy, sus clientes
 //   GET    /api/public/mi/chkw/visits?from=&to=     → historial y tiempo por cliente (hasta un año)
 //   POST   /api/public/mi/chkw/arrive | pause | resume | leave   { actionId, at, tz, … }
+//   POST   /api/public/mi/chkw/visits { actionId, date, inTime, outTime, … }   → agrega una visita olvidada (horas a mano)
+//   PUT    /api/public/mi/chkw/visits/:id { inTime, outTime, pauseMin, … }     → corrige una visita terminada
 //   POST   /api/public/mi/chkw/visits/:id/share { on }           → prende o apaga el enlace de esa visita
 //   DELETE /api/public/mi/chkw/visits/:id · DELETE /api/public/mi/chkw/clients/:id · PUT /api/public/mi/chkw/name { name } · PUT /api/public/mi/chkw/site { on }
 // ---------------------------------------------------------------------------
@@ -16,14 +18,18 @@ const MESSAGES = {
         CHK_ACTION_ID: 'La marca no se pudo identificar. Inténtalo de nuevo.', CHK_AT: 'La hora no es válida.', CHK_GEO: 'La ubicación no es válida.', CHK_TOO_OLD: 'Esa marca es de hace más de 7 días y ya no se puede guardar.',
         CHKW_CLIENT: 'Escribe el nombre del cliente.', CHKW_CLIENTS_FULL: 'Ya tienes demasiados clientes. Quita alguno.', CHKW_OPEN: 'Sigues en otra visita. Termínala primero.', CHKW_STALE: 'Dejaste una visita abierta. Pon a qué hora saliste.',
         CHKW_NOT_OPEN: 'Esa visita ya no está abierta.', CHKW_PAUSED: 'Ya estás en pausa.', CHKW_NOT_PAUSED: 'No estás en pausa.', CHKW_RESULT: 'Elige cómo quedó.', CHKW_TIME: 'Con esa hora la visita quedaría de más de un día. Revisa la hora.',
-        CHKW_MANY: 'Ya registraste demasiadas visitas ese día.', CHKW_NOT_FOUND: 'No lo encontramos.', BAD_INPUT: 'Algo de lo que mandaste no es válido.', RATE_LIMIT: 'Demasiadas acciones seguidas. Espera un momento.', GONE: 'Este enlace ya no está disponible.',
+        CHKW_MANY: 'Ya registraste demasiadas visitas ese día.', CHKW_TIMES: 'Escribe la hora de llegada y la de salida.', CHKW_ORDER: 'La salida debe ser después de la llegada.', CHKW_FUTURE: 'Esa hora todavía no llega. Revisa el día y las horas.',
+        CHKW_PAUSE_LONG: 'La pausa no puede ser igual o más larga que la visita.', CHKW_OVERLAP: 'A esa hora ya tienes otra visita. Revisa las horas.', CHKW_DATE: 'Puedes agregar visitas de los últimos 60 días.', CHKW_FIX_OPEN: 'Termina la visita antes de corregirla.', CHKW_FIX_OLD: 'Esa visita tiene más de un año y ya no se puede cambiar.',
+        CHKW_NOT_FOUND: 'No lo encontramos.', BAD_INPUT: 'Algo de lo que mandaste no es válido.', RATE_LIMIT: 'Demasiadas acciones seguidas. Espera un momento.', GONE: 'Este enlace ya no está disponible.',
     },
     en: {
         CHK_OFF: 'The time clock is not available right now.', CHK_KEY_MISSING: 'The service is not ready yet. Try again later.', CHK_KEY_BAD: 'The service is not ready yet. Try again later.',
         CHK_ACTION_ID: 'The mark could not be identified. Try again.', CHK_AT: 'The time is not valid.', CHK_GEO: 'The location is not valid.', CHK_TOO_OLD: 'That mark is more than 7 days old and can no longer be saved.',
         CHKW_CLIENT: 'Write the name of the client.', CHKW_CLIENTS_FULL: 'You already have too many clients. Remove one.', CHKW_OPEN: 'You are still on another visit. Finish it first.', CHKW_STALE: 'You left a visit open. Set the time you left.',
         CHKW_NOT_OPEN: 'That visit is no longer open.', CHKW_PAUSED: 'You are already on a pause.', CHKW_NOT_PAUSED: 'You are not on a pause.', CHKW_RESULT: 'Choose how it ended.', CHKW_TIME: 'With that time the visit would be longer than a day. Check the time.',
-        CHKW_MANY: 'You already registered too many visits that day.', CHKW_NOT_FOUND: 'We could not find it.', BAD_INPUT: 'Something you sent is not valid.', RATE_LIMIT: 'Too many actions in a row. Wait a moment.', GONE: 'This link is no longer available.',
+        CHKW_MANY: 'You already registered too many visits that day.', CHKW_TIMES: 'Write the arrival and leaving times.', CHKW_ORDER: 'Leaving must be after arriving.', CHKW_FUTURE: 'That time has not come yet. Check the day and times.',
+        CHKW_PAUSE_LONG: 'The pause cannot be as long as the visit or longer.', CHKW_OVERLAP: 'You already have another visit at that time. Check the times.', CHKW_DATE: 'You can add visits from the last 60 days.', CHKW_FIX_OPEN: 'Finish the visit before correcting it.', CHKW_FIX_OLD: 'That visit is more than a year old and can no longer be changed.',
+        CHKW_NOT_FOUND: 'We could not find it.', BAD_INPUT: 'Something you sent is not valid.', RATE_LIMIT: 'Too many actions in a row. Wait a moment.', GONE: 'This link is no longer available.',
     },
 };
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -56,6 +62,8 @@ module.exports = function registerEndChecadorJobsRoutes(app, deps) {
         return reply(req, res, jobs.history(personId(req), from, to));
     });
     ['arrive', 'pause', 'resume', 'leave'].forEach((what) => app.post(`/api/public/mi/chkw/${what}`, ...write, (req, res) => reply(req, res, jobs[what](personId(req), req.body))));
+    app.post('/api/public/mi/chkw/visits', ...write, (req, res) => reply(req, res, jobs.addVisit(personId(req), req.body)));
+    app.put('/api/public/mi/chkw/visits/:id(\\d+)', ...write, (req, res) => reply(req, res, jobs.fixVisit(personId(req), idOf(req.params.id), req.body)));
     app.post('/api/public/mi/chkw/visits/:id(\\d+)/share', ...write, (req, res) => {
         const on = (req.body || {}).on;
         if (typeof on !== 'boolean') return bad(req, res, 'BAD_INPUT');

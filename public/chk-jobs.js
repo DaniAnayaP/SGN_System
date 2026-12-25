@@ -22,6 +22,10 @@ const TEXTS = {
         jb_clients_h: 'Tus clientes', jb_clients_none: 'Tus clientes aparecen aquí al marcar la primera visita.', jb_last: 'última visita {d}', jb_remove: 'Quitar', jb_remove_ask: '¿Quitar a «{name}» de tu lista? Sus visitas se conservan.', jb_remove_yes: 'Sí, quitar',
         jb_me_p: 'Este nombre sale en el enlace.', jb_me_name: 'Tu nombre para el cliente', jb_me_ph: 'Por ejemplo, Juan · Electricista', jb_me_save: 'Guardar', jb_saved: 'Guardado.',
         jb_h: 'h', jb_min: 'min',
+        jb_fix: 'Corregir', jb_forgot: '＋ Agregar una visita que olvidé', jb_fix_h: 'Corregir la visita', jb_add_h: 'Visita que olvidaste', jb_client: 'Cliente', jb_new_opt: 'Cliente nuevo…', jb_day: 'Día', jb_in_time: 'Llegué a las', jb_out_time: 'Salí a las', jb_pause_min: 'Pausa (minutos, opcional)',
+        jb_hand: 'Las horas que escribas aquí quedan señaladas: tu cliente lo lee en su enlace.', jb_save_fix: 'Guardar cambios', jb_save_add: 'Guardar visita', jb_by_hand: 'Hora puesta a mano', jb_need_times: 'Escribe las dos horas.', jb_need_net: 'Para esto se necesita señal. Inténtalo en un momento.',
+        m_chk_w_fix: 'Cambia la hora, la pausa, cómo quedó o la nota de una visita ya terminada.', m_chk_w_fix_e: 'Marcaste la salida tarde: pones la hora correcta.', m_chk_w_add: 'Agrega una visita que no marcaste (hasta 60 días atrás).', m_chk_w_add_e: 'Ayer fuiste con un cliente y se te olvidó tocar «Llegué».',
+        m_chk_w_fix_save: 'Guarda los cambios de esa visita.', m_chk_w_fix_save_e: 'Cambias la salida a las 5:00 p.m. y tocas «Guardar cambios».', m_chk_w_add_save: 'Guarda la visita que olvidaste.', m_chk_w_add_save_e: 'Llenas las horas y tocas «Guardar visita».',
         m_chk_w_pick: 'Elige al cliente con el que llegaste.', m_chk_w_pick_e: 'Tocas «Sra. Robles» y luego «Llegué».', m_chk_w_new: 'Abre el campo para escribir un cliente que todavía no tienes.', m_chk_w_new_e: 'Es la primera vez que vas: escribes su nombre.',
         m_chk_w_arrive: 'Guarda la hora en que llegaste con ese cliente.', m_chk_w_arrive_e: 'Tocas «Llegué» al bajar de tu camioneta.', m_chk_w_pause: 'Detiene el tiempo un rato.', m_chk_w_pause_e: 'Sales a comprar una pieza.', m_chk_w_resume: 'Vuelve a contar el tiempo.', m_chk_w_resume_e: 'Regresaste con la pieza.',
         m_chk_w_finish: 'Cierra la visita: dices cómo quedó y, si quieres, mandas el reporte.', m_chk_w_finish_e: 'Terminaste de instalar el contacto.', m_chk_w_tell: 'Comparte un enlace para que el cliente vea si sigues ahí.', m_chk_w_tell_e: 'Le avisas a la señora que ya llegaste.',
@@ -48,6 +52,10 @@ const TEXTS = {
         jb_clients_h: 'Your clients', jb_clients_none: 'Your clients show up here when you mark your first visit.', jb_last: 'last visit {d}', jb_remove: 'Remove', jb_remove_ask: 'Remove “{name}” from your list? The visits are kept.', jb_remove_yes: 'Yes, remove',
         jb_me_p: 'This name shows on the link.', jb_me_name: 'Your name for the client', jb_me_ph: 'For example, John · Electrician', jb_me_save: 'Save', jb_saved: 'Saved.',
         jb_h: 'h', jb_min: 'min',
+        jb_fix: 'Correct', jb_forgot: '＋ Add a visit I forgot', jb_fix_h: 'Correct the visit', jb_add_h: 'A visit you forgot', jb_client: 'Client', jb_new_opt: 'New client…', jb_day: 'Day', jb_in_time: 'I arrived at', jb_out_time: 'I left at', jb_pause_min: 'Pause (minutes, optional)',
+        jb_hand: 'The times you write here are marked: your client reads it on their link.', jb_save_fix: 'Save changes', jb_save_add: 'Save visit', jb_by_hand: 'Time written by hand', jb_need_times: 'Write both times.', jb_need_net: 'This needs signal. Try again in a moment.',
+        m_chk_w_fix: 'Changes the time, pause, result or note of a finished visit.', m_chk_w_fix_e: 'You marked leaving late: you set the right time.', m_chk_w_add: 'Adds a visit you did not mark (up to 60 days back).', m_chk_w_add_e: 'Yesterday you visited a client and forgot to tap “I arrived”.',
+        m_chk_w_fix_save: 'Saves the changes of that visit.', m_chk_w_fix_save_e: 'You change leaving to 5:00 p.m. and tap “Save changes”.', m_chk_w_add_save: 'Saves the visit you forgot.', m_chk_w_add_save_e: 'You fill in the times and tap “Save visit”.',
         m_chk_w_pick: 'Pick the client you arrived with.', m_chk_w_pick_e: 'You tap “Mrs. Robles” and then “I arrived”.', m_chk_w_new: 'Opens the field to write a client you do not have yet.', m_chk_w_new_e: 'First time there: you write the name.',
         m_chk_w_arrive: 'Saves the time you arrived with that client.', m_chk_w_arrive_e: 'You tap “I arrived” when you get out of your truck.', m_chk_w_pause: 'Stops the time for a while.', m_chk_w_pause_e: 'You go out to buy a part.', m_chk_w_resume: 'Counts the time again.', m_chk_w_resume_e: 'You are back with the part.',
         m_chk_w_finish: 'Closes the visit: you say how it ended and, if you want, send the report.', m_chk_w_finish_e: 'You finished installing the outlet.', m_chk_w_tell: 'Shares a link so the client sees whether you are still there.', m_chk_w_tell_e: 'You tell the lady you have arrived.',
@@ -185,9 +193,9 @@ function make(H, opts = {}) {
         const ask = X.ask === `del:${v.id}`;
         const actions = !v.id || v.open ? '' : ask
             ? `<div class="chkw-acts" role="group"><span class="chk-muted">${esc(T('jb_del_ask'))}</span><button type="button" class="mi-btn danger small" data-act="chk-w-del-yes" data-id="${esc(v.id)}">${esc(T('jb_yes'))}</button><button type="button" class="mi-btn ghost small" data-act="chk-w-del-no">${esc(T('jb_cancel'))}</button></div>`
-            : `<div class="chkw-acts">${v.token ? `<button type="button" class="mi-btn small" data-act="chk-w-send" data-id="${esc(v.id)}">${IC.send}<span>${esc(T('jb_send'))}</span></button>` : `<span class="chk-muted">${esc(T('jb_link_is_off'))}</span>`}<button type="button" class="chk-link" data-act="chk-w-link" data-id="${esc(v.id)}" data-on="${v.token ? '0' : '1'}">${esc(T(v.token ? 'jb_link_off' : 'jb_link_on'))}</button><button type="button" class="chk-link chkw-del" data-act="chk-w-del" data-id="${esc(v.id)}">${esc(T('jb_del'))}</button></div>`;
+            : `<div class="chkw-acts">${v.token ? `<button type="button" class="mi-btn small" data-act="chk-w-send" data-id="${esc(v.id)}">${IC.send}<span>${esc(T('jb_send'))}</span></button>` : `<span class="chk-muted">${esc(T('jb_link_is_off'))}</span>`}<button type="button" class="chk-link" data-act="chk-w-fix" data-id="${esc(v.id)}">${esc(T('jb_fix'))}</button><button type="button" class="chk-link" data-act="chk-w-link" data-id="${esc(v.id)}" data-on="${v.token ? '0' : '1'}">${esc(T(v.token ? 'jb_link_off' : 'jb_link_on'))}</button><button type="button" class="chk-link chkw-del" data-act="chk-w-del" data-id="${esc(v.id)}">${esc(T('jb_del'))}</button></div>`;
         const maps = `${mapLink(v.geoIn, v.geoOut ? T('jb_site_in') : T('jb_site'))}${mapLink(v.geoOut, v.geoIn ? T('jb_site_out') : T('jb_site'))}`;
-        return `<li class="chkw-visit"><div class="chkw-vtop"><b>${esc(v.client)}</b><span class="chkw-dur">${esc(hm(v.open ? liveMin(v) : v.minutes))}</span></div><div class="chkw-vmid"><span>${times}</span>${resChip(v.result)}</div>${v.note ? `<p class="chkw-note">“${esc(v.note)}”</p>` : ''}${maps ? `<div class="chkw-maps">${maps}</div>` : ''}${actions}</li>`;
+        return `<li class="chkw-visit"><div class="chkw-vtop"><b>${esc(v.client)}</b><span class="chkw-dur">${esc(hm(v.open ? liveMin(v) : v.minutes))}</span></div><div class="chkw-vmid"><span>${times}</span>${resChip(v.result)}</div>${v.note ? `<p class="chkw-note">“${esc(v.note)}”</p>` : ''}${v.manualIn || v.manualOut ? `<p class="chkw-note">✎ ${esc(T('jb_by_hand'))}</p>` : ''}${maps ? `<div class="chkw-maps">${maps}</div>` : ''}${actions}</li>`;
     }
     function todayHtml() {
         const d = X.data; if (!d) return X.loading || !X.loaded ? `<p class="chk-muted" role="status">${esc(T('jb_loading'))}</p>` : `${note()}<p class="chk-muted">${esc(X.msg || T('jb_nocon'))}</p><button type="button" class="mi-btn" data-act="chk-w-retry">${esc(T('jb_retry'))}</button>`;
@@ -214,7 +222,8 @@ function make(H, opts = {}) {
         const site = d.saveSite
             ? `<p class="chkw-site chk-muted">${IC.pin}<span>${esc(T('jb_site_on'))}</span> <button type="button" class="chk-link" data-act="chk-w-site-off">${esc(T('jb_site_stop'))}</button></p>`
             : `<button type="button" class="chk-link chkw-site" data-act="chk-w-site">${IC.pin}<span>${esc(T('jb_site_off'))}</span></button>`;
-        return `${note()}${top}${today}${site}`;
+        const forgot = `<button type="button" class="chk-link chkw-forgot" data-act="chk-w-add">${esc(T('jb_forgot'))}</button>`;
+        return `${note()}${top}${today}${forgot}${site}`;
     }
     // Mi perfil › Mi nombre para clientes (Daniel, 2026-12-23: se llena una sola vez). Aquí también se quitan clientes; «Llegué» queda solo en «Checar» y las visitas se consultan en «Mis checadas»
     function nameView() {
@@ -246,6 +255,7 @@ function make(H, opts = {}) {
         if (m.type === 'chk-w-site') {
             return `<div class="mi-modal-bg" role="presentation"><div class="mi-modal" role="dialog" aria-modal="true"><h2>${esc(T('jb_site_h'))}</h2><p>${esc(T('jb_site_text'))}</p><p class="chk-muted">${esc(T('jb_site_never'))}</p><div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('jb_cancel'))}</button><button type="button" class="mi-btn" data-act="chk-w-site-yes">${esc(T('jb_site_yes'))}</button></div></div></div>`;
         }
+        if (m.type === 'chk-w-fix' || m.type === 'chk-w-add') return editModal(m);
         if (m.type !== 'chk-w-finish') return '';
         const v = X.data && X.data.open; if (!v) return '';
         return `<div class="mi-modal-bg" role="presentation"><form class="mi-modal chkw-finish" id="mi-chk-w-finish" role="dialog" aria-modal="true"><h2>${esc(T('jb_fin_h', { name: v.client }))}</h2>
@@ -253,12 +263,50 @@ function make(H, opts = {}) {
             <div class="mi-field"><label for="mi-chk-w-note">${esc(T('jb_note'))}</label><textarea id="mi-chk-w-note" maxlength="300" rows="3"></textarea></div><p class="mi-muted chk-small">${esc(T('jb_nobill'))}</p>
             <button type="button" class="mi-btn block" data-act="chk-w-fin-send">${esc(T('jb_fin_send'))}</button><button type="button" class="mi-btn ghost block" data-act="chk-w-fin-keep">${esc(T('jb_fin_keep'))}</button><button type="button" class="chk-link" data-act="modal-close">${esc(T('jb_cancel'))}</button></form></div>`;
     }
+    // Corregir una visita terminada, o agregar la que se olvidó: la misma ventana. Lo escrito se guarda en `F` para que un repintado no lo borre.
+    const F = {};
+    const hhmmOf = (t) => (/^\d{1,2}:\d{2}$/.test(t || '') ? String(t).padStart(5, '0') : '');
+    function openEdit(type, v) {
+        Object.assign(F, type === 'fix'
+            ? { id: v.id, date: v.date, client: v.client, clientId: '', name: '', contact: '', inTime: hhmmOf(v.inTime), outTime: hhmmOf(v.outTime), pauseMin: v.pauseMin ? String(v.pauseMin) : '', result: v.result || 'done', note: v.note || '', actionId: '' }
+            : { id: 0, date: localToday(), client: '', clientId: (X.data.clients || []).length ? String(X.data.clients[0].id) : 'new', name: '', contact: '', inTime: '', outTime: '', pauseMin: '', result: 'done', note: '', actionId: rand(16) });
+        S.modal = { type: `chk-w-${type}` }; H.render();
+    }
+    const firstDay = () => isoDay(new Date(Date.parse(`${localToday()}T00:00:00Z`) - 60 * 86400000));
+    const field = (label, control) => `<label>${esc(T(label))}${control}</label>`;
+    const inp = (k, type, extra = '') => `<input type="${type}" id="mi-chk-w-ed-${k}" value="${esc(F[k])}" autocomplete="off"${extra}>`;
+    function editModal(m) {
+        const add = m.type === 'chk-w-add';
+        const clients = (X.data && X.data.clients) || [];
+        const who = add
+            ? `${clients.length ? field('jb_client', `<select id="mi-chk-w-ed-clientId">${clients.map((c) => `<option value="${esc(c.id)}"${String(c.id) === F.clientId ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}<option value="new"${F.clientId === 'new' ? ' selected' : ''}>${esc(T('jb_new_opt'))}</option></select>`) : ''}${F.clientId === 'new' ? `${field('jb_name', inp('name', 'text', ` maxlength="60" placeholder="${esc(T('jb_name_ph'))}"`))}${field('jb_contact', inp('contact', 'text', ' maxlength="60"'))}` : ''}${field('jb_day', inp('date', 'date', ` min="${firstDay()}" max="${localToday()}"`))}`
+            : `<p class="chk-muted"><b>${esc(F.client)}</b> · ${esc(shortDate(F.date))}</p>`;
+        return `<div class="mi-modal-bg" role="presentation"><form class="mi-modal chkw-finish" id="mi-chk-w-edit" role="dialog" aria-modal="true"><h2>${esc(T(add ? 'jb_add_h' : 'jb_fix_h'))}</h2><div class="chk-form">${who}
+            <div class="chkw-two">${field('jb_in_time', inp('inTime', 'time'))}${field('jb_out_time', inp('outTime', 'time'))}</div>${field('jb_pause_min', inp('pauseMin', 'number', ' min="0" max="1439" inputmode="numeric"'))}
+            ${field('jb_res_q', `<select id="mi-chk-w-ed-result">${['done', 'return', 'failed'].map((r) => `<option value="${r}"${F.result === r ? ' selected' : ''}>${esc(T(`jb_res_${r}`))}</option>`).join('')}</select>`)}${field('jb_note', `<textarea id="mi-chk-w-ed-note" maxlength="300" rows="2">${esc(F.note)}</textarea>`)}</div>
+            <p class="mi-muted chk-small">${esc(T('jb_hand'))}</p><button type="submit" class="mi-btn block" data-act="chk-w-${add ? 'add' : 'fix'}-save">${esc(T(add ? 'jb_save_add' : 'jb_save_fix'))}</button><button type="button" class="chk-link" data-act="modal-close">${esc(T('jb_cancel'))}</button></form></div>`;
+    }
+    async function saveEdit() {
+        if (busy || !S.modal) return;
+        const add = S.modal.type === 'chk-w-add';
+        if (!F.inTime || !F.outTime) { H.toast(T('jb_need_times')); return; }
+        if (queue().length) { await flush(); if (queue().length) { H.toast(T('jb_need_net')); return; } }
+        const body = { tz: tzNow(), inTime: F.inTime, outTime: F.outTime, pauseMin: F.pauseMin === '' ? 0 : Number(F.pauseMin), result: F.result, note: F.note.trim(), ...(add ? { actionId: F.actionId, date: F.date, ...(F.clientId === 'new' ? { name: F.name.trim(), contact: F.contact.trim() } : { clientId: Number(F.clientId) }) } : {}) };
+        busy = true;
+        const out = await call(add ? 'POST' : 'PUT', add ? '/visits' : `/visits/${F.id}`, body);
+        busy = false;
+        if (!out) return; // el aviso ya salió; la ventana se queda para corregir
+        if (out.state) setData(out.state);
+        if (X.focus && out.visit && X.focus.id === out.visit.id) X.focus = out.visit;
+        S.modal = null; H.toast(T('jb_saved')); H.render();
+    }
     function focus() { /* sin foco forzado: en el celular no se abre el teclado solo */ }
     function input(event) {
         const t = event.target; if (!t || !t.id) return false;
         if (t.id === 'mi-chk-w-name') { X.name = t.value; return true; }
         if (t.id === 'mi-chk-w-contact') { X.contact = t.value; return true; }
         if (t.id === 'mi-chk-w-mename') { X.meName = t.value; return true; }
+        if (t.id.startsWith('mi-chk-w-ed-')) { const k = t.id.slice(12); const was = F[k]; F[k] = t.value; if (k === 'clientId' && (was === 'new') !== (t.value === 'new')) H.render(); return true; }
         return /^mi-chk-w-/.test(t.id);
     }
     function submit(form) {
@@ -277,6 +325,7 @@ function make(H, opts = {}) {
             leaveVisit(document.getElementById('mi-chk-w-stale-res').value, '', d.toISOString(), true);
             return;
         }
+        if (form.id === 'mi-chk-w-edit') { saveEdit(); return; }
         if (form.id === 'mi-chk-w-me') saveName();
     }
     async function saveName() {
@@ -319,6 +368,8 @@ function make(H, opts = {}) {
         if (act === 'chk-w-send') { const v = findVisit(id); if (v && v.token) share(v.token, true); return; }
         if (act === 'chk-w-back') { X.focus = null; X.ask = ''; if (opts.backToLog) opts.backToLog(''); else H.render(); return; }
         if (act === 'chk-w-link') { const on = el.dataset.on === '1'; if (await call('POST', `/visits/${id}/share`, { on })) { await refocus(); await refresh(); } return; }
+        if (act === 'chk-w-fix') { const v = findVisit(id); if (v) openEdit('fix', v); return; }
+        if (act === 'chk-w-add') { if (X.data) openEdit('add'); return; }
         if (act === 'chk-w-del') { X.ask = `del:${id}`; H.render(); return; }
         if (act === 'chk-w-del-no' || act === 'chk-w-remove-no') { X.ask = ''; H.render(); return; }
         if (act === 'chk-w-del-yes') {
