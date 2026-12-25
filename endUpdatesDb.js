@@ -1463,6 +1463,30 @@ const SEEDS = [
             en: ["What is pending in your services, in one place.", "A button to go straight and fix it.", "No amounts or names of debts or stores.", "It disappears as soon as you fix it.", "News and changes reach your phone."],
         },
     },
+    {
+        key: 'mis-trabajos-corregir-2026-12-24', authorizedAt: '2026-12-25T00:45:00Z', liveAt: '2026-12-25T00:45:00Z', scopes: ['app2'],
+        title: { es: "Mis trabajos: corrige una visita o agrega la que olvidaste", en: "My jobs: fix a visit or add one you forgot" },
+        what: {
+            es: "En Umbral, Checador › Trabajos, ahora puedes corregir la hora de llegada o de salida de una visita y agregar la que se te olvidó marcar. Las que pongas o corrijas quedan señaladas como puestas a mano, para que se sepa, y no se pueden encimar con otra.",
+            en: "In Umbral, Time clock › Jobs, you can now fix the arrival or leaving time of a visit and add one you forgot to mark. The ones you add or fix are marked as entered by hand, so it is clear, and they cannot overlap another visit.",
+        },
+        benefits: {
+            es: ["Ya no se pierde la visita que olvidaste marcar.", "Corriges una hora que quedó mal.", "Se ve cuáles se pusieron a mano."],
+            en: ["The visit you forgot to mark is not lost.", "You can fix a wrong time.", "It shows which ones were entered by hand."],
+        },
+    },
+    {
+        key: 'noticias-negocios-retirar-2026-12-24', authorizedAt: '2026-12-25T00:45:00Z', liveAt: '2026-12-25T00:45:00Z', scopes: ['web'],
+        title: { es: "Noticias: SGN puede retirar una noticia de un negocio", en: "News: SGN can take down a business’s news item" },
+        what: {
+            es: "Desde Noticias, SGN ve también lo que publican los negocios y puede retirar una noticia que no deba verse, o devolverla. El negocio la ve en su pantalla como «Retirada por SGN». Todo queda en el registro de cambios.",
+            en: "From News, SGN also sees what businesses publish and can take down an item that should not be shown, or put it back. The business sees it on its screen as “Removed by SGN”. Everything stays in the change history.",
+        },
+        benefits: {
+            es: ["Una noticia indebida deja de verse al instante.", "El negocio sabe que fue retirada.", "Se puede devolver."],
+            en: ["An improper item stops showing right away.", "The business knows it was taken down.", "It can be put back."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
