@@ -13,6 +13,7 @@ const time = require('./endNewsTime');
 const NAMES = {
     finance: ['Finanzas personales', 'Personal finance'], invoices: ['Facturas', 'Invoices'], connect: ['Conecta', 'Conecta'], gps: ['GPS', 'GPS'], invest: ['Inversiones', 'Investments'], loans: ['Préstamos', 'Loans'],
     spaces: ['Plan Equipo', 'Team plan'], notes: ['Notas', 'Notes'], calendar: ['Calendario', 'Calendar'], tips: ['Consejos', 'Tips'], frases: ['Frases', 'Quotes'], training: ['Capacitación', 'Training'], checador: ['Checador', 'Time clock'], mercadito: ['Mercadito', 'Mercadito'],
+    library: ['Mi biblioteca', 'My library'], analysis: ['Análisis', 'Analysis'], storage: ['Espacio propio', 'Your own space'],
 };
 const PAY_BACK = 30; const PAY_AHEAD = 3; const TRN_AHEAD = 3; const END_DAYS = 7; const TICKET_DAYS = 7; const NEWS_DAYS = 7;
 const isoOf = (ms) => new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z');
