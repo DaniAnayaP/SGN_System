@@ -18,7 +18,7 @@
 const TABLE_KEY = 'prospectos-umbral';
 const ITEM = 'saas-prospects';
 const LEAVES = { contact: 'tabla::a0', follow: 'tabla::a1', status: 'tabla::a2' };
-const SERVICE_NAMES = { finance: 'Finanzas personales', invoices: 'Facturas', connect: 'Conecta', gps: 'GPS', invest: 'Inversiones', loans: 'Préstamos', spaces: 'Plan Equipo', notes: 'Notas', calendar: 'Calendario', training: 'Capacitación', tips: 'Consejos', frases: 'Frases', checador: 'Checador', mercadito: 'Mercadito' };
+const SERVICE_NAMES = { finance: 'Finanzas personales', invoices: 'Facturas', connect: 'Conecta', gps: 'GPS', invest: 'Inversiones', loans: 'Préstamos', spaces: 'Plan Equipo', notes: 'Notas', calendar: 'Calendario', training: 'Capacitación', tips: 'Consejos', frases: 'Frases', checador: 'Checador', library: 'Mi biblioteca', storage: 'Espacio propio', analysis: 'Análisis', mercadito: 'Mercadito' };
 const STATUS_TEXT = { new: 'Nuevo', contacted: 'Contactado', trial: 'En prueba', contracted: 'Contratado', no_interest: 'Sin interés', withdrawn: 'Retiró su solicitud' };
 const MESSAGES = {
     NOT_FOUND: 'Ese prospecto ya no existe.',

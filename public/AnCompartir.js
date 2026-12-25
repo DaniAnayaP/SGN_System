@@ -28,7 +28,9 @@ function seesText(a) {
 
 // open({ analysis, modal, onSaved }): analysis = { id, name, area, canShare, … }; modal(html, onReady) = el de la pantalla donde se abre; onSaved(analysis) recibe el análisis ya guardado.
 function open({ analysis, modal, onSaved }) {
-    if (!analysis || analysis.area !== 'especifico' || !analysis.canShare || typeof modal !== 'function') return;
+    if (!analysis || typeof modal !== 'function') return;
+    const outside = !!analysis.canShareOut && !!window.AnCompartirFuera; // «Alguien de fuera» (2026-12-24, AnCompartirFuera.js): solo la administración del negocio y si SGN lo abrió
+    if (analysis.area !== 'especifico' || !analysis.canShare) { if (outside) window.AnCompartirFuera.open({ analysis, modal }); return; }
     const title = `<h3>${esc(t('main.anShareTitle', { name: analysis.name }))}</h3>`;
     modal(`<div class="an-share" data-an-sh-root>${title}<p class="admin-hint" role="status">${esc(t('admin.loading'))}</p></div>`, (overlay, close) => {
         const root = overlay.querySelector('[data-an-sh-root]');
@@ -44,6 +46,7 @@ function open({ analysis, modal, onSaved }) {
                 return;
             }
             build(root, close, analysis, data, onSaved);
+            if (outside) window.AnCompartirFuera.addTabs(root, analysis, close);
         })();
     });
 }

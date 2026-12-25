@@ -70,6 +70,8 @@ const SERVICES = {
     },
     // Mercadito (pieza 2, 2026-12-23): las publicaciones de cada persona (mkt_items); sus ajustes (mkt_settings) son de SGN, no de una persona.
     mercadito: { item: 'saas-db-mercadito', tables: ['mkt_items'] },
+    // «Mi biblioteca y Análisis» (2026-12-24): las invitaciones (lo compartido), los reportes de las personas y las copias guardadas
+    library: { item: 'saas-db-library', tables: ['lib_shares', 'lib_reports', 'lib_copies'] },
 };
 
 // Por encima de este tamaño de base no se mide cada tabla (recorrer las páginas de una base grande bloquea el servidor un rato): solo se cuentan filas.

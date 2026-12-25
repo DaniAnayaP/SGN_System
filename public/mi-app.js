@@ -304,6 +304,7 @@ function forgetSession(opts) { // todo lo que la página recordaba de la sesión
     if (tp) { if (opts && opts.purge) tp.purgeLocal(); tp.reset(); } // y lo de Consejos
     if (fr) { if (opts && opts.purge) fr.purgeLocal(); fr.reset(); } // y lo de Frases
     if (mkt) mkt.reset(); // y lo de Mercadito (no guarda nada en el aparato)
+    if (mlib) mlib.reset(); // y lo de Mi biblioteca y Análisis (tampoco)
     if (cn) { if (opts && opts.purge) cn.purgeLocal(); cn.reset(); } // y lo de Conecta (borradores y conversación abierta)
     if (inv) { if (opts && opts.purge) inv.purgeLocal(); inv.reset(); } // lo que Facturas tenía en pantalla se olvida (y, al cerrar sesión a propósito, lo guardado sin enviar)
     if (pf) pf.reset(); // y lo de Mi perfil (Sobre mí) que se había leído
@@ -419,6 +420,11 @@ const fr = typeof window.MiFrases === 'function'
 // Mercadito, pieza 2 (2026-12-23): «Mis publicaciones». mi-mkt.js tampoco hace nada por su cuenta; si el archivo no cargó, el mosaico sigue sin «Abrir». Dentro, la barra de abajo es la del servicio (mkt.nav()).
 const mkt = typeof window.MiMkt === 'function'
     ? window.MiMkt({ S, T, esc, api, rawGet, fail, errText, toast, render, locale, lang: () => lang, reloadMe: () => loadMe(true), goUmbral: () => gotoTab('home'), addTexts: (code, texts) => Object.assign(D[code], texts) })
+    : null;
+
+// Mi biblioteca y Análisis (2026-12-24): mi-lib.js tampoco hace nada por su cuenta (salvo quitar de la dirección el código de una liga recibida); si el archivo no cargó, los dos mosaicos siguen sin «Abrir». Dentro, la barra de abajo es la del servicio (mlib.nav()).
+const mlib = typeof window.MiLib === 'function'
+    ? window.MiLib({ S, T, esc, api, rawGet, fail, errText, toast, render, locale, lang: () => lang, reloadMe: () => loadMe(true), goUmbral: () => gotoTab('home'), addTexts: (code, texts) => Object.assign(D[code], texts) })
     : null;
 
 // Conecta, pieza 1 (Daniel, 2026-12-19): la conversación con el negocio donde ya eres cliente. mi-conn.js tampoco hace nada por su cuenta; si el archivo no cargó, el mosaico sigue en «Próximamente». Dentro de Conecta la barra de abajo es la del servicio (cn.nav()).
@@ -579,6 +585,8 @@ function screenTitle() {
     if (v === 'tips') return T('tp_title');
     if (v === 'frases') return T('fr_title');
     if (v === 'mercadito') return T('mkt_title');
+    if (v === 'library') return T('lb_title');
+    if (v === 'analysis') return T('an_title');
     if (v === 'connect') return T('cn_title');
     if (v === 'space') return T('sp_title');
     if (v === 'fin') return T('f_title');
@@ -750,6 +758,9 @@ function umLook(svc) {
         case 'tips': return { logo: tp ? tp.logo : cartLogo('#6B8E23', ''), title: T('tp_title') };
         case 'frases': return { logo: fr ? fr.logo : cartLogo('#4A5D7A', ''), title: T('fr_title') };
         case 'checador': return { logo: chk ? chk.logo : cartLogo('#1F6F78', ''), title: T('chk_title') };
+        case 'library': return { logo: mlib ? mlib.logo : cartLogo('#8A5A2B', ''), title: T('lb_title') };
+        case 'analysis': return { logo: mlib ? mlib.analysisLogo : cartLogo('#31479E', ''), title: T('an_title') };
+        case 'storage': return { logo: mlib ? mlib.spaceLogo : cartLogo('#8A5A2B', ''), title: T('lb_space_title') };
         default: return { logo: cartLogo('#4F46E5', TEAM_ICON), title: T('svcTeamTitle') }; // spaces = Plan Equipo
     }
 }
@@ -778,10 +789,12 @@ function umDefs() {
     ];
     // Checador (Daniel, 2026-12-22: «un checador personal y un checador de un empleador»; «No veo el servicio de checador!!»): la ficha SIEMPRE sale, como Conecta y GPS. Con los dos interruptores globales cerrados el servidor la marca `not_ready` y la ficha dice «Próximamente» (sin abrir nada, sin prueba ni contrato); con alguno abierto es un servicio como los demás. «Abrir» abre el selector Personal · De mi negocio (mi-chk.js)
     if (chk) defs.push({ id: 'checador', tile: 'checador', sub: T('chk_tile_sub'), ...mk('data-act="chk-open"') });
+    // Mi biblioteca y Análisis (2026-12-24): igual que las demás, con los interruptores de SGN cerrados salen «Próximamente». «Espacio propio» no lleva ficha: se contrata desde «Míos».
+    if (mlib) defs.push({ id: 'library', tile: 'library', sub: T('lb_tile_sub'), ...mk('data-act="lib-open"') }, { id: 'analysis', tile: 'analysis', sub: T('an_tile_sub'), ...mk('data-act="lib-an-open"') });
     return defs.map((d) => ({ ...d, ...umLook(d.id) }));
 }
 function cartTiles() {
-    return (chk ? chk.receiveCard() : '') + (trn ? trn.receiveCard() : '') + (um ? um.list(umDefs()) : ''); // Capacitación: si le dieron un plan sin tener el servicio, aquí está su entrada · el encabezado con el resumen y las fichas agrupadas por estado (Activos, Disponibles, Próximamente)
+    return (mlib ? mlib.receiveCard() : '') + (chk ? chk.receiveCard() : '') + (trn ? trn.receiveCard() : '') + (um ? um.list(umDefs()) : ''); // Capacitación: si le dieron un plan sin tener el servicio, aquí está su entrada · el encabezado con el resumen y las fichas agrupadas por estado (Activos, Disponibles, Próximamente)
 }
 
 // ---------- Avisos (la campana) ----------
@@ -1123,7 +1136,7 @@ function privacyView() {
 // Almacenamiento y datos: descargar o borrar lo que la persona guardó en Finanzas, Espacios y Facturas (las tarjetas de siempre, ahora juntas)
 function dataView() {
     const m = S.me; const hasAny = !!((m.finance && m.finance.hasData) || (m.spaces && m.spaces.hasData) || (m.invoices && m.invoices.hasData) || (m.notes && m.notes.hasData) || (m.calendar && m.calendar.hasData) || (m.training && m.training.hasData) || (m.about && (m.about.hasData || m.about.optIn || m.about.recCustom)) || (m.tips && m.tips.hasData) || (m.connect && m.connect.hasData) || (m.chkp && m.chkp.hasData) || (m.chkt && m.chkt.hasData));
-    const cards = `${chk ? chk.dataCard() : ''}${fin ? fin.dataCard() : ''}${sp ? sp.dataCard() : ''}${inv ? inv.dataCard() : ''}${nt ? nt.dataCard() : ''}${cl ? cl.dataCard() : ''}${trn ? trn.dataCard() : ''}${pf ? pf.dataCard() : ''}${tp ? tp.dataCard() : ''}${fr ? fr.dataCard() : ''}${mkt ? mkt.dataCard() : ''}${cn ? cn.dataCard() : ''}`;
+    const cards = `${chk ? chk.dataCard() : ''}${fin ? fin.dataCard() : ''}${sp ? sp.dataCard() : ''}${inv ? inv.dataCard() : ''}${nt ? nt.dataCard() : ''}${cl ? cl.dataCard() : ''}${trn ? trn.dataCard() : ''}${pf ? pf.dataCard() : ''}${tp ? tp.dataCard() : ''}${fr ? fr.dataCard() : ''}${mkt ? mkt.dataCard() : ''}${mlib ? mlib.dataCard() : ''}${cn ? cn.dataCard() : ''}`;
     if (cards) return meScreen(cards);
     return meScreen(hasAny ? `<div class="mi-loading"><div class="mi-spin" role="status" aria-label="${esc(T('loading'))}"></div></div>` : `<section class="mi-card"><p class="mi-muted" style="margin:0">${esc(T('ac_dataNone'))}</p></section>`);
 }
@@ -1274,6 +1287,7 @@ function modalView() {
     if (tp && /^tp-/.test(m.type)) return tp.modal(m);
     if (fr && /^fr-/.test(m.type)) return fr.modal(m);
     if (mkt && /^mk-/.test(m.type)) return mkt.modal(m);
+    if (mlib && /^lib-/.test(m.type)) return mlib.modal(m);
     if (chk && /^chk-/.test(m.type)) return chk.modal(m);
     if (cn && /^conn-/.test(m.type)) return cn.modal(m);
     if (sn && /^svcnav-/.test(m.type)) return sn.modal(m);
@@ -1341,13 +1355,14 @@ function render() {
         if (S.view === 'tips' && !(tp && tp.visible())) { S.view = ''; S.tab = 'home'; } // Consejos se apagó o se quitó: se vuelve a Inicio sin mostrar nada
         if (S.view === 'frases' && !(fr && fr.visible())) { S.view = ''; S.tab = 'home'; } // Frases se apagó o se quitó: se vuelve a Inicio sin mostrar nada
         if (S.view === 'mercadito' && !(mkt && mkt.visible())) { S.view = ''; S.tab = 'home'; } // Mercadito se apagó o se quitó: igual
+        if ((S.view === 'library' || S.view === 'analysis') && !(mlib && mlib.visible(S.view))) { S.view = ''; S.tab = 'home'; } // Mi biblioteca o Análisis se apagaron o se quitaron: igual
         if (S.view === 'training' && !(trn && trn.visible())) { S.view = ''; S.tab = 'home'; } // Capacitación se apagó o se quitó: se vuelve a Inicio sin mostrar nada
         if (S.view === 'checador' && !(chk && chk.visible())) { S.view = ''; S.tab = 'home'; } // el Checador se apagó o se quitó la liga: se vuelve a Inicio sin mostrar nada
         if (S.view === 'calendar' && !(cl && cl.visible())) { S.view = ''; S.tab = 'home'; } // Calendario se apagó o se quitó: se vuelve a Inicio sin mostrar nada
         if (S.view === 'connect' && !(cn && cn.visible())) { S.view = ''; S.tab = 'home'; } // Conecta se apagó o se quitó: se vuelve a Inicio sin mostrar nada
         const rp = !!(rpt && rpt.active()); // «Reporte» abierto: ocupa el lugar de la pantalla del servicio (la barra de abajo se queda)
-        const main = rp ? rpt.view() : S.view === 'notices' ? noticesView() : S.view === 'inv' ? inv.view() : S.view === 'notes' ? nt.view() : S.view === 'calendar' ? cl.view() : S.view === 'training' ? trn.view() : S.view === 'checador' ? chk.view() : S.view === 'tips' ? tp.view() : S.view === 'frases' ? fr.view() : S.view === 'mercadito' ? mkt.view() : S.view === 'connect' ? cn.view() : S.view === 'space' ? sp.view() : S.view === 'fin' ? fin.view() : ME_SCREENS[S.view] ? ME_SCREENS[S.view][1]() : dt && dt.owns(S.view) ? dt.view() : S.tab === 'news' && dt ? dt.newsView() : S.tab === 'act' ? actv.view() : S.tab === 'allies' ? al.view() : S.tab === 'opp' ? (ln && ln.active() ? ln.view() : adv && adv.active() ? adv.view() : opp.view()) : S.tab === 'learn' ? lrn.view() : ({ home: homeView, services: servicesView, me: meView }[S.tab] || homeView)();
-        root.innerHTML = `<div class="mi-shell">${demo ? demo.band() : ''}${topBar(true)}${!rp && !S.view && (S.tab === 'opp' || S.tab === 'learn') ? backBar() : ''}${dt ? dt.svcBanner(svcOfScreen()) : ''}${main}</div>${S.view === 'notes' && nt ? nt.nav() : S.view === 'calendar' && cl ? cl.nav() : S.view === 'training' && trn ? trn.nav() : S.view === 'checador' && chk ? chk.nav() : S.view === 'tips' && tp ? tp.nav() : S.view === 'frases' && fr ? fr.nav() : S.view === 'mercadito' && mkt ? mkt.nav() : S.view === 'connect' && cn ? cn.nav() : sn && sn.which() ? sn.nav() : navView()}${modalView()}`;
+        const main = rp ? rpt.view() : S.view === 'notices' ? noticesView() : S.view === 'inv' ? inv.view() : S.view === 'notes' ? nt.view() : S.view === 'calendar' ? cl.view() : S.view === 'training' ? trn.view() : S.view === 'checador' ? chk.view() : S.view === 'tips' ? tp.view() : S.view === 'frases' ? fr.view() : S.view === 'mercadito' ? mkt.view() : mlib && mlib.owns(S.view) ? mlib.view() : S.view === 'connect' ? cn.view() : S.view === 'space' ? sp.view() : S.view === 'fin' ? fin.view() : ME_SCREENS[S.view] ? ME_SCREENS[S.view][1]() : dt && dt.owns(S.view) ? dt.view() : S.tab === 'news' && dt ? dt.newsView() : S.tab === 'act' ? actv.view() : S.tab === 'allies' ? al.view() : S.tab === 'opp' ? (ln && ln.active() ? ln.view() : adv && adv.active() ? adv.view() : opp.view()) : S.tab === 'learn' ? lrn.view() : ({ home: homeView, services: servicesView, me: meView }[S.tab] || homeView)();
+        root.innerHTML = `<div class="mi-shell">${demo ? demo.band() : ''}${topBar(true)}${!rp && !S.view && (S.tab === 'opp' || S.tab === 'learn') ? backBar() : ''}${dt ? dt.svcBanner(svcOfScreen()) : ''}${main}</div>${S.view === 'notes' && nt ? nt.nav() : S.view === 'calendar' && cl ? cl.nav() : S.view === 'training' && trn ? trn.nav() : S.view === 'checador' && chk ? chk.nav() : S.view === 'tips' && tp ? tp.nav() : S.view === 'frases' && fr ? fr.nav() : S.view === 'mercadito' && mkt ? mkt.nav() : mlib && mlib.owns(S.view) ? mlib.nav() : S.view === 'connect' && cn ? cn.nav() : sn && sn.which() ? sn.nav() : navView()}${modalView()}`;
     }
     if (/^me-pf-(jor|places|loc|emps|cname)$/.test(S.view) && S.tab === 'me' && chk) chk.pfAfter();
     if (rpt && rpt.active()) rpt.afterRender(); // «Reporte»: fechas, título y la hoja dibujada
@@ -1364,6 +1379,7 @@ function render() {
     else if (S.modal && tp && /^tp-/.test(S.modal.type)) tp.focus(); // la de Consejos: el PIN
     else if (S.modal && fr && /^fr-/.test(S.modal.type)) fr.focus(); // la de Frases: el PIN
     else if (S.modal && mkt && /^mk-/.test(S.modal.type)) mkt.focus(); // la de Mercadito: el PIN
+    else if (S.modal && mlib && /^lib-/.test(S.modal.type)) mlib.focus(); // las de Mi biblioteca: para quién es la liga o el PIN
     else if (S.modal && chk && /^chk-/.test(S.modal.type)) chk.focus(); // la del Checador personal: el PIN
     else if (S.modal && trn && /^tr-/.test(S.modal.type)) trn.focus(); // la de Capacitación: el nombre del plan o el PIN
     else if (S.modal && cl && /^cal-/.test(S.modal.type)) cl.focus(); // la del Calendario: el título del evento o el PIN
@@ -1407,7 +1423,7 @@ async function loadMe(quiet) {
         return;
     }
     render();
-    if (S.me) { loadLegal(); loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (dt) dt.prefetch(); if (fin) fin.afterMe(); if (sp) sp.afterMe(); if (cn) cn.afterMe(); if (inv) inv.afterMe(); if (nt) nt.afterMe(); if (cl) cl.afterMe(); if (trn) trn.afterMe(); if (chk) chk.afterMe(); if (tp) tp.afterMe(); if (fr) fr.afterMe(); if (actv) actv.afterMe(); if (lk) lk.afterMe(); if (pu) pu.afterMe(); if (hp) hp.afterMe(); }
+    if (S.me) { loadLegal(); loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (dt) dt.prefetch(); if (fin) fin.afterMe(); if (sp) sp.afterMe(); if (cn) cn.afterMe(); if (inv) inv.afterMe(); if (nt) nt.afterMe(); if (cl) cl.afterMe(); if (trn) trn.afterMe(); if (chk) chk.afterMe(); if (mlib) mlib.afterMe(); if (tp) tp.afterMe(); if (fr) fr.afterMe(); if (actv) actv.afterMe(); if (lk) lk.afterMe(); if (pu) pu.afterMe(); if (hp) hp.afterMe(); }
 }
 // Guarda un cambio de la cuenta: se ve al instante y el servidor lo valida; si lo rechaza, se vuelve a lo que tiene guardado. Los cambios se mandan en orden.
 let saving = Promise.resolve();
@@ -1514,7 +1530,7 @@ async function enterSession(out) {
     S.me = meFrom(out); S.me.mustChange = !!out.mustChange; // TODO lo que dice el servidor (ícono, avisos, Aprender, bloqueo…), no solo unos campos: en la app instalada se entra por aquí
     S.tab = 'home'; S.view = out.person.onboarded ? '' : 'wizard'; S.wiz = { step: 1 }; S.next = null;
     if (S.me.mustChange) { render(); return; } // entró con el PIN temporal: primero elige el nuevo
-    await ensurePhoto(); render(); loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (dt) dt.prefetch(); if (fin) fin.afterMe(); if (sp) sp.afterMe(); if (cn) cn.afterMe(); if (inv) inv.afterMe(); if (nt) nt.afterMe(); if (cl) cl.afterMe(); if (trn) trn.afterMe(); if (chk) chk.afterMe(); if (tp) tp.afterMe(); if (fr) fr.afterMe(); if (actv) actv.afterMe(); if (lk) lk.afterMe(); if (pu) pu.afterMe(); if (hp) hp.afterMe();
+    await ensurePhoto(); render(); loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (dt) dt.prefetch(); if (fin) fin.afterMe(); if (sp) sp.afterMe(); if (cn) cn.afterMe(); if (inv) inv.afterMe(); if (nt) nt.afterMe(); if (cl) cl.afterMe(); if (trn) trn.afterMe(); if (chk) chk.afterMe(); if (mlib) mlib.afterMe(); if (tp) tp.afterMe(); if (fr) fr.afterMe(); if (actv) actv.afterMe(); if (lk) lk.afterMe(); if (pu) pu.afterMe(); if (hp) hp.afterMe();
 }
 async function submitAuth(form) {
     const reg = S.authMode === 'register';
@@ -1592,7 +1608,7 @@ async function savePin() {
         S.me = await api('POST', '/pin', { newPin: a });
         S.view = S.me.person.onboarded ? '' : 'wizard'; S.wiz = { step: 1 }; S.tab = 'home';
         await ensurePhoto(); render(); toast(T('pinSaved'));
-        loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (dt) dt.prefetch(); if (fin) fin.afterMe(); if (sp) sp.afterMe(); if (cn) cn.afterMe(); if (inv) inv.afterMe(); if (nt) nt.afterMe(); if (cl) cl.afterMe(); if (trn) trn.afterMe(); if (chk) chk.afterMe(); if (tp) tp.afterMe(); if (fr) fr.afterMe(); if (actv) actv.afterMe(); if (lk) lk.afterMe(); if (pu) pu.afterMe(); if (hp) hp.afterMe();
+        loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (dt) dt.prefetch(); if (fin) fin.afterMe(); if (sp) sp.afterMe(); if (cn) cn.afterMe(); if (inv) inv.afterMe(); if (nt) nt.afterMe(); if (cl) cl.afterMe(); if (trn) trn.afterMe(); if (chk) chk.afterMe(); if (mlib) mlib.afterMe(); if (tp) tp.afterMe(); if (fr) fr.afterMe(); if (actv) actv.afterMe(); if (lk) lk.afterMe(); if (pu) pu.afterMe(); if (hp) hp.afterMe();
     } catch (e) { go.disabled = false; if (e.code === 'UNAUTHENTICATED') { endSession(T('sessionEnded')); return; } err.textContent = errText(e); err.hidden = false; }
 }
 async function addLink(code, pin) {
@@ -1724,6 +1740,7 @@ root.addEventListener('click', async (event) => {
     if (tp && /^tp-/.test(act)) { await tp.click(act, el); return; }
     if (fr && /^fr-/.test(act)) { await fr.click(act, el); return; }
     if (mkt && /^(mk|mkt)-/.test(act)) { await mkt.click(act, el); return; }
+    if (mlib && /^lib-/.test(act)) { await mlib.click(act, el); return; }
     if (cn && /^conn-/.test(act)) { await cn.click(act, el); return; }
     if (lrn && /^learn-/.test(act)) { await lrn.click(act, el); return; }
     if (vf && /^vf-/.test(act)) { await vf.click(act, el); return; }
@@ -1832,6 +1849,7 @@ root.addEventListener('submit', (event) => {
     else if (tp && /^mi-tp-/.test(event.target.id)) tp.submit(event.target);
     else if (fr && /^mi-fr-/.test(event.target.id)) fr.submit(event.target);
     else if (mkt && /^mi-mk-/.test(event.target.id)) mkt.submit(event.target);
+    else if (mlib && /^mi-lb-/.test(event.target.id)) mlib.submit(event.target);
     else if (chk && /^mi-chk-/.test(event.target.id)) chk.submit(event.target);
     else if (vf && /^mi-vf-/.test(event.target.id)) vf.submit(event.target);
     else if (actv && /^mi-act-/.test(event.target.id)) actv.submit(event.target);
@@ -1854,6 +1872,7 @@ root.addEventListener('input', (event) => {
     if (tp && tp.input(event)) return;
     if (fr && fr.input(event)) return;
     if (mkt && mkt.input(event)) return;
+    if (mlib && mlib.input(event)) return;
     if (chk && chk.input(event)) return;
     if (cn && cn.input(event)) return;
     if (vf && vf.input(event)) return;
@@ -1901,6 +1920,7 @@ root.addEventListener('change', (event) => {
     if (tp && tp.change(event)) return;
     if (fr && fr.change(event)) return;
     if (mkt && mkt.change(event)) return;
+    if (mlib && mlib.change(event)) return;
     if (lrn && lrn.change(event)) return;
     if (actv && actv.change(event)) return;
     if (lk && lk.change(event)) return;

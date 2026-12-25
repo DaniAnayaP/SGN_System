@@ -1,0 +1,100 @@
+/* «Mi cartera de servicios» · Mi biblioteca y Análisis (Daniel 2026-12-24). Usa las variables --mi-* de mi-app.css (claro y oscuro). Biblioteca: ámbar oscuro #8A5A2B; Análisis: azul #31479E (con letra blanca se leen).
+   --lb-c es el color del botón principal y --lb-ink el de las barras e iconos (más claro en oscuro para que se vea sobre la tarjeta). */
+.lb, .lb-sheet, .lb-card { --lb-c: #8A5A2B; --lb-ink: #8A5A2B; }
+.lb-an { --lb-c: #31479E; --lb-ink: #31479E; }
+:root[data-theme="dark"] .lb, :root[data-theme="dark"] .lb-sheet, :root[data-theme="dark"] .lb-card { --lb-ink: #D9A56C; }
+:root[data-theme="dark"] .lb-an { --lb-ink: #94A9F5; }
+
+.lb { gap: .8rem; } /* la caja y los márgenes son los de .mi-main */
+.lb h1 { margin: 0; font-size: 1.25rem; overflow-wrap: anywhere; min-width: 0; }
+.lb-h2 { margin: .4rem 0 0; font-size: .95rem; }
+.lb svg, .lb-sheet svg { width: 1.2rem; height: 1.2rem; flex: 0 0 auto; }
+.lb .lb-cta, .lb-sheet .lb-cta { background: var(--lb-c); border-color: var(--lb-c); color: #ffffff; min-height: 3.2rem; font-size: 1rem; }
+.lb .mi-btn span, .lb-sheet .mi-btn span { min-width: 0; overflow-wrap: anywhere; }
+.lb-note { margin: 0; font-size: .86rem; text-align: center; }
+.lb-meta { margin: -.5rem 0 0; font-size: .86rem; overflow-wrap: anywhere; }
+.lb-file { cursor: pointer; position: relative; }
+.lb-file:focus-within { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+
+/* dos opciones */
+.lb-seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .25rem; padding: .25rem; border-radius: 14px; background: var(--mi-soft); }
+.lb-segb { min-height: 2.6rem; padding: .35rem .4rem; border: 0; border-radius: 11px; background: transparent; color: var(--mi-muted); font: inherit; font-size: .88rem; font-weight: 700; cursor: pointer; overflow-wrap: anywhere; }
+.lb-segb[aria-pressed="true"] { background: var(--mi-card); color: var(--mi-text); box-shadow: 0 1px 3px rgba(0, 0, 0, .18); }
+.lb-segb:disabled { cursor: default; }
+
+/* la lista */
+.lb-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+.lb-row { display: flex; align-items: center; gap: .7rem; width: 100%; min-height: 3.8rem; text-align: left; padding: .6rem .7rem; border: 1px solid var(--mi-line); border-radius: var(--mi-radius); background: var(--mi-card); color: var(--mi-text); font: inherit; cursor: pointer; }
+.lb-ri { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 12px; background: var(--mi-soft); color: var(--lb-ink); flex: 0 0 auto; }
+.lb-rt { display: grid; gap: .1rem; flex: 1 1 auto; min-width: 0; }
+.lb-rt b { overflow-wrap: anywhere; line-height: 1.25; }
+.lb-rt small { color: var(--mi-muted); overflow-wrap: anywhere; }
+.lb-new { padding: .1rem .55rem; border-radius: 999px; border: 1px solid currentColor; color: var(--lb-ink); font-size: .74rem; font-weight: 800; flex: 0 0 auto; }
+.lb-go { display: inline-grid; place-items: center; color: var(--mi-muted); flex: 0 0 auto; }
+
+.lb-empty { display: grid; justify-items: center; gap: .45rem; padding: 1.6rem 1rem; text-align: center; border: 1.5px dashed var(--mi-line); border-radius: var(--mi-radius); color: var(--mi-muted); }
+.lb-empty b { color: var(--mi-text); }
+.lb-empty span:empty { display: none; }
+.lb-empty-i { display: grid; place-items: center; width: 3.6rem; height: 3.6rem; border-radius: 50%; background: var(--mi-soft); }
+.lb .lb-empty-i svg { width: 1.8rem; height: 1.8rem; }
+
+/* sin acceso */
+.lb-lock { display: grid; gap: .5rem; padding: 1rem; border-radius: var(--mi-radius); background: var(--mi-card); border: 1px solid var(--mi-line); box-shadow: var(--mi-shadow); text-align: center; }
+.lb-lock b { font-size: 1.05rem; overflow-wrap: anywhere; }
+.lb-lock p { margin: 0; color: var(--mi-muted); }
+
+/* espacio */
+.lb-meter { display: grid; gap: .3rem; font-size: .86rem; color: var(--mi-muted); }
+.lb-track { display: block; height: .5rem; border-radius: 999px; background: var(--mi-soft); overflow: hidden; }
+.lb-track i { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--lb-ink); }
+.lb-linkbtn { justify-self: center; min-height: 2.6rem; padding: .3rem .9rem; border: 0; background: transparent; color: var(--mi-muted); font: inherit; font-size: .9rem; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.lb-off { color: var(--mi-bad); }
+
+/* una vista */
+.lb-backlink { justify-self: start; display: inline-flex; align-items: center; gap: .2rem; min-height: 2.6rem; padding: .3rem .8rem .3rem .4rem; border: 0; border-radius: 999px; background: transparent; color: var(--mi-text); font: inherit; font-weight: 700; cursor: pointer; }
+.lb-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+.lb-kpi { display: grid; gap: .15rem; align-content: start; padding: .75rem .8rem; border: 1px solid var(--mi-line); border-radius: var(--mi-radius); background: var(--mi-card); }
+.lb-kpi small { color: var(--mi-muted); overflow-wrap: anywhere; }
+.lb-kpi b { font-size: 1.45rem; line-height: 1.15; overflow-wrap: anywhere; }
+.lb-bars { list-style: none; margin: 0; padding: .8rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: .65rem; border: 1px solid var(--mi-line); border-radius: var(--mi-radius); background: var(--mi-card); }
+.lb-bars li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: .6rem; row-gap: .25rem; align-items: baseline; }
+.lb-bl { min-width: 0; overflow-wrap: anywhere; font-size: .9rem; }
+.lb-bv { font-weight: 800; font-size: .9rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lb-bv em { font-style: normal; font-weight: 600; color: var(--mi-muted); }
+.lb-bars .lb-track { grid-column: 1 / -1; }
+.lb-rest .lb-track i { background: var(--mi-muted); }
+.lb-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .5rem; }
+.lb select { width: 100%; min-height: 3rem; padding: .5rem .7rem; border: 1px solid var(--mi-line); border-radius: 12px; background: var(--mi-card); color: var(--mi-text); font: inherit; font-size: 1rem; }
+.lb-scroll { overflow: auto; max-height: 60dvh; border: 1px solid var(--mi-line); border-radius: var(--mi-radius); background: var(--mi-card); }
+.lb-table { border-collapse: collapse; width: 100%; font-size: .85rem; }
+.lb-table th, .lb-table td { padding: .45rem .65rem; border-bottom: 1px solid var(--mi-line); text-align: left; white-space: nowrap; max-width: 16rem; overflow: hidden; text-overflow: ellipsis; }
+.lb-table th { position: sticky; top: 0; background: var(--mi-card); font-weight: 800; }
+.lb-table td.n { text-align: right; font-variant-numeric: tabular-nums; }
+.lb-filecard { display: flex; align-items: center; gap: .7rem; padding: .8rem; border: 1px solid var(--mi-line); border-radius: var(--mi-radius); background: var(--mi-card); }
+.lb-filecard > span:last-child { display: grid; min-width: 0; }
+.lb-filecard b { overflow-wrap: anywhere; }
+.lb-filecard small { color: var(--mi-muted); }
+.lb .lb-filecard svg { width: 1.8rem; height: 1.8rem; }
+
+/* las hojas */
+.lb-sheet h2 { overflow-wrap: anywhere; }
+.lb-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: .7rem; }
+.lb-check { display: flex; align-items: center; gap: .6rem; min-height: 2.6rem; cursor: pointer; }
+.lb-check input { width: 1.3rem; height: 1.3rem; flex: 0 0 auto; accent-color: var(--lb-c); }
+.lb-qr { justify-self: center; width: min(200px, 60vw); height: auto; border-radius: 12px; background: #ffffff; }
+.lb-sheet input[readonly] { width: 100%; box-sizing: border-box; min-height: 2.8rem; padding: .5rem .7rem; border: 1px solid var(--mi-line); border-radius: 12px; background: var(--mi-bg); color: var(--mi-muted); font: inherit; font-size: .85rem; }
+.lb-invites { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: .4rem; }
+.lb-invites li { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .35rem .35rem .35rem .7rem; border: 1px solid var(--mi-line); border-radius: 12px; }
+.lb-invites li > span { display: grid; min-width: 0; }
+.lb-invites b { overflow-wrap: anywhere; }
+.lb-invites small { color: var(--mi-muted); }
+
+/* la tarjeta de «te compartieron algo» y la de mis datos */
+.lb-card { display: flex; align-items: center; gap: .7rem; padding: .7rem .8rem; border: 1px solid var(--mi-line); border-radius: var(--mi-radius); background: var(--mi-card); margin-bottom: .6rem; }
+.lb-card b { flex: 1 1 auto; min-width: 0; font-size: .92rem; overflow-wrap: anywhere; }
+.lb-card .um-btn { flex: 0 0 auto; width: auto; }
+.lb-card-i { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 12px; background: var(--mi-soft); color: var(--lb-ink); flex: 0 0 auto; }
+.lb-card-i svg { width: 1.3rem; height: 1.3rem; }
+.lb-data h3 { margin: 0; font-size: 1rem; }
+.lb-data .mi-muted { margin: 0; }
+.lb-nav .mi-tab { min-width: 0; }

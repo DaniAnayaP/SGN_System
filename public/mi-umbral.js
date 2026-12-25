@@ -40,6 +40,15 @@ const TXT = {
         um_about_connect_w: 'Mensajes dentro de Umbral. Todavía lo estamos preparando y por ahora no se puede usar.',
         um_about_gps_w: 'Ubicación dentro de Umbral. Todavía lo estamos preparando y por ahora no se puede usar.',
         um_about_mercadito_w: 'Publica con foto lo que ya no quieres, con su precio o como cambio, y mándalo por un enlace privado a quien tú elijas. SGN nunca mueve tu dinero.',
+        um_about_library_w: 'Lo que te comparten negocios y personas, en un solo lugar. Con un solo acceso abres todo.',
+        um_about_library_1: 'Abre los reportes y archivos que te comparten.', um_about_library_2: 'Guarda una copia cuando quien comparte lo permita.', um_about_library_3: 'Si además contratas tu espacio, sube tus archivos y compártelos.',
+        um_about_library_n: 'Lo que te comparten no ocupa tu espacio. Antes de activar tu acceso solo ves quién te compartió y el nombre.',
+        um_about_analysis_w: 'Convierte una hoja de Excel o CSV en un reporte con sus cifras y su gráfico.',
+        um_about_analysis_1: 'Sube tu hoja y elige por qué agrupar y qué sumar.', um_about_analysis_2: 'Mira el total, los grupos y el gráfico.', um_about_analysis_3: 'Compártelo con una liga o un código QR, solo para ver.',
+        um_about_analysis_n: 'Tus reportes solo los ve quien tú invitas. Puedes descargar o borrar tus datos cuando quieras.',
+        um_about_storage_w: 'Espacio propio para guardar tus archivos en Umbral y compartirlos con quien tú elijas.',
+        um_about_storage_1: 'Sube tus archivos y tenlos a la mano.', um_about_storage_2: 'Compártelos con una liga o un código QR.',
+        um_about_storage_n: 'Quien los recibe usa su propio acceso; lo que compartes solo ocupa tu espacio.',
         um_about_invest_w: 'Un lugar para conocer oportunidades de inversión que publican emisores. Aquí solo ves información.',
         um_about_invest_1: 'Mira de cada oferta el monto mínimo, el plazo, el rendimiento objetivo y el riesgo.', um_about_invest_2: 'Avisa que te interesa una oferta.', um_about_invest_3: 'Sigue en qué va tu interés.',
         um_about_invest_n: 'El dinero no pasa por esta app: el emisor te contacta y el contrato se firma con él. El rendimiento es objetivo, no garantizado; puedes perder parte o todo tu dinero. No es asesoría financiera ni de inversión.',
@@ -71,7 +80,7 @@ const TXT = {
         um_e_RATE_LIMIT: 'Demasiados intentos. Espera unos minutos.', um_e_NOT_FOUND: 'Ese servicio no existe.', um_e_ERROR: 'No se pudo. Intenta de nuevo.',
         um_f_all: 'Todos', um_f_active: 'Activos', um_f_avail: 'Disponibles', um_f_wait: 'Por confirmar', um_f_label: 'Mostrar', um_car: 'Servicios de Umbral. Desliza para ver más.',
         um_flip: 'Cómo funciona', um_flip_back: 'Volver a la tarjeta', um_know: 'Conocer', um_story_full: 'Ver la historia completa', um_hook_sub: 'Toca «Conocer» para ver cómo funciona',
-        um_hook_finance: 'Tu dinero, en orden', um_hook_invoices: 'Que no se te pase ninguna factura', um_hook_invest: 'Conoce oportunidades', um_hook_loans: 'Ve el costo total antes de aceptar', um_hook_spaces: 'Gastos y metas, en grupo', um_hook_notes: 'Tus ideas, en orden', um_hook_calendar: 'Tus fechas, en un lugar', um_hook_training: 'Aprender, paso a paso',
+        um_hook_library: 'Lo que te comparten, aquí', um_hook_analysis: 'Tu hoja, hecha gráfico', um_hook_finance: 'Tu dinero, en orden', um_hook_invoices: 'Que no se te pase ninguna factura', um_hook_invest: 'Conoce oportunidades', um_hook_loans: 'Ve el costo total antes de aceptar', um_hook_spaces: 'Gastos y metas, en grupo', um_hook_notes: 'Tus ideas, en orden', um_hook_calendar: 'Tus fechas, en un lugar', um_hook_training: 'Aprender, paso a paso',
         um_big_trial: 'días de prueba que te quedan', um_big_trial1: 'día de prueba que te queda', um_big_open: 'Abierto', um_big_wait_pay: 'Casi listo', um_big_wait_rev: 'En revisión', um_bar: 'Tu Umbral: {text}',
         um_sl_how: 'Así funciona', um_sl_try: '¿Lo pruebas?', um_sl_sub: '¿Lo contratas?', um_sl_pause: 'Pausar', um_sl_play: 'Seguir', um_sl_prev: 'Anterior', um_sl_next: 'Siguiente', um_sl_tap: 'Toca para seguir · mantén para pausar', um_sl_of: 'Lámina {n} de {t}',
         um_ct_ask: 'Que me contacten', um_ct_view: 'Ver mi solicitud', um_ct_title: 'Que SGN te contacte', um_ct_tag_req: 'SGN te contactará', um_ct_tag_done: 'SGN ya te contactó',
@@ -115,6 +124,15 @@ const TXT = {
         um_about_connect_w: 'Messages inside Umbral. We are still preparing it and it cannot be used yet.',
         um_about_gps_w: 'Location inside Umbral. We are still preparing it and it cannot be used yet.',
         um_about_mercadito_w: 'Post what you no longer want with a photo, with a price or as a swap, and send it by a private link to whoever you choose. SGN never moves your money.',
+        um_about_library_w: 'What businesses and people share with you, in one place. One access opens everything.',
+        um_about_library_1: 'Open the reports and files shared with you.', um_about_library_2: 'Save a copy when the person sharing allows it.', um_about_library_3: 'If you also get your own space, upload your files and share them.',
+        um_about_library_n: 'What is shared with you does not use your space. Before getting your access you only see who shared and the name.',
+        um_about_analysis_w: 'Turn an Excel or CSV sheet into a report with its figures and chart.',
+        um_about_analysis_1: 'Upload your sheet and choose what to group by and what to add up.', um_about_analysis_2: 'See the total, the groups and the chart.', um_about_analysis_3: 'Share it with a link or a QR code, view only.',
+        um_about_analysis_n: 'Only the people you invite see your reports. You can download or delete your data whenever you want.',
+        um_about_storage_w: 'Your own space to keep your files in Umbral and share them with whoever you choose.',
+        um_about_storage_1: 'Upload your files and keep them at hand.', um_about_storage_2: 'Share them with a link or a QR code.',
+        um_about_storage_n: 'Whoever receives them uses their own access; what you share only uses your space.',
         um_about_invest_w: 'A place to learn about investment opportunities published by issuers. Here you only see information.',
         um_about_invest_1: 'See each offer’s minimum amount, term, target return and risk.', um_about_invest_2: 'Let them know you are interested in an offer.', um_about_invest_3: 'Follow how your interest is going.',
         um_about_invest_n: 'Money does not go through this app: the issuer contacts you and the contract is signed with them. The return is a target, not guaranteed; you can lose part or all of your money. This is not financial or investment advice.',
@@ -146,7 +164,7 @@ const TXT = {
         um_e_RATE_LIMIT: 'Too many attempts. Wait a few minutes.', um_e_NOT_FOUND: 'That service does not exist.', um_e_ERROR: 'It could not be done. Try again.',
         um_f_all: 'All', um_f_active: 'Active', um_f_avail: 'Available', um_f_wait: 'To confirm', um_f_label: 'Show', um_car: 'Umbral services. Swipe to see more.',
         um_flip: 'How it works', um_flip_back: 'Back to the card', um_know: 'Learn more', um_story_full: 'See the full story', um_hook_sub: 'Tap “Learn more” to see how it works',
-        um_hook_finance: 'Your money, in order', um_hook_invoices: 'Never miss an invoice', um_hook_invest: 'Discover opportunities', um_hook_loans: 'See the total cost before you accept', um_hook_spaces: 'Expenses and goals, as a group', um_hook_notes: 'Your ideas, in order', um_hook_calendar: 'Your dates, in one place', um_hook_training: 'Learn, step by step',
+        um_hook_library: 'What is shared with you, here', um_hook_analysis: 'Your sheet as a chart', um_hook_finance: 'Your money, in order', um_hook_invoices: 'Never miss an invoice', um_hook_invest: 'Discover opportunities', um_hook_loans: 'See the total cost before you accept', um_hook_spaces: 'Expenses and goals, as a group', um_hook_notes: 'Your ideas, in order', um_hook_calendar: 'Your dates, in one place', um_hook_training: 'Learn, step by step',
         um_big_trial: 'trial days left', um_big_trial1: 'trial day left', um_big_open: 'Open', um_big_wait_pay: 'Almost there', um_big_wait_rev: 'In review', um_bar: 'Your Umbral: {text}',
         um_sl_how: 'How it works', um_sl_try: 'Want to try it?', um_sl_sub: 'Want to subscribe?', um_sl_pause: 'Pause', um_sl_play: 'Resume', um_sl_prev: 'Previous', um_sl_next: 'Next', um_sl_tap: 'Tap to continue · hold to pause', um_sl_of: 'Slide {n} of {t}',
         um_ct_ask: 'Contact me', um_ct_view: 'See my request', um_ct_title: 'Let SGN contact you', um_ct_tag_req: 'SGN will contact you', um_ct_tag_done: 'SGN already contacted you',
@@ -258,8 +276,8 @@ window.MiUmbral = function MiUmbral(H) {
     // ---------- LA CARTERA (Daniel, 2026-12-15: «que dé un boom»): los siete servicios como tarjetas que se deslizan de lado y se voltean ----------
     // Cada tarjeta lleva el color de su servicio. Activas y por confirmar van llenas de color y con su dato; las disponibles llevan borde punteado y un gancho; Conecta y GPS van en gris (Próximamente).
     // Al tocar una tarjeta (o su «i») se voltea: atrás dice qué es, los pasos y los botones. «Conocer» abre la historia del servicio (más abajo). Todo en rem: la letra grande de la persona la respeta.
-    const COLOR = { finance: '#23744A', invoices: '#6B4FA0', spaces: '#4F46E5', loans: '#9C3D6B', invest: '#A85F00', connect: '#0F8A7A', gps: '#C0392B', mercadito: '#B4532A', notes: '#B7791F', calendar: '#2A62C9', training: '#0E7490', tips: '#6B8E23', frases: '#4A5D7A', checador: '#1F6F78' };
-    const HOOK = { finance: 'um_hook_finance', invoices: 'um_hook_invoices', invest: 'um_hook_invest', loans: 'um_hook_loans', spaces: 'um_hook_spaces', notes: 'um_hook_notes', calendar: 'um_hook_calendar', training: 'um_hook_training', tips: 'um_hook_tips', frases: 'um_hook_frases', checador: 'um_hook_checador', mercadito: 'um_hook_mercadito' };
+    const COLOR = { finance: '#23744A', invoices: '#6B4FA0', spaces: '#4F46E5', loans: '#9C3D6B', invest: '#A85F00', connect: '#0F8A7A', gps: '#C0392B', mercadito: '#B4532A', notes: '#B7791F', calendar: '#2A62C9', training: '#0E7490', tips: '#6B8E23', frases: '#4A5D7A', checador: '#1F6F78', library: '#8A5A2B', analysis: '#31479E', storage: '#8A5A2B' };
+    const HOOK = { finance: 'um_hook_finance', invoices: 'um_hook_invoices', invest: 'um_hook_invest', loans: 'um_hook_loans', spaces: 'um_hook_spaces', notes: 'um_hook_notes', calendar: 'um_hook_calendar', training: 'um_hook_training', tips: 'um_hook_tips', frases: 'um_hook_frases', checador: 'um_hook_checador', mercadito: 'um_hook_mercadito', library: 'um_hook_library', analysis: 'um_hook_analysis' };
     let flt = 'all'; let flipped = null; let carX = 0; // el filtro, la tarjeta volteada y cuánto se deslizó la fila (la pantalla se vuelve a dibujar seguido y no debe perder nada de eso)
     // En qué lista cae cada servicio: active (ya lo usa), wait (pidió contratar y falta confirmar), avail (para probar o contratar), soon (todavía no está listo) o closed
     const kindOf = (u) => {

@@ -15736,6 +15736,11 @@ const SAAS_TABLE_COLUMN_LEAVES = {
         screenItemId: 'saas-mercadito', apartadoId: 'tabla',
         columns: ['state', 'maxItems', 'repeats', 'validity', 'forbidden'],
     },
+    // «Mi biblioteca y Análisis» (2026-12-24): una fila por parte que SGN abre o cierra (el orden de las columnas es el de SaasAdminCatalog.js)
+    'biblioteca-saas': {
+        screenItemId: 'saas-biblioteca', apartadoId: 'tabla',
+        columns: ['part', 'about', 'state'],
+    },
     // Aprender en Mi cartera (pieza 3, 2026-12-12): la tabla de totales anónimos por mes de la pantalla del equipo de SGN (el orden de las columnas es el de SaasAdminCatalog.js)
     'aprender-mi-cartera': {
         screenItemId: 'saas-learn', apartadoId: 'tabla',
@@ -15859,9 +15864,9 @@ const SAAS_TABLE_COLUMN_LEAVES = {
         columns: ['materialTitle', 'materialFileName', 'materialUploadedBy', 'materialUploadDate'],
     },
     // UMBRAL › «Base de datos» (Detalle 6, 2026-12-15): una tabla por servicio (db-<servicio>), las mismas cinco columnas (el orden es el de SaasAdminCatalog.js; Admin-BaseDatos.js)
-    ...Object.fromEntries(['support', 'finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar', 'tips', 'frases', 'training', 'checador', 'mercadito'].map((svc) => [`db-${svc}`, { screenItemId: `saas-db-${svc}`, apartadoId: 'tabla', columns: ['what', 'table', 'rows', 'size', 'state'] }])),
+    ...Object.fromEntries(['support', 'finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar', 'tips', 'frases', 'training', 'checador', 'mercadito', 'library'].map((svc) => [`db-${svc}`, { screenItemId: `saas-db-${svc}`, apartadoId: 'tabla', columns: ['what', 'table', 'rows', 'size', 'state'] }])),
     // UMBRAL › «Cobro del servicio» (2026-12-15): una tabla de solicitudes de «Contratar» por servicio (charge-<servicio>), las mismas tres columnas (el orden es el de SaasAdminCatalog.js; Admin-Cobro.js)
-    ...Object.fromEntries(['finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar', 'tips', 'frases', 'training', 'checador', 'mercadito'].map((svc) => [`charge-${svc}`, { screenItemId: `saas-charge-${svc}`, apartadoId: 'tabla', columns: ['person', 'phone', 'requestedAt'] }])),
+    ...Object.fromEntries(['finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar', 'tips', 'frases', 'training', 'checador', 'mercadito', 'library', 'storage', 'analysis'].map((svc) => [`charge-${svc}`, { screenItemId: `saas-charge-${svc}`, apartadoId: 'tabla', columns: ['person', 'phone', 'requestedAt'] }])),
     // UMBRAL › «Cobro · Todos los servicios» (2026-12-21): la tabla de la vista general (charge-all), con la columna «Servicio» (el orden es el de SaasAdminCatalog.js; Admin-Cobro.js sin ?servicio=)
     'charge-all': { screenItemId: 'saas-charge-all', apartadoId: 'tabla', columns: ['person', 'phone', 'service', 'requestedAt'] },
 };
@@ -27884,6 +27889,9 @@ const endPersonTickets = require('./endPersonTicketsDb')(db, { endPersons });
 // UMBRAL (Daniel, 2026-12-15): «Probar mes de prueba» y «Contratar» de cada servicio de la App 2: sus tablas umbral_service_settings (configuración, se conserva en el Reinicio) y umbral_service_access (lo que hizo cada persona)
 // viven en endUmbralServicesDb.js, junto con la PUERTA única `can(personaId, servicio)` que usan las rutas de Finanzas, Facturas, Inversiones, Préstamos y Plan Equipo.
 const endUmbral = require('./endUmbralServicesDb')(db, { endPersons });
+// MI BIBLIOTECA y ANÁLISIS (Daniel, 2026-12-24): lo compartido (invitaciones), los reportes de la persona y sus interruptores (endLibraryDb.js). El espacio propio contratado sube la cuota de sus archivos (endTrainFilesDb.js).
+const endLibrary = require('./endLibraryDb')(db);
+endTrain.setQuotaResolver((personId) => (endLibrary.isOn('storage') && endUmbral.accessFor(personId, 'storage').state === 'contracted' ? { quotaBytes: endLibrary.STORAGE_BYTES, maxFiles: endLibrary.STORAGE_MAX_FILES } : null));
 // REVISIÓN AUTOMÁTICA DEL COMPROBANTE (Daniel, 2026-12-21): lee el comprobante en el servidor (endProofOcr.js, local) y compara cuenta, concepto, monto, fecha y «ya se usó»; solo AVISA a quien decide en Cobro (Web). Ver endProofReview.js.
 const endProofReview = require('./endProofReview')({ store: endUmbral });
 // UMBRAL › PROSPECTOS (Daniel, 2026-12-16): lo que ofrece SGN llega a SGN como prospecto con seguimiento («Que me contacten» en la App 2 y la pantalla Web › UMBRAL › Prospectos); tablas umbral_prospects y umbral_prospect_events.
@@ -27948,7 +27956,7 @@ const userTotp = require('./userTotpDb')(db);
 try { migrateOpenSpecificAnalysesToPrivate(); } catch (err) { console.error('[migración] Específicos → privados NO se aplicó (se reintenta en el próximo arranque):', err); }
 
 module.exports = {
-    endNews, endBizNews, endCelebration, endDevRegistry, endDevTree, endDevNotes, endDevMap, endCustomers, endPersons, endActivityPrefs, endPriority, endSoon, endFinance, endFrases, matEval, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endNotesShare, endConnect, endConnectSpace, endConnectPeople, endConnectBiz, endCalendar, endTrain, training, endChecador, endChecadorPersonal, endChecadorJobs, endChecadorTeam, endMercadito, endVerify, endPersonIcon, endPersonAbout, endPersonTickets, endUmbral, endProofReview, endUmbralProspects, endDates, endDatesUsers, endDatesPlatform, endPhrases, endUpdates, endTips, endDatesAllies, billing, endMembership, endActivity,
+    endNews, endBizNews, endCelebration, endDevRegistry, endDevTree, endDevNotes, endDevMap, endCustomers, endPersons, endActivityPrefs, endPriority, endSoon, endFinance, endFrases, matEval, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endNotesShare, endConnect, endConnectSpace, endConnectPeople, endConnectBiz, endCalendar, endTrain, training, endChecador, endChecadorPersonal, endChecadorJobs, endChecadorTeam, endMercadito, endLibrary, endVerify, endPersonIcon, endPersonAbout, endPersonTickets, endUmbral, endProofReview, endUmbralProspects, endDates, endDatesUsers, endDatesPlatform, endPhrases, endUpdates, endTips, endDatesAllies, billing, endMembership, endActivity,
     userSessions, userTotp, setUserPasswordHash,
     getTableColumnFormats, setTableColumnFormat,
     SUPPORT_MAP_TABLE_KEY, SUPPORT_MAP_FIELDS, SUPPORT_MAP_FIELD_DEFS, getSupportMapRow, updateSupportMap, listSupportMapUsers, SAAS_SUPPORT_RULES_DEFS, SAAS_SUPPORT_RULES_DEFAULTS, getSaasSupportRules, getSaasSupportRulesMeta, updateSaasSupportRules, markSupportN4Arrival, setSupportN4FirstResponse, markSupportN4Alert, listN4UrgentUntaken,

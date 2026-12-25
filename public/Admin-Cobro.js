@@ -16,10 +16,10 @@
 // ---------------------------------------------------------------------------
 // Envuelto en una función: Dashboard.js ya declara globales como t, y chocarían con los de esta pantalla.
 (function () {
-const SERVICES = ['finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar', 'tips', 'frases', 'training', 'checador', 'mercadito'];
+const SERVICES = ['finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar', 'tips', 'frases', 'training', 'checador', 'mercadito', 'library', 'storage', 'analysis'];
 const ICONS = {
     finance: 'bx-dollar-circle', invoices: 'bx-receipt', connect: 'bx-message-rounded-dots', gps: 'bx-map-pin', invest: 'bx-trending-up', loans: 'bx-transfer',
-    spaces: 'bx-flag', notes: 'bx-note', calendar: 'bx-calendar', tips: 'bx-bulb', frases: 'bxs-quote-alt-left', training: 'bx-chalkboard', checador: 'bx-time-five', mercadito: 'bx-store',
+    spaces: 'bx-flag', notes: 'bx-note', calendar: 'bx-calendar', tips: 'bx-bulb', frases: 'bxs-quote-alt-left', training: 'bx-chalkboard', checador: 'bx-time-five', mercadito: 'bx-store', library: 'bx-library', storage: 'bx-hdd', analysis: 'bx-bar-chart-alt-2',
 };
 const WITH_OLD_SWITCH = ['finance', 'invoices', 'invest', 'loans', 'spaces', 'notes']; // Conecta y GPS nunca tuvieron un interruptor global anterior
 const API = '/api/admin/umbral-charge';

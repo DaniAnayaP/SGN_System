@@ -12878,6 +12878,45 @@ td[data-via="n"]::after{ color: #8a5c04; background: color-mix(in srgb, #b57a05 
 .an-share-mode small{ color: var(--color-text-secondary); font-size: 0.8rem; }
 .an-share-widen{ margin: 0 0 0.6rem; font-size: 0.82rem; padding: 0.5rem 0.8rem; border-radius: 0.7rem; background: color-mix(in srgb, #b57a05 16%, var(--color-surface)); color: var(--color-text-primary); }
 .an-share-widen[hidden], .an-share-body[hidden]{ display: none; }
+/* «Compartir» › «Alguien de fuera» (2026-12-24, AnCompartirFuera.js) */
+.an-out-tabs{ display: grid; grid-template-columns: 1fr 1fr; gap: 0.25rem; padding: 0.25rem; margin: 0.4rem 0 0.7rem; border-radius: 0.8rem; background: color-mix(in srgb, var(--color-text-secondary) 14%, var(--color-surface)); }
+.an-out-tabs button{ border: 0; border-radius: 0.6rem; padding: 0.45rem 0.6rem; background: transparent; color: var(--color-text-secondary); font: inherit; font-weight: 700; cursor: pointer; }
+.an-out-tabs button[aria-pressed="true"]{ background: var(--color-surface); color: var(--color-text-primary); box-shadow: 0 1px 3px rgba(0,0,0,0.18); }
+.an-out [hidden], .an-share [data-an-out-aggbox][hidden]{ display: none !important; }
+.an-out-controls{ display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.5rem; }
+.an-out label{ display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; font-weight: 600; min-width: 0; }
+.an-out select, .an-out input[type="text"]{ width: 100%; box-sizing: border-box; font: inherit; font-weight: 400; padding: 0.45rem 0.6rem; border: 1px solid var(--color-border); border-radius: 0.6rem; background: var(--color-surface); color: var(--color-text-primary); }
+.an-out label.an-out-check{ flex-direction: row; align-items: center; gap: 0.55rem; margin: 0.35rem 0; font-weight: 400; cursor: pointer; }
+.an-out-who{ margin: 0.5rem 0; }
+.an-out-preview{ margin: 0.7rem 0; padding: 0.7rem 0.85rem; border: 1px solid var(--color-border); border-radius: 0.8rem; }
+/* en pantalla ancha: lo que se elige a la izquierda y «así lo verá» a la derecha, sin barras dentro de barras */
+.an-out-grid{ display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; }
+@media (min-width: 760px){
+    .modal-panel:has(.an-out:not([hidden]) .an-out-grid){ max-width: min(54rem, 96vw); width: 100%; }
+    .an-out-grid{ grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 1.2rem; }
+    .an-out-grid > *{ grid-column: 1; min-width: 0; }
+    .an-out-grid > .an-out-preview{ grid-column: 2; grid-row: 1 / span 4; align-self: start; margin-top: 0; }
+}
+.an-out-preview h4, .an-out-list h4{ margin: 0 0 0.45rem; }
+.an-out-kpis{ display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-bottom: 0.6rem; }
+.an-out-kpis > div{ display: flex; flex-direction: column; min-width: 0; }
+.an-out-kpis small{ color: var(--color-text-secondary); overflow-wrap: anywhere; }
+.an-out-kpis b{ font-size: 1.3rem; }
+.an-out-bars{ list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.an-out-bars li{ display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 0.6rem; row-gap: 0.2rem; font-size: 0.85rem; }
+.an-out-bl{ min-width: 0; overflow-wrap: anywhere; }
+.an-out-bars b{ font-variant-numeric: tabular-nums; }
+.an-out-track{ grid-column: 1 / -1; display: block; height: 0.45rem; border-radius: 999px; background: color-mix(in srgb, var(--color-text-secondary) 16%, var(--color-surface)); overflow: hidden; }
+.an-out-track i{ display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--color-accent); }
+.an-out-bars li.rest i{ background: var(--color-text-secondary); }
+.an-out-link{ display: grid; justify-items: center; gap: 0.5rem; margin: 0.8rem 0; padding: 0.8rem; border: 1px solid var(--color-accent); border-radius: 0.8rem; }
+.an-out-link img{ border-radius: 0.6rem; background: #ffffff; }
+.an-out-link label{ justify-self: stretch; }
+.an-out-list ul{ list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
+.an-out-list li{ display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.35rem 0.35rem 0.35rem 0.7rem; border: 1px solid var(--color-border); border-radius: 0.7rem; }
+.an-out-list li > span{ display: flex; flex-direction: column; min-width: 0; }
+.an-out-list li b{ overflow-wrap: anywhere; }
+.an-out-list small{ color: var(--color-text-secondary); }
 .an-share-q{ width: 100%; box-sizing: border-box; }
 .an-share-chosen{ display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; max-height: 7.5rem; overflow-y: auto; margin: 0.6rem 0; padding: 0.45rem 0.55rem; border-radius: 0.8rem; background: color-mix(in srgb, var(--color-accent) 7%, var(--color-surface)); }
 .an-share-chosen-h{ font-size: 0.74rem; font-weight: 700; color: var(--color-text-secondary); margin-right: 0.2rem; }

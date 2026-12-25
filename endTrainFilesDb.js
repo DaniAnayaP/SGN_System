@@ -64,6 +64,7 @@ module.exports = function createEndTrainFiles(db, { pid, nowIso, mineItem, ownsP
         CREATE INDEX IF NOT EXISTS idx_ec_train_ext_certs_person ON ec_train_ext_certs(person_id, issued_on);
     `);
 
+    let quotaResolver = null; // lo pone db.js: (personaId) → { quotaBytes, maxFiles } si tiene espacio propio, o null
     const view = (r) => ({ id: r.id, name: r.name, ext: r.ext, mime: r.mime, folder: r.folder, size: r.size, area: r.area, createdAt: r.created_at, inline: !!(kit.TYPES[kit.EXT_TO_KIND[r.ext]] || {}).inline, status: r.status });
     const ownRow = (personId, id) => db.prepare('SELECT * FROM ec_train_files WHERE id = ? AND person_id = ?').get(pid(id), pid(personId)) || null;
 
@@ -76,7 +77,8 @@ module.exports = function createEndTrainFiles(db, { pid, nowIso, mineItem, ownsP
             byFolder[k].bytes += x.bytes; byFolder[k].n += x.n;
         });
         const l = kit.limits();
-        return { used: r.used, count: r.n, quota: l.quotaBytes, max: l.maxBytes, maxFiles: l.maxFiles, maxMaterial: l.maxMaterial, maxPlanMaterial: l.maxPlanMaterial, byFolder };
+        const own = quotaResolver ? quotaResolver(pid(personId)) : null; // «Mi biblioteca» (2026-12-24): quien contrató espacio propio tiene más
+        return { used: r.used, count: r.n, quota: own ? Math.max(own.quotaBytes, l.quotaBytes) : l.quotaBytes, max: l.maxBytes, maxFiles: own ? Math.max(own.maxFiles, l.maxFiles) : l.maxFiles, maxMaterial: l.maxMaterial, maxPlanMaterial: l.maxPlanMaterial, byFolder };
     }
     // Las subidas que nunca se confirmaron (más de 2 horas): se descartan y se devuelven sus llaves para borrarlas del almacenamiento
     function purgeStale(personId) {
@@ -95,8 +97,8 @@ module.exports = function createEndTrainFiles(db, { pid, nowIso, mineItem, ownsP
         const lim = kit.limits();
         if (n > lim.maxBytes) return { error: 'FILE_TOO_BIG', maxBytes: lim.maxBytes };
         const u = usage(personId);
-        if (u.count >= lim.maxFiles) return { error: 'TOO_MANY_FILES' };
-        if (u.used + n > lim.quotaBytes) return { error: 'QUOTA', used: u.used, quota: lim.quotaBytes };
+        if (u.count >= u.maxFiles) return { error: 'TOO_MANY_FILES' };
+        if (u.used + n > u.quota) return { error: 'QUOTA', used: u.used, quota: u.quota };
         const a = area === undefined || area === null || area === '' ? 'work' : area;
         if (!AREAS.includes(a)) return { error: 'FILE_AREA' };
         const t = kit.TYPES[kind];
@@ -353,5 +355,5 @@ module.exports = function createEndTrainFiles(db, { pid, nowIso, mineItem, ownsP
         return keys;
     }
 
-    return { filesUsage: usage, purgeStaleFiles: purgeStale, startUpload, pendingOf, finishUpload, dropPending, listFiles: list, renameFile: rename, removeFile: remove, fileRow: ownRow, materialOf, readMaterialIds, linkMaterial, setMaterial, planMaterialOf, linkPlanMaterial, setPlanMaterial, setFileLinks, entregaOf, pickEntrega, linkEntrega, canReadFile: canRead, listExt, addExt, updateExt, deleteExt, fileCounts: counts, exportFiles, fileKeysOf: keysOf, eraseFiles, fileBrief };
+    return { setQuotaResolver: (fn) => { quotaResolver = fn; }, filesUsage: usage, purgeStaleFiles: purgeStale, startUpload, pendingOf, finishUpload, dropPending, listFiles: list, renameFile: rename, removeFile: remove, fileRow: ownRow, materialOf, readMaterialIds, linkMaterial, setMaterial, planMaterialOf, linkPlanMaterial, setPlanMaterial, setFileLinks, entregaOf, pickEntrega, linkEntrega, canReadFile: canRead, listExt, addExt, updateExt, deleteExt, fileCounts: counts, exportFiles, fileKeysOf: keysOf, eraseFiles, fileBrief };
 };

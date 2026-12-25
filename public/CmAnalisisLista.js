@@ -161,7 +161,7 @@ function draw() {
         const history = iconBtn('bx-history', 'main.changeHistoryTitleRecord', 'changeHistory', () => Dashboard.openChangeHistory(TABLE, a.id));
         actions.appendChild(history);
         // «Compartir» (pieza 4): solo para quien creó el análisis o un administrador, y solo en los Específicos (el servidor manda `canShare`)
-        if (a.canShare && window.AnCompartir) actions.appendChild(iconBtn('bx-share-alt', 'main.anShareOpen', 'anShareBtn', () => openShare(a)));
+        if ((a.canShare || a.canShareOut) && window.AnCompartir) actions.appendChild(iconBtn('bx-share-alt', 'main.anShareOpen', 'anShareBtn', () => openShare(a)));
         // «Cambiar de área» (pieza 5): solo para quien creó el análisis o un administrador; antes de guardar avisa a cuántas personas les cambia lo que ven
         if (a.canChangeArea && window.AnCambiarArea && window.AnCompartir) actions.appendChild(iconBtn('bx-transfer', 'main.anAreaOpen', 'anAreaBtn', () => openArea(a)));
         if (st.canCreate) {

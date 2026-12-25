@@ -38,6 +38,7 @@ module.exports = function registerEndTrainRoutes(app, deps) {
     const asText = (v) => (typeof v === 'string' || typeof v === 'number' ? String(v) : '');
 
     const open = (person) => (access ? access.can(person.id, 'training') : false);
+    const hasSpace = (person) => !!(deps.hasSpace && deps.hasSpace(person.id)); // espacio propio de «Mi biblioteca» (2026-12-24)
     const gate = (req, res, next) => (open(req.mi.person) ? next() : bad(res, 'TRAIN_OFF', 403));
     const read = [pageLimiter, secure, withPerson];
     const mid = [...read, gate];
@@ -236,7 +237,7 @@ module.exports = function registerEndTrainRoutes(app, deps) {
             if (chk.error) return fail(res, chk.error);
             const kind = fileKit.EXT_TO_KIND[fileKit.extOf(filename)];
             if (!kind || !fileKit.entregaAccepts(chk.entrega, fileKit.TYPES[kind].folder)) return bad(res, 'ENTREGA_FILE_KIND', 409);
-        } else if (!open(req.mi.person)) return bad(res, 'TRAIN_OFF', 403);
+        } else if (!open(req.mi.person) && !(purpose === 'lib' && hasSpace(req.mi.person))) return bad(res, 'TRAIN_OFF', 403); // «lib» (mis archivos) también con el espacio propio de «Mi biblioteca»
         bestEffort(db.purgeStaleFiles(personId(req)));
         const out = db.startUpload(personId(req), { filename, size: b.size, area: b.area });
         if (out.error) return failFile(res, out);

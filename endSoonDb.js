@@ -22,7 +22,7 @@ const NOTICE_DAYS = 14;
 // El nombre de cada servicio para el aviso al teléfono (la app pinta el suyo con su propio título)
 const NAMES = {
     finance: ['Finanzas personales', 'Personal finances'], invoices: ['Facturas', 'Invoices'], connect: ['Conecta', 'Connect'], gps: ['GPS', 'GPS'], invest: ['Inversiones', 'Investments'], loans: ['Préstamos', 'Loans'],
-    spaces: ['Plan Equipo', 'Team plan'], notes: ['Notas', 'Notes'], calendar: ['Calendario', 'Calendar'], tips: ['Consejos', 'Tips'], frases: ['Frases', 'Phrases'], training: ['Capacitación', 'Training'], checador: ['Checador', 'Time clock'], mercadito: ['Mercadito', 'Mercadito'],
+    spaces: ['Plan Equipo', 'Team plan'], notes: ['Notas', 'Notes'], calendar: ['Calendario', 'Calendar'], tips: ['Consejos', 'Tips'], frases: ['Frases', 'Phrases'], training: ['Capacitación', 'Training'], checador: ['Checador', 'Time clock'], mercadito: ['Mercadito', 'Mercadito'], library: ['Mi biblioteca', 'My library'], storage: ['Espacio propio', 'Your own space'], analysis: ['Análisis', 'Analysis'],
 };
 // La siembra de fábrica: SOLO lo ya construido o ya diseñado (nada inventado). GPS espera a que Daniel diga qué hace: queda con el marcador y la pantalla de SGN lo marca «Falta escribir».
 const SEEDS = [
@@ -43,6 +43,16 @@ const SEEDS = [
         benefitsEs: ['Checas entrada, descanso y salida', 'Tu tiempo extra a la vista', 'Grupos de equipo para quien lleva la asistencia de su gente'],
         benefitsEn: ['You clock in, take your break and clock out', 'Your overtime at a glance', 'Team groups for whoever keeps track of their people’s attendance'],
         whenEs: 'Al abrir tendrás tu mes de prueba.', whenEn: 'When it opens you get your trial month.',
+    },
+    {
+        seedKey: 'soon-library-2026-12-24', service: 'library',
+        whatEs: 'Tu biblioteca: aquí ves los reportes y archivos que te comparten y guardas los tuyos.', whatEn: 'Your library: see the reports and files shared with you and keep your own.',
+        benefitsEs: ['Los reportes que te comparten, sin programas especiales', 'Tus archivos en un solo lugar'], benefitsEn: ['Reports shared with you, with no special software', 'Your files in one place'], whenEs: '', whenEn: '',
+    },
+    {
+        seedKey: 'soon-analysis-2026-12-24', service: 'analysis',
+        whatEs: 'Sube una hoja de Excel y ve sus cifras en un gráfico que puedes compartir.', whatEn: 'Upload an Excel sheet and see its figures in a chart you can share.',
+        benefitsEs: ['Elige cómo agrupar y qué sumar', 'Compártelo con quien tú elijas'], benefitsEn: ['Choose how to group and what to add up', 'Share it with whoever you choose'], whenEs: '', whenEn: '',
     },
     {
         // Mercadito (2026-12-22): SOLO lo que dijo Daniel («subir lo que les sobra y venderlo o cambiarlo, comprar lo que les guste; solo los que contraten el servicio»). Sin fecha, sin precios, sin Conecta.

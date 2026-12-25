@@ -97,6 +97,12 @@
                 screens: ['saas-mercadito', 'saas-db-mercadito', 'saas-charge-mercadito'],
             },
             {
+                id: 'um-library', labelKey: 'menu.umbSvcLibrary', // «Mi biblioteca y Análisis» (2026-12-24)
+                abbrKeys: ['menu.umbSvcLibraryAbbr1'],
+                apartados: { admin: ['saas-biblioteca', 'saas-db-library', 'saas-charge-library', 'saas-charge-storage', 'saas-charge-analysis'] },
+                screens: ['saas-biblioteca', 'saas-db-library', 'saas-charge-library', 'saas-charge-storage', 'saas-charge-analysis'],
+            },
+            {
                 id: 'um-all', labelKey: 'menu.umbSvcAll',
                 abbrKeys: ['menu.umbSvcAllAbbr1'],
                 apartados: { operations: ['saas-prospects'], admin: ['saas-legal-texts', 'saas-prices', 'saas-dates', 'saas-soon', 'saas-news', 'saas-phrases', 'saas-tips'], support: ['saas-learn'] },

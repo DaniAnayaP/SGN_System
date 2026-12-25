@@ -22,7 +22,7 @@ const TXT = {
         hm_mid1: '1 activo', hm_mid: '{n} activos', hm_mid_of: 'de {t} servicios', hm_mid_0: '0 de {t}', hm_mid_0s: 'servicios',
         hm_chip_s: 'activo de {t}', hm_chip_p: 'activos de {t}', hm_cap_lines: 'Toca una línea para ver cómo va.', hm_strip_prev: 'Ver íconos anteriores', hm_strip_next: 'Ver íconos siguientes',
         // Las vistas de la tarjeta del anillo: el anillo y, a la derecha, UNA por cada servicio que ya tienes (Daniel, 2026-12-16)
-        hm_k_open: 'Abrir {svc}', hm_k_noopen: 'Muy pronto podrás abrirlo aquí.', hm_k_mkt_run: 'Tu prueba ya corre. Toma una foto y publica tu primera cosa.', hm_mk_none: 'Aún nada', hm_mk_unit1: 'publicación', hm_mk_unit: 'publicaciones', hm_k_trial_run: 'Tu prueba ya corre. Aquí verás tu resumen en cuanto empieces a usarlo.', hm_k_back_aria: 'Volver al anillo', hm_k_next_aria: 'Ver {svc}', hm_k_pager: 'Vista de la tarjeta', hm_k_ring: 'Anillo',
+        hm_k_open: 'Abrir {svc}', hm_k_noopen: 'Muy pronto podrás abrirlo aquí.', hm_k_mkt_run: 'Tu prueba ya corre. Toma una foto y publica tu primera cosa.', hm_mk_none: 'Aún nada', hm_lb_none: 'Nada aún', hm_lb_unit: 'compartidos', hm_lb_unit1: 'compartido', hm_an_none: 'Sin reportes', hm_an_unit: 'reportes', hm_an_unit1: 'reporte', hm_mk_unit1: 'publicación', hm_mk_unit: 'publicaciones', hm_k_trial_run: 'Tu prueba ya corre. Aquí verás tu resumen en cuanto empieces a usarlo.', hm_k_back_aria: 'Volver al anillo', hm_k_next_aria: 'Ver {svc}', hm_k_pager: 'Vista de la tarjeta', hm_k_ring: 'Anillo',
         hm_k_trial: 'Prueba: quedan {n} días de {t}', hm_k_trial1: 'Prueba: queda {n} día de {t}',
         // El gráfico de cada servicio (Daniel, 2026-12-16)
         hm_g_spend: 'Gastos', hm_g_other: 'Otros', hm_g_where: 'En qué gastas este mes', hm_g_nospend: 'Aún no anotas gastos este mes.', hm_g_budget: 'Presupuesto: {p}% usado', hm_g_left: 'Te quedan {amt}', hm_g_over: 'Te pasaste {amt}',
@@ -67,7 +67,7 @@ const TXT = {
         hm_mid1: '1 active', hm_mid: '{n} active', hm_mid_of: 'of {t} services', hm_mid_0: '0 of {t}', hm_mid_0s: 'services',
         hm_chip_s: 'active of {t}', hm_chip_p: 'active of {t}', hm_cap_lines: 'Tap a line to see how it is going.', hm_strip_prev: 'Show previous icons', hm_strip_next: 'Show next icons',
         // The views of the ring card: the ring and, to the right, ONE for each service you already have (2026-12-16)
-        hm_k_open: 'Open {svc}', hm_k_noopen: 'Soon you will be able to open it here.', hm_k_mkt_run: 'Your trial is running. Take a photo and post your first thing.', hm_mk_none: 'Nothing yet', hm_mk_unit1: 'post', hm_mk_unit: 'posts', hm_k_trial_run: 'Your trial is already running. You will see your summary here as soon as you start using it.', hm_k_back_aria: 'Back to the ring', hm_k_next_aria: 'See {svc}', hm_k_pager: 'Card view', hm_k_ring: 'Ring',
+        hm_k_open: 'Open {svc}', hm_k_noopen: 'Soon you will be able to open it here.', hm_k_mkt_run: 'Your trial is running. Take a photo and post your first thing.', hm_mk_none: 'Nothing yet', hm_lb_none: 'Nothing yet', hm_lb_unit: 'shared items', hm_lb_unit1: 'shared item', hm_an_none: 'No reports', hm_an_unit: 'reports', hm_an_unit1: 'report', hm_mk_unit1: 'post', hm_mk_unit: 'posts', hm_k_trial_run: 'Your trial is already running. You will see your summary here as soon as you start using it.', hm_k_back_aria: 'Back to the ring', hm_k_next_aria: 'See {svc}', hm_k_pager: 'Card view', hm_k_ring: 'Ring',
         hm_k_trial: 'Trial: {n} of {t} days left', hm_k_trial1: 'Trial: {n} of {t} day left',
         // Each service's chart (2026-12-16)
         hm_g_spend: 'Spent', hm_g_other: 'Other', hm_g_where: 'Where you spend this month', hm_g_nospend: 'You have not noted any expenses this month.', hm_g_budget: 'Budget: {p}% used', hm_g_left: '{amt} left', hm_g_over: 'Over by {amt}',
@@ -101,10 +101,10 @@ const TXT = {
         hm_k_summary: 'Summary', hm_mb: 'Your Umbral · {n} of {t}', hm_mb_aria: 'Go up to the summary of Your Umbral: {n} of {t} services',
     },
 };
-const ORDER = ['finance', 'invoices', 'spaces', 'notes', 'calendar', 'tips', 'frases', 'training', 'loans', 'invest', 'connect', 'gps', 'mercadito']; // Mercadito (2026-12-22, pieza 1) es el último: «Próximamente» mientras SGN no lo abra. Consejos (2026-12-21) es el décimo: va junto a Calendario; Frases (2026-12-22) el undécimo, junto a Consejos; el anillo se reparte solo en 12 tramos
+const ORDER = ['finance', 'invoices', 'spaces', 'notes', 'calendar', 'tips', 'frases', 'training', 'loans', 'invest', 'connect', 'gps', 'mercadito', 'library', 'analysis']; // Mercadito (2026-12-22, pieza 1) es el último: «Próximamente» mientras SGN no lo abra. Consejos (2026-12-21) es el décimo: va junto a Calendario; Frases (2026-12-22) el undécimo, junto a Consejos; el anillo se reparte solo en 12 tramos
 const NEXT_DAYS = window.MiPrio.RULES.PROXIMO_DAYS; // «Lo próximo»: cuántos días hacia adelante se miran (la regla y el tope de filas viven en mi-prio.js)
 let N = ORDER.length; // cuántos servicios tiene el anillo (con el Checador personal abierto son uno más: syncOrder()): de aquí salen los tramos, las líneas y los «N de {t}»
-const COLOR = { finance: '#23744A', invoices: '#6B4FA0', spaces: '#4F46E5', notes: '#B7791F', calendar: '#2A62C9', training: '#0E7490', checador: '#1F6F78', tips: '#6B8E23', frases: '#4A5D7A', loans: '#9C3D6B', invest: '#A85F00', connect: '#0F8A7A', gps: '#C0392B', mercadito: '#B4532A' };
+const COLOR = { finance: '#23744A', invoices: '#6B4FA0', spaces: '#4F46E5', notes: '#B7791F', calendar: '#2A62C9', training: '#0E7490', checador: '#1F6F78', tips: '#6B8E23', frases: '#4A5D7A', loans: '#9C3D6B', invest: '#A85F00', connect: '#0F8A7A', gps: '#C0392B', mercadito: '#B4532A', library: '#8A5A2B', analysis: '#31479E' };
 const SVG = (inner) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
 const ICON = {
     cal: SVG('<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>'),
@@ -398,7 +398,7 @@ window.MiHome = function MiHome(H) {
         const lay = lines ? labelLayout(defs) : null; const lh = lay ? lay.lh : LH; const lcy = lh / 2; // el alto del lienzo con líneas crece si hacen falta más letreros (labelLayout)
         let defsSvg = ''; let arcs = ''; let btns = ''; let lead = ''; let lbls = '';
         ORDER.forEach((svc, i) => {
-            const st = first ? (svc === 'connect' || svc === 'gps' || svc === 'mercadito' ? { s: 'soon' } : { s: 'av' }) : ringState(svc);
+            const st = first ? (svc === 'connect' || svc === 'gps' || svc === 'mercadito' || svc === 'library' || svc === 'analysis' ? { s: 'soon' } : { s: 'av' }) : ringState(svc);
             const a0 = -90 + i * SPAN + GAP / 2; const a1 = a0 + SPAN - GAP; const mid = pt((a0 + a1) / 2); const c = COLOR[svc];
             const d = arc(a0, a1); const del = (i * 0.09).toFixed(2);
             const def = defs.find((x) => x.id === svc) || { title: svc, logo: '' };
@@ -518,6 +518,14 @@ window.MiHome = function MiHome(H) {
             const n = Number(S.me && S.me.mkt && S.me.mkt.items) || 0;
             if (!n) return u && u.state === 'trial' ? { sub: '' } : { big: T('hm_mk_none'), small: true, sub: '' };
             return { big: String(n), unit: T(n === 1 ? 'hm_mk_unit1' : 'hm_mk_unit'), sub: '' };
+        }
+        if (svc === 'library') { // cuántas cosas le comparten (solo el número, nunca un título ni un nombre)
+            const n = Number(S.me && S.me.lib && S.me.lib.received) || 0;
+            return n ? { big: String(n), unit: T(n === 1 ? 'hm_lb_unit1' : 'hm_lb_unit'), sub: '' } : { big: T('hm_lb_none'), small: true, sub: '' };
+        }
+        if (svc === 'analysis') { // cuántos reportes tiene
+            const n = Number(S.me && S.me.anl && S.me.anl.reports) || 0;
+            return n ? { big: String(n), unit: T(n === 1 ? 'hm_an_unit1' : 'hm_an_unit'), sub: '' } : { big: T('hm_an_none'), small: true, sub: '' };
         }
         if (svc === 'loans') return { sub: u && u.state === 'requested' ? T('hm_req_sub') : T('hm_l_sub') };
         if (svc === 'invest') return { sub: T('hm_o_sub') };

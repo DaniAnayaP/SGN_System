@@ -996,11 +996,12 @@ app.use(helmet({
 app.use('/api/auth', express.json({ limit: '20kb' }));
 // Mi cartera (cuenta de persona, pública): lo mismo, salvo la foto, que sí puede pesar hasta ~6.7 MB en base64 (la revisa y la reduce la propia ruta).
 const miSmallJson = express.json({ limit: '20kb' });
-const miMktJson = express.json({ limit: '3mb' }); // Mercadito: publicar lleva la foto ya reducida por el navegador (la ruta la revisa y la vuelve a escribir)
+const miMktJson = express.json({ limit: '3mb' });
+const miAnlJson = express.json({ limit: '7mb' }); // «Análisis» (Umbral): subir una hoja de Excel o CSV de hasta 5 MB en base64 (la ruta revisa el tamaño y el tipo) // Mercadito: publicar lleva la foto ya reducida por el navegador (la ruta la revisa y la vuelve a escribir)
 // La foto de perfil, la foto de un ticket de Finanzas y el comprobante de pago de Umbral llevan una imagen: esas rutas usan el parser grande y revisan el tamaño ellas mismas.
 // Capacitación (certificados, 2026-12-21): la firma dibujada (un PNG de hasta 60 KB en base64) viaja en estas dos rutas; su límite es 100 KB y la ruta la valida y la vuelve a escribir.
 const miSigJson = express.json({ limit: '100kb' });
-app.use('/api/public/mi', (req, res, next) => (/^\/mkt\/items(\/\d{1,12})?$/.test(req.path) ? miMktJson(req, res, next) : /^\/training\/(signature|sections\/\d{1,12}\/sign)$/.test(req.path) ? miSigJson(req, res, next) : req.path === '/photo' || req.path === '/icon' || /^\/support\/\d{1,12}\/files$/.test(req.path) || /^\/fin\/receipts\/\d{1,12}$/.test(req.path) || /^\/umbral\/[a-z]{1,12}\/proof$/.test(req.path) || /^\/inv\/expenses\/\d{1,12}\/(invoice|pdf)$/.test(req.path) ? next() : miSmallJson(req, res, next)));
+app.use('/api/public/mi', (req, res, next) => (/^\/mkt\/items(\/\d{1,12})?$/.test(req.path) ? miMktJson(req, res, next) : req.path === '/anl/reports' && req.method === 'POST' ? miAnlJson(req, res, next) : /^\/training\/(signature|sections\/\d{1,12}\/sign)$/.test(req.path) ? miSigJson(req, res, next) : req.path === '/photo' || req.path === '/icon' || /^\/support\/\d{1,12}\/files$/.test(req.path) || /^\/fin\/receipts\/\d{1,12}$/.test(req.path) || /^\/umbral\/[a-z]{1,12}\/proof$/.test(req.path) || /^\/inv\/expenses\/\d{1,12}\/(invoice|pdf)$/.test(req.path) ? next() : miSmallJson(req, res, next)));
 // Pieza 4 (comercios con SGN): la página del QR del ticket (sin cuenta) manda solo unos cuantos datos; un cuerpo mayor se corta con 413 antes de pasar por los limitadores.
 app.use('/api/public/ticket', express.json({ limit: '20kb' }));
 app.use('/api/public/mercadito', express.json({ limit: '2kb' })); // Mercadito: quien recibe el enlace (sin cuenta) solo manda el enlace
@@ -5227,8 +5228,9 @@ require('./endCelebrationRoutes')(app, { requireAuth, rateLimit, endCelebration:
 // --- Mi cartera de servicios (Daniel, 2026-12-11), pieza 1: la cuenta única de persona, «Mis servicios» y «Personalizar mi app» (página /mi y API pública /api/public/mi). Todo vive en endPersonsRoutes.js / endPersonsDb.js.
 // Conecta pieza 9 (lote 4): lo que una cuenta del negocio puede hacer en «Mensajes de clientes», calculado en UN solo lugar (la Web, la App 1 y la App 2 entran por la misma puerta).
 const connectBizAccess = require('./endConnectBizAccess')({ getUserEffectiveGrants, isTupleGranted, canCreateColumn, getClientModuleKeys, getSessionState });
+let libraryOutside = null; // «Mi biblioteca»: el lado del negocio se registra más abajo, junto a «Compartir» de Análisis
 require('./endPersonsRoutes')(app, {
-    rateLimit, endPersons: require('./db').endPersons, endActivityPrefs: require('./db').endActivityPrefs, endSoon: require('./db').endSoon, endCustomers: require('./db').endCustomers, endFinance: require('./db').endFinance, endOpportunities: require('./db').endOpportunities, endAdvance: require('./db').endAdvance, endInvoices: require('./db').endInvoices, endLoan: require('./db').endLoan, endLearn: require('./db').endLearn, endOffers: require('./db').endOffers, endSpaces: require('./db').endSpaces, endNotes: require('./db').endNotes, endNotesShare: require('./db').endNotesShare, endConnect: require('./db').endConnect, endConnectSpace: require('./db').endConnectSpace, endConnectPeople: require('./db').endConnectPeople, endConnectBiz: require('./db').endConnectBiz, bizAccess: connectBizAccess, endCalendar: require('./db').endCalendar, endTrain: require('./db').endTrain, endVerify: require('./db').endVerify, endPersonIcon: require('./db').endPersonIcon, endPersonAbout: require('./db').endPersonAbout, endPersonTickets: require('./db').endPersonTickets, endUmbral: require('./db').endUmbral, endProofReview: require('./db').endProofReview, endUmbralProspects: require('./db').endUmbralProspects, endDates: require('./db').endDates, endPhrases: require('./db').endPhrases, endUpdates: require('./db').endUpdates, endNews: require('./db').endNews, endBizNews: require('./db').endBizNews, endTips: require('./db').endTips, endFrases: require('./db').endFrases, endMercadito: require('./db').endMercadito, endChecadorPersonal: require('./db').endChecadorPersonal, endChecadorJobs: require('./db').endChecadorJobs, endChecadorTeam: require('./db').endChecadorTeam, endActivity: require('./db').endActivity, verifySecret: JWT_SECRET, logTableChange, logSaasTableChange, ecApi: endCustomersApi, getClientById, hashPassword, verifyPassword, PUBLIC_DIR, fs, path,
+    rateLimit, endPersons: require('./db').endPersons, endActivityPrefs: require('./db').endActivityPrefs, endSoon: require('./db').endSoon, endCustomers: require('./db').endCustomers, endFinance: require('./db').endFinance, endOpportunities: require('./db').endOpportunities, endAdvance: require('./db').endAdvance, endInvoices: require('./db').endInvoices, endLoan: require('./db').endLoan, endLearn: require('./db').endLearn, endOffers: require('./db').endOffers, endSpaces: require('./db').endSpaces, endNotes: require('./db').endNotes, endNotesShare: require('./db').endNotesShare, endConnect: require('./db').endConnect, endConnectSpace: require('./db').endConnectSpace, endConnectPeople: require('./db').endConnectPeople, endConnectBiz: require('./db').endConnectBiz, bizAccess: connectBizAccess, endCalendar: require('./db').endCalendar, endTrain: require('./db').endTrain, endVerify: require('./db').endVerify, endPersonIcon: require('./db').endPersonIcon, endPersonAbout: require('./db').endPersonAbout, endPersonTickets: require('./db').endPersonTickets, endUmbral: require('./db').endUmbral, endProofReview: require('./db').endProofReview, endUmbralProspects: require('./db').endUmbralProspects, endDates: require('./db').endDates, endPhrases: require('./db').endPhrases, endUpdates: require('./db').endUpdates, endNews: require('./db').endNews, endBizNews: require('./db').endBizNews, endTips: require('./db').endTips, endFrases: require('./db').endFrases, endMercadito: require('./db').endMercadito, endChecadorPersonal: require('./db').endChecadorPersonal, endChecadorJobs: require('./db').endChecadorJobs, endChecadorTeam: require('./db').endChecadorTeam, endActivity: require('./db').endActivity, endLibrary: require('./db').endLibrary, libraryBusinessView: (share) => (libraryOutside ? libraryOutside.view(share) : { error: 'OFF' }), verifySecret: JWT_SECRET, logTableChange, logSaasTableChange, ecApi: endCustomersApi, getClientById, hashPassword, verifyPassword, PUBLIC_DIR, fs, path,
 });
 // Pulido de Mi cartera (Daniel, 2026-12-12): PIN perdido. Lo restablece SOLO el equipo de soporte de SGN (pantalla SaaS «Soporte de Mi cartera»); ver endPersonsSupportRoutes.js. Ver la pantalla = cualquier hoja de saas-wallet-support; restablecer = tabla::a0.
 const walletSupport = require('./endPersonsSupportRoutes')(app, {
@@ -5329,6 +5331,8 @@ require('./endChecadorRoutes')(app, {
 require('./endChecadorAdmin')(app, { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, endChecador: require('./db').endChecador, endChecadorPersonal: require('./db').endChecadorPersonal, endChecadorTeam: require('./db').endChecadorTeam });
 // --- MERCADITO (Daniel, 2026-12-22; pieza 1): el interruptor global del servicio y los ajustes de SGN (UMBRAL › Mercadito); ver endMercaditoAdmin.js. Dos botones del árbol: saas-mercadito tabla::a0 (abrir o cerrar; cerrado de fábrica) y tabla::a1 (cambiar los ajustes).
 const mercaditoAdmin = require('./endMercaditoAdmin')(app, { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, endMercadito: require('./db').endMercadito });
+// «Mi biblioteca y Análisis» (Daniel, 2026-12-24): sus cuatro interruptores (UMBRAL › Mi biblioteca); ver endLibraryAdmin.js
+const libraryAdmin = require('./endLibraryAdmin')(app, { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, endLibrary: require('./db').endLibrary });
 require('./db').endChecador.boot();
 require('./db').endChecadorPersonal.boot(); // vuelve a cerrar con la llave de ahora lo del Checador personal (rotación) y revisa que la llave sea la buena
 require('./db').endChecadorTeam.boot(); // lo mismo para los grupos del Checador «Mi equipo»
@@ -6692,7 +6696,7 @@ const SAAS_APP_STATUSES = ['active', 'inactive', 'development'];
 
 // Historial de cambios de las tablas de SaaS sin tabla propia (saas_table_changes):
 // Nuestras Apps, Nuestros Respaldos y Material de Apoyo. Con ?recordId=, solo esa fila.
-const SAAS_TABLE_CHANGES_KEYS = ['checador-saas', 'mercadito-saas', 'fichas-acceso-saas', 'frases-umbral', 'frases-catalogo-umbral', 'frases-autores-umbral', 'consejos-umbral', 'actualizaciones-sistema', 'registro-sistema', 'accesos-sistema', 'servicios-proximos', 'nuestras-apps', 'admin-nuestros-respaldos', 'admin-material-apoyo', 'relacion-accesos', 'expansiones-saas', 'capacitacion-saas', 'implementaciones-saas', 'apps-clientes-saas', 'reglas-atencion', 'reglas-cambio', 'textos-legales', 'soporte-mi-cartera', 'solicitudes-mi-cartera', 'ofertas-inversion', 'intereses-inversion', 'adelanto-quincena', 'lista-precios', 'facturas-personas', 'prestamos-aliados', 'prestamos-solicitudes', 'prestamos-prestamos', 'prestamos-pagos', 'aprender-mi-cartera', 'espacios-mi-cartera', 'notas-mi-cartera', 'conecta-mi-cartera', 'conecta-reportes', 'finanzas-mi-cartera', umbralProspects.TABLE_KEY, umbralDates.TABLE_KEY, ...umbralCharge.tableKeys];
+const SAAS_TABLE_CHANGES_KEYS = ['checador-saas', 'mercadito-saas', 'biblioteca-saas', 'fichas-acceso-saas', 'frases-umbral', 'frases-catalogo-umbral', 'frases-autores-umbral', 'consejos-umbral', 'actualizaciones-sistema', 'registro-sistema', 'accesos-sistema', 'servicios-proximos', 'nuestras-apps', 'admin-nuestros-respaldos', 'admin-material-apoyo', 'relacion-accesos', 'expansiones-saas', 'capacitacion-saas', 'implementaciones-saas', 'apps-clientes-saas', 'reglas-atencion', 'reglas-cambio', 'textos-legales', 'soporte-mi-cartera', 'solicitudes-mi-cartera', 'ofertas-inversion', 'intereses-inversion', 'adelanto-quincena', 'lista-precios', 'facturas-personas', 'prestamos-aliados', 'prestamos-solicitudes', 'prestamos-prestamos', 'prestamos-pagos', 'aprender-mi-cartera', 'espacios-mi-cartera', 'notas-mi-cartera', 'conecta-mi-cartera', 'conecta-reportes', 'finanzas-mi-cartera', umbralProspects.TABLE_KEY, umbralDates.TABLE_KEY, ...umbralCharge.tableKeys];
 function logSaasChange(req, tableKey, recordId, recordLabel, fieldKey, oldValue, newValue, action = 'update') {
     logSaasTableChange({ tableKey, recordId, recordLabel, action, fieldKey, oldValue, newValue, changedBy: changedByLabel(req) });
 }
@@ -6707,6 +6711,7 @@ app.get('/api/admin/saas-table-changes/:tableKey', requireAuth, requireAdmin, (r
     if (req.params.tableKey === soonAdmin.TABLE_KEY && !soonAdmin.hasScreen(req)) return res.status(403).json({ message: 'No tienes acceso a los Servicios próximos.' });
     // el historial de Mercadito (quién abrió o cerró el servicio y cambió sus ajustes) solo lo lee quien ve esa pantalla
     if (req.params.tableKey === mercaditoAdmin.TABLE_KEY && !mercaditoAdmin.hasScreen(req)) return res.status(403).json({ message: 'No tienes acceso a Mercadito.' });
+    if (req.params.tableKey === libraryAdmin.TABLE_KEY && !(req.user.isSaasSuperAdmin || getSaasUserGrants(req.user.sub).some((g) => g.itemId === 'saas-biblioteca'))) return res.status(403).json({ message: 'No tienes acceso a Mi biblioteca y Análisis.' });
     // el historial de las Reglas de cambio solo lo lee quien ve esa pantalla (no cualquiera del equipo SaaS)
     if (req.params.tableKey === changeRulesAdmin.TABLE_KEY && !changeRulesCan(req, 'controles::a0')) return res.status(403).json({ message: 'No tienes acceso a las Reglas de cambio.' });
     // el historial de los Textos legales solo lo lee quien ve esa pantalla
@@ -11371,7 +11376,7 @@ function anOut(analysis, req) {
     if (!analysis) return analysis;
     const checked = manualAnalyses.normalizeDesign(analysis.design, anRegistryKeys(req));
     const shown = checked.design ? { ...analysis, design: checked.design } : analysis;
-    return { ...shown, canShare: anCanShare(req, analysis), canChangeArea: anCanChangeArea(req, analysis) && anTreeOk(req) };
+    return { ...shown, canShare: anCanShare(req, analysis), canShareOut: anCanShareOut(req), canChangeArea: anCanChangeArea(req, analysis) && anTreeOk(req) };
 }
 function anClient(req, res) {
     if (!req.user.clientId) { res.status(404).json({ message: 'No client for this account.' }); return false; }
@@ -11759,6 +11764,8 @@ function anCanView(req, analysis, index) {
 function anCanShare(req, analysis) {
     return !!analysis && analysis.area === 'especifico' && (!!req.user.isClientAdmin || (!!analysis.createdByUserId && Number(analysis.createdByUserId) === Number(req.user.sub)));
 }
+// «Compartir con alguien de fuera» (2026-12-24): solo la administración del negocio y solo si SGN lo abrió
+function anCanShareOut(req) { return !!(libraryOutside && libraryOutside.allowed(req)); }
 // Los análisis que esta persona puede ver, cada uno con `canShare` (para el botón «Compartir»).
 // opts.origin (solo la lista «Todos los análisis»): además trae de dónde le llegó a esta persona cada análisis (isMine / sharedBy / sharedAt: la primera vez que se lo compartieron, a su nombre o al de un puesto suyo) y si puede abrir su matriz de accesos (canMatrix:
 // solo quien lo creó o la administración, y solo un Específico). Quien recibió un análisis solo ve cuántas personas y puestos lo tienen, nunca sus nombres.
@@ -11767,7 +11774,7 @@ function anVisibleList(req, analyses, opts = {}) {
     const origin = opts.origin ? new Map() : null;
     if (origin && req.user.clientId) sharedWithMeRows(req.user.clientId, req.user.isTestAccount, req.user.sub, anMyPositions(req)).analyses.forEach((r) => { if (!origin.has(String(r.ref))) origin.set(String(r.ref), r); }); // las filas vienen de la más antigua a la más nueva
     return analyses.filter((a) => anCanView(req, a, index)).map((a) => {
-        const base = { ...a, canShare: anCanShare(req, a), canChangeArea: anCanChangeArea(req, a) && anTreeOk(req) };
+        const base = { ...a, canShare: anCanShare(req, a), canShareOut: anCanShareOut(req), canChangeArea: anCanChangeArea(req, a) && anTreeOk(req) };
         if (!origin) return base;
         const isMine = !!a.createdByUserId && Number(a.createdByUserId) === Number(req.user.sub);
         const via = a.area === 'especifico' && a.shareMode === 'personas' && !isMine ? origin.get(String(a.id)) : null;
@@ -14365,6 +14372,21 @@ app.put('/api/business/manual-analyses/:id/share', requireAuth, anScreen, (req, 
     if (oldText !== newText) logTableChange({ clientId, tableKey: AN_TABLE, recordId: analysis.id, recordLabel: analysis.name, action: 'update', fieldKey: 'main.anCompartir', oldValue: oldText, newValue: newText, changedBy: changedByLabel(req) });
     res.set('Cache-Control', 'no-store');
     res.json({ analysis: anOut(getAnalysis(analysis.id, clientId, isTestAccount), req) });
+});
+// ---- «Mi biblioteca» (Daniel, 2026-12-24): compartir un análisis con alguien de FUERA (endLibraryOutside.js) ----
+// Las columnas y TODOS los renglones de un análisis En vivo tal como los ve `req` (con su recorte de sitios); lo usan las rutas web y lo que ve quien recibe
+function anLibraryTable(req, analysis) {
+    const sink = { status() { return this; }, json() { return this; }, set() { return this; } };
+    const src = anSource(req, sink, analysis, 0, { full: true, reuse: true });
+    if (!src) return { error: 'GONE' };
+    const shown = anPresent(src.analysis, src.columns, src.rows, src.opts);
+    const { clientId, isTestAccount } = req.user;
+    const loads = ((src.analysis.design && src.analysis.design.registries) || []).map((key) => registryLastLoad(clientId, isTestAccount, key)).filter(Boolean).map((l) => l.createdAt).sort();
+    return { columns: shown.columns.map((c) => ({ key: c.key, name: c.label || c.name || c.key })), rows: shown.rows, updatedAt: loads.length ? loads[loads.length - 1] : '' };
+}
+libraryOutside = require('./endLibraryOutside')(app, {
+    requireAuth, anScreen, anLoad, rateLimit, endLibrary: require('./db').endLibrary, tableFor: anLibraryTable, getAnalysis, anCanView,
+    upgradeAnalysis: analysisSources.upgradeAnalysis, getSessionState, getClientById, logTableChange, changedByLabel, tableKey: AN_TABLE,
 });
 // ---- Análisis › «Cambiar de área» (Daniel, 2026-12-07, pieza 5 de las áreas) ----
 // Un análisis pasa de Centralizado a Específico (o al revés) desde «Todos los análisis» o desde su cabecera. Lo hace quien lo creó o un administrador del cliente (403 AN_AREA_FORBIDDEN) y que tenga el área en su árbol.

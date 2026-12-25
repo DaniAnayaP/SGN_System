@@ -280,6 +280,51 @@ window.SAAS_ADMIN_CATALOG = [
                 ],
             },
             {
+                // «Mi biblioteca y Análisis» (Daniel, 2026-12-24): SGN abre o cierra cada parte (todas cerradas de fábrica). Admin-Biblioteca.html + endLibraryAdmin.js (LEAVES: tabla::a0 abrir o cerrar). Lo nuevo va al final.
+                itemId: 'saas-biblioteca', labelKey: 'menu.saasBiblioteca', href: 'Admin-Biblioteca.html',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Parte', 'Qué hace', 'Estado'],
+                        ['Abrir o cerrar cada parte']),
+                ],
+            },
+            {
+                // «Base de datos» de Mi biblioteca (2026-12-24): solo CONTEOS ANÓNIMOS de lib_shares, lib_reports y lib_copies; jamás un título ni un nombre. SOLO LECTURA.
+                itemId: 'saas-db-library', labelKey: 'menu.saasDbLibrary', href: 'Admin-BaseDatos.html?servicio=library',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Qué guarda', 'Tabla', 'Filas', 'Tamaño aproximado', 'Estado'],
+                        []),
+                ],
+            },
+            {
+                // «Cobro del servicio» de Mi biblioteca (UMBRAL › Mi biblioteca; 2026-12-24): misma página y mismas rutas; el ORDEN de columnas y botones no debe cambiar. El precio lo captura SGN aquí: no trae ninguna cifra.
+                itemId: 'saas-charge-library', labelKey: 'menu.saasChargeLibrary', href: 'Admin-Cobro.html?servicio=library',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Persona', 'Celular', 'Solicitada el'],
+                        ['Cambiar el plan, el precio, los días de prueba y «cómo se paga»', 'Cerrar o abrir el servicio a todas las personas', 'Confirmar o rechazar solicitudes de contratación']),
+                ],
+            },
+            {
+                // «Cobro del servicio» de Espacio propio (UMBRAL › Mi biblioteca; 2026-12-24): misma página y mismas rutas; el ORDEN de columnas y botones no debe cambiar. El precio lo captura SGN aquí: no trae ninguna cifra.
+                itemId: 'saas-charge-storage', labelKey: 'menu.saasChargeStorage', href: 'Admin-Cobro.html?servicio=storage',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Persona', 'Celular', 'Solicitada el'],
+                        ['Cambiar el plan, el precio, los días de prueba y «cómo se paga»', 'Cerrar o abrir el servicio a todas las personas', 'Confirmar o rechazar solicitudes de contratación']),
+                ],
+            },
+            {
+                // «Cobro del servicio» de Análisis (UMBRAL › Mi biblioteca; 2026-12-24): misma página y mismas rutas; el ORDEN de columnas y botones no debe cambiar. El precio lo captura SGN aquí: no trae ninguna cifra.
+                itemId: 'saas-charge-analysis', labelKey: 'menu.saasChargeAnalysis', href: 'Admin-Cobro.html?servicio=analysis',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Persona', 'Celular', 'Solicitada el'],
+                        ['Cambiar el plan, el precio, los días de prueba y «cómo se paga»', 'Cerrar o abrir el servicio a todas las personas', 'Confirmar o rechazar solicitudes de contratación']),
+                ],
+            },
+            {
                 // Mercadito (Daniel, 2026-12-22; UMBRAL › Mercadito, pieza 1): SGN abre o cierra el servicio «Mercadito» (donde quien lo contrata sube lo que ya no quiere para venderlo o cambiarlo, y compra lo que le guste) para todas las personas de Umbral (cerrado por omisión: en Umbral sale «Próximamente») y define sus ajustes (tope de «muchas cosas», repeticiones de «constante», vigencia y artículos no permitidos; todos nacen SIN DEFINIR).
                 // La pantalla no muestra personas ni publicaciones y SGN nunca guarda tarjetas ni mueve dinero. Admin-Mercadito.html + server.js/endMercaditoAdmin.js. El ORDEN de columnas y botones no debe cambiar una vez guardado: el servidor lee los botones por su posición (LEAVES de endMercaditoAdmin.js: tabla::a0 abrir o cerrar el servicio; tabla::a1 cambiar los ajustes). Lo nuevo va al final.
                 itemId: 'saas-mercadito', labelKey: 'menu.saasMercadito', href: 'Admin-Mercadito.html',

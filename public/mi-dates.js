@@ -35,7 +35,7 @@ const TXT = {
         dt_o_none: 'Todavía no hay ofertas', dt_o_none_s: 'Cuando un negocio publique una, aparece aquí.', dt_o_open: '{title}, {biz}, {price}',
         dt_nw_t: 'Noticias', dt_nw_tag: 'Noticia', dt_nw_none: 'Todavía no hay noticias.', dt_up_new: 'Nuevo en tus servicios', dt_up_none: 'Por ahora no hay cambios nuevos.', dt_up_get: 'Lo que ganas', dt_close: 'Cerrar',
         dt_inv_spaces: '¿Divides gastos con alguien?', dt_inv_notes: '¿Se te olvidan las ideas?', dt_inv_calendar: '¿Se te juntan las fechas?', dt_inv_frases: '¿Te gusta una buena frase?', dt_inv_tips: '¿Quieres un consejo cada día?',
-        dt_inv_training: '¿Quieres aprender paso a paso?', dt_inv_checador: '¿Llevas la cuenta de tus horas?', dt_inv_finance: '¿Sabes en qué se va tu dinero?', dt_inv_invoices: '¿Se te pasan las facturas?', dt_inv_mercadito: '¿Tienes cosas que ya no usas?',
+        dt_inv_training: '¿Quieres aprender paso a paso?', dt_inv_checador: '¿Llevas la cuenta de tus horas?', dt_inv_finance: '¿Sabes en qué se va tu dinero?', dt_inv_invoices: '¿Se te pasan las facturas?', dt_inv_mercadito: '¿Tienes cosas que ya no usas?', dt_inv_library: '¿Te mandan reportes o archivos?', dt_inv_analysis: '¿Quieres ver tu hoja en gráficos?',
         dt_inv_try: 'Prueba {name}', dt_inv_go: 'Conocer', dt_past: 'Días anteriores', dt_past_s: 'Frases, celebraciones y ofertas que terminaron', dt_coming: 'Próximas fechas', dt_coming_s: 'Festivas y de tus aliados', dt_show: 'Ver', dt_hide: 'Ocultar',
         dt_q_tag: 'Frase de hoy', dt_hphr_tag: 'Frase del día', dt_q_by: 'SGN', dt_q_share: 'Compartir', dt_q_prev: 'Frases anteriores', dt_yesterday: 'Ayer',
         dt_promo_pill: 'Oferta', dt_promo_new: 'Nueva', dt_promo_all: 'Ver todas en Aliados',
@@ -60,7 +60,7 @@ const TXT = {
         dt_o_none: 'No offers yet', dt_o_none_s: 'When a business posts one, it shows up here.', dt_o_open: '{title}, {biz}, {price}',
         dt_nw_t: 'News', dt_nw_tag: 'News', dt_nw_none: 'No news yet.', dt_up_new: 'New in your services', dt_up_none: 'Nothing new for now.', dt_up_get: 'What you get', dt_close: 'Close',
         dt_inv_spaces: 'Do you split expenses with someone?', dt_inv_notes: 'Do your ideas slip away?', dt_inv_calendar: 'Do your dates pile up?', dt_inv_frases: 'Do you enjoy a good phrase?', dt_inv_tips: 'Would you like a tip every day?',
-        dt_inv_training: 'Would you like to learn step by step?', dt_inv_checador: 'Do you keep track of your hours?', dt_inv_finance: 'Do you know where your money goes?', dt_inv_invoices: 'Do you miss invoices?', dt_inv_mercadito: 'Do you have things you no longer use?',
+        dt_inv_training: 'Would you like to learn step by step?', dt_inv_checador: 'Do you keep track of your hours?', dt_inv_finance: 'Do you know where your money goes?', dt_inv_invoices: 'Do you miss invoices?', dt_inv_mercadito: 'Do you have things you no longer use?', dt_inv_library: 'Do people send you reports or files?', dt_inv_analysis: 'Want to see your sheet as charts?',
         dt_inv_try: 'Try {name}', dt_inv_go: 'Learn more', dt_past: 'Previous days', dt_past_s: 'Phrases, celebrations and ended offers', dt_coming: 'Upcoming dates', dt_coming_s: 'Holidays and your allies', dt_show: 'Show', dt_hide: 'Hide',
         dt_q_tag: 'Phrase of the day', dt_hphr_tag: 'Phrase of the day', dt_q_by: 'SGN', dt_q_share: 'Share', dt_q_prev: 'Previous phrases', dt_yesterday: 'Yesterday',
         dt_promo_pill: 'Offer', dt_promo_new: 'New', dt_promo_all: 'See all in Allies',
@@ -371,7 +371,7 @@ window.MiDates = function MiDates(H) {
     const seeAll = (cat) => `<button type="button" class="dt-all" data-act="dt-cat" data-cat="${cat}" data-top="1">${esc(T('dt_o_all'))}</button>`;
     const nothing = (icon, title, text) => `<section class="mi-card dt-none"><i aria-hidden="true">${icon}</i><div><b>${esc(title)}</b>${text ? `<span class="mi-muted">${esc(text)}</span>` : ''}</div></section>`;
     // La invitación a UN servicio que la persona no ha probado (uno por día). Nunca préstamos ni inversiones (no se empuja a la gente a deber ni a invertir), ni los que todavía no abren.
-    const INVITE = ['spaces', 'notes', 'calendar', 'frases', 'tips', 'training', 'checador', 'finance', 'invoices', 'mercadito'];
+    const INVITE = ['spaces', 'notes', 'calendar', 'frases', 'tips', 'training', 'checador', 'finance', 'invoices', 'mercadito', 'library', 'analysis'];
     function invite() {
         const all = (S.me && S.me.umbral) || {};
         const can = INVITE.filter((k) => { const u = all[k]; return u && u.state === 'none' && !u.trialUsed && Number(u.trialDays) > 0; });
