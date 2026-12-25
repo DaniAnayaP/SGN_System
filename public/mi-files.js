@@ -3,7 +3,7 @@
 // CSV, Excel (.xlsx con las sumas vivas), Word (.docx), PDF e imagen. No sabe nada del Checador: recibe un «modelo» y sirve para cualquier servicio. Solo define `window.MiFiles`.
 //   modelo = { title, sub, foot, sheet, cols: [{ id, label, type: 'text'|'date'|'clock'|'dur' }], lines: [{ k: 'group'|'row'|'sub'|'total', label?, v?: [...] }],
 //              fmt(type, value) => texto, opts: { landscape, color, sign: [izq, der] | null, chart: [{ label, value }] | null, chartTitle } }
-//   valores: date = 'AAAA-MM-DD' · clock y dur = minutos · money = centavos · text = texto. Nada de eso es HTML: cada archivo escapa lo suyo.
+//   valores: date = 'AAAA-MM-DD' · clock y dur = minutos · money = centavos · num = número (o texto si la celda no lo era) · text = texto. Nada de eso es HTML: cada archivo escapa lo suyo.
 // ---------------------------------------------------------------------------
 (function () {
 'use strict';
@@ -18,7 +18,7 @@ const labelAt = (m) => (m.labelCol === undefined ? 0 : m.labelCol); // dónde va
 // Un texto que empieza como fórmula se guarda como texto: si no, al abrirlo en una hoja de cálculo se ejecutaría (lugares y notas los escribe la gente)
 const csvCell = (s, isText) => { let t = String(s === null || s === undefined ? '' : s); if (isText && /^[=+\-@\t\r]/.test(t)) t = `'${t}`; return /[",\r\n;]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
 function csv(m) {
-    const value = (c, v) => (v === null || v === undefined || v === '' ? '' : c.type === 'date' ? v : c.type === 'text' ? v : c.type === 'money' ? (v / 100).toFixed(2) : m.fmt(c.type, v));
+    const value = (c, v) => (v === null || v === undefined || v === '' ? '' : c.type === 'date' ? v : c.type === 'text' || c.type === 'num' ? v : c.type === 'money' ? (v / 100).toFixed(2) : m.fmt(c.type, v));
     const head = m.cols.map((c) => csvCell(c.label, true)).join(',');
     const rows = m.lines.filter((l) => l.k === 'row').map((l) => m.cols.map((c, i) => csvCell(value(c, l.v[i]), c.type === 'text')).join(','));
     return enc(`﻿${[head, ...rows].join('\r\n')}\r\n`);
@@ -67,6 +67,7 @@ function xlsx(m) {
                 if (c.type === 'clock') return cell(i, 5, `<v>${v / 1440}</v>`);
                 if (c.type === 'dur') return cell(i, 6, `<v>${v / 1440}</v>`);
                 if (c.type === 'money') return cell(i, 11, `<v>${v / 100}</v>`);
+                if (c.type === 'num' && isNum(v)) return cell(i, 0, `<v>${v}</v>`);
                 return str(i, 7, v);
             }).join(''));
             return;
@@ -76,6 +77,7 @@ function xlsx(m) {
             if (i === labelAt(m)) return str(i, 8, l.label);
             if (c.type === 'dur' && isNum(l.v[i])) return cell(i, 9, `<f>${list.length ? `SUM(${sumOf(i, list)})` : '0'}</f><v>${l.v[i] / 1440}</v>`);
             if (c.type === 'money' && isNum(l.v[i])) return cell(i, 12, `<f>${list.length ? `SUM(${sumOf(i, list)})` : '0'}</f><v>${l.v[i] / 100}</v>`);
+            if (c.type === 'num' && isNum(l.v[i])) return cell(i, 8, `<f>${list.length ? `SUM(${sumOf(i, list)})` : '0'}</f><v>${l.v[i]}</v>`);
             return cell(i, 8, '');
         }).join(''));
     });
@@ -126,7 +128,7 @@ function layout(m) {
     total = avail;
     const rowH = size + 7.5;
     const xs = widths.reduce((a, w) => { a.push(a[a.length - 1] + w); return a; }, [M]);
-    const right = (c) => c.type === 'clock' || c.type === 'dur' || c.type === 'money';
+    const right = (c) => c.type === 'clock' || c.type === 'dur' || c.type === 'money' || c.type === 'num';
     const put = (i, s, yy, o) => { const c = m.cols[i]; const max = widths[i] - 8; const t = fit(s, max, size, o && o.bold); if (right(c)) text(xs[i + 1] - 4, yy, t, size, { ...o, align: 'r' }); else text(xs[i] + 4, yy, t, size, o); };
     const header = () => {
         rect(M, y, avail, rowH + 1, color ? soft : GRAY);
@@ -251,7 +253,7 @@ function docx(m) {
     const weight = m.cols.map((c) => (c.type === 'text' ? 2 : c.type === 'date' ? 1.3 : 1)); const sum = weight.reduce((a, b) => a + b, 0);
     const wide = PW - M * 2; const widths = weight.map((w) => Math.floor((w / sum) * wide));
     const tc = (i, content, fill, span) => `<w:tc><w:tcPr><w:tcW w:w="${span ? wide : widths[i]}" w:type="dxa"/>${span ? `<w:gridSpan w:val="${count}"/>` : ''}${fill ? `<w:shd w:val="clear" w:color="auto" w:fill="${fill}"/>` : ''}<w:vAlign w:val="center"/></w:tcPr>${content}</w:tc>`;
-    const right = (c) => (c.type === 'clock' || c.type === 'dur' || c.type === 'money' ? 'right' : '');
+    const right = (c) => (c.type === 'clock' || c.type === 'dur' || c.type === 'money' || c.type === 'num' ? 'right' : '');
     const value = (c, v) => (v === null || v === undefined || v === '' ? '' : c.type === 'text' ? String(v) : m.fmt(c.type, v));
     const headRow = `<w:tr><w:trPr><w:tblHeader/></w:trPr>${m.cols.map((c, i) => tc(i, para(c.label, { bold: true, color: color ? 'FFFFFF' : '1D1F24', size, align: right(c) }), head)).join('')}</w:tr>`;
     const body = m.lines.map((l) => {

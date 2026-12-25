@@ -13,7 +13,7 @@
 //   GET/DELETE /lib/copies/:id
 //   GET    /lib/invites?kind=&ref=            → a quién invité   · POST { kind, ref, label, allowCopy, withRows } → { link, qr } · DELETE /lib/invites/:id
 //   GET    /lib/export                        · DELETE /lib/data { pin }
-//   GET    /anl/reports · POST { title, name, data } · GET/PUT/DELETE /anl/reports/:id
+//   GET    /anl/reports · POST { title, name, data } · GET/PUT/DELETE /anl/reports/:id · GET /anl/reports/:id/data (todas las filas, para armar su archivo en el celular)
 // ---------------------------------------------------------------------------
 const data = require('./endLibraryData');
 
@@ -246,6 +246,12 @@ module.exports = function registerEndLibraryRoutes(app, deps) {
         noStore(res);
         const v = reportView(pidOf(req), idOf(req.params.id));
         return v ? res.json({ report: v, open: hasAnalysis(pidOf(req)) }) : bad(res, 'NOT_FOUND', 404);
+    });
+    // Todas las filas de MI reporte, para armar su archivo en el celular (lo ya armado se puede descargar aunque se acabe el servicio)
+    app.get('/api/public/mi/anl/reports/:id/data', ...mid, (req, res) => {
+        noStore(res);
+        const r = lib.reportOf(pidOf(req), idOf(req.params.id));
+        return r ? res.json({ columns: r.columns, rows: r.data }) : bad(res, 'NOT_FOUND', 404);
     });
     app.put('/api/public/mi/anl/reports/:id', ...midWrite, anlGate, (req, res) => {
         noStore(res);

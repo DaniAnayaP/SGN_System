@@ -58,6 +58,13 @@ const TXT = {
         lb_data_title: 'Mis datos de Mi biblioteca', lb_data_hint: 'Tus reportes, copias y lo que compartiste. Puedes descargarlos o borrarlo todo. Tus archivos se borran uno por uno en «Míos».',
         lb_data_dl: 'Descargar mis datos', lb_data_del: 'Borrar mis datos', lb_data_del_ask: 'Se borran tus reportes, tus copias y tus ligas, y sale de tu biblioteca lo que te compartieron. No se puede deshacer. Escribe tu PIN para confirmar.', lb_pin: 'PIN', lb_data_done: 'Listo: se borraron tus datos.',
         lb_claimed: 'Se agregó a tu biblioteca.',
+        lb_k_reports: 'Reportes', lb_k_rows: 'Filas', lb_k_shared: 'Te comparten', lb_k_files: 'Mis archivos', lb_k_copies: 'Copias', an_sample: 'Así se verá tu gráfico', an_see_full: 'Ver completo',
+        lb_who: 'Quién te comparte', lb_by_type: 'Tu espacio por tipo', lb_type_sheet: 'Hojas de cálculo', lb_type_doc: 'Documentos', lb_type_pdf: 'PDF', lb_type_img: 'Imágenes', lb_type_other: 'Otros',
+        lb_rep: 'Reporte', lb_rep_h: 'Descargar reporte', lb_rep_sum: 'Resumen', lb_rep_all: 'Todas las filas', lb_rep_first: 'Lleva las primeras {n} filas.', lb_rep_prep: 'Preparando…', lb_rep_done: 'Listo: se creó tu archivo.', lb_rep_err: 'No se pudo crear el archivo.',
+        lb_rep_foot: 'Hecho con Umbral · {date}', lb_rep_total: 'Total', lb_rep_by: '{value} por {group}', lb_rep_count: 'Registros por {group}',
+        lb_f_xlsx: 'Excel', lb_f_xlsx_p: 'Para hacer cuentas', lb_f_pdf: 'PDF', lb_f_pdf_p: 'Para mandar o imprimir', lb_f_docx: 'Word', lb_f_docx_p: 'Para cambiarle el texto', lb_f_csv: 'CSV', lb_f_csv_p: 'Para pasarlo a otro sistema', lb_f_png: 'Imagen', lb_f_png_p: 'Para mandarlo por chat',
+        m_lib_pick: 'Cambia el reporte cuyo gráfico ves arriba.', m_lib_pick_e: 'Tocas «Gastos» para ver su gráfico.', m_lib_dl: 'Descarga este reporte como archivo.', m_lib_dl_e: 'Sacas un PDF para mandarlo.',
+        m_lib_dl_part: 'Elige si el archivo lleva el resumen o todas las filas.', m_lib_dl_part_e: 'Resumen para mandar; todas las filas para hacer cuentas.', m_lib_dl_fmt: 'Crea el archivo en el formato que elijas.', m_lib_dl_fmt_e: 'Excel para seguir trabajándolo.',
         lb_e_INVITE_NOT_FOUND: 'Esa liga ya no sirve.', lb_e_INVITE_EXPIRED: 'Esa liga venció. Pide una nueva.', lb_e_INVITE_TAKEN: 'Esa liga ya la usó otra persona. Pide una nueva.', lb_e_INVITE_OWN: 'Esa liga la creaste tú.',
         lb_e_LIB_OFF: 'Mi biblioteca todavía no está disponible.', lb_e_LIB_GONE: 'Esto ya no está disponible.', lb_e_LIB_PAUSED: 'Quien te lo compartió tiene su espacio en pausa.', lb_e_LIB_UNAVAILABLE: 'Esto no está disponible por ahora.', lb_e_LIB_LOCKED: 'Activa tu acceso para verlo.',
         lb_e_ANL_OFF: 'Necesitas el servicio de Análisis para hacerlo.', lb_e_SPACE_OFF: 'Necesitas tu espacio propio para compartir archivos.', lb_e_LABEL: 'Escribe para quién es.', lb_e_LIMIT: 'Llegaste al máximo. Quita alguno para agregar otro.',
@@ -96,6 +103,13 @@ const TXT = {
         lb_data_title: 'My library data', lb_data_hint: 'Your reports, copies and what you shared. You can download them or delete everything. Your files are deleted one by one under “Mine”.',
         lb_data_dl: 'Download my data', lb_data_del: 'Delete my data', lb_data_del_ask: 'Your reports, copies and links are deleted, and what was shared with you leaves your library. This cannot be undone. Type your PIN to confirm.', lb_pin: 'PIN', lb_data_done: 'Done: your data was deleted.',
         lb_claimed: 'Added to your library.',
+        lb_k_reports: 'Reports', lb_k_rows: 'Rows', lb_k_shared: 'Shared with you', lb_k_files: 'My files', lb_k_copies: 'Copies', an_sample: 'This is how your chart will look', an_see_full: 'See it all',
+        lb_who: 'Who shares with you', lb_by_type: 'Your space by type', lb_type_sheet: 'Spreadsheets', lb_type_doc: 'Documents', lb_type_pdf: 'PDF', lb_type_img: 'Images', lb_type_other: 'Others',
+        lb_rep: 'Report', lb_rep_h: 'Download report', lb_rep_sum: 'Summary', lb_rep_all: 'All rows', lb_rep_first: 'It includes the first {n} rows.', lb_rep_prep: 'Preparing…', lb_rep_done: 'Done: your file was created.', lb_rep_err: 'The file could not be created.',
+        lb_rep_foot: 'Made with Umbral · {date}', lb_rep_total: 'Total', lb_rep_by: '{value} by {group}', lb_rep_count: 'Rows by {group}',
+        lb_f_xlsx: 'Excel', lb_f_xlsx_p: 'To do the math', lb_f_pdf: 'PDF', lb_f_pdf_p: 'To send or print', lb_f_docx: 'Word', lb_f_docx_p: 'To edit the text', lb_f_csv: 'CSV', lb_f_csv_p: 'To move it to another system', lb_f_png: 'Image', lb_f_png_p: 'To send in a chat',
+        m_lib_pick: 'Changes which report’s chart you see at the top.', m_lib_pick_e: 'Tap “Expenses” to see its chart.', m_lib_dl: 'Downloads this report as a file.', m_lib_dl_e: 'You make a PDF to send it.',
+        m_lib_dl_part: 'Choose whether the file has the summary or all the rows.', m_lib_dl_part_e: 'Summary to send; all rows to do the math.', m_lib_dl_fmt: 'Creates the file in the format you pick.', m_lib_dl_fmt_e: 'Excel to keep working on it.',
         lb_e_INVITE_NOT_FOUND: 'That link no longer works.', lb_e_INVITE_EXPIRED: 'That link expired. Ask for a new one.', lb_e_INVITE_TAKEN: 'Someone else already used that link. Ask for a new one.', lb_e_INVITE_OWN: 'You created that link.',
         lb_e_LIB_OFF: 'My library is not available yet.', lb_e_LIB_GONE: 'This is no longer available.', lb_e_LIB_PAUSED: 'The person who shared it has their space on hold.', lb_e_LIB_UNAVAILABLE: 'This is not available for now.', lb_e_LIB_LOCKED: 'Get your access to see it.',
         lb_e_ANL_OFF: 'You need the Analysis service for this.', lb_e_SPACE_OFF: 'You need your own space to share files.', lb_e_LABEL: 'Type who it is for.', lb_e_LIMIT: 'You reached the limit. Remove one to add another.',
@@ -116,6 +130,16 @@ const ICON_PLUS = svg('<path d="M12 5v14M5 12h14"/>');
 const ICON_FILE = svg('<path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5"/>');
 const ICON_SEND = svg('<path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>');
 
+const ICON_DL = svg('<path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 19h14"/>');
+const FORMATS = [['xlsx', '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M10 4v16"/>'], ['pdf', '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/>'], ['docx', '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12l1.5 6 2-4 2 4 1.5-6"/>'], ['csv', '<path d="M5 6h14M5 12h14M5 18h14M9 4v16M15 4v16"/>'], ['png', '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m4 18 5-5 4 4 3-3 4 4"/>']];
+const FILE_TYPES = [['sheet', /^(xlsx|xls|csv|ods)$/], ['pdf', /^pdf$/], ['doc', /^(docx|doc|pptx|ppt|txt|odt)$/], ['img', /^(png|jpe?g|gif|webp|heic)$/]];
+// Lo mismo que entiende el servidor como número: 1234 · 1,234.50 · $1,234 · -12.5 (un porcentaje o un código con ceros a la izquierda se quedan como texto)
+function toNumber(v) {
+    if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+    const s = String(v === null || v === undefined ? '' : v).trim().replace(/^(-?)\s*\$\s*/, '$1');
+    if (!/^-?(\d{1,3}(,\d{3})+|\d+)(\.\d+)?$/.test(s) || /^-?0\d/.test(s)) return null;
+    return Number(s.replace(/,/g, ''));
+}
 const cartLogo = (color, icon) => `<span class="mi-svc-logo" style="--svc:${color};--svc-ink:#ffffff" aria-hidden="true">${icon}</span>`; // el mismo cuadro de los demás servicios
 
 window.MiLib = function MiLib(H) {
@@ -125,7 +149,7 @@ window.MiLib = function MiLib(H) {
     const sum = (key) => (S.me && S.me[key]) || {};
     const visible = (view) => (view === 'analysis' ? !!sum('anl').visible : !!sum('lib').visible || (!!sum('lib').on && hasToken()));
     const owns = (view) => view === 'library' || view === 'analysis';
-    const fresh = () => ({ tab: 'shared', screen: 'home', list: null, files: null, reports: null, view: null, own: null, showRows: false, error: '', loading: false, busy: false, up: null, seq: 0, sig: '' });
+    const fresh = () => ({ tab: 'shared', screen: 'home', list: null, files: null, reports: null, view: null, own: null, pick: 0, spot: null, showRows: false, error: '', loading: false, busy: false, up: null, seq: 0, sig: '' });
     let K = fresh();
     const live = () => owns(S.view) && !(S.modal && /^lib-/.test(S.modal.type));
     const repaint = () => { if (live()) H.render(); };
@@ -151,9 +175,17 @@ window.MiLib = function MiLib(H) {
             const [list, second] = await Promise.all(jobs);
             if (seq !== K.seq) return;
             K.list = list;
-            if (S.view === 'analysis') K.reports = second.reports || []; else K.files = second;
+            if (S.view === 'analysis') { K.reports = second.reports || []; pickReport(K.reports.some((r) => r.id === K.pick) ? K.pick : (K.reports[0] || {}).id || 0); } else K.files = second;
         } catch (e) { if (seq !== K.seq) return; if (bad(e)) { K.loading = false; return; } K.error = e && e.code === 'OFFLINE' ? H.T('offline') : T('lb_load_err'); }
         K.loading = false; repaint();
+    }
+
+    // el reporte cuyo gráfico se ve al entrar a Análisis (el más reciente, o el que tocó)
+    async function pickReport(id) {
+        K.pick = id; if (!id) { K.spot = null; return; }
+        const had = K.spot && K.spot.id === id;
+        try { const out = await H.api('GET', `/anl/reports/${id}`); if (K.pick !== id) return; K.spot = out.report; repaint(); }
+        catch (e) { if (bad(e) || had || K.pick !== id) return; K.spot = { id, failed: true }; repaint(); }
     }
 
     // ---- piezas de pantalla ----
@@ -172,10 +204,13 @@ window.MiLib = function MiLib(H) {
             ${state === 'requested' ? '' : `<button type="button" class="mi-btn block lb-cta" data-act="${planAct('library')}" data-svc="library">${esc(T('lb_activate'))}</button>`}</div>`;
     }
 
+    const chart = (title, list) => { const max = Math.max(1, ...list.map((x) => x.value)); return `<h2 class="lb-h2">${esc(title)}</h2><ul class="lb-bars">${list.map((x) => `<li><span class="lb-bl">${esc(x.label)}</span><span class="lb-bv">${esc(x.text)}</span><span class="lb-track" aria-hidden="true"><i style="width:${Math.max(2, Math.round((x.value / max) * 100))}%"></i></span></li>`).join('')}</ul>`; };
     function sharedTab() {
         const L = K.list;
         if (!L.items.length) return empty(ICON_LIB, T('lb_empty_shared_t'), T('lb_empty_shared_b'));
-        return `${L.access ? '' : lockedCard(L.items.length)}<div class="lb-list">${sharedRows(L.items, L.access)}</div>`;
+        const by = new Map(); L.items.forEach((it) => by.set(it.from, (by.get(it.from) || 0) + 1));
+        const who = by.size > 1 ? chart(T('lb_who'), [...by.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([label, value]) => ({ label, value, text: num(value) }))) : '';
+        return `${L.access ? '' : lockedCard(L.items.length)}${who}<div class="lb-list">${sharedRows(L.items, L.access)}</div>`;
     }
     function mineTab() {
         const L = K.list; const F = K.files || { files: [], usage: null, limits: {} };
@@ -194,12 +229,17 @@ window.MiLib = function MiLib(H) {
             : empty(ICON_FILE, T('lb_files_empty'), '');
         const copies = L.copies.length
             ? `<h2 class="lb-h2">${esc(T('lb_copies'))}</h2><div class="lb-list">${L.copies.map((c) => row({ act: 'lib-copy', attrs: `data-id="${c.id}"`, icon: ICON_AN, title: c.title, sub: `${T('lb_from', { who: c.from })} · ${day(c.createdAt)}` })).join('')}</div>` : '';
-        return `${meter}${hint}${main}${space}${list}${copies}`;
+        const by = new Map(); files.forEach((f) => { const ext = String(f.ext || '').toLowerCase(); const k = (FILE_TYPES.find((x) => x[1].test(ext)) || ['other'])[0]; by.set(k, (by.get(k) || 0) + (Number(f.size) || 0)); });
+        const types = files.length ? chart(T('lb_by_type'), [...by.entries()].sort((a, b) => b[1] - a[1]).map(([k, value]) => ({ label: T(`lb_type_${k}`), value, text: bytes(value) }))) : '';
+        return `${meter}${types}${hint}${main}${space}${list}${copies}`;
     }
     function libraryHome() {
         const tab = (id, label) => `<button type="button" class="lb-segb" data-act="lib-tab" data-v="${id}" aria-pressed="${K.tab === id}">${esc(label)}</button>`;
-        const body = K.list && K.files ? (K.tab === 'mine' ? mineTab() : sharedTab()) : loadingBlock();
-        return `<div class="lb-seg" role="group" aria-label="${esc(T('lb_title'))}">${tab('shared', T('lb_tab_shared'))}${tab('mine', T('lb_tab_mine'))}</div>${body}`;
+        const ready = K.list && K.files;
+        const body = ready ? (K.tab === 'mine' ? mineTab() : sharedTab()) : loadingBlock();
+        const L = K.list; const files = ready ? K.files.files || [] : [];
+        const general = ready && (L.items.length || files.length || L.copies.length) ? tiles([[T('lb_k_shared'), L.items.length], [T('lb_k_files'), files.length], [T('lb_k_copies'), L.copies.length]]) : '';
+        return `${general}<div class="lb-seg" role="group" aria-label="${esc(T('lb_title'))}">${tab('shared', T('lb_tab_shared'))}${tab('mine', T('lb_tab_mine'))}</div>${body}`;
     }
     function analysisHome() {
         if (!K.list || !K.reports) return loadingBlock();
@@ -207,21 +247,34 @@ window.MiLib = function MiLib(H) {
             : `<label class="mi-btn block lb-cta lb-file">${ICON_PLUS}<span>${esc(T('an_create'))}</span><input type="file" id="mi-lb-sheet" class="mi-sr" accept=".xlsx,.csv" aria-label="${esc(T('an_create'))}" data-act="lib-new"></label><p class="mi-muted lb-note">${esc(T('an_create_hint'))}</p>`;
         const mine = K.reports.length
             ? `<h2 class="lb-h2">${esc(T('an_h_mine'))}</h2><div class="lb-list">${K.reports.map((r) => row({ act: 'lib-report', attrs: `data-id="${r.id}"`, icon: ICON_AN, title: r.title, sub: `${T('an_rows', { n: num(r.rows) })} · ${day(r.updatedAt)}` })).join('')}</div>`
-            : empty(ICON_AN, T('an_empty_t'), T('an_empty_b'));
+            : '';
         const L = K.list;
         const shared = L.items.length ? `<h2 class="lb-h2">${esc(T('lb_tab_shared'))}</h2>${L.access ? '' : lockedCard(L.items.length)}<div class="lb-list">${sharedRows(L.items, L.access)}</div>` : '';
-        return `${create}${mine}${shared}`;
+        // primero los gráficos: en general (cuántos) y del reporte elegido
+        if (!K.reports.length) return `${sample(T('an_empty_t'), T('an_empty_b'))}${create}${shared}`;
+        const general = tiles([[T('lb_k_reports'), K.reports.length], [T('lb_k_rows'), K.reports.reduce((a, r) => a + (Number(r.rows) || 0), 0)], [T('lb_k_shared'), L.items.length]]);
+        return `${general}${spotlight()}${create}${mine}${shared}`;
+    }
+    const tiles = (list) => `<div class="lb-kpis lb-three">${list.map(([label, value]) => `<div class="lb-kpi"><small>${esc(label)}</small><b>${esc(num(value))}</b></div>`).join('')}</div>`;
+    // sin nada todavía: cómo se verá, con barras punteadas (no son datos)
+    const sample = (title, text) => `<div class="lb-empty lb-sample"><span class="lb-ghost" aria-hidden="true"><i style="height:45%"></i><i style="height:80%"></i><i style="height:60%"></i><i style="height:100%"></i><i style="height:35%"></i></span><small>${esc(T('an_sample'))}</small><b>${esc(title)}</b><span>${esc(text)}</span></div>`;
+    function spotlight() {
+        const chips = K.reports.length > 1 ? `<div class="lb-chips" role="group" aria-label="${esc(T('an_h_mine'))}">${K.reports.slice(0, 6).map((r) => `<button type="button" class="lb-chip" data-act="lib-pick" data-id="${r.id}" aria-pressed="${K.pick === r.id}">${esc(r.title)}</button>`).join('')}</div>` : '';
+        const d = K.spot && K.spot.id === K.pick ? K.spot : null;
+        if (d && d.failed) return chips;
+        if (!d) return `${chips}<div class="mi-loading"><div class="mi-spin" role="status" aria-label="${esc(T('lb_loading'))}"></div></div>`;
+        const s = d.summary;
+        return `${chips}<section class="lb-spot"><h2 class="lb-h2">${esc(d.title)}</h2><p class="lb-spot-t"><span>${esc(totalLabel(s))}</span><b>${esc(num(s.total))}</b></p>${barsOf(s)}<button type="button" class="lb-linkbtn" data-act="lib-report" data-id="${d.id}">${esc(T('an_see_full'))}</button></section>`;
     }
 
     // ---- las cifras y el gráfico ----
-    function figures(summary) {
-        const s = summary;
-        const totalLabel = s.agg === 'count' ? T('lb_total_count') : T(s.agg === 'avg' ? 'lb_total_avg' : 'lb_total_sum', { col: s.valueName });
+    const totalLabel = (s) => (s.agg === 'count' ? T('lb_total_count') : T(s.agg === 'avg' ? 'lb_total_avg' : 'lb_total_sum', { col: s.valueName }));
+    const barName = (b) => (b.other ? T('lb_other', { n: b.groups }) : b.label || T('lb_blank'));
+    const figures = (s) => `<div class="lb-kpis"><div class="lb-kpi"><small>${esc(totalLabel(s))}</small><b>${esc(num(s.total))}</b></div><div class="lb-kpi"><small>${esc(T('lb_groups', { col: s.groupName }))}</small><b>${esc(num(s.groups))}</b></div></div>${barsOf(s)}`;
+    function barsOf(s) {
         const max = Math.max(0, ...s.bars.map((b) => Math.abs(b.value))) || 1;
         const whole = s.agg === 'avg' ? 0 : s.bars.reduce((a, b) => a + Math.max(0, b.value), 0);
-        const name = (b) => (b.other ? T('lb_other', { n: b.groups }) : b.label || T('lb_blank'));
-        return `<div class="lb-kpis"><div class="lb-kpi"><small>${esc(totalLabel)}</small><b>${esc(num(s.total))}</b></div><div class="lb-kpi"><small>${esc(T('lb_groups', { col: s.groupName }))}</small><b>${esc(num(s.groups))}</b></div></div>
-            <ul class="lb-bars" aria-label="${esc(T('lb_chart_aria', { col: s.groupName }))}">${s.bars.map((b) => `<li${b.other ? ' class="lb-rest"' : ''}><span class="lb-bl">${esc(name(b))}</span><span class="lb-bv">${esc(num(b.value))}${whole > 0 && b.value >= 0 ? ` <em>${Math.round((b.value / whole) * 100)}%</em>` : ''}</span><span class="lb-track" aria-hidden="true"><i style="width:${Math.max(b.value ? 2 : 0, Math.round((Math.abs(b.value) / max) * 100))}%"></i></span></li>`).join('')}</ul>`;
+        return `<ul class="lb-bars" aria-label="${esc(T('lb_chart_aria', { col: s.groupName }))}">${s.bars.map((b) => `<li${b.other ? ' class="lb-rest"' : ''}><span class="lb-bl">${esc(barName(b))}</span><span class="lb-bv">${esc(num(b.value))}${whole > 0 && b.value >= 0 ? ` <em>${Math.round((b.value / whole) * 100)}%</em>` : ''}</span><span class="lb-track" aria-hidden="true"><i style="width:${Math.max(b.value ? 2 : 0, Math.round((Math.abs(b.value) / max) * 100))}%"></i></span></li>`).join('')}</ul>`;
     }
     function rowsBlock(table) {
         if (!table) return '';
@@ -243,7 +296,7 @@ window.MiLib = function MiLib(H) {
             ${v.allowCopy ? `<button type="button" class="mi-btn block${v.file.inline ? ' ghost' : ' lb-cta'}" data-act="lib-open-file" data-mode="download">${esc(T('lb_download'))}</button>` : ''}` : '';
         const action = v.copy ? `<button type="button" class="lb-linkbtn lb-off" data-act="lib-copy-del">${esc(T('lb_del_copy'))}</button>`
             : `${v.allowCopy && !v.file ? `<button type="button" class="mi-btn block ghost" data-act="lib-save">${esc(T('lb_save_copy'))}</button>` : ''}<button type="button" class="lb-linkbtn lb-off" data-act="lib-remove">${esc(T('lb_remove'))}</button>`;
-        return `${backLink()}<h1>${esc(v.title)}</h1><p class="mi-muted lb-meta">${meta.filter(Boolean).map(esc).join(' · ')}</p>${v.summary ? figures(v.summary) : ''}${file}${rowsBlock(v.table)}${action}`;
+        return `${backLink()}<h1>${esc(v.title)}</h1><p class="mi-muted lb-meta">${meta.filter(Boolean).map(esc).join(' · ')}</p>${v.summary && !v.file && (v.copy || v.allowCopy) ? reportBar() : ''}${v.summary ? figures(v.summary) : ''}${file}${rowsBlock(v.table)}${action}`;
     }
     function reportView() {
         const r = K.own;
@@ -255,7 +308,7 @@ window.MiLib = function MiLib(H) {
             <div class="mi-field"><label for="mi-lb-group">${esc(T('an_group'))}</label><select id="mi-lb-group"${dis} data-act="lib-chart">${r.columns.map((c) => opt(c.key, c.name, r.chart.group === c.key)).join('')}</select></div>
             <div class="mi-field"><label for="mi-lb-value">${esc(T('an_value'))}</label><select id="mi-lb-value"${dis} data-act="lib-chart">${opt('', T('an_count'), !r.chart.value)}${nums.map((c) => opt(c.key, c.name, r.chart.value === c.key)).join('')}</select></div></div>
             ${r.chart.value ? `<div class="lb-seg" role="group">${['sum', 'avg'].map((a) => `<button type="button" class="lb-segb" data-act="lib-agg" data-v="${a}" aria-pressed="${r.chart.agg === a}"${dis}>${esc(T(`an_agg_${a}`))}</button>`).join('')}</div>` : ''}`;
-        return `${backLink()}<h1>${esc(r.title)}</h1><p class="mi-muted lb-meta">${esc(T('an_rows', { n: num(r.rows) }))} · ${esc(T('lb_updated', { date: day(r.updatedAt) }))}</p>${controls}${figures(r.summary)}
+        return `${backLink()}<h1>${esc(r.title)}</h1><p class="mi-muted lb-meta">${esc(T('an_rows', { n: num(r.rows) }))} · ${esc(T('lb_updated', { date: day(r.updatedAt) }))}</p>${reportBar()}${controls}${figures(r.summary)}
             ${sum('lib').on ? `<button type="button" class="mi-btn block lb-cta" data-act="lib-share-report">${ICON_SEND}<span>${esc(T('lb_share'))}</span></button>` : ''}${rowsBlock(r.table)}
             <button type="button" class="lb-linkbtn lb-off" data-act="lib-report-del">${esc(T('lb_delete'))}</button>`;
     }
@@ -285,6 +338,63 @@ window.MiLib = function MiLib(H) {
         return `<div class="mi-card lb-data"><h3>${esc(T('lb_data_title'))}</h3><p class="mi-muted">${esc(T('lb_data_hint'))}</p><button type="button" class="mi-btn ghost block" data-act="lib-download">${esc(T('lb_data_dl'))}</button><button type="button" class="lb-linkbtn lb-off" data-act="lib-data-ask">${esc(T('lb_data_del'))}</button></div>`;
     }
 
+    // ---- el archivo del reporte: se arma en el celular (window.MiFiles) ----
+    const reportBar = () => (window.MiFiles ? `<div class="lb-repbar"><button type="button" class="rep-open" data-act="lib-dl">${ICON_DL}<span>${esc(T('lb_rep'))}</span></button></div>` : '');
+    function openReportFile() {
+        const own = K.screen === 'report'; const v = own ? K.own : K.view;
+        if (!v || !v.summary) return;
+        const m = { type: 'lib-dl', title: v.title, summary: v.summary, part: 'sum', table: null, more: 0, failed: false };
+        if (own) {
+            H.api('GET', `/anl/reports/${v.id}/data`).then((x) => { m.table = { columns: x.columns, rows: x.rows }; if (S.modal === m) H.render(); }).catch((e) => { if (bad(e)) return; m.failed = true; if (S.modal === m) H.render(); });
+        } else if (v.table) { m.table = { columns: v.table.columns.map((name) => ({ name })), rows: v.table.rows }; m.more = v.table.more || 0; }
+        else m.table = false; // le compartieron solo el resumen
+        S.modal = m; H.render();
+    }
+    function reportModel(m) {
+        const s = m.summary;
+        const title = s.agg === 'count' ? T('lb_rep_count', { group: s.groupName }) : T('lb_rep_by', { value: totalLabel(s), group: s.groupName });
+        const fmt = (type, v) => (typeof v === 'number' ? num(v) : String(v === null || v === undefined ? '' : v));
+        const base = { title: m.title, sub: `${title} · ${T('an_rows', { n: num(s.count) })}`, foot: T('lb_rep_foot', { date: day(new Date().toISOString()) }), sheet: T('lb_rep'), fmt };
+        const opts = { landscape: false, color: true, sign: null, chart: s.bars.map((b) => ({ label: String(barName(b)).slice(0, 14), value: b.value })), chartTitle: title, chartType: 'num' };
+        if (m.part === 'all' && m.table) {
+            const t = m.table;
+            const cols = t.columns.map((c, i) => {
+                const numeric = c.numeric !== undefined ? c.numeric : t.rows.some((r) => r[i] !== '' && r[i] !== null) && t.rows.every((r) => r[i] === '' || r[i] === null || toNumber(r[i]) !== null);
+                return { id: `c${i}`, label: c.name, type: numeric ? 'num' : 'text' };
+            });
+            const lines = t.rows.map((r) => ({ k: 'row', v: cols.map((c, i) => { const raw = r[i] === null || r[i] === undefined ? '' : r[i]; const n = c.type === 'num' ? toNumber(raw) : null; return n === null ? String(raw) : n; }) }));
+            // el total solo de lo que la persona pidió sumar (sumar precios o folios no dice nada)
+            const at = s.agg === 'sum' ? cols.findIndex((c) => c.label === s.valueName && c.type === 'num') : -1;
+            const labelCol = Math.max(0, cols.findIndex((c, i) => i !== at && c.type === 'text'));
+            if (at >= 0 && at !== labelCol && !m.more) lines.push({ k: 'total', label: T('lb_rep_total'), v: cols.map((c, i) => (i === at ? Math.round(lines.reduce((a, l) => a + (typeof l.v[i] === 'number' ? l.v[i] : 0), 0) * 100) / 100 : '')) });
+            if (m.more) base.sub = `${base.sub} · ${T('lb_rep_first', { n: num(t.rows.length) })}`;
+            return { ...base, cols, lines, labelCol, opts: { ...opts, landscape: cols.length > 5 } };
+        }
+        const cols = [{ id: 'g', label: s.groupName, type: 'text' }, { id: 'v', label: s.agg === 'count' ? T('lb_total_count') : s.valueName, type: 'num' }];
+        const lines = s.bars.map((b) => ({ k: 'row', v: [barName(b), b.value] }));
+        if (s.agg !== 'avg') lines.push({ k: 'total', label: T('lb_rep_total'), v: ['', s.total] });
+        return { ...base, cols, lines, labelCol: 0, opts };
+    }
+    // en el celular se abre el menú (en iPhone es la forma de guardarlo en Archivos); en la computadora, se descarga. Todo dentro del mismo toque.
+    function deliver(kind) {
+        const m = S.modal; if (!m || m.type !== 'lib-dl' || !window.MiFiles) return;
+        try {
+            const [type, make] = window.MiFiles.TYPES[kind];
+            const name = String(m.title).replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').trim().slice(0, 60) || 'reporte';
+            const file = new File([make(reportModel(m))], `${name}.${kind}`, { type });
+            const anchor = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); H.toast(T('lb_rep_done')); };
+            if (window.matchMedia('(pointer: coarse)').matches && navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], title: file.name }).catch((e) => { if (e && e.name !== 'AbortError') anchor(); });
+            else anchor();
+        } catch (e) { H.toast(T('lb_rep_err')); }
+    }
+    function reportSheet(m) {
+        const part = (v, label) => `<button type="button" class="lb-segb" data-act="lib-dl-part" data-v="${v}" aria-pressed="${m.part === v}">${esc(label)}</button>`;
+        const wait = m.part === 'all' && m.table === null;
+        const rows = FORMATS.map(([k, d]) => `<button type="button" class="rep-fmt f-${k}" data-act="lib-dl-fmt" data-v="${k}"${wait ? ' disabled' : ''}><i aria-hidden="true">${svg(d)}</i><span><b>${esc(T(`lb_f_${k}`))}</b><small>${esc(T(`lb_f_${k}_p`))}</small></span>${ICON_CHEV}</button>`).join('');
+        const note = wait ? `<p class="lb-note mi-muted" role="status">${esc(T(m.failed ? 'lb_load_err' : 'lb_rep_prep'))}</p>` : m.part === 'all' && m.more ? `<p class="lb-note mi-muted">${esc(T('lb_rep_first', { n: num(m.table.rows.length) }))}</p>` : '';
+        return sheet(T('lb_rep_h'), `${m.table === false ? '' : `<div class="lb-seg" role="group">${part('sum', T('lb_rep_sum'))}${part('all', T('lb_rep_all'))}</div>`}${note}<div class="rep-dl">${rows}</div>${closeBtn()}`);
+    }
+
     // ---- las hojas ----
     const sheet = (title, body) => `<div class="mi-modal-bg" role="presentation"><div class="mi-modal lb-sheet${S.view === 'analysis' ? ' lb-an' : ''}" role="dialog" aria-modal="true" aria-labelledby="mi-lb-sh"><h2 id="mi-lb-sh">${esc(title)}</h2>${body}</div></div>`;
     const closeBtn = () => `<button type="button" class="mi-btn ghost block" data-act="modal-close">${esc(T('lb_close'))}</button>`;
@@ -309,6 +419,7 @@ window.MiLib = function MiLib(H) {
     function modal() {
         const m = S.modal; if (!m) return '';
         if (m.type === 'lib-share') return shareSheet(m);
+        if (m.type === 'lib-dl') return reportSheet(m);
         if (m.type === 'lib-file') {
             const f = fileOf(m.id); if (!f) return '';
             return sheet(f.name, `<p class="mi-muted lb-note">${esc(String(f.ext || '').toUpperCase())} · ${esc(bytes(f.size))}</p>
@@ -496,6 +607,10 @@ window.MiLib = function MiLib(H) {
         if (act === 'lib-shared') { openShared(Number(el.dataset.id)); return; }
         if (act === 'lib-copy') { openCopy(Number(el.dataset.id)); return; }
         if (act === 'lib-report') { openReport(Number(el.dataset.id)); return; }
+        if (act === 'lib-pick') { pickReport(Number(el.dataset.id)); H.render(); return; }
+        if (act === 'lib-dl') { openReportFile(); return; }
+        if (act === 'lib-dl-part') { const m = S.modal; if (m && m.type === 'lib-dl') { m.part = el.dataset.v; H.render(); } return; }
+        if (act === 'lib-dl-fmt') { deliver(el.dataset.v); return; }
         if (act === 'lib-rows') { K.showRows = !K.showRows; H.render(); return; }
         if (act === 'lib-agg') { setChart({ agg: el.dataset.v }); return; }
         if (act === 'lib-open-file') { if (K.view) openUrl(`/lib/shared/${K.view.id}/file${el.dataset.mode ? '?mode=download' : ''}`, el.dataset.mode); return; }
