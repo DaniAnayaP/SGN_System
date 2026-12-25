@@ -6,6 +6,7 @@
 //   · update · su jornada va por quincena o por mes y no ha marcado los días del periodo de hoy (2026-12-24: «cosas pendientes por actualizar como mi jornada»).
 //   · year   · en diciembre: ya tiene jornada pero no ha marcado nada del año que sigue (vacaciones, asuetos).
 //   · bizshift · tiene un empleo ligado y su negocio todavía no le pone turno.
+//   · bizin / bizout · «¿Ya checaste?»: en un empleo ligado le falta la entrada de hoy, o dejó la salida sin checar (las reglas las pone su negocio).
 // Nunca llevan horas ni datos del negocio: solo su nombre.
 // ---------------------------------------------------------------------------
 const bridge = require('./checadorBridge');
@@ -53,7 +54,12 @@ module.exports = function createChecadorAlerts({ personal, access, biz, pushDevi
             const row = biz.linkOf(person.id, r.id); if (!row) continue;
             const e = biz.employeeOf(row.userId); if (!e || e.clientId !== row.clientId) continue;
             const st = b.state(b.user(e), { tz: -360 }, false);
-            if (!st || st.status !== 200 || st.body.shift) continue;
+            if (!st || st.status !== 200) continue;
+            if (st.body.shift) {
+                const zone = time.deviceTz(pushDevices ? pushDevices(person.id) : []);
+                for (const x of (b.due ? b.due(b.user(e), zone) : [])) out.push({ key: `chk:biz${x.kind}:${r.id}:${x.day}`, source: 'checador', kind: `biz${x.kind}`, businessName: r.business, linkId: r.id, at: x.at });
+                continue;
+            }
             const w = weekStamp(person, r.linkedAt, nowMs);
             out.push({ key: `chk:biz:${r.id}:${w.week}`, source: 'checador', kind: 'bizshift', businessName: r.business, at: w.at });
         }

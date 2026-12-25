@@ -67,4 +67,6 @@ module.exports = function registerEndChecadorPersonRoutes(app, deps) {
     app.post('/api/public/mi/chk/:id/consent', ...read, writeLimiter, (req, res) => { const c = ctxOf(req, res); if (c) reply(res, c.b.consent(c.u, req.body, en(req))); });
     app.post('/api/public/mi/chk/:id/tt', ...read, writeLimiter, (req, res) => { const c = ctxOf(req, res); if (c) reply(res, c.b.ttCreate(c.u, req.body, en(req))); });
     app.post('/api/public/mi/chk/:id/tt/:rid/cancel', ...read, writeLimiter, (req, res) => { const c = ctxOf(req, res); if (c) reply(res, c.b.ttCancel(c.u, idOf(req.params.rid), en(req))); });
+    app.post('/api/public/mi/chk/:id/extra', ...read, writeLimiter, (req, res) => { const c = ctxOf(req, res); if (c) reply(res, c.b.extraCreate(c.u, req.body, en(req))); });
+    app.post('/api/public/mi/chk/:id/extra/:rid/cancel', ...read, writeLimiter, (req, res) => { const c = ctxOf(req, res); if (c) reply(res, c.b.extraCancel(c.u, idOf(req.params.rid), en(req))); });
 };

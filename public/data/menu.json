@@ -8333,9 +8333,11 @@
             { "id": "colChkState", "labelKey": "main.colChkState", "permissionOnly": true },
             { "id": "colChkLate", "labelKey": "main.colChkLate", "permissionOnly": true },
             { "id": "colChkExtra", "labelKey": "main.colChkExtra", "permissionOnly": true },
+            { "id": "colChkAuth", "labelKey": "main.colChkAuth", "permissionOnly": true },
             {
               "id": "class-botones", "labelKey": "menu.classBotones", "isClassification": true,
               "submenu": [
+                { "id": "colChkAutorizarAuth", "labelKey": "main.colChkAutorizarAuth", "permissionOnly": true },
                 { "id": "colChkCorregirAuth", "labelKey": "main.colChkCorregirAuth", "permissionOnly": true },
                 { "id": "colChkAnularAuth", "labelKey": "main.colChkAnularAuth", "permissionOnly": true },
                 { "id": "colChkDondeAuth", "labelKey": "main.colChkDondeAuth", "permissionOnly": true }
@@ -8602,6 +8604,7 @@
               "submenu": [
                 { "id": "colChkChecarAuth", "labelKey": "main.colChkChecarAuth", "permissionOnly": true },
                 { "id": "colChkPedirAuth", "labelKey": "main.colChkPedirAuth", "permissionOnly": true },
+                { "id": "colChkExtraAuth", "labelKey": "main.colChkExtraAuth", "permissionOnly": true },
                 { "id": "colChkUmbralAuth", "labelKey": "main.colChkUmbralAuth", "permissionOnly": true }
               ]
             }

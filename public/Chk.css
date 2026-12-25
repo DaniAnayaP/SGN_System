@@ -231,6 +231,19 @@
 #mi-chk-t-consent ul { padding-left: 1.2rem; display: grid; gap: .25rem; }
 /* Salida antes de tiempo y «Por autorizar» (2026-12-23) */
 .chk-early { margin: 0.25rem 0 0; overflow-wrap: anywhere; }
+.chk-notice[hidden] { display: none; }
+.chk-pair { display: flex; gap: 0.5rem; }
+.chk .chk-pair > .chk-btn { flex: 1 1 0; min-width: 0; width: auto; }
+/* «Pedir tiempo libre» y «Agregar tiempo extra»: chicos y juntos, debajo de checar */
+.chk-side { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; }
+.chk-side:empty { display: none; }
+.chk .chk-side > .chk-btn { flex: 0 1 auto; width: auto; align-self: center; font-size: 0.9rem; padding: 0.45rem 0.9rem; min-height: 2.6rem; }
+.chk-side > .chk-askbox { flex: 1 1 100%; }
+/* «Por autorizar» (RH): cada salida antes de tiempo o tiempo extra, separado del siguiente */
+.chk-auth-item { margin: 0 0 0.9rem; }
+.chk-auth-item + .chk-auth-item { border-top: 1px solid rgba(128, 128, 128, 0.3); padding-top: 0.7rem; }
+.chk-auth-item input { width: 100%; box-sizing: border-box; }
+.chk-auth-item .admin-form-actions { margin-top: 0.6rem; }
 .chkt-why { display: block; flex-basis: 100%; font-size: 0.85rem; color: var(--k-muted); overflow-wrap: anywhere; }
 .chkt-auth { display: flex; flex-direction: column; gap: 0.4rem; border: 2px solid var(--k-warn); border-radius: 0.9rem; padding: 0.7rem; }
 .chkt-auth h4, .chkt-auth p { margin: 0; }

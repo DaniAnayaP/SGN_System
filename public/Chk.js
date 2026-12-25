@@ -15,7 +15,7 @@ const { t, esc } = C;
 const API = '/api/business/checador';
 const PAGE = document.body.dataset.chkPage;
 const TABLES = {
-    checadas: { table: 'chk-checadas', group: 'menu.chkChecadas', columns: ['colChkPerson', 'colChkPosition', 'colChkSite', 'colChkDate', 'colChkIn', 'colChkOut', 'colChkWorked', 'colChkState', 'colChkLate', 'colChkExtra'] },
+    checadas: { table: 'chk-checadas', group: 'menu.chkChecadas', columns: ['colChkPerson', 'colChkPosition', 'colChkSite', 'colChkDate', 'colChkIn', 'colChkOut', 'colChkWorked', 'colChkState', 'colChkLate', 'colChkExtra', 'colChkAuth'] },
     analisis: { table: 'chk-analisis', group: 'menu.chkAnalisis', columns: ['colChkPerson', 'colChkPosition', 'colChkSite', 'colChkDaysWorked', 'colChkWorked', 'colChkExtra', 'colChkLateCount', 'colChkAbsent', 'colChkOutside', 'colChkNoLoc', 'colChkBalance'] },
     tiempo: { table: 'chk-tiempo', group: 'menu.chkTiempo', columns: ['colChkPerson', 'colChkTtAsked', 'colChkTtDay', 'colChkTtMinutes', 'colChkTtBalance', 'colChkTtStatus', 'colChkTtDecidedBy'] },
     lugares: { table: 'chk-lugares', group: 'menu.chkLugares', columns: ['colChkPlaceName', 'colChkPlaceRadius', 'colChkPlacePeople', 'colChkPlaceCoords', 'colChkPlaceStatus'] },
@@ -100,14 +100,52 @@ function stateChip(s) {
     if (s === 'timeoff') return chipOf('chk-info', t('main.chkStTimeOff'));
     if (s === 'ongoing') return chipOf('chk-info', t('main.chkStOngoing'));
     if (s === 'noout') return chipOf('chk-warn', t('main.chkStNoOut'));
+    if (s === 'extra') return chipOf('chk-info', t('main.chkStExtra'));
     return chipOf('chk-good', t('main.chkStOk'));
 }
 function applyChecadas(b) {
     st.data = b; st.ab = b.abilities || {}; setClosed(false);
     const k = b.kpis;
-    $('chk-kpis').innerHTML = kpi(k.people, 'main.chkKpiPeople') + kpi(k.ongoing, 'main.chkKpiOngoing') + kpi(k.late, 'main.chkKpiLate', k.late ? 'chk-warn' : '') + kpi(k.outside, 'main.chkKpiOutside', k.outside ? 'chk-bad' : '') + kpi(k.noLoc, 'main.chkKpiNoLoc') + kpi(k.absent, 'main.chkKpiAbsent', k.absent ? 'chk-bad' : '') + kpi(k.noOut, 'main.chkKpiNoOut', k.noOut ? 'chk-warn' : '');
+    $('chk-kpis').innerHTML = kpi(k.people, 'main.chkKpiPeople') + kpi(k.ongoing, 'main.chkKpiOngoing') + kpi(k.late, 'main.chkKpiLate', k.late ? 'chk-warn' : '') + kpi(k.outside, 'main.chkKpiOutside', k.outside ? 'chk-bad' : '') + kpi(k.noLoc, 'main.chkKpiNoLoc') + kpi(k.absent, 'main.chkKpiAbsent', k.absent ? 'chk-bad' : '') + kpi(k.noOut, 'main.chkKpiNoOut', k.noOut ? 'chk-warn' : '') + kpi(k.pendingAuth, 'main.chkKpiAuth', k.pendingAuth ? 'chk-warn' : '');
     $('chk-line').textContent = t('main.chkLineChecadas', { from: C.dayText(b.from), to: C.dayText(b.to) }) + (b.truncated ? ` ${t('main.chkTruncated')}` : '');
     drawChecadas();
+}
+// lo que se autoriza en la fila: la salida antes de tiempo y el tiempo extra que alguien agregó
+const AUTH_ST = { pending: ['chk-warn', 'main.chkAuthPending'], yes: ['chk-good', 'main.chkAuthYes'], no: ['chk-bad', 'main.chkAuthNo'], covered: ['chk-muted', 'main.chkAuthCovered'] };
+const authText = (a) => t(a.kind === 'early' ? 'main.chkAuthEarlyChip' : 'main.chkAuthExtraChip', { t: hm(a.min) });
+function authCell(r) {
+    const td = document.createElement('td'); td.dataset.col = 'colChkAuth';
+    (r.auths || []).forEach((a) => {
+        const st0 = AUTH_ST[a.auth]; if (!st0) return;
+        const line = document.createElement('div');
+        line.appendChild(document.createTextNode(`${authText(a)} `));
+        line.appendChild(chipOf(st0[0], t(st0[1])));
+        td.appendChild(line);
+    });
+    return td;
+}
+function openAuth(r) {
+    const items = r.auths.filter((a) => a.auth === 'pending');
+    const body = items.map((a, i) => `<div class="chk-auth-item" data-i="${i}">
+            <p><b>${esc(a.kind === 'early' ? t('main.chkAuthEarlyLine', { time: clock(a.time), t: hm(a.min) }) : t('main.chkAuthExtraLine', { from: clock(a.from), to: clock(a.to), t: hm(a.min) }))}</b></p>
+            <p class="admin-hint">${esc(a.note ? t('main.chkAuthWhy', { note: a.note }) : t('main.chkAuthNoWhy'))}</p>
+            <label for="chk-a-note-${i}">${esc(t('main.chkAuthNote'))}</label><input type="text" id="chk-a-note-${i}" maxlength="200" autocomplete="off">
+            <div class="admin-form-actions"><button type="button" class="btn" data-ok="1" data-help-key="chkAuthOk">${esc(t('main.chkApprove'))}</button><button type="button" class="btn btn-secondary" data-ok="0" data-help-key="chkAuthNoBtn">${esc(t('main.chkReject'))}</button></div>
+        </div>`).join('');
+    C.modal(`<h3>${esc(t('main.chkAuthTitle', { name: r.name, day: C.dayText(r.date) }))}</h3><p class="admin-hint">${esc(t('main.chkAuthHint'))}</p>${body}
+        <p class="admin-error" id="chk-a-error" role="alert" hidden></p>
+        <div class="admin-form-actions"><button type="button" class="btn btn-secondary" data-cli-close>${esc(t('main.chkClose'))}</button></div>`, (ov, close) => {
+        ov.querySelectorAll('[data-ok]').forEach((btn) => btn.addEventListener('click', async () => {
+            const box = btn.closest('[data-i]'); const a = items[Number(box.dataset.i)]; const approve = btn.dataset.ok === '1'; const oops = ov.querySelector('#chk-a-error');
+            const path = a.kind === 'early' ? `/checadas/${a.id}/auth` : `/extra/${a.id}/decide`;
+            box.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+            try {
+                await C.api('POST', url(path), { approve, note: box.querySelector('input').value.trim(), lang: lang() });
+                Dashboard.showToast(t(approve ? 'main.chkAuthDone' : 'main.chkAuthDoneNo'), 'success');
+                box.remove(); if (!ov.querySelector('[data-i]')) close(); load();
+            } catch (e) { box.querySelectorAll('button').forEach((b) => { b.disabled = false; }); oops.textContent = (e && e.body && e.body.message) || C.errorText(e); oops.hidden = false; }
+        }));
+    });
 }
 function drawChecadas() {
     const ab = st.ab;
@@ -116,12 +154,13 @@ function drawChecadas() {
         flags.appendChild(stateChip(r.state));
         if (r.outside) { flags.appendChild(document.createTextNode(' ')); flags.appendChild(chipOf('chk-bad', t('main.chkStOutside'))); } else if (r.noLoc && r.state !== 'absent') { flags.appendChild(document.createTextNode(' ')); flags.appendChild(chipOf('chk-muted', t('main.chkStNoLoc'))); }
         const actions = [
+            actionBtn('bx-check-shield', t('main.chkAuthReview'), 'chkAuthReview', ab.canAuth && (r.auths || []).some((a) => a.auth === 'pending'), () => openAuth(r)),
             actionBtn('bx-edit-alt', t('main.chkFix'), 'chkFix', ab.canFix, () => openFix(r)),
             actionBtn('bx-block', t('main.chkVoid'), 'chkVoid', ab.canVoid && (r.inRowId || r.outRowId), () => openVoid(r)),
             actionBtn('bx-map-pin', t('main.chkWhere'), 'chkWhere', ab.canWhere && r.state !== 'absent' && r.state !== 'timeoff', () => openWhere(r)),
             C.iconBtn('bx-history', t('main.changeHistoryTitleRecord'), 'changeHistory', () => Dashboard.openChangeHistory(TV.table, r.userId)),
         ];
-        return { record: { ...r, id: `${r.userId}-${r.date}` }, actions, cells: [C.cell('colChkPerson', r.name), C.cell('colChkPosition', r.positionName), C.cell('colChkSite', r.site), C.cell('colChkDate', C.dayText(r.date)), C.cell('colChkIn', clock(r.inTime)), C.cell('colChkOut', clock(r.outTime)), C.cell('colChkWorked', r.state === 'absent' || r.state === 'timeoff' ? '' : hm(r.workedMin)), flags, C.cell('colChkLate', r.lateMin ? `${r.lateMin} min` : ''), C.cell('colChkExtra', r.extraMin ? hm(r.extraMin) : '')] };
+        return { record: { ...r, id: `${r.userId}-${r.date}` }, actions, cells: [C.cell('colChkPerson', r.name), C.cell('colChkPosition', r.positionName), C.cell('colChkSite', r.site), C.cell('colChkDate', C.dayText(r.date)), C.cell('colChkIn', clock(r.inTime)), C.cell('colChkOut', clock(r.outTime)), C.cell('colChkWorked', r.state === 'absent' || r.state === 'timeoff' ? '' : hm(r.workedMin)), flags, C.cell('colChkLate', r.lateMin ? `${r.lateMin} min` : ''), C.cell('colChkExtra', r.extraMin ? hm(r.extraMin) : ''), authCell(r)] };
     });
     C.drawTable({ tableKey: TV.table, group: TV.group, columns: TV.columns, rows, emptyText: t('main.chkEmptyChecadas'), filteredText: t('main.emptyStateText'), hasAny: st.data.rows.length > 0, downloadTitle: `${t('menu.chkChecador')}_${t('menu.chkChecadas')}` });
 }
@@ -387,13 +426,14 @@ function applyReglas(b) {
         <div class="chk-rule"><label><input type="checkbox" id="chk-r-ot" ${r.otOn ? 'checked' : ''} ${dis}> ${esc(t('main.chkRuleOt'))}</label><small>${esc(t('main.chkRuleOtHint'))} <span class="chk-pending-tag">${esc(t('main.chkLawyer'))}</span></small>
             <label for="chk-r-grace">${esc(t('main.chkRuleGrace'))}</label><input type="number" id="chk-r-grace" min="0" max="240" value="${esc(r.otGraceMin)}" ${dis}></div>
         <div class="chk-rule"><label for="chk-r-tt">${esc(t('main.chkRuleTt'))}</label><input type="number" id="chk-r-tt" step="0.25" min="0.25" max="10" placeholder="${esc(t('main.chkUndefined'))}" value="${r.ttRatio == null ? '' : esc(r.ttRatio)}" ${dis}><small>${esc(t('main.chkRuleTtHint'))} <span class="chk-pending-tag">${esc(t('main.chkLawyer'))}</span></small></div>
+        <div class="chk-rule"><label><input type="checkbox" id="chk-r-entry" ${r.entryAlert ? 'checked' : ''} ${dis}> ${esc(t('main.chkRuleEntry'))}</label></div>
         <div class="chk-rule"><label><input type="checkbox" id="chk-r-forgot" ${r.forgotAlert ? 'checked' : ''} ${dis}> ${esc(t('main.chkRuleForgot'))}</label><label for="chk-r-forgoth">${esc(t('main.chkRuleForgotH'))}</label><input type="number" id="chk-r-forgoth" min="4" max="48" value="${esc(r.forgotAfterH)}" ${dis}></div>
         <div class="chk-rule"><label>${esc(t('main.chkRuleFollow'))}</label><span class="chk-chip chk-muted">${esc(t('main.chkRuleFollowOff'))}</span><small>${esc(t('main.chkRuleFollowHint'))}</small></div>
         <p class="admin-hint">${esc(t('main.chkRulesNoPayroll'))}</p>
         <div><button type="button" class="btn" id="chk-r-save" data-help-key="chkRulesSave" ${dis} ${can ? '' : `title="${esc(t('main.chkNoLeaf'))}"`}>${esc(t('main.chkSave'))}</button></div>`;
     $('chk-r-save').onclick = async () => {
         const tt = $('chk-r-tt').value.trim();
-        const body = { lateTolMin: Number($('chk-r-late').value), gpsTolM: Number($('chk-r-gps').value), otOn: $('chk-r-ot').checked, otGraceMin: Number($('chk-r-grace').value), ttRatio: tt === '' ? '' : Number(tt), forgotAlert: $('chk-r-forgot').checked, forgotAfterH: Number($('chk-r-forgoth').value), lang: lang() };
+        const body = { lateTolMin: Number($('chk-r-late').value), gpsTolM: Number($('chk-r-gps').value), otOn: $('chk-r-ot').checked, otGraceMin: Number($('chk-r-grace').value), ttRatio: tt === '' ? '' : Number(tt), entryAlert: $('chk-r-entry').checked, forgotAlert: $('chk-r-forgot').checked, forgotAfterH: Number($('chk-r-forgoth').value), lang: lang() };
         try { await C.api('PUT', url('/reglas'), body); Dashboard.showToast(t('main.chkSaved'), 'success'); load(); } catch (e) { failChk(e); }
     };
 }

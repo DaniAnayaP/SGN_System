@@ -73,6 +73,15 @@ const MESSAGES = {
     CHK_TT_DUP: 'Ya tienes una solicitud para ese día.',
     CHK_TT_BALANCE: 'No te alcanza el saldo de tiempo libre para esto.',
     CHK_TT_DECIDED: 'Esa solicitud ya fue decidida.',
+    CHK_X_OFF: 'Tu negocio todavía no define qué cuenta como tiempo extra.',
+    CHK_X_DATE: 'Elige un día de los últimos 7.',
+    CHK_X_TIME: 'Escribe de qué hora a qué hora (de 15 minutos a 12 horas).',
+    CHK_X_FUTURE: 'Ese rato todavía no pasa.',
+    CHK_X_NOTE: 'Escribe qué hiciste: RH lo necesita para autorizarlo.',
+    CHK_X_OVERLAP: 'Ese horario se encima con lo que ya checaste o ya pediste.',
+    CHK_X_TOO_MANY: 'Ya tienes muchas solicitudes pendientes.',
+    CHK_X_DECIDED: 'Ese tiempo extra ya fue decidido.',
+    CHK_AUTH_DECIDED: 'Esa salida ya fue decidida.',
     CHK_FIX_DATE: 'La fecha de la corrección no es válida.',
     CHK_FIX_TIME: 'La hora de la corrección no es válida (HH:MM).',
     CHK_FIX_NOTE: 'Escribe el motivo (queda en el historial).',
@@ -135,6 +144,15 @@ const MESSAGES_EN = {
     CHK_TT_DUP: 'You already have a request for that day.',
     CHK_TT_BALANCE: 'Your free-time balance is not enough for this.',
     CHK_TT_DECIDED: 'That request was already decided.',
+    CHK_X_OFF: 'Your business has not defined yet what counts as overtime.',
+    CHK_X_DATE: 'Choose a day within the last 7.',
+    CHK_X_TIME: 'Write from what time to what time (15 minutes to 12 hours).',
+    CHK_X_FUTURE: 'That time has not happened yet.',
+    CHK_X_NOTE: 'Write what you did: HR needs it to approve it.',
+    CHK_X_OVERLAP: 'That time overlaps what you already clocked or asked for.',
+    CHK_X_TOO_MANY: 'You already have many pending requests.',
+    CHK_X_DECIDED: 'That overtime was already decided.',
+    CHK_AUTH_DECIDED: 'That clock-out was already decided.',
     CHK_FIX_DATE: 'The correction date is not valid.',
     CHK_FIX_TIME: 'The correction time is not valid (HH:MM).',
     CHK_FIX_NOTE: 'Write the reason (it stays in the history).',
@@ -170,9 +188,9 @@ module.exports = function registerChecadorRoutes(app, deps) {
         return {
             contracted: true,
             canChecadas: sees(LEAF.checadas), canAnalisis: sees(LEAF.analisis), canTiempo: sees(LEAF.tiempo), canLugares: sees(LEAF.lugares), canTurnos: sees(LEAF.turnos), canReglas: sees(LEAF.reglas), canMine: sees(LEAF.mine),
-            canFix: btn(T.checadas, 'colChkCorregirAuth'), canVoid: btn(T.checadas, 'colChkAnularAuth'), canWhere: btn(T.checadas, 'colChkDondeAuth'), canDecide: btn(T.tiempo, 'colChkDecidirAuth'),
+            canFix: btn(T.checadas, 'colChkCorregirAuth'), canVoid: btn(T.checadas, 'colChkAnularAuth'), canWhere: btn(T.checadas, 'colChkDondeAuth'), canAuth: btn(T.checadas, 'colChkAutorizarAuth'), canDecide: btn(T.tiempo, 'colChkDecidirAuth'),
             canPlaceNew: btn(T.lugares, 'colChkLugarNuevoAuth'), canPlaceEdit: btn(T.lugares, 'colChkLugarEditarAuth'), canShiftSave: btn(T.turnos, 'colChkTurnoGuardarAuth'), canShiftRemove: btn(T.turnos, 'colChkTurnoQuitarAuth'), canShiftQr: btn(T.turnos, 'colChkTurnoQrAuth'),
-            canRulesSave: btn(T.reglas, 'colChkReglasGuardarAuth'), canPunch: btn(T.mine, 'colChkChecarAuth'), canAsk: btn(T.mine, 'colChkPedirAuth'), canUmbral: btn(T.mine, 'colChkUmbralAuth'),
+            canRulesSave: btn(T.reglas, 'colChkReglasGuardarAuth'), canPunch: btn(T.mine, 'colChkChecarAuth'), canAsk: btn(T.mine, 'colChkPedirAuth'), canExtra: btn(T.mine, 'colChkExtraAuth'), canUmbral: btn(T.mine, 'colChkUmbralAuth'),
         };
     }
     // { error: {status, body} } o { ab }. need = la hoja o el botón exigido (null = solo estar contratado y abierto)
@@ -220,7 +238,7 @@ module.exports = function registerChecadorRoutes(app, deps) {
     const mineView = (u, q, en) => {
         const g = mineGate(u, null, en); if (g.error) return g.error;
         const tz = tzOf(q); const st = chk.stateOf({ clientId: u.clientId, isTest: u.isTest, userId: u.id }, { tz });
-        return ok({ ...st, consent: !!chk.consentOf(u.id), abilities: { canPunch: !!g.ab.canPunch, canAsk: !!g.ab.canAsk, canMine: !!g.ab.canMine, canUmbral: !!g.ab.canUmbral }, rules: rulesBrief(u), balance: chk.balanceOf(u.id, u.clientId, u.isTest, st.today) });
+        return ok({ ...st, consent: !!chk.consentOf(u.id), abilities: { canPunch: !!g.ab.canPunch, canAsk: !!g.ab.canAsk, canExtra: !!g.ab.canExtra, canMine: !!g.ab.canMine, canUmbral: !!g.ab.canUmbral }, rules: rulesBrief(u), balance: chk.balanceOf(u.id, u.clientId, u.isTest, st.today), extras: chk.listExtraOf(u.id, D.addDays(st.today, -7), st.today).filter((x) => x.status !== 'cancelled') });
     };
     function minePunch(u, body, en) {
         const g = mineGate(u, 'canPunch', en); if (g.error) return g.error;
@@ -229,14 +247,14 @@ module.exports = function registerChecadorRoutes(app, deps) {
         if (b.geo && !chk.consentOf(u.id)) { delete b.geo; b.geoReason = 'declined'; }
         const out = chk.punch({ clientId: u.clientId, isTest: u.isTest, userId: u.id }, b);
         const e = fromChk(out, en); if (e) return e;
-        if (!out.replayed && !out.ignored) logChange(u, T.checadas, out.punch.id, u.name, 'create', 'main.colChkKind', '', `${out.punch.kind} · ${out.punch.localDate} ${out.punch.time}${out.punch.inside === false ? ' · fuera del lugar' : ''}${out.punch.flags.includes('late_sync') ? ' · enviada después (sin señal)' : ''}`, u.by || u.name);
+        if (!out.replayed && !out.ignored) logChange(u, T.checadas, u.id, u.name, 'create', 'main.colChkKind', '', `${out.punch.kind}${out.punch.meal ? ' (comida)' : ''} · ${out.punch.localDate} ${out.punch.time}${out.punch.earlyMin ? ` · ${out.punch.earlyMin} min antes de su hora` : ''}${out.punch.inside === false ? ' · fuera del lugar' : ''}${out.punch.flags.includes('late_sync') ? ' · enviada después (sin señal)' : ''}`, u.by || u.name);
         return ok({ ok: true, punch: out.punch, ignored: out.ignored || '', replayed: !!out.replayed, state: out.state });
     }
     function mineUndo(u, id, en) {
         const g = mineGate(u, 'canPunch', en); if (g.error) return g.error;
         const out = chk.undo({ clientId: u.clientId, isTest: u.isTest, userId: u.id }, id);
         const e = fromChk(out, en); if (e) return e;
-        logChange(u, T.checadas, out.punchId, u.name, 'update', 'main.colChkKind', 'Checada', 'Deshecha por la persona (en los primeros 30 segundos)', u.by || u.name);
+        logChange(u, T.checadas, u.id, u.name, 'update', 'main.colChkKind', 'Checada', 'Deshecha por la persona (en los primeros 30 segundos)', u.by || u.name);
         return ok({ ok: true, state: out.state });
     }
     function mineConsent(u, body, en) {
@@ -251,7 +269,7 @@ module.exports = function registerChecadorRoutes(app, deps) {
         const tz = tzOf(q); const today = todayFor(tz); const r = rangeOf(q, today, 6, 367); // lo propio: hasta un año (Análisis › Año)
         if (!r) return err('CHK_RANGE', 400, en);
         const s = chk.summarize(u.id, u.clientId, u.isTest, r.from, r.to, today);
-        return ok({ today, from: r.from, to: r.to, days: chk.punchesByDay(u.id, u.clientId, u.isTest, s.days, r.from, r.to), total: s.total, shift: s.shift, rules: rulesBrief(u), balance: chk.balanceOf(u.id, u.clientId, u.isTest, today) });
+        return ok({ today, from: r.from, to: r.to, early: s.days.flatMap((d) => d.early || []), extras: chk.listExtraOf(u.id, r.from, r.to), days: chk.punchesByDay(u.id, u.clientId, u.isTest, s.days, r.from, r.to), total: s.total, shift: s.shift, rules: rulesBrief(u), balance: chk.balanceOf(u.id, u.clientId, u.isTest, today) });
     }
     function mineWhere(u, q, en) {
         const g = mineGate(u, null, en); if (g.error) return g.error;
@@ -278,6 +296,26 @@ module.exports = function registerChecadorRoutes(app, deps) {
         logChange(u, T.tiempo, id, u.name, 'update', 'main.colChkTtStatus', 'Pendiente', 'Cancelada por la persona', u.by || u.name);
         return ok({ ok: true });
     }
+    const span = (x) => `${x.date} · ${x.from}–${x.to} (${hhmmOf(x.minutes)} h)`;
+    function mineExtraCreate(u, body, en) {
+        const g = mineGate(u, 'canExtra', en); if (g.error) return g.error;
+        const out = chk.createExtra({ clientId: u.clientId, isTest: u.isTest, userId: u.id }, body);
+        const e = fromChk(out, en); if (e) return e;
+        if (!out.replayed) logChange(u, T.checadas, u.id, u.name, 'create', 'main.colChkAuth', '', `Tiempo extra agregado · ${span(out.extra)} · ${out.extra.note}`, u.by || u.name);
+        return ok({ ok: true, extra: out.extra }, 201);
+    }
+    function mineExtraCancel(u, id, en) {
+        const g = mineGate(u, 'canExtra', en); if (g.error) return g.error;
+        const out = chk.cancelExtra({ clientId: u.clientId, isTest: u.isTest, userId: u.id }, id);
+        const e = fromChk(out, en); if (e) return e;
+        logChange(u, T.checadas, u.id, u.name, 'update', 'main.colChkAuth', 'Tiempo extra pendiente', `Cancelado por la persona · ${span(out.extra)}`, u.by || u.name);
+        return ok({ ok: true });
+    }
+    // solo a quien SÍ puede checar y con el servicio abierto
+    function dueReminders(u, zone) {
+        const g = mineGate(u, 'canPunch', false); if (g.error) return [];
+        return chk.remindersDue(u.clientId, u.isTest, u.id, zone);
+    }
     // El año que le armó la empresa, SOLO para leer: la persona lo ve en Umbral (Mi jornada › Empleos). No hay ruta de la Web ni de la App 1 para esto.
     function mineYear(u, q, en) {
         const g = mineGate(u, null, en); if (g.error) return g.error;
@@ -286,7 +324,7 @@ module.exports = function registerChecadorRoutes(app, deps) {
         const cal = chk.calendarOf(u.clientId, u.isTest, u.id, year);
         return ok({ year, today, days: cal.days, official: cal.official, marks: { ...cal.company, ...cal.marks } });
     }
-    const core = { year: mineYear, abilitiesOf, state: mineView, punch: minePunch, undo: mineUndo, consent: mineConsent, days: mineDays, where: mineWhere, tt: mineTt, ttCreate: mineTtCreate, ttCancel: mineTtCancel };
+    const core = { year: mineYear, abilitiesOf, state: mineView, punch: minePunch, undo: mineUndo, consent: mineConsent, days: mineDays, where: mineWhere, tt: mineTt, ttCreate: mineTtCreate, ttCancel: mineTtCancel, extraCreate: mineExtraCreate, extraCancel: mineExtraCancel, due: dueReminders };
     bridge.set({ ...core, user: (u) => ({ id: u.id, name: u.name, clientId: u.clientId, isClientAdmin: !!u.isClientAdmin, isTest: !!u.isTest, by: `${u.name} · Umbral` }), isOn: () => chk.isEnabled() && chk.cryptoReady() });
 
     // ---- la persona, con su sesión de la Web / App 1 ----
@@ -299,6 +337,8 @@ module.exports = function registerChecadorRoutes(app, deps) {
     app.get('/api/business/checador/mine/tt', requireAuth, (req, res) => send(res, core.tt(userOf(req), req.query, enOf(req))));
     app.post('/api/business/checador/mine/tt', requireAuth, writeLimiter, (req, res) => send(res, core.ttCreate(userOf(req), req.body, enOf(req))));
     app.post('/api/business/checador/mine/tt/:id/cancel', requireAuth, writeLimiter, (req, res) => send(res, core.ttCancel(userOf(req), idOf(req.params.id), enOf(req))));
+    app.post('/api/business/checador/mine/extra', requireAuth, writeLimiter, (req, res) => send(res, core.extraCreate(userOf(req), req.body, enOf(req))));
+    app.post('/api/business/checador/mine/extra/:id/cancel', requireAuth, writeLimiter, (req, res) => send(res, core.extraCancel(userOf(req), idOf(req.params.id), enOf(req))));
 
     // ---- Mi checador ↔ UMBRAL («De mi negocio»): la persona enseña «Mi código» de su Umbral, aquí se lee y ELLA acepta en su celular (Daniel, 2026-12-23: en lugar de que el negocio genere códigos) ----
     const umbralView = (u, ab) => { const l = umbral ? umbral.linkOfUser(u.id) : null; return { linked: !!l, linkedAt: l ? l.linkedAt : null, canLink: !!ab.canUmbral, request: umbral && !l ? umbral.requestStateOfUser(u.id) : null }; };
@@ -329,7 +369,7 @@ module.exports = function registerChecadorRoutes(app, deps) {
     // ============================== lo de RH ==============================
     // Una fila de «Checadas» por persona y día
     function dayRow(u, p, d) {
-        const state = d.absent ? 'absent' : d.timeOff ? 'timeoff' : d.ongoing ? 'ongoing' : d.noOut ? 'noout' : 'ok';
+        const state = d.absent ? 'absent' : d.timeOff ? 'timeoff' : d.extraOnly ? 'extra' : d.ongoing ? 'ongoing' : d.noOut ? 'noout' : 'ok';
         return {
             userId: p.userId, name: p.name, positionName: p.positionName, site: p.allSites ? '' : p.site, date: d.date, inTime: d.inTime || '', outTime: d.outTime || '', workedMin: d.workedMin, breakMin: d.breakMin || 0, extraMin: d.extraMin, lateMin: d.lateMin,
             outside: !!d.outside, noLoc: !!d.noLoc, state, inRowId: d.inRowId || 0, outRowId: d.outRowId || 0,
@@ -342,12 +382,25 @@ module.exports = function registerChecadorRoutes(app, deps) {
         const u = userOf(req); const tz = tzOf(req.query); const today = todayFor(tz); const r = rangeOf(req.query, today, 6);
         if (!r) return send(res, err('CHK_RANGE', 400, enOf(req)));
         const people = [...seeableOf(u).values()]; const rows = []; let truncated = false;
+        // lo que se autoriza en la misma fila: la salida antes de tiempo y el tiempo extra que alguien agregó
+        const extraBy = new Map();
+        chk.listExtraRh(u.clientId, people.map((p) => p.userId), r.from, r.to).forEach((x) => { const k = `${x.userId}|${x.date}`; if (!extraBy.has(k)) extraBy.set(k, []); extraBy.get(k).push(x); });
+        const DONE = { approved: 'yes', rejected: 'no', pending: 'pending' };
+        const extraAuth = (x) => ({ kind: 'extra', id: x.id, min: x.minutes, from: x.from, to: x.to, note: x.note, auth: DONE[x.status], by: x.decidedBy, authNote: x.decisionNote });
+        const push = (row) => { if (rows.length >= 3000) { truncated = true; return; } rows.push(row); };
         people.forEach((p) => {
             const s = chk.summarize(p.userId, u.clientId, u.isTest, r.from, r.to, today);
-            s.days.forEach((d) => { if (rows.length >= 3000) { truncated = true; return; } rows.push(dayRow(u, p, d)); });
+            s.days.forEach((d) => {
+                const k = `${p.userId}|${d.date}`; const extras = extraBy.get(k) || []; extraBy.delete(k);
+                push({ ...dayRow(u, p, d), auths: (d.early || []).map((e) => ({ kind: 'early', id: e.id, min: e.min, time: e.time, note: e.note, auth: e.auth, by: e.by, authNote: e.authNote })).concat(extras.map(extraAuth)) });
+            });
+        });
+        extraBy.forEach((extras, k) => { // un día sin ninguna checada, solo con tiempo extra por autorizar
+            const [uid, date] = k.split('|'); const p = people.find((x) => x.userId === Number(uid));
+            if (p) push({ ...dayRow(u, p, { date, extraOnly: true, workedMin: 0, extraMin: 0, lateMin: 0 }), auths: extras.map(extraAuth) });
         });
         rows.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : a.name.localeCompare(b.name)));
-        const kpis = { people: people.length, ongoing: rows.filter((x) => x.state === 'ongoing').length, late: rows.filter((x) => x.lateMin > 0).length, outside: rows.filter((x) => x.outside).length, noLoc: rows.filter((x) => x.noLoc && x.state !== 'absent').length, absent: rows.filter((x) => x.state === 'absent').length, noOut: rows.filter((x) => x.state === 'noout').length };
+        const kpis = { people: people.length, ongoing: rows.filter((x) => x.state === 'ongoing').length, late: rows.filter((x) => x.lateMin > 0).length, outside: rows.filter((x) => x.outside).length, noLoc: rows.filter((x) => x.noLoc && x.state !== 'absent').length, absent: rows.filter((x) => x.state === 'absent').length, noOut: rows.filter((x) => x.state === 'noout').length, pendingAuth: rows.reduce((n, x) => n + x.auths.filter((a) => a.auth === 'pending').length, 0) };
         send(res, ok({ abilities: ab, today, from: r.from, to: r.to, rows, kpis, truncated, people: people.map((p) => ({ userId: p.userId, name: p.name })) }));
     });
     app.get('/api/business/checador/analisis', requireAuth, (req, res) => {
@@ -381,6 +434,30 @@ module.exports = function registerChecadorRoutes(app, deps) {
         logChange(u, T.tiempo, id, whoLabel(seeableOf(u).get(row.userId)), 'update', 'main.colChkTtStatus', 'Pendiente', `${b.approve ? 'Autorizada' : 'Rechazada'} · ${row.day} · ${hhmmOf(row.minutes)} h`);
         send(res, ok({ ok: true, request: out.request }));
     });
+
+    // ---- Autorizar una salida antes de tiempo o un tiempo extra agregado ----
+    const decided = (req, res, run) => {
+        const ab = gate(req, res, 'canChecadas'); if (!ab) return;
+        const u = userOf(req); const en = enOf(req);
+        if (!ab.canAuth) return send(res, err('CHK_FORBIDDEN', 403, en));
+        const b = req.body || {}; if (typeof b.approve !== 'boolean') return send(res, err('CHK_KIND', 400, en));
+        return run(u, en, b);
+    };
+    app.post('/api/business/checador/checadas/:id/auth', requireAuth, writeLimiter, (req, res) => decided(req, res, (u, en, b) => {
+        const owner = chk.punchOwner(u.clientId, idOf(req.params.id)); const p = owner ? seeableOf(u).get(owner.user_id) : null;
+        if (!p) return send(res, err('CHK_NOT_FOUND', 404, en));
+        const out = chk.decideEarly(u.clientId, u.isTest, idOf(req.params.id), b.approve, b.note, { name: u.by }); const e = fromChk(out, en); if (e) return send(res, e);
+        logChange(u, T.checadas, p.userId, p.name, 'update', 'main.colChkAuth', 'Pendiente', `${b.approve ? 'Autorizada' : 'No autorizada'} · salida antes de tiempo · ${out.early.date} · ${out.early.min} min`);
+        send(res, ok({ ok: true }));
+    }));
+    app.post('/api/business/checador/extra/:id/decide', requireAuth, writeLimiter, (req, res) => decided(req, res, (u, en, b) => {
+        const seeable = seeableOf(u);
+        const row = chk.listExtraRh(u.clientId, [...seeable.keys()], '0000-01-01', '9999-12-31').find((x) => x.id === idOf(req.params.id));
+        if (!row) return send(res, err('CHK_NOT_FOUND', 404, en));
+        const out = chk.decideExtra(u.clientId, u.isTest, row.id, b.approve, b.note, { name: u.by }); const e = fromChk(out, en); if (e) return send(res, e);
+        logChange(u, T.checadas, row.userId, whoLabel(seeable.get(row.userId)), 'update', 'main.colChkAuth', 'Pendiente', `${b.approve ? 'Autorizado' : 'No autorizado'} · tiempo extra · ${span(out.extra)}`);
+        send(res, ok({ ok: true }));
+    }));
 
     // ---- Lugares ----
     const placeRow = (u, p) => ({ ...p, people: chk.peopleAtPlace(u.clientId, p.id), ...ci(u, p.createdAt, PAGE_NAMES[T.lugares]) });
@@ -507,7 +584,7 @@ module.exports = function registerChecadorRoutes(app, deps) {
     app.get('/api/business/checador/reglas', requireAuth, (req, res) => {
         const ab = gate(req, res, 'canReglas'); if (!ab) return;
         const u = userOf(req); const r = chk.rulesOf(u.clientId, u.isTest);
-        send(res, ok({ abilities: ab, rules: { lateTolMin: r.lateTolMin, gpsTolM: r.gpsTolM, otOn: r.otOn, otGraceMin: r.otGraceMin, ttRatio: r.ttRatioX100 == null ? null : r.ttRatioX100 / 100, forgotAlert: r.forgotAlert, forgotAfterH: r.forgotAfterH, defined: r.defined, updatedAt: r.updatedAt }, defaults: { lateTolMin: chk.RULE_DEFAULTS.lateTolMin, gpsTolM: chk.RULE_DEFAULTS.gpsTolM } }));
+        send(res, ok({ abilities: ab, rules: { lateTolMin: r.lateTolMin, gpsTolM: r.gpsTolM, otOn: r.otOn, otGraceMin: r.otGraceMin, ttRatio: r.ttRatioX100 == null ? null : r.ttRatioX100 / 100, forgotAlert: r.forgotAlert, forgotAfterH: r.forgotAfterH, entryAlert: r.entryAlert, defined: r.defined, updatedAt: r.updatedAt }, defaults: { lateTolMin: chk.RULE_DEFAULTS.lateTolMin, gpsTolM: chk.RULE_DEFAULTS.gpsTolM } }));
     });
     app.put('/api/business/checador/reglas', requireAuth, writeLimiter, (req, res) => {
         const ab = gate(req, res, 'canReglas'); if (!ab) return;
@@ -515,7 +592,7 @@ module.exports = function registerChecadorRoutes(app, deps) {
         if (!ab.canRulesSave) return send(res, err('CHK_FORBIDDEN', 403, en));
         const read = chk.readRules(req.body); if (read.error) return send(res, err(read.error, 400, en));
         const out = chk.saveRules(u.clientId, u.isTest, read.fields);
-        const KEYS = { lateTolMin: 'main.colChkRuleLate', gpsTolM: 'main.colChkRuleGps', otOn: 'main.colChkRuleOt', otGraceMin: 'main.colChkRuleOtGrace', ttRatioX100: 'main.colChkRuleTt', forgotAlert: 'main.colChkRuleForgot', forgotAfterH: 'main.colChkRuleForgotH' };
+        const KEYS = { lateTolMin: 'main.colChkRuleLate', gpsTolM: 'main.colChkRuleGps', otOn: 'main.colChkRuleOt', otGraceMin: 'main.colChkRuleOtGrace', ttRatioX100: 'main.colChkRuleTt', forgotAlert: 'main.colChkRuleForgot', forgotAfterH: 'main.colChkRuleForgotH', entryAlert: 'main.colChkRuleEntry' };
         const show = (k, v) => (v === null || v === undefined ? 'Por definir' : typeof v === 'boolean' ? (v ? 'Sí' : 'No') : k === 'ttRatioX100' ? String(v / 100) : String(v));
         Object.keys(read.fields).forEach((k) => { if (out.before[k] !== out.after[k]) logChange(u, T.reglas, 1, 'Reglas', 'update', KEYS[k], show(k, out.before[k]), show(k, out.after[k])); });
         send(res, ok({ ok: true }));
@@ -528,7 +605,7 @@ module.exports = function registerChecadorRoutes(app, deps) {
         if (!ab.canFix) return send(res, err('CHK_FORBIDDEN', 403, en));
         const p = seeableOf(u).get(idOf((req.body || {}).userId)); if (!p) return send(res, err('CHK_PERSON_UNKNOWN', 404, en));
         const out = chk.fixPunch(u.clientId, u.isTest, req.body, { name: u.by }); const e = fromChk(out, en); if (e) return send(res, e);
-        logChange(u, T.checadas, out.punch.id, p.name, 'create', 'main.colChkKind', '', `${ACTION_ES.fix} · ${out.punch.kind} · ${out.punch.localDate} ${out.punch.time} · ${out.note}`);
+        logChange(u, T.checadas, p.userId, p.name, 'create', 'main.colChkKind', '', `${ACTION_ES.fix} · ${out.punch.kind} · ${out.punch.localDate} ${out.punch.time} · ${out.note}`);
         send(res, ok({ ok: true, punch: out.punch }, 201));
     });
     app.post('/api/business/checador/checadas/:id/void', requireAuth, writeLimiter, (req, res) => {
@@ -538,7 +615,7 @@ module.exports = function registerChecadorRoutes(app, deps) {
         const owner = chk.punchOwner(u.clientId, idOf(req.params.id)); const p = owner ? seeableOf(u).get(owner.user_id) : null;
         if (!p) return send(res, err('CHK_NOT_FOUND', 404, en));
         const out = chk.voidPunch(u.clientId, u.isTest, idOf(req.params.id), (req.body || {}).note, { name: u.by }); const e = fromChk(out, en); if (e) return send(res, e);
-        logChange(u, T.checadas, out.punchId, p.name, 'update', 'main.colChkKind', out.kind, `${ACTION_ES.void} · ${String(((req.body || {}).note) || '').slice(0, 200)}`);
+        logChange(u, T.checadas, p.userId, p.name, 'update', 'main.colChkKind', out.kind, `${ACTION_ES.void} · ${String(((req.body || {}).note) || '').slice(0, 200)}`);
         send(res, ok({ ok: true }));
     });
     // «Dónde estuvo» una persona un día: botón aparte y QUEDA en el historial quién lo vio

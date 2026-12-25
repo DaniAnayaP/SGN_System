@@ -27,9 +27,19 @@ async function call(method, sub, body) {
 // La checada: con señal va directo (la hora la pone el servidor); sin señal se guarda en la cola de la App con su hora real y la marca «offline» para que el servidor la respete.
 async function punch(body) {
     try { return await call('POST', '/punch', body); } catch { /* sin señal: va a la cola */ }
-    const KT = window.ChkMine.tools(lang).T; const desc = `${t('menu.chkMi')} · ${KT({ in: 'in', out: 'out', break_start: 'breakStart', break_end: 'breakEnd' }[body.kind] || 'in')}`;
+    const KT = window.ChkMine.tools(lang).T; const desc = `${t('menu.chkMi')} · ${KT(body.meal ? 'mealStart' : ({ in: 'in', out: 'out', break_start: 'breakStart', break_end: 'breakEnd' }[body.kind] || 'in'))}`;
     let r;
     try { r = await sync().offlineAwareFetch(`${API}/mine/punch`, { method: 'POST', headers: HEADERS, credentials: 'include', body: JSON.stringify({ ...body, offline: true }) }, desc, `am-chk:${body.actionId}`, null, { rejectable: true }); } catch { return { status: 0, json: {}, net: true }; }
+    if (r.queued) { await S.refreshQueue(); return { queued: true, status: 0, json: {} }; }
+    return { status: r.status, json: r.body || {} };
+}
+
+// «Agregar tiempo extra»: igual que la checada, sin señal se queda en la cola de la App (el servidor no la repite: lleva su clave)
+async function extra(body) {
+    try { return await call('POST', '/extra', body); } catch { /* sin señal: va a la cola */ }
+    const desc = `${t('menu.chkMi')} · ${window.ChkMine.tools(lang).T('xtOpen')} · ${body.date} ${body.from}–${body.to}`;
+    let r;
+    try { r = await sync().offlineAwareFetch(`${API}/mine/extra`, { method: 'POST', headers: HEADERS, credentials: 'include', body: JSON.stringify(body) }, desc, `am-chkx:${body.actionId}`, null, { rejectable: true }); } catch { return { status: 0, json: {}, net: true }; }
     if (r.queued) { await S.refreshQueue(); return { queued: true, status: 0, json: {} }; }
     return { status: r.status, json: r.body || {} };
 }
@@ -44,7 +54,7 @@ function render() {
     const scope = `app.${S.user && S.user.sub !== undefined && S.user.sub !== null ? `${S.user.clientId || 0}-${S.user.sub}` : 'anon'}`;
     if (!ctl) {
         ctl = window.ChkMine.mount(host, {
-            lang, scope, toast: (m) => showToast(m), api: async (method, sub, body) => { try { return await call(method, sub, body); } catch { return { status: 0, json: {}, net: true }; } }, punch,
+            lang, scope, toast: (m) => showToast(m), api: async (method, sub, body) => { try { return await call(method, sub, body); } catch { return { status: 0, json: {}, net: true }; } }, punch, extra,
         });
     } else {
         ctl.attach(host);

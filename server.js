@@ -29692,6 +29692,16 @@ function collectPushItems(acct) {
             else if (n.kind === 'due') add({ key: `pl:${n.key}:${n.severity}`, category: 'plans', title: n.severity === 'late' ? pushBi('Algo de tus planes ya venció', 'Something in your plans is overdue') : pushBi('Algo de tus planes vence pronto', 'Something in your plans is due soon'), body: pushBi(pushShort(`${p.planTitle || ''}`, 80), pushShort(`${p.planTitle || ''}`, 80)), url: planUrl, tag: 'sgn-plans' });
         });
     } catch (err) { /* sin planes */ }
+    // Checador: «¿Ya checaste tu entrada?» / «¿Ya checaste tu salida?» (solo a quien puede checar, con las reglas de su negocio)
+    try {
+        const chkCore = require('./checadorBridge').get();
+        const pp = push.getPrefs(acct.sub);
+        if (chkCore && chkCore.isOn() && acct.clientId && !push.inQuiet(pp)) { // en horario sin avisos no se junta: un olvido no se avisa horas después
+            chkCore.due(chkCore.user({ id: acct.sub, name: acct.name, clientId: acct.clientId, isClientAdmin: acct.isClientAdmin, isTest: acct.isTestAccount }), pp.tz).forEach((x) => {
+                add({ key: `chkrem:${x.kind}:${x.day}`, category: 'notices', title: x.kind === 'in' ? pushBi('¿Ya checaste tu entrada?', 'Have you clocked in?') : pushBi('¿Ya checaste tu salida?', 'Have you clocked out?'), body: pushBi('Abre Mi checador', 'Open My time clock'), url: '/ChkMi.html', tag: `sgn-chk-${x.kind}` });
+            });
+        }
+    } catch (err) { console.error('[avisos celular] checador:', err.message); }
     // comunicados: nuevos y recordatorios
     try {
         listAnnouncementPushItems(acct.clientId, acct.sub).forEach((a) => {

@@ -154,7 +154,7 @@ Object.assign(D.es, {
 ac_n_pending: 'Pendientes', ac_n_pending_h: 'Pagos, fechas de capacitación y pruebas o contratos por terminar',
 n_pd_pay_late1: 'Tienes un pago vencido.', n_pd_pay_late: 'Tienes {n} pagos vencidos.', n_pd_pay_soon1: 'Tienes un pago por vencer.', n_pd_pay_soon: 'Tienes {n} pagos por vencer.', n_pd_trn1: 'Te falta 1 actividad de «{plan}» para el {date}.', n_pd_trn: 'Te faltan {n} actividades de «{plan}» para el {date}.',
 n_pd_trial1: 'Te queda 1 día de prueba de {svc}.', n_pd_trial: 'Te quedan {n} días de prueba de {svc}.', n_pd_contract: 'Tu contrato de {svc} termina el {date}.', n_pd_tickets1: 'Tienes un ticket por facturar.', n_pd_tickets: 'Tienes {n} tickets por facturar.', n_pd_tk_soon1: '1 vence en 7 días o menos.', n_pd_tk_soon: '{s} vencen en 7 días o menos.', n_pd_rfc: 'Falta tu RFC para pedir tus facturas.',
-n_go_fin: 'Abrir Finanzas', n_go_inv: 'Abrir Facturas', n_go_rfc: 'Poner mi RFC', n_go_trn: 'Abrir Capacitación', n_go_trial: 'Contratar', n_go_jor: 'Ir a mi jornada',
+n_go_fin: 'Abrir Finanzas', n_go_inv: 'Abrir Facturas', n_go_rfc: 'Poner mi RFC', n_go_trn: 'Abrir Capacitación', n_go_trial: 'Contratar', n_go_jor: 'Ir a mi jornada', n_go_chk: 'Ir a checar',
     ac_n_saved: 'Listo, guardado',
     ac_inv_title: 'Te invito a mi app', ac_inv_text: 'Te invito a usar esta app: ahí junto mis servicios y mis cuentas en un solo lugar.',
     ac_inv_copied: 'Enlace copiado. Pégalo donde quieras compartirlo.', ac_inv_manual: 'Copia este enlace para compartir la app: {url}',
@@ -184,7 +184,7 @@ Object.assign(D.en, {
 ac_n_pending: 'To-dos', ac_n_pending_h: 'Payments, training deadlines and trials or contracts about to end',
 n_pd_pay_late1: 'You have an overdue payment.', n_pd_pay_late: 'You have {n} overdue payments.', n_pd_pay_soon1: 'You have a payment due soon.', n_pd_pay_soon: 'You have {n} payments due soon.', n_pd_trn1: 'You have 1 activity left in “{plan}” by {date}.', n_pd_trn: 'You have {n} activities left in “{plan}” by {date}.',
 n_pd_trial1: '1 day left in your {svc} trial.', n_pd_trial: '{n} days left in your {svc} trial.', n_pd_contract: 'Your {svc} contract ends on {date}.', n_pd_tickets1: 'You have a receipt to invoice.', n_pd_tickets: 'You have {n} receipts to invoice.', n_pd_tk_soon1: '1 expires in 7 days or less.', n_pd_tk_soon: '{s} expire in 7 days or less.', n_pd_rfc: 'Your tax ID is missing to request your invoices.',
-n_go_fin: 'Open Finance', n_go_inv: 'Open Invoices', n_go_rfc: 'Add my tax ID', n_go_trn: 'Open Training', n_go_trial: 'Subscribe', n_go_jor: 'Go to my schedule',
+n_go_fin: 'Open Finance', n_go_inv: 'Open Invoices', n_go_rfc: 'Add my tax ID', n_go_trn: 'Open Training', n_go_trial: 'Subscribe', n_go_jor: 'Go to my schedule', n_go_chk: 'Go clock',
     ac_n_saved: 'Done, saved',
     ac_inv_title: 'I invite you to my app', ac_inv_text: 'I invite you to use this app: I keep my services and my accounts together in one place.',
     ac_inv_copied: 'Link copied. Paste it wherever you want to share it.', ac_inv_manual: 'Copy this link to share the app: {url}',
@@ -822,6 +822,7 @@ const noticeGo = (n) => {
         return ''; // un contrato vigente todavía no se puede volver a pedir: se avisa sin botón
     }
     if (n.source === 'invoice') return n.kind === 'rfc' ? go('pf-open', 'n_go_rfc', ' data-part="rfc"') : go('inv-open', 'n_go_inv');
+    if (n.source === 'checador' && (n.kind === 'bizin' || n.kind === 'bizout')) return go('chk-open-job', 'n_go_chk', ` data-id="${esc(n.linkId)}"`);
     if (n.source === 'checador' && n.kind !== 'bizshift') return go('chk-pf-open', 'n_go_jor', ' data-part="jor"');
     return '';
 };

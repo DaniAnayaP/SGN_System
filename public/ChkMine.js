@@ -16,7 +16,7 @@ const DICT = {
         notPerson: 'Tu cuenta todavía no está ligada a una persona en Mi Recurso Humano. Pídele a RH que lo haga.', noShiftTitle: 'Todavía no tienes turno', noShiftText: 'Pídele a RH que te asigne tu horario y tu lugar de trabajo. Aun así puedes checar.',
         todayShift: 'Hoy · {from} a {to}', noShiftToday: 'Hoy no es día de tu turno ({from} a {to})', todayMark_obl: 'Hoy es descanso obligatorio', todayMark_fes: 'Hoy es festivo', todayMark_asu: 'Hoy es asueto', todayMark_vac: 'Hoy estás de vacaciones', todayMark_inc: 'Hoy tienes incapacidad', todayMark_per: 'Hoy tienes permiso', place: 'Lugar: {name}', placeNone: 'Sin lugar asignado', inside: 'Dentro del lugar', outside: 'Fuera del lugar', noLoc: 'Sin ubicación', locDenied: 'Sin permiso de ubicación',
         in: 'Entrada', out: 'Salida', breakStart: 'Descanso', breakEnd: 'Regresé del descanso', undo: 'Deshacer ({s} s)', undoDone: 'Listo, se deshizo.',
-        savedIn: 'Entrada registrada · {time}', savedOut: 'Salida registrada · {time}', savedBreakStart: 'Descanso iniciado · {time}', savedBreakEnd: 'Regreso registrado · {time}', savedMealStart: 'Salida a comer registrada · {time}', savedMealEnd: 'Regreso de comer registrado · {time}', wherePointMeal: 'Comida', wherePointMealEnd: 'Regreso de comer', mealLine: 'Comida: {t}', earlyShort: 'Salida antes de tiempo: faltaron {t}', earlyPending: 'Por autorizar', earlyYes: 'Autorizada', earlyNo: 'No autorizada', earlyCovered: 'Ya completaste tu día', placeIn: 'dentro del lugar', placeOut: 'fuera del lugar', placeNo: 'sin ubicación',
+        savedIn: 'Entrada registrada · {time}', savedOut: 'Salida registrada · {time}', savedBreakStart: 'Descanso iniciado · {time}', savedBreakEnd: 'Regreso registrado · {time}', savedMealStart: 'Salida a comer registrada · {time}', savedMealEnd: 'Regreso de comer registrado · {time}', wherePointMeal: 'Comida', wherePointMealEnd: 'Regreso de comer', mealLine: 'Comida: {t}', earlyShort: 'Salida antes de tiempo: faltaron {t}', earlyPending: 'Por autorizar', earlyYes: 'Autorizada', earlyNo: 'No autorizada', earlyCovered: 'Ya completaste tu día', earlyTimeOff: 'Con tu tiempo libre', mealStart: 'Salida a comer', mealEnd: 'Regresé de comer', onMeal: 'Estás comiendo', earlyH: '¿Sales antes de tiempo?', earlyP: 'Todavía faltan {t} para tu hora de salida.', earlyWhy: '¿Por qué sales antes?', earlyAuth: 'RH lo tiene que autorizar.', earlyGo: 'Salir y pedir autorización', earlyMeal: 'Mejor salgo a comer', earlyStay: 'Seguir trabajando', noMealH: 'No has registrado tu comida', noMealP: '¿Quieres checar tu salida así?', noMealGo: 'Salir así', savedEarly: 'faltaban {t}: queda por autorizar', xtOpen: 'Agregar tiempo extra', xtText: 'Un rato que trabajaste y no checaste. Cuenta cuando RH lo autorice.', xtDay: '¿Qué día?', xtFrom: 'Desde', xtTo: 'Hasta', xtWhy: '¿Qué hiciste?', xtSave: 'Mandar a autorizar', xtNeed: 'Escribe de qué hora a qué hora y qué hiciste.', xtSent: 'Mandado. Cuenta cuando RH lo autorice.', xtList: 'Tiempo extra que agregaste', xtCancelled: 'Cancelado.', xtNoLeaf: 'Tu puesto no tiene este botón.', placeIn: 'dentro del lugar', placeOut: 'fuera del lugar', placeNo: 'sin ubicación',
         working: 'Llevas {t} trabajando hoy', onBreak: 'Estás en descanso', lastDay: 'Hoy llevas {t}',
         privacy: 'Tu ubicación se guarda al checar y también cuando abres el Checador con tu turno abierto. Fuera de tu turno, nunca.', privacyMore: 'Más información', locOn: 'Ubicación activa mientras trabajas. Se apaga sola cuando checas tu salida.',
         locSettingOn: 'Ubicación: permitida', locSettingOff: 'Ubicación: no permitida', locChange: 'Cambiar', locAllowNow: 'Permitir ubicación', locStop: 'Quitar permiso',
@@ -39,7 +39,7 @@ const DICT = {
         notPerson: 'Your account is not linked to a person in My Human Resources yet. Ask HR to do it.', noShiftTitle: 'You do not have a shift yet', noShiftText: 'Ask HR to assign your schedule and your workplace. You can still clock in.',
         todayShift: 'Today · {from} to {to}', noShiftToday: 'Today is not a day of your shift ({from} to {to})', todayMark_obl: 'Today is an official holiday', todayMark_fes: 'Today is a holiday', todayMark_asu: 'Today is a day off given', todayMark_vac: 'You are on vacation today', todayMark_inc: 'You are on sick leave today', todayMark_per: 'You have permission today', place: 'Place: {name}', placeNone: 'No place assigned', inside: 'Inside the place', outside: 'Outside the place', noLoc: 'No location', locDenied: 'Location permission off',
         in: 'Clock in', out: 'Clock out', breakStart: 'Break', breakEnd: 'I am back from break', undo: 'Undo ({s} s)', undoDone: 'Done, it was undone.',
-        savedIn: 'Clock-in saved · {time}', savedOut: 'Clock-out saved · {time}', savedBreakStart: 'Break started · {time}', savedBreakEnd: 'Back from break saved · {time}', savedMealStart: 'Meal started · {time}', savedMealEnd: 'Back from the meal saved · {time}', wherePointMeal: 'Meal', wherePointMealEnd: 'Back from the meal', mealLine: 'Meal: {t}', earlyShort: 'Left early: {t} short', earlyPending: 'Waiting for approval', earlyYes: 'Approved', earlyNo: 'Not approved', earlyCovered: 'You made up your day', placeIn: 'inside the place', placeOut: 'outside the place', placeNo: 'no location',
+        savedIn: 'Clock-in saved · {time}', savedOut: 'Clock-out saved · {time}', savedBreakStart: 'Break started · {time}', savedBreakEnd: 'Back from break saved · {time}', savedMealStart: 'Meal started · {time}', savedMealEnd: 'Back from the meal saved · {time}', wherePointMeal: 'Meal', wherePointMealEnd: 'Back from the meal', mealLine: 'Meal: {t}', earlyShort: 'Left early: {t} short', earlyPending: 'Waiting for approval', earlyYes: 'Approved', earlyNo: 'Not approved', earlyCovered: 'You made up your day', earlyTimeOff: 'With your time off', mealStart: 'Start meal', mealEnd: 'I am back from my meal', onMeal: 'You are on your meal', earlyH: 'Leaving early?', earlyP: '{t} are still left before your clock-out time.', earlyWhy: 'Why are you leaving early?', earlyAuth: 'HR has to approve it.', earlyGo: 'Clock out and ask for approval', earlyMeal: 'I will go eat instead', earlyStay: 'Keep working', noMealH: 'You have not recorded your meal', noMealP: 'Clock out like this?', noMealGo: 'Clock out like this', savedEarly: '{t} were left: waiting for approval', xtOpen: 'Add overtime', xtText: 'Time you worked and did not clock. It counts when HR approves it.', xtDay: 'Which day?', xtFrom: 'From', xtTo: 'To', xtWhy: 'What did you do?', xtSave: 'Send for approval', xtNeed: 'Write from what time to what time and what you did.', xtSent: 'Sent. It counts when HR approves it.', xtList: 'Overtime you added', xtCancelled: 'Cancelled.', xtNoLeaf: 'Your position does not have this button.', placeIn: 'inside the place', placeOut: 'outside the place', placeNo: 'no location',
         working: 'You have been working {t} today', onBreak: 'You are on break', lastDay: 'Today you have {t}',
         privacy: 'Your location is saved when you clock and also when you open the time clock during your open shift. Outside your shift, never.', privacyMore: 'More information', locOn: 'Location is on while you work. It turns off by itself when you clock out.',
         locSettingOn: 'Location: allowed', locSettingOff: 'Location: not allowed', locChange: 'Change', locAllowNow: 'Allow location', locStop: 'Remove permission',
@@ -66,7 +66,7 @@ const ICONS = {
     ok: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     warn: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3z M12 10v4.5M12 17.5h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 };
-const ACT_OF = (a) => (a === 'meal_start' ? 'chk-meal' : a.startsWith('tab:') ? 'chk-tab' : a.startsWith('range:') ? 'chk-range' : a.startsWith('where:') ? 'chk-where' : a.startsWith('cancel:') ? 'chk-ttcancel' : a === 'in' ? 'chk-in' : a === 'out' ? 'chk-out' : a === 'break_start' || a === 'break_end' ? 'chk-break' : a === 'undo' ? 'chk-undo' : a === 'privacy' ? 'chk-privacy' : a === 'locon' || a === 'locoff' ? 'chk-loc' : a === 'ttform' ? 'chk-ttsend' : 'chk-sheet');
+const ACT_OF = (a) => (a === 'meal_start' ? 'chk-meal' : a === 'extra' ? 'chk-extra' : a === 'xsave' ? 'chk-extrasave' : a.startsWith('xcancel:') ? 'chk-extracancel' : a === 'early-go' || a === 'early-meal' || a === 'early-stay' ? `chk-${a}` : a.startsWith('tab:') ? 'chk-tab' : a.startsWith('range:') ? 'chk-range' : a.startsWith('where:') ? 'chk-where' : a.startsWith('cancel:') ? 'chk-ttcancel' : a === 'in' ? 'chk-in' : a === 'out' ? 'chk-out' : a === 'break_start' || a === 'break_end' ? 'chk-break' : a === 'undo' ? 'chk-undo' : a === 'privacy' ? 'chk-privacy' : a === 'locon' || a === 'locoff' ? 'chk-loc' : a === 'ttform' ? 'chk-ttsend' : 'chk-sheet');
 const KIND_TEXT = { in: 'wherePointIn', out: 'wherePointOut', open: 'wherePointOpen', break_start: 'wherePointBreak', break_end: 'wherePointBreakEnd' };
 const DONE_TEXT = { in: 'savedIn', out: 'savedOut', break_start: 'savedBreakStart', break_end: 'savedBreakEnd' };
 // «Comida» = un descanso marcado (meal); solo lo manda el Checador de Umbral
@@ -98,7 +98,7 @@ function tileView(lats, lngs, W, H) {
     const lat0 = (Math.max(...lats) + Math.min(...lats)) / 2;
     return { imgs, at: (lat, lng) => { const p = worldPx(lat, lng, z); return [p[0] - ox, p[1] - oy]; }, pxPerM: (256 * n) / (40075016.686 * Math.cos((lat0 * Math.PI) / 180)) };
 }
-const AUTH_TEXT = { pending: ['earlyPending', 'warn'], yes: ['earlyYes', 'good'], no: ['earlyNo', 'bad'] };
+const AUTH_TEXT = { pending: ['earlyPending', 'warn'], yes: ['earlyYes', 'good'], no: ['earlyNo', 'bad'], covered: ['earlyTimeOff', 'good'] };
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pad = (n) => String(n).padStart(2, '0');
@@ -281,7 +281,7 @@ function mount(root0, ad) {
         const now = Date.now(); const ran = st.open && !st.onBreak ? Math.max(0, Math.floor((now - (st.seenAt || now)) / 60000)) : 0;
         const shift = body.kind === 'in' && !st.open ? { shiftTarget: st.targetMin || 0, shiftLeftMin: (st.targetMin || 0) - (st.workedMin || 0) } : { shiftTarget: st.shiftTarget || 0, shiftLeftMin: (st.shiftLeftMin || 0) - ran };
         // la «Entrada» sin señal abre la jornada de HOY: lo trabajado en la de anoche no se arrastra
-        const fresh = body.kind === 'in' && !st.open ? { shiftDate: localDate(), today: localDate(), ...(st.shiftDate && st.shiftDate !== localDate() ? { workedMin: 0, extraMin: 0, lateMin: 0, punches: [], mealMarked: false } : {}) } : {};
+        const fresh = body.kind === 'in' && !st.open ? { shiftDate: localDate(), today: localDate(), ...(st.shiftDate && st.shiftDate !== localDate() ? { workedMin: 0, extraMin: 0, lateMin: 0, punches: [], mealMarked: false, shiftEndAt: '' } : {}) } : {};
         S.st = { ...st, ...shift, ...fresh, ...(body.kind === 'break_start' && body.meal ? { mealMarked: true } : {}), seenAt: now, onMeal: body.kind === 'break_start' && !!body.meal, open: body.kind === 'in' || body.kind === 'break_end' ? true : body.kind === 'out' ? false : st.open, onBreak: body.kind === 'break_start' ? true : body.kind === 'break_end' || body.kind === 'out' ? false : st.onBreak, canUndoId: 0, last: { kind: body.kind, meal: !!body.meal, time, inside: null, geoState: body.geo ? 'ok' : 'declined' } };
         S.notice = { kind: 'ok', text: T('savedOffline') };
         saveSt();
@@ -292,16 +292,17 @@ function mount(root0, ad) {
         patchLocal(body);
     }
     function afterPunch(j) {
-        if (j.state) S.st = { ...j.state, consent: S.st.consent };
+        if (j.state) S.st = { ...j.state, consent: S.st.consent, rules: j.state.rules || S.st.rules, abilities: j.state.abilities || S.st.abilities, extras: S.st.extras };
         if (j.ignored) return;
         const p = j.punch; S.undoUntil = j.state && j.state.canUndoId ? Date.now() + 30000 : 0;
         const where = p.inside === true ? T('placeIn') : p.inside === false ? T('placeOut') : T('placeNo');
-        S.notice = { kind: p.inside === false ? 'warn' : 'ok', text: `${T((p.meal && MEAL_DONE[p.kind]) || DONE_TEXT[p.kind] || 'savedIn', { time: clock(p.localMin) })}${p.kind === 'in' || p.kind === 'out' ? ` · ${where}` : ''}` };
+        const early = !ad.ext && p.earlyMin > 0 && p.auth === 'pending';
+        S.notice = { kind: p.inside === false || early ? 'warn' : 'ok', text: `${T((p.meal && MEAL_DONE[p.kind]) || DONE_TEXT[p.kind] || 'savedIn', { time: clock(p.localMin) })}${p.kind === 'in' || p.kind === 'out' ? ` · ${where}` : ''}${early ? ` · ${T('savedEarly', { t: minText(p.earlyMin) })}` : ''}` };
     }
     async function undo() {
         if (!S.st || !S.st.canUndoId) return;
         const r = await call('POST', '/undo', { punchId: S.st.canUndoId, lang: L() });
-        if (r.status === 200) { S.st = { ...r.json.state, consent: S.st.consent }; S.notice = { kind: 'ok', text: T('undoDone') }; S.undoUntil = 0; } else S.notice = { kind: 'bad', text: errText(r) };
+        if (r.status === 200) { S.st = { ...r.json.state, consent: S.st.consent, rules: S.st.rules, abilities: S.st.abilities, extras: S.st.extras }; S.notice = { kind: 'ok', text: T('undoDone') }; S.undoUntil = 0; } else S.notice = { kind: 'bad', text: errText(r) };
         draw();
     }
     async function openPing() { // «abrió la app»: solo con el turno abierto, con permiso, y el servidor lo ignora si no corresponde
@@ -335,6 +336,72 @@ function mount(root0, ad) {
         draw();
     }
 
+    // ---------- antes de checar la salida (solo el Checador del negocio) ----------
+    // lo que falta para la hora de salida del turno (null = hoy no le toca turno)
+    function leftNow(st) {
+        let end = st.shiftEndAt ? Date.parse(st.shiftEndAt) : NaN;
+        if (Number.isNaN(end) && st.shift && st.isShiftDay) { // una «Entrada» sin señal: se calcula aquí
+            const d = new Date(); const now = d.getHours() * 60 + d.getMinutes(); const night = st.shift.endMin <= st.shift.startMin;
+            d.setHours(0, 0, 0, 0); end = d.getTime() + (st.shift.endMin + (night && now >= st.shift.startMin - 180 ? 1440 : 0)) * 60000;
+        }
+        return Number.isNaN(end) ? null : Math.floor((end - Date.now()) / 60000);
+    }
+    // {} = sale · { note } = sale antes y dice por qué · { meal: true } = mejor va a comer · null = sigue trabajando
+    function beforeOut() {
+        const st = S.st; const left = leftNow(st); if (left === null) return Promise.resolve({});
+        const early = left > (st.earlyTolMin || 10); const noMeal = !st.mealMarked;
+        if (!early && !noMeal) return Promise.resolve({});
+        return new Promise((resolve) => {
+            const sheet = document.createElement('div'); sheet.className = 'chk-sheet-wrap';
+            sheet.innerHTML = `<div class="chk-sheet" role="alertdialog" aria-modal="true"><h3>${esc(T(early ? 'earlyH' : 'noMealH'))}</h3><p>${esc(early ? T('earlyP', { t: minText(left) }) : T('noMealP'))}</p>${early ? `<div class="chk-form"><label>${esc(T('earlyWhy'))}<input type="text" maxlength="200" autocomplete="off"></label><p class="chk-muted chk-small">${esc(T('earlyAuth'))}${noMeal ? ` ${esc(T('noMealH'))}.` : ''}</p></div>` : ''}
+                <button type="button" class="chk-btn chk-primary" data-a="early-go" data-help-key="chkEarlyGo">${esc(T(early ? 'earlyGo' : 'noMealGo'))}</button>${noMeal && !st.onBreak ? `<button type="button" class="chk-btn" data-a="early-meal">${esc(T('earlyMeal'))}</button>` : ''}<button type="button" class="chk-link" data-a="early-stay">${esc(T('earlyStay'))}</button></div>`;
+            root.appendChild(sheet); tag(sheet);
+            sheet.addEventListener('click', (e) => {
+                const b = e.target.closest('[data-a]'); if (!b && e.target !== sheet) return;
+                const why = sheet.querySelector('input'); const note = why ? why.value.trim() : '';
+                sheet.remove();
+                resolve(!b || b.dataset.a === 'early-stay' ? null : b.dataset.a === 'early-meal' ? { meal: true } : note ? { note } : {});
+            });
+        });
+    }
+
+    // ---------- tiempo extra que no se checó ----------
+    function openExtra() {
+        const today = localDate();
+        const days = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => addDays(today, -i)).map((d) => `<option value="${d}">${esc(dayText(d, true))}</option>`).join('');
+        const sheet = document.createElement('div'); sheet.className = 'chk-sheet-wrap';
+        sheet.innerHTML = `<div class="chk-sheet" role="dialog" aria-modal="true"><h3>${esc(T('xtOpen'))}</h3><p class="chk-muted">${esc(T('xtText'))}</p><div class="chk-form"><label>${esc(T('xtDay'))}<select name="date">${days}</select></label><label>${esc(T('xtFrom'))}<input type="time" name="from"></label><label>${esc(T('xtTo'))}<input type="time" name="to"></label><label>${esc(T('xtWhy'))}<input type="text" name="note" maxlength="200" autocomplete="off"></label></div><p class="chk-notice chk-bad" role="alert" hidden></p>
+            <button type="button" class="chk-btn chk-primary" data-a="xsave" data-help-key="chkExtraSave">${esc(T('xtSave'))}</button><button type="button" class="chk-link" data-a="close">${esc(T('close'))}</button></div>`;
+        root.appendChild(sheet); tag(sheet);
+        const oops = sheet.querySelector('[role="alert"]');
+        sheet.addEventListener('click', async (e) => {
+            const b = e.target.closest('[data-a]');
+            if ((b && b.dataset.a === 'close') || e.target === sheet) { sheet.remove(); return; }
+            if (!b || b.dataset.a !== 'xsave' || b.disabled) return;
+            const val = (n) => sheet.querySelector(`[name="${n}"]`).value.trim();
+            const body = { date: val('date'), from: val('from'), to: val('to'), note: val('note'), tz: tzNow(), actionId: newId(), lang: L() };
+            if (!body.from || !body.to || !body.note) { oops.textContent = T('xtNeed'); oops.hidden = false; return; }
+            b.disabled = true;
+            const r = ad.extra ? await ad.extra(body) : await call('POST', '/extra', body);
+            if (r.queued) S.notice = { kind: 'ok', text: T('savedOffline') };
+            else if (r.status === 200 || r.status === 201) { S.notice = { kind: 'ok', text: T('xtSent') }; S.days = null; await loadState(); }
+            else { b.disabled = false; oops.textContent = r.net ? T('errNet') : errText(r); oops.hidden = false; return; }
+            sheet.remove(); draw();
+        });
+    }
+    async function cancelExtra(id) {
+        const r = await call('POST', `/extra/${id}/cancel`, { lang: L() });
+        if (r.status === 200) { S.notice = { kind: 'ok', text: T('xtCancelled') }; if (S.tab === 'punch') await loadState(); else await loadDays(); } else S.notice = { kind: 'bad', text: errText(r) };
+        draw();
+    }
+    const XT_ST = { pending: ['info', 'stPending'], approved: ['good', 'stApproved'], rejected: ['bad', 'stRejected'], cancelled: ['muted', 'stCancelled'] };
+    function extrasHtml(d) {
+        const list = (d.extras || []).filter((x) => x.status !== 'cancelled'); // lo que la persona canceló ya no estorba aquí (queda en el historial)
+        if (!list.length) return '';
+        const can = !(S.st && S.st.abilities && !S.st.abilities.canExtra);
+        return `<h4>${esc(T('xtList'))}</h4><ul class="chk-reqs">${list.map((x) => `<li class="chk-req"><div><b>${esc(dayText(x.date))}</b> · ${esc(`${hhmm(x.from)} → ${hhmm(x.to)}`)} · ${esc(minText(x.minutes))}</div><div><span class="chk-chip chk-${XT_ST[x.status][0]}">${esc(T(XT_ST[x.status][1]))}</span>${x.decidedBy ? ` <span class="chk-muted">${esc(T('decidedBy', { name: x.decidedBy }))}</span>` : ''}<p class="chk-muted">“${esc(x.note)}”${x.decisionNote ? ` · ${esc(x.decisionNote)}` : ''}</p>${x.status === 'pending' && can ? `<button type="button" class="chk-link" data-a="xcancel:${x.id}">${esc(T('ttCancel'))}</button>` : ''}</div></li>`).join('')}</ul>`;
+    }
+
     // ---------- dónde estuve ----------
     async function showWhere(date) {
         const r = await call('GET', `/where?date=${date}&lang=${L()}`);
@@ -361,12 +428,14 @@ function mount(root0, ad) {
         const lastKind = st.last && st.last.kind;
         let buttons;
         if (!st.open) buttons = `<button type="button" class="chk-big" data-a="in" ${S.busy ? 'disabled' : ''}>${esc(S.busy ? T('loading') : T('in'))}</button>`;
-        else buttons = `<button type="button" class="chk-big chk-out" data-a="out" ${S.busy ? 'disabled' : ''}>${esc(S.busy ? T('loading') : T('out'))}</button><button type="button" class="chk-btn" data-a="${st.onBreak ? 'break_end' : 'break_start'}" ${S.busy ? 'disabled' : ''}>${esc(T(st.onBreak ? 'breakEnd' : 'breakStart'))}</button>`;
-        const state = st.open ? `<p class="chk-state">${esc(st.onBreak ? T('onBreak') : T('working', { t: minText(st.workedMin || 0) }))}</p>` : (st.workedMin ? `<p class="chk-state">${esc(T('lastDay', { t: minText(st.workedMin) }))}</p>` : '');
+        else buttons = `<button type="button" class="chk-big chk-out" data-a="out" ${S.busy ? 'disabled' : ''}>${esc(S.busy ? T('loading') : T('out'))}</button><div class="chk-pair">${!ad.ext && !st.onBreak ? `<button type="button" class="chk-btn" data-a="meal_start" ${S.busy ? 'disabled' : ''}>${esc(T('mealStart'))}</button>` : ''}<button type="button" class="chk-btn" data-a="${st.onBreak ? 'break_end' : 'break_start'}" ${S.busy ? 'disabled' : ''}>${esc(T(st.onBreak ? (st.onMeal && !ad.ext ? 'mealEnd' : 'breakEnd') : 'breakStart'))}</button></div>`;
+        // «Agregar tiempo extra» (negocio): solo si su negocio define qué es tiempo extra
+        const extraBtn = !ad.ext && st.rules && st.rules.otOn ? `<button type="button" class="chk-btn" data-a="extra"${st.abilities && !st.abilities.canExtra ? ` disabled title="${esc(T('xtNoLeaf'))}"` : ''}>${esc(T('xtOpen'))}</button>` : '';
+        const state = st.open ? `<p class="chk-state">${esc(st.onBreak ? T(st.onMeal && !ad.ext ? 'onMeal' : 'onBreak') : T('working', { t: minText(st.workedMin || 0) }))}</p>` : (st.workedMin ? `<p class="chk-state">${esc(T('lastDay', { t: minText(st.workedMin) }))}</p>` : '');
         const live = st.open && st.consent && !noLoc() ? `<p class="chk-live">${ICONS.pin}<span>${esc(T('locOn'))}</span></p>` : '';
         const pend = !ad.noQueue && readQ().length ? `<p class="chk-pending">${esc(T('pendingN', { n: readQ().length }))}</p>` : '';
         const locSet = `<p class="chk-locset">${esc(st.consent && !noLoc() ? T('locSettingOn') : T('locSettingOff'))} · <button type="button" class="chk-link" data-a="${st.consent && !noLoc() ? 'locoff' : 'locon'}">${esc(st.consent && !noLoc() ? T('locStop') : T('locAllowNow'))}</button></p>`;
-        return `${head}${placeLine}${noticeHtml()}<div class="chk-actions">${buttons}</div>${state}${live}${pend}${ad.askInPunch ? askHtml() : ''}<p class="chk-privacy">${esc(T('privacy'))} <button type="button" class="chk-link" data-a="privacy">${esc(T('privacyMore'))}</button></p>${locSet}<p class="chk-muted chk-small">${esc(T('gpsHint'))}</p>${ad.ext && ad.ext.punchFoot ? ad.ext.punchFoot(ctx) : ''}${lastKind ? '' : ''}`;
+        return `${head}${placeLine}${noticeHtml()}<div class="chk-actions">${buttons}</div>${state}${live}${pend}<div class="chk-side">${ad.askInPunch ? askHtml() : ''}${extraBtn}</div>${ad.askInPunch ? extrasHtml(st) : ''}<p class="chk-privacy">${esc(T('privacy'))} <button type="button" class="chk-link" data-a="privacy">${esc(T('privacyMore'))}</button></p>${locSet}<p class="chk-muted chk-small">${esc(T('gpsHint'))}</p>${ad.ext && ad.ext.punchFoot ? ad.ext.punchFoot(ctx) : ''}${lastKind ? '' : ''}`;
     }
     function chips(d) {
         const c = [];
@@ -379,14 +448,14 @@ function mount(root0, ad) {
         if (!(d.punches && d.punches.length)) { if (d.outside) c.push(['bad', T('fuera')]); else if (d.noLoc && !d.absent) c.push(['muted', T('noLoc')]); }
         return c.map(([k, s]) => `<span class="chk-chip chk-${k}">${esc(s)}</span>`).join('');
     }
-    // «Comida» y salidas antes de tiempo de un día (solo el Checador de Umbral manda x.mealMin y d.early)
+    // «Comida» y salidas antes de tiempo de un día (x.mealMin y d.early: el Checador personal, el de equipo y el del negocio)
     function earlyChip(e) {
         const a = e.auth === 'pending' && e.covered ? ['earlyCovered', 'good'] : AUTH_TEXT[e.auth] || (e.covered ? ['earlyCovered', 'good'] : null);
         return a ? `<span class="chk-chip chk-${a[1]}">${esc(T(a[0]))}</span>` : '';
     }
     function dayExtra(d, x) {
         const meal = x.mealMin > 0 ? `<p class="chk-muted chk-small">${esc(T('mealLine', { t: minText(x.mealMin) }))}</p>` : '';
-        return meal + (d.early || []).filter((e) => e.date === x.date).map((e) => `<p class="chk-small chk-early">${esc(T('earlyShort', { t: minText(e.min) }))}${e.note ? ` · “${esc(e.note)}”` : ''} ${earlyChip(e)}</p>`).join('');
+        return meal + (d.early || []).filter((e) => e.date === x.date).map((e) => `<p class="chk-small chk-early">${esc(T('earlyShort', { t: minText(e.min) }))}${e.note ? ` · “${esc(e.note)}”` : ''} ${earlyChip(e)}${e.authNote ? ` · ${esc(e.authNote)}` : ''}</p>`).join('');
     }
     // cada registro de una jornada con su sitio; tocar el sitio abre el mapa de ESE registro (el recorrido completo sigue en «Ver todo el recorrido»)
     function punchList(x) {
@@ -406,8 +475,8 @@ function mount(root0, ad) {
     function daysHtml() {
         const d = S.days; if (!d) return `<p class="chk-muted">${esc(T('loading'))}</p>`;
         const seg = `<div class="chk-seg" role="tablist"><button type="button" role="tab" aria-selected="${S.range === 'week'}" data-a="range:week">${esc(T('week'))}</button><button type="button" role="tab" aria-selected="${S.range === 'month'}" data-a="range:month">${esc(T('month'))}</button></div>`;
-        const rows = [...d.days].reverse().map((x) => `<li class="chk-day"><div class="chk-day-top"><b>${esc(dayText(x.date))}</b><span>${(x.absent || x.timeOff) ? '—' : esc(`${x.inTime ? hhmm(x.inTime) : ''} → ${x.outTime ? hhmm(x.outTime) : '…'}`)}${(x.absent || x.timeOff) ? '' : outNextTag(x)}</span></div><div class="chk-day-bot"><span class="chk-total">${(x.absent || x.timeOff) ? '' : esc(minText(x.workedMin))}</span><span class="chk-chips">${chips(x)}</span>${(x.absent || x.timeOff) ? '' : `<button type="button" class="chk-link" data-a="where:${x.date}">${esc(T('whereBtn'))}</button>`}</div>${punchList(x)}${dayExtra(d, x)}</li>`).join('');
-        return `${seg}${noticeHtml()}${rows ? `<ul class="chk-days">${rows}</ul>` : `<p class="chk-muted">${esc(T('noDays'))}</p>`}`;
+        const rows = [...d.days].reverse().map((x) => `<li class="chk-day"><div class="chk-day-top"><b>${esc(dayText(x.date))}</b><span>${(x.absent || x.timeOff || x.extraOnly) ? '—' : esc(`${x.inTime ? hhmm(x.inTime) : ''} → ${x.outTime ? hhmm(x.outTime) : '…'}`)}${(x.absent || x.timeOff || x.extraOnly) ? '' : outNextTag(x)}</span></div><div class="chk-day-bot"><span class="chk-total">${(x.absent || x.timeOff) ? '' : esc(minText(x.workedMin))}</span><span class="chk-chips">${chips(x)}</span>${(x.absent || x.timeOff || x.extraOnly) ? '' : `<button type="button" class="chk-link" data-a="where:${x.date}">${esc(T('whereBtn'))}</button>`}</div>${punchList(x)}${dayExtra(d, x)}</li>`).join('');
+        return `${seg}${noticeHtml()}${extrasHtml(d)}${rows ? `<ul class="chk-days">${rows}</ul>` : `<p class="chk-muted">${esc(T('noDays'))}</p>`}`;
     }
     function statsHtml() {
         const d = S.days; if (!d) return `<p class="chk-muted">${esc(T('loading'))}</p>`;
@@ -463,6 +532,8 @@ function mount(root0, ad) {
         tag(root);
         const big = root.querySelector('.chk-big'); if (big) big.dataset.helpKey = S.st && S.st.open ? 'chkOut' : 'chkIn';
         const br = root.querySelector('[data-a="break_start"],[data-a="break_end"]'); if (br) br.dataset.helpKey = 'chkBreak';
+        const ml = root.querySelector('[data-a="meal_start"]'); if (ml) ml.dataset.helpKey = 'chkMeal';
+        const xt = root.querySelector('[data-a="extra"]'); if (xt) xt.dataset.helpKey = 'chkExtra';
         const un = root.querySelector('#chk-undo'); if (un) un.dataset.helpKey = 'chkUndo';
         if (ad.afterDraw) ad.afterDraw(root);
     }
@@ -477,6 +548,9 @@ function mount(root0, ad) {
         if (a === 'ttask' || a === 'ttclose') { S.askOpen = a === 'ttask'; S.notice = null; return draw(); }
         if (a === 'undo') return undo();
         if (a === 'meal_start') return doPunch('break_start', { meal: true });
+        if (a === 'extra') return openExtra();
+        if (a.startsWith('xcancel:')) return cancelExtra(Number(a.slice(8)));
+        if (a === 'out' && !ad.ext && S.st && S.st.open) { const more = await beforeOut(); if (!more) return undefined; return more.meal ? doPunch('break_start', { meal: true }) : doPunch('out', more); }
         if (a === 'out' && ad.ext && ad.ext.beforeOut) { // ¿se va antes de tiempo? se le pide el motivo; null = mejor sigue trabajando
             const more = await ad.ext.beforeOut(ctx); if (!more) return undefined;
             return more.meal ? doPunch('break_start', { meal: true }) : doPunch('out', more);
