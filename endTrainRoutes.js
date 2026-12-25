@@ -401,7 +401,7 @@ module.exports = function registerEndTrainRoutes(app, deps) {
     // «De mi negocio» (pieza 4): ligar con el código y ver lo que mi negocio me asignó
     if (biz) require('./endTrainBizRoutes')(app, { biz, rateLimit, read, writeLimiter, bad, idOf, personId });
     // CHECADOR (Daniel, 2026-12-22): checar desde Umbral con la misma liga «De mi negocio»; la lógica es la del negocio (endChecadorRoutes.js, por checadorBridge.js)
-    if (biz) require('./endChecadorPersonRoutes')(app, { biz, rateLimit, read, writeLimiter, bad, idOf, personId });
+    if (biz) require('./endChecadorPersonRoutes')(app, { biz, rateLimit, read, writeLimiter, bad, idOf, personId, face: deps.face });
 
     return { meSummary, noticesFor };
 };

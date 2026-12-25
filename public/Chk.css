@@ -376,3 +376,6 @@
 .chkc-alert > div { flex: 1 1 12rem; min-width: 0; display: flex; flex-direction: column; gap: 0.1rem; }
 .chkc-alert span { font-size: 0.85rem; color: var(--k-muted); }
 .chkc-alert ul { margin: 0.4rem 0 0; padding-left: 1.1rem; font-size: 0.85rem; }
+
+/* Face ID o huella al checar (mi-face.js): las cuatro cosas que hay que saber, sin apretarse */
+.chk-facel { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.45rem; line-height: 1.4; }

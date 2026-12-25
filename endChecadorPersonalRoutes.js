@@ -61,7 +61,7 @@ const MESSAGES = {
 const VIEW_DAYS = 366;
 
 module.exports = function registerEndChecadorPersonalRoutes(app, deps) {
-    const { rateLimit, endPersons: persons, endChecadorPersonal: store, jobs, access, withPerson, secure, pageLimiter, authLimiter, verifyPassword } = deps;
+    const { rateLimit, endPersons: persons, endChecadorPersonal: store, jobs, access, withPerson, secure, pageLimiter, authLimiter, verifyPassword, face } = deps;
     const limiter = (windowMs, max) => rateLimit({ windowMs, max, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `p${req.mi.person.id}` });
     const writeLimiter = limiter(60 * 1000, 120); // cada checada (la cola sin internet manda de a una)
     const exportLimiter = limiter(60 * 60 * 1000, 10);
@@ -107,7 +107,11 @@ module.exports = function registerEndChecadorPersonalRoutes(app, deps) {
         if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(`${date}T00:00:00Z`))) return bad(req, res, 'BAD_INPUT');
         noStore(res); return res.json(store.whereFor(personId(req), date));
     });
-    app.post('/api/public/mi/chkp/punch', ...midWrite, (req, res) => reply(req, res, store.punch(personId(req), req.body)));
+    app.post('/api/public/mi/chkp/punch', ...midWrite, (req, res) => {
+        const out = store.punch(personId(req), req.body);
+        if (face && out && !out.error) face.confirm(personId(req), 'chkp_punches', req.body, out, { host: req.hostname }); // con Face ID o huella queda «confirmada»
+        return reply(req, res, out);
+    });
     app.post('/api/public/mi/chkp/undo', ...midWrite, (req, res) => reply(req, res, store.undo(personId(req), idOf((req.body || {}).punchId))));
     app.post('/api/public/mi/chkp/consent', ...midWrite, (req, res) => {
         const accept = (req.body || {}).accept;
@@ -214,7 +218,7 @@ module.exports = function registerEndChecadorPersonalRoutes(app, deps) {
         const kindText = (p) => (p.meal && p.kind === 'break_start' ? (en ? 'Meal' : 'Salida a comer') : p.meal && p.kind === 'break_end' ? (en ? 'Back from the meal' : 'Regreso de comer') : KIND[p.kind] || p.kind);
         const added = (p) => (p.flags.includes('extra') ? ` — ${en ? 'overtime you added' : 'tiempo extra que agregaste'}${p.note ? `: “${p.note}”` : ''}` : '');
         const early = (p) => (p.earlyMin > 0 ? ` — ${en ? 'left early by' : 'salida antes de tiempo, faltaron'} ${hm(p.earlyMin)}${p.note ? `: “${p.note}”` : ''}` : '');
-        const lines = all.punches.length ? all.punches.map((p) => `· ${p.localDate} ${p.time} ${kindText(p)} ${p.flags.includes('extra') ? '' : `— ${p.inside === true ? L.inside : p.inside === false ? L.outside : L.noLoc}`}${p.geo ? ` (${L.loc}: ${p.geo.lat}, ${p.geo.lng})` : ''}${fixedIds.has(p.id) ? ` — ${L.corrected}` : ''}${added(p)}${early(p)}`).join('\n') : `  ${L.none}`;
+        const lines = all.punches.length ? all.punches.map((p) => `· ${p.localDate} ${p.time} ${kindText(p)} ${p.flags.includes('extra') ? '' : `— ${p.inside === true ? L.inside : p.inside === false ? L.outside : L.noLoc}`}${p.geo ? ` (${L.loc}: ${p.geo.lat}, ${p.geo.lng})` : ''}${fixedIds.has(p.id) ? ` — ${L.corrected}` : ''}${added(p)}${early(p)}${p.flags.includes('face') ? ` — ${en ? 'confirmed with Face ID or fingerprint' : 'confirmada con Face ID o huella'}` : ''}`).join('\n') : `  ${L.none}`;
         const pf = all.prefs; const oo = (v) => (v ? L.on : L.off);
         const hhmmOf = (v) => (v === null ? L.none : `${String(Math.floor(v / 60)).padStart(2, '0')}:${String(v % 60).padStart(2, '0')}`);
         const opts = pf.custom ? [`· ${L.entry}: ${hhmmOf(pf.entryMin)}`, `· ${en ? 'My end time' : 'Mi hora de salida'}: ${hhmmOf(pf.exitMin)}`, `· ${L.extra.replace('{h}', pf.extraLimitH)}: ${oo(pf.extraOn)}`, `· ${L.rest.replace('{h}', pf.restAfterH)}: ${oo(pf.restOn)}`, `· ${L.forget.replace('{h}', pf.forgetAfterH)}: ${oo(pf.forgetOn)}`].join('\n') : `  ${L.none}`;
@@ -223,7 +227,7 @@ module.exports = function registerEndChecadorPersonalRoutes(app, deps) {
             : { work: 'Trabajo', rest: 'Descanso', obl: 'Descanso obligatorio', fes: 'Festivo', asu: 'Asueto', vac: 'Vacaciones', inc: 'Incapacidad', per: 'Permiso' };
         const marks = all.marks.length ? all.marks.map(([d, m]) => `· ${d}: ${MARK[m] || m}`).join('\n') : `  ${L.none}`;
         res.set({ 'Content-Type': 'text/plain; charset=utf-8', 'Content-Disposition': `attachment; filename="${en ? 'my-time-clock' : 'mi-checador'}.txt"`, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' });
-        res.send(`${L.head}\n${L.note}\n\n${L.consent}: ${all.consent ? all.consent.at.slice(0, 10) : L.no}\n\n${L.jor}\n${plans || (all.jornada.defined ? jor : `  ${L.none}`)}\n\n${en ? 'Days I marked in my year' : 'Días que marqué en mi año'}\n${marks}\n\n${L.places}\n${places}\n\n${L.punches}\n${lines}\n\n${L.fixes}\n${fixes}\n\n${L.opts}\n${opts}\n${jobs ? `\n${jobs.exportText(personId(req), en)}` : ''}`);
+        res.send(`${L.head}\n${L.note}\n\n${L.consent}: ${all.consent ? all.consent.at.slice(0, 10) : L.no}\n${face ? face.keysOf(personId(req)).map((k) => `${en ? 'Face ID or fingerprint to clock: on since' : 'Face ID o huella para checar: activado el'} ${k.created_at.slice(0, 10)}\n`).join('') : ''}\n${L.jor}\n${plans || (all.jornada.defined ? jor : `  ${L.none}`)}\n\n${en ? 'Days I marked in my year' : 'Días que marqué en mi año'}\n${marks}\n\n${L.places}\n${places}\n\n${L.punches}\n${lines}\n\n${L.fixes}\n${fixes}\n\n${L.opts}\n${opts}\n${jobs ? `\n${jobs.exportText(personId(req), en)}` : ''}`);
     });
 
     // ---- borrar TODOS mis datos del Checador personal. Pide el PIN. Se permite SIEMPRE con sesión. ----
@@ -239,6 +243,7 @@ module.exports = function registerEndChecadorPersonalRoutes(app, deps) {
         }
         const out = store.eraseAll(person.id);
         if (jobs) jobs.forgetPerson(person.id);
+        if (face) face.forgetPerson(person.id);
         return res.json({ ok: true, punches: out.punches, places: out.places });
     });
 

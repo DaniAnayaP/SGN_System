@@ -372,7 +372,7 @@ module.exports = function registerChecadorRoutes(app, deps) {
         const state = d.absent ? 'absent' : d.timeOff ? 'timeoff' : d.extraOnly ? 'extra' : d.ongoing ? 'ongoing' : d.noOut ? 'noout' : 'ok';
         return {
             userId: p.userId, name: p.name, positionName: p.positionName, site: p.allSites ? '' : p.site, date: d.date, inTime: d.inTime || '', outTime: d.outTime || '', workedMin: d.workedMin, breakMin: d.breakMin || 0, extraMin: d.extraMin, lateMin: d.lateMin,
-            outside: !!d.outside, noLoc: !!d.noLoc, state, inRowId: d.inRowId || 0, outRowId: d.outRowId || 0,
+            outside: !!d.outside, noLoc: !!d.noLoc, face: !!d.face, state, inRowId: d.inRowId || 0, outRowId: d.outRowId || 0,
             // Un día sin checada (falta o tiempo libre) es una FECHA del calendario, no una hora: sin convertir de zona, o se vería el día anterior
             ...ci(u, d.in || `${d.date}T00:00:00Z`, PAGE_NAMES[T.checadas], d.in ? '' : 'UTC'),
         };

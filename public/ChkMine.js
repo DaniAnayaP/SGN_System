@@ -21,9 +21,9 @@ const DICT = {
         privacy: 'Tu ubicación se guarda al checar y también cuando abres el Checador con tu turno abierto. Fuera de tu turno, nunca.', privacyMore: 'Más información', locOn: 'Ubicación activa mientras trabajas. Se apaga sola cuando checas tu salida.',
         locSettingOn: 'Ubicación: permitida', locSettingOff: 'Ubicación: no permitida', locChange: 'Cambiar', locAllowNow: 'Permitir ubicación', locStop: 'Quitar permiso',
         consentTitle: 'Antes de tu primera checada', consentTitleSet: 'Tu ubicación', consentText: 'Para saber si checas dentro de tu lugar de trabajo, tu celular puede decir dónde estás en dos momentos: cuando checas y cuando abres esta pantalla durante tu turno.',
-        consentNever: 'Fuera de tu turno nunca se guarda tu ubicación. No hay huella, no hay selfie y no se te sigue con el celular bloqueado. Tu jefe de RH puede ver dónde estuviste; tú ves tu propia ruta.', consentAllow: 'Permitir ubicación y checar', consentSkip: 'Checar sin ubicación', consentCancel: 'Ahora no',
+        consentNever: 'Fuera de tu turno nunca se guarda tu ubicación. SGN no guarda tu cara ni tu huella, no se te toman fotos y no se te sigue con el celular bloqueado. Tu jefe de RH puede ver dónde estuviste; tú ves tu propia ruta.', consentAllow: 'Permitir ubicación y checar', consentSkip: 'Checar sin ubicación', consentCancel: 'Ahora no',
         privacyTitle: 'Tu privacidad', privacyBody: 'La ubicación solo se guarda al checar Entrada, Salida o Descanso y cuando abres la app dentro de tu turno abierto. Va cifrada. Solo RH de tu negocio con permiso puede verla y queda anotado quién la vio. Tú puedes quitar el permiso cuando quieras: seguirás pudiendo checar, marcado «Sin ubicación».', close: 'Cerrar',
-        pendingN: '{n} checada(s) guardada(s) en tu celular. Se mandan solas cuando haya señal, con la hora en que las hiciste.', savedOffline: 'Sin señal: tu checada quedó guardada en el celular con su hora real. Se manda sola cuando regrese la señal.', savedAuth: 'Tu sesión se cerró, pero tu checada quedó guardada en este celular con su hora real. Se manda sola cuando vuelvas a entrar.', pendingFailed: 'Una checada guardada no se pudo aplicar: {msg}',
+        pendingN: '{n} checada(s) guardada(s) en tu celular. Se mandan solas cuando haya señal, con la hora en que las hiciste.', savedFace: 'confirmada con Face ID o huella', savedNoFace: 'sin confirmar', savedOffline: 'Sin señal: tu checada quedó guardada en el celular con su hora real. Se manda sola cuando regrese la señal.', savedAuth: 'Tu sesión se cerró, pero tu checada quedó guardada en este celular con su hora real. Se manda sola cuando vuelvas a entrar.', pendingFailed: 'Una checada guardada no se pudo aplicar: {msg}',
         gpsHint: 'Si tu celular no da la ubicación, igual se guarda tu checada como «Sin ubicación» y RH la puede revisar.', gpsRetry: 'Reintentar ubicación',
         week: 'Semana', month: 'Mes', noDays: 'Todavía no hay checadas en este periodo.', day: 'Día', hours: 'Total', late: 'Tarde', extra: 'Extra', fuera: 'Fuera del lugar', ongoing: 'En curso', noOut: 'Sin salida', absent: 'Falta', timeOff: 'Tiempo libre', fixed: 'Corregida por RH', lateSync: 'Enviada después', whereBtn: 'Ver todo el recorrido', plOut: 'Fuera de {p}', plSeeMap: 'Ver en el mapa', plMapAria: '{what} a las {time}: {where}. Abrir en el mapa', nextDay: 'Al día siguiente', outNext: '+1 día',
         statWorked: 'Horas trabajadas', statExtra: 'Tiempo extra', statLate: 'Retardos', statAbsent: 'Faltas', statExtraUndef: 'Por definir', statDays: 'Por día', statBreaks: 'Descansos descontados',
@@ -44,9 +44,9 @@ const DICT = {
         privacy: 'Your location is saved when you clock and also when you open the time clock during your open shift. Outside your shift, never.', privacyMore: 'More information', locOn: 'Location is on while you work. It turns off by itself when you clock out.',
         locSettingOn: 'Location: allowed', locSettingOff: 'Location: not allowed', locChange: 'Change', locAllowNow: 'Allow location', locStop: 'Remove permission',
         consentTitle: 'Before your first punch', consentTitleSet: 'Your location', consentText: 'To know whether you clock inside your workplace, your phone can tell where you are at two moments: when you clock and when you open this screen during your shift.',
-        consentNever: 'Outside your shift your location is never saved. There is no fingerprint, no selfie and you are not followed with a locked phone. HR can see where you were; you see your own route.', consentAllow: 'Allow location and clock', consentSkip: 'Clock without location', consentCancel: 'Not now',
+        consentNever: 'Outside your shift your location is never saved. SGN does not keep your face or fingerprint, no photos are taken and you are not followed with a locked phone. HR can see where you were; you see your own route.', consentAllow: 'Allow location and clock', consentSkip: 'Clock without location', consentCancel: 'Not now',
         privacyTitle: 'Your privacy', privacyBody: 'Location is saved only when you clock in, out or take a break, and when you open the app during your open shift. It is stored encrypted. Only HR of your business with permission can see it, and who saw it is recorded. You can remove the permission any time: you can still clock, marked “No location”.', close: 'Close',
-        pendingN: '{n} punch(es) saved on your phone. They are sent by themselves when there is signal, with the time you made them.', savedOffline: 'No signal: your punch was saved on the phone with its real time. It is sent by itself when the signal returns.', savedAuth: 'Your session closed, but your punch was saved on this phone with its real time. It is sent by itself when you log in again.', pendingFailed: 'A saved punch could not be applied: {msg}',
+        pendingN: '{n} punch(es) saved on your phone. They are sent by themselves when there is signal, with the time you made them.', savedFace: 'confirmed with Face ID or fingerprint', savedNoFace: 'not confirmed', savedOffline: 'No signal: your punch was saved on the phone with its real time. It is sent by itself when the signal returns.', savedAuth: 'Your session closed, but your punch was saved on this phone with its real time. It is sent by itself when you log in again.', pendingFailed: 'A saved punch could not be applied: {msg}',
         gpsHint: 'If your phone does not give the location, your punch is still saved as “No location” and HR can review it.', gpsRetry: 'Try location again',
         week: 'Week', month: 'Month', noDays: 'There are no punches in this period yet.', day: 'Day', hours: 'Total', late: 'Late', extra: 'Extra', fuera: 'Outside the place', ongoing: 'In progress', noOut: 'No clock-out', absent: 'Absent', timeOff: 'Time off', fixed: 'Corrected by HR', lateSync: 'Sent later', whereBtn: 'See the whole route', plOut: 'Outside {p}', plSeeMap: 'See on the map', plMapAria: '{what} at {time}: {where}. Open in the map', nextDay: 'The next day', outNext: '+1 day',
         statWorked: 'Hours worked', statExtra: 'Overtime', statLate: 'Late arrivals', statAbsent: 'Absences', statExtraUndef: 'To be defined', statDays: 'By day', statBreaks: 'Breaks subtracted',
@@ -256,10 +256,13 @@ function mount(root0, ad) {
             if (a === 'allow') { if (!(await setConsent(true))) { draw(); return; } } else localStorage.setItem(nlKey(), '1');
         }
         S.busy = true; S.notice = null; draw();
+        const actionId = newId();
+        // Face ID o huella (solo Umbral y solo si la persona lo activó): se pide junto al toque, antes de buscar la ubicación; si falla, se checa igual
+        const face = ad.confirm && kind !== 'open' ? await ad.confirm(actionId) : null;
         let pos = {};
         if (S.st.consent && !noLoc()) pos = await getPos();
         const at = new Date().toISOString();
-        const body = { kind, tz: tzNow(), at, actionId: newId(), lang: L(), ...(more || {}), ...(pos.geo ? { geo: pos.geo } : { geoReason: pos.reason || 'declined' }) };
+        const body = { kind, tz: tzNow(), at, actionId, lang: L(), ...(more || {}), ...(pos.geo ? { geo: pos.geo } : { geoReason: pos.reason || 'declined' }), ...(face && !face.failed ? { face } : {}) };
         const send = ad.punch || ((b) => call('POST', '/punch', b));
         const r = await send(body);
         S.busy = false;
@@ -271,7 +274,7 @@ function mount(root0, ad) {
             if (authGone) S.notice = { kind: 'warn', text: T('savedAuth') };
             return draw();
         }
-        if (r.status === 200) afterPunch(r.json);
+        if (r.status === 200) afterPunch(r.json, face);
         else if (!setClosed(r)) S.notice = { kind: 'bad', text: errText(r) };
         draw();
     }
@@ -291,13 +294,13 @@ function mount(root0, ad) {
         else S.pending = [...S.pending];
         patchLocal(body);
     }
-    function afterPunch(j) {
+    function afterPunch(j, face) {
         if (j.state) S.st = { ...j.state, consent: S.st.consent, rules: j.state.rules || S.st.rules, abilities: j.state.abilities || S.st.abilities, extras: S.st.extras };
         if (j.ignored) return;
         const p = j.punch; S.undoUntil = j.state && j.state.canUndoId ? Date.now() + 30000 : 0;
         const where = p.inside === true ? T('placeIn') : p.inside === false ? T('placeOut') : T('placeNo');
         const early = !ad.ext && p.earlyMin > 0 && p.auth === 'pending';
-        S.notice = { kind: p.inside === false || early ? 'warn' : 'ok', text: `${T((p.meal && MEAL_DONE[p.kind]) || DONE_TEXT[p.kind] || 'savedIn', { time: clock(p.localMin) })}${p.kind === 'in' || p.kind === 'out' ? ` · ${where}` : ''}${early ? ` · ${T('savedEarly', { t: minText(p.earlyMin) })}` : ''}` };
+        S.notice = { kind: p.inside === false || early ? 'warn' : 'ok', text: `${T((p.meal && MEAL_DONE[p.kind]) || DONE_TEXT[p.kind] || 'savedIn', { time: clock(p.localMin) })}${p.kind === 'in' || p.kind === 'out' ? ` · ${where}` : ''}${early ? ` · ${T('savedEarly', { t: minText(p.earlyMin) })}` : ''}${face ? ` · ${T((p.flags || []).includes('face') ? 'savedFace' : 'savedNoFace')}` : ''}` };
     }
     async function undo() {
         if (!S.st || !S.st.canUndoId) return;

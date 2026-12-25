@@ -27876,6 +27876,8 @@ const endChecadorPersonal = require('./endChecadorPersonalDb')(db, { crypto: end
 const endChecadorJobs = require('./endChecadorJobsDb')(db, { crypto: endChecador.crypto, endPersons, personal: endChecadorPersonal });
 // CHECADOR «MI EQUIPO» (Daniel, 2026-12-22): grupos de checadas que una PERSONA arma con su equipo (sin que el negocio contrate SGN); sus tablas chkt_* y reglas viven en endChecadorTeamDb.js; NACE APAGADO (chk_team_enabled).
 const endChecadorTeam = require('./endChecadorTeamDb')(db, { crypto: endChecador.crypto, endPersons });
+// CONFIRMAR LA CHECADA con Face ID o huella (Daniel, 2026-12-24): la llave pública de cada celular y la marca en la checada; vive en endMiFaceDb.js
+const endMiFace = require('./endMiFaceDb')(db, { endPersons });
 // MERCADITO (Daniel, 2026-12-22; pieza 1): el servicio de Umbral donde quien lo contrata sube lo que ya no quiere para venderlo o cambiarlo; sus ajustes (mkt_settings) y su interruptor (system_state.mkt_enabled) viven en endMercaditoDb.js; NACE APAGADO.
 const endMercadito = require('./endMercaditoDb')(db, { endPersons });
 // Mi cartera de servicios (Daniel, 2026-12-12), VERIFICACIÓN DEL CELULAR: sus tablas ec_verify_* y el interruptor global en system_state viven en endVerifyDb.js (el envío de mensajes, SIN proveedor real, en endVerifyTransport.js).
@@ -27956,7 +27958,7 @@ const userTotp = require('./userTotpDb')(db);
 try { migrateOpenSpecificAnalysesToPrivate(); } catch (err) { console.error('[migración] Específicos → privados NO se aplicó (se reintenta en el próximo arranque):', err); }
 
 module.exports = {
-    endNews, endBizNews, endCelebration, endDevRegistry, endDevTree, endDevNotes, endDevMap, endCustomers, endPersons, endActivityPrefs, endPriority, endSoon, endFinance, endFrases, matEval, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endNotesShare, endConnect, endConnectSpace, endConnectPeople, endConnectBiz, endCalendar, endTrain, training, endChecador, endChecadorPersonal, endChecadorJobs, endChecadorTeam, endMercadito, endLibrary, endVerify, endPersonIcon, endPersonAbout, endPersonTickets, endUmbral, endProofReview, endUmbralProspects, endDates, endDatesUsers, endDatesPlatform, endPhrases, endUpdates, endTips, endDatesAllies, billing, endMembership, endActivity,
+    endNews, endBizNews, endCelebration, endDevRegistry, endDevTree, endDevNotes, endDevMap, endCustomers, endPersons, endActivityPrefs, endPriority, endSoon, endFinance, endFrases, matEval, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endNotesShare, endConnect, endConnectSpace, endConnectPeople, endConnectBiz, endCalendar, endTrain, training, endChecador, endChecadorPersonal, endChecadorJobs, endChecadorTeam, endMiFace, endMercadito, endLibrary, endVerify, endPersonIcon, endPersonAbout, endPersonTickets, endUmbral, endProofReview, endUmbralProspects, endDates, endDatesUsers, endDatesPlatform, endPhrases, endUpdates, endTips, endDatesAllies, billing, endMembership, endActivity,
     userSessions, userTotp, setUserPasswordHash,
     getTableColumnFormats, setTableColumnFormat,
     SUPPORT_MAP_TABLE_KEY, SUPPORT_MAP_FIELDS, SUPPORT_MAP_FIELD_DEFS, getSupportMapRow, updateSupportMap, listSupportMapUsers, SAAS_SUPPORT_RULES_DEFS, SAAS_SUPPORT_RULES_DEFAULTS, getSaasSupportRules, getSaasSupportRulesMeta, updateSaasSupportRules, markSupportN4Arrival, setSupportN4FirstResponse, markSupportN4Alert, listN4UrgentUntaken,

@@ -57,7 +57,7 @@ const MESSAGES = {
 const VIEW_DAYS = 366;
 
 module.exports = function registerEndChecadorTeamRoutes(app, deps) {
-    const { rateLimit, endPersons: persons, endChecadorTeam: store, access, withPerson, secure, pageLimiter, authLimiter, verifyPassword } = deps;
+    const { rateLimit, endPersons: persons, endChecadorTeam: store, access, withPerson, secure, pageLimiter, authLimiter, verifyPassword, face } = deps;
     const limiter = (windowMs, max) => rateLimit({ windowMs, max, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `p${req.mi.person.id}` });
     const punchLimiter = limiter(60 * 1000, 120);
     const editLimiter = limiter(60 * 1000, 60);
@@ -252,7 +252,7 @@ module.exports = function registerEndChecadorTeamRoutes(app, deps) {
         const tz = Number(q(req, 'tz')); const tzv = Number.isInteger(tz) && tz >= -840 && tz <= 840 ? tz : -360;
         noStore(res); return res.json(store.visibleTo(m, r.from, r.to, new Date(Date.now() + tzv * 60000).toISOString().slice(0, 10)));
     });
-    app.post('/api/public/mi/chkt/g/:gid(\\d+)/punch', ...read, punchLimiter, (req, res) => { const m = memberCtx(req, res, { needService: true }); if (!m) return undefined; return reply(req, res, store.punch(m, req.body)); });
+    app.post('/api/public/mi/chkt/g/:gid(\\d+)/punch', ...read, punchLimiter, (req, res) => { const m = memberCtx(req, res, { needService: true }); if (!m) return undefined; const out = store.punch(m, req.body); if (face && out && !out.error) face.confirm(personId(req), 'chkt_punches', req.body, out, { host: req.hostname }); return reply(req, res, out); });
     app.post('/api/public/mi/chkt/g/:gid(\\d+)/undo', ...read, punchLimiter, (req, res) => { const m = memberCtx(req, res, { needService: true }); if (!m) return undefined; return reply(req, res, store.undo(m, idOf((req.body || {}).punchId))); });
     // tiempo extra que no checó: pedirlo (con el grupo en pausa no) y cancelarlo mientras nadie lo decida
     app.post('/api/public/mi/chkt/g/:gid(\\d+)/extra', ...read, punchLimiter, (req, res) => { const m = memberCtx(req, res, { needService: true }); if (!m) return undefined; return reply(req, res, store.addExtra(m, req.body), 201); });
@@ -280,7 +280,7 @@ module.exports = function registerEndChecadorTeamRoutes(app, deps) {
         const MK = en ? { work: 'Work', rest: 'Rest', obl: 'Official holiday', fes: 'Holiday', asu: 'Day off given', vac: 'Vacation', inc: 'Sick leave', per: 'Permission' } : { work: 'Trabajo', rest: 'Descanso', obl: 'Descanso obligatorio', fes: 'Festivo', asu: 'Asueto', vac: 'Vacaciones', inc: 'Incapacidad', per: 'Permiso' };
         const extraLines = (list) => (list || []).map((x) => `\n      · ${en ? 'Overtime added' : 'Tiempo extra agregado'}: ${x.date} ${x.from}–${x.to} (${XT[x.status] || x.status})${x.note ? `: “${x.note}”` : ''}`).join('');
         const dayLines = (title, list) => (list && list.length ? `\n    ${title}: ${list.map((d) => `${d.date} ${MK[d.mark] || d.mark}`).join(' · ')}` : '');
-        const pun = (list) => (list.length ? list.map((p) => `   · ${p.localDate} ${p.time} ${kindText(p)} — ${p.inside === true ? L.inside : p.inside === false ? L.outside : L.noLoc}${p.geo ? ` (${L.loc}: ${p.geo.lat}, ${p.geo.lng})` : ''}${early(p)}`).join('\n') : `   ${L.none}`);
+        const pun = (list) => (list.length ? list.map((p) => `   · ${p.localDate} ${p.time} ${kindText(p)} — ${p.inside === true ? L.inside : p.inside === false ? L.outside : L.noLoc}${p.geo ? ` (${L.loc}: ${p.geo.lat}, ${p.geo.lng})` : ''}${early(p)}${(p.flags || []).includes('face') ? ` — ${en ? 'confirmed with Face ID or fingerprint' : 'confirmada con Face ID o huella'}` : ''}`).join('\n') : `   ${L.none}`);
         const owned = all.owned.length ? all.owned.map((g) => `■ ${g.group.name} — ${L.tol}: ${g.group.tolMin}\n  ${L.sched}\n${sched(g.schedule)}\n  ${L.places}\n${g.places.length ? g.places.map((p) => `   · ${p.name} (${L.radius} ${p.radiusM} m)${p.readable ? ` ${p.lat}, ${p.lng}` : ''}`).join('\n') : `   ${L.none}`}\n  ${L.members}\n${g.members.length ? g.members.map((m) => `   ▸ ${m.member.anonymized || !m.member.label ? L.gone : m.member.label} (${L.state[m.member.state] || m.member.state})\n${pun(m.punches).replace(/^ {3}/gm, '      ')}${extraLines(m.extras)}${dayLines(en ? 'Their days' : 'Sus días', m.days)}`).join('\n') : `   ${L.none}`}${dayLines(en ? 'Days for the whole group' : 'Días de todo el grupo', g.days)}`).join('\n\n') : `  ${L.none}`;
         const mine = all.mine.length ? all.mine.map((g) => `■ ${g.group.name} (${L.state[g.member.state] || g.member.state}) — ${L.joined}: ${String(g.member.joinedAt).slice(0, 10)} · ${L.consent}: ${String(g.consentAt).slice(0, 10)}\n  ${L.sched}\n${sched(g.schedule)}\n  ${L.punches}\n${pun(g.punches)}${extraLines(g.extras)}${dayLines(en ? 'Days for the whole group' : 'Días de todo el grupo', g.groupDays)}${dayLines(en ? 'Your days' : 'Tus días', g.days)}`).join('\n\n') : `  ${L.none}`;
         res.set({ 'Content-Type': 'text/plain; charset=utf-8', 'Content-Disposition': `attachment; filename="${en ? 'my-team-time-clock' : 'mi-checador-equipo'}.txt"`, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' });

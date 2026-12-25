@@ -22,7 +22,7 @@ const TXT = {
         ch_early: 'Salida antes de tiempo: faltaron {t}', ch_au_pending: 'Por autorizar', ch_au_yes: 'Autorizada', ch_au_no: 'No autorizada', ch_au_covered: 'Ya completaste tu día',
         ch_fix: 'Corregir', ch_fix_missing: 'Corregir una checada', ch_fix_line: 'Corregida: {k} {h} · {r}', ch_fix_rm: 'Quitar', ch_r_forgot: 'Se me olvidó', ch_r_nosignal: 'No tuve señal', ch_r_other: 'Otro',
         ch_visit_act: 'Enviar o borrar', ch_res_done: 'Terminado', ch_res_return: 'Falta, regreso otro día', ch_res_failed: 'No se pudo',
-        ch_xt_h: 'Tiempo extra que pediste', ch_xt_cancel: 'Cancelar', ch_xt_cancelled: 'Solicitud cancelada.', ch_xs_pending: 'Por autorizar', ch_xs_approved: 'Autorizado', ch_xs_rejected: 'No autorizado', ch_reqs_h: 'Solicitudes de tiempo libre', ch_req_cancel: 'Cancelar', ch_st_pending: 'Pendiente', ch_st_approved: 'Autorizada', ch_st_rejected: 'Rechazada', ch_st_cancelled: 'Cancelada', ch_by: 'Lo decidió {name}',
+        ch_face: 'Confirmada', ch_xt_h: 'Tiempo extra que pediste', ch_xt_cancel: 'Cancelar', ch_xt_cancelled: 'Solicitud cancelada.', ch_xs_pending: 'Por autorizar', ch_xs_approved: 'Autorizado', ch_xs_rejected: 'No autorizado', ch_reqs_h: 'Solicitudes de tiempo libre', ch_req_cancel: 'Cancelar', ch_st_pending: 'Pendiente', ch_st_approved: 'Autorizada', ch_st_rejected: 'Rechazada', ch_st_cancelled: 'Cancelada', ch_by: 'Lo decidió {name}',
         ch_team_today: '«{g}» hoy', ch_st_in: 'En turno', ch_st_break: 'En descanso', ch_st_out: 'Ya salieron', ch_st_none: 'Sin checar', ch_team_hours: 'Horas de tu gente en este periodo', ch_team_nogroup: 'Todavía no estás en un equipo. Crea uno o entra con un código.', ch_team_go: 'Ir a Equipo', ch_team_new: 'Crear o entrar a un equipo', ch_team_byperson: 'Horas por persona',
         ch_biz_none: 'Todavía no agregas un empleo. Escanea el código QR que te dé RH.', ch_biz_go: 'Agregar mi empleo', ch_jobs_sum: '{v} visita(s) · {c} cliente(s)', ch_jobs_clients: 'Tiempo por cliente',
         ch_log_h: 'Mis checadas', ch_day_none: 'Ese día no hay checadas.', ch_line: 'Línea del día', ch_ongoing: 'En curso', ch_absent_day: 'Falta', ch_abs_key: 'Borde rojo: falta en tu empleo', ch_where: 'Dónde estuve',
@@ -53,7 +53,7 @@ const TXT = {
         ch_early: 'Left early: {t} short', ch_au_pending: 'Waiting for approval', ch_au_yes: 'Approved', ch_au_no: 'Not approved', ch_au_covered: 'You made up your day',
         ch_fix: 'Correct', ch_fix_missing: 'Correct a punch', ch_fix_line: 'Corrected: {k} {h} · {r}', ch_fix_rm: 'Remove', ch_r_forgot: 'I forgot', ch_r_nosignal: 'I had no signal', ch_r_other: 'Other',
         ch_visit_act: 'Send or delete', ch_res_done: 'Finished', ch_res_return: 'Not yet, I come back another day', ch_res_failed: 'Could not be done',
-        ch_xt_h: 'Overtime you asked for', ch_xt_cancel: 'Cancel', ch_xt_cancelled: 'Request cancelled.', ch_xs_pending: 'Waiting for approval', ch_xs_approved: 'Approved', ch_xs_rejected: 'Not approved', ch_reqs_h: 'Time-off requests', ch_req_cancel: 'Cancel', ch_st_pending: 'Pending', ch_st_approved: 'Approved', ch_st_rejected: 'Rejected', ch_st_cancelled: 'Cancelled', ch_by: 'Decided by {name}',
+        ch_face: 'Confirmed', ch_xt_h: 'Overtime you asked for', ch_xt_cancel: 'Cancel', ch_xt_cancelled: 'Request cancelled.', ch_xs_pending: 'Waiting for approval', ch_xs_approved: 'Approved', ch_xs_rejected: 'Not approved', ch_reqs_h: 'Time-off requests', ch_req_cancel: 'Cancel', ch_st_pending: 'Pending', ch_st_approved: 'Approved', ch_st_rejected: 'Rejected', ch_st_cancelled: 'Cancelled', ch_by: 'Decided by {name}',
         ch_team_today: '“{g}” today', ch_st_in: 'On shift', ch_st_break: 'On break', ch_st_out: 'Left', ch_st_none: 'Not clocked', ch_team_hours: 'Your people’s hours in this period', ch_team_nogroup: 'You are not in a team yet. Create one or join with a code.', ch_team_go: 'Go to Team', ch_team_new: 'Create or join a team', ch_team_byperson: 'Hours by person',
         ch_biz_none: 'You have not added a job yet. Scan the QR code HR gives you.', ch_biz_go: 'Add my job', ch_jobs_sum: '{v} visit(s) · {c} client(s)', ch_jobs_clients: 'Time per client',
         ch_log_h: 'My punches', ch_day_none: 'No punches that day.', ch_line: 'Day line', ch_ongoing: 'In progress', ch_absent_day: 'Absent', ch_abs_key: 'Red border: absence at your job', ch_where: 'Where I was',
@@ -699,11 +699,12 @@ window.ChkHome = { make(H, O) {
             let dur = '';
             if (p.kind === 'break_start') pause = p; else if (p.kind === 'break_end' && pause) { dur = ` <i class="chkh-dur">· ${esc(T('ch_dur', { t: hm(Math.max(0, Math.round((stamp(p) - stamp(pause)) / 60000))) }))}</i>`; pause = null; closed = true; }
             const word = T(p.extra ? (p.kind === 'in' ? 'ch_k_xin' : 'ch_k_xout') : p.kind === 'break_start' && p.meal ? 'ch_k_meal' : p.kind === 'break_end' && p.meal ? 'ch_k_meal_end' : `ch_k_${p.kind}`);
+            const faced = p.face ? ` <span class="chk-chip chk-good" title="${esc(T('ch_face'))}">✓ ${esc(T('ch_face'))}</span>` : '';
             const at = sp && spots && !p.extra ? spots.row(sp, p) : '';
             // lo que ella agregó no tiene lugar: se dice que es suyo (y su nota)
             const site = p.extra ? `<small class="chk-muted">${esc(T('ch_added'))}${p.note ? ` · “${esc(p.note)}”` : ''}</small>` : at || (b.type === 'jobs' ? '' : `<small class="chk-muted">${esc(T('ch_noloc'))}</small>`);
             const away = p.inside === false && p.place && b.type !== 'personal' ? `<small class="chkh-out">${esc(T('ch_out_of', { p: p.place }))}</small>` : ''; // checó fuera del lugar del negocio o del grupo
-            return `<li><b>${esc(clock(minOf(p.time)))}</b><span>${esc(word)}${dur}</span>${site}${away}</li>`;
+            return `<li><b>${esc(clock(minOf(p.time)))}</b><span>${esc(word)}${dur}${faced}</span>${site}${away}</li>`;
         }).join('');
         const acts = [];
         if (b.type === 'personal' && canFix(m, b.date)) acts.push(btn('mi-btn ghost small', 'chk-h-fix', esc(T('ch_fix')), ` data-v="${b.date}"`));

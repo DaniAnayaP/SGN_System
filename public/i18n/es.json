@@ -19023,6 +19023,7 @@
     "chkStNoOut": "Sin salida",
     "chkStOutside": "Fuera del lugar",
     "chkStNoLoc": "Sin ubicación",
+    "chkStFace": "Confirmada con Face ID o huella",
     "chkKpiPeople": "Personas",
     "chkKpiOngoing": "Trabajando ahora",
     "chkKpiLate": "Con retardo",

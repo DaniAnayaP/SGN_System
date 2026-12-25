@@ -153,6 +153,7 @@ function drawChecadas() {
         const flags = document.createElement('td'); flags.dataset.col = 'colChkState';
         flags.appendChild(stateChip(r.state));
         if (r.outside) { flags.appendChild(document.createTextNode(' ')); flags.appendChild(chipOf('chk-bad', t('main.chkStOutside'))); } else if (r.noLoc && r.state !== 'absent') { flags.appendChild(document.createTextNode(' ')); flags.appendChild(chipOf('chk-muted', t('main.chkStNoLoc'))); }
+        if (r.face) { flags.appendChild(document.createTextNode(' ')); flags.appendChild(chipOf('chk-good', t('main.chkStFace'))); }
         const actions = [
             actionBtn('bx-check-shield', t('main.chkAuthReview'), 'chkAuthReview', ab.canAuth && (r.auths || []).some((a) => a.auth === 'pending'), () => openAuth(r)),
             actionBtn('bx-edit-alt', t('main.chkFix'), 'chkFix', ab.canFix, () => openFix(r)),

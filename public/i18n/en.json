@@ -19023,6 +19023,7 @@
     "chkStNoOut": "No clock-out",
     "chkStOutside": "Outside the place",
     "chkStNoLoc": "No location",
+    "chkStFace": "Confirmed with Face ID or fingerprint",
     "chkKpiPeople": "People",
     "chkKpiOngoing": "Working now",
     "chkKpiLate": "Late",

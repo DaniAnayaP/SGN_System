@@ -36,7 +36,7 @@ const TEXTS = {
         tdDayEmpty: 'Aún no tienes registros hoy.', tdDayOnTime: 'Entraste a tiempo.', tdDayLate: 'Entraste {t} después de tu hora.', tdDayEarly: 'Entraste {t} antes de tu hora.', tdDayIn: 'Trabajado en tu horario: {t}', tdDayOut: 'Fuera: {t}',
         tdDayMeal: 'Comida', tdDayMealWin: 'Puedes comer', tdMealAt: 'Tu comida: {a} – {b}.', tdMealCan: 'Comida: puedes salir de {a} a {b} ({t}).', tdMealNowFixed: 'En comida: regresa a las {h}.', tdMealNowRange: 'En comida: llevas {t} de {l}.', tdMealOver: 'Llevas {t} de comida: {o} más de lo tuyo.', tdMealTook: 'Comida: {t} de {l}.', tdMealTookOver: 'Comida: {t} de {l}; te pasaste {o}.', tdMealOutside: 'Saliste a comer fuera de tu hora.', tdMealPast: 'Ya pasó tu hora de comida.', tdMarkHalf: 'Marca los días de esta quincena', tdMarkMonth: 'Marca los días de este mes', tdMarkBtn: 'Marcarlos', tdIdleUnmarked: 'Hoy llevas {t}.',
         tdTlSwipe: 'Tus marcas de hoy; desliza hacia el lado para ver todo', tdDayNoSched: 'Cuando pongas tu horario se sombrea aquí.', tdDaySetSched: 'Poner mi horario',
-        tdExtra: 'Tiempo extra', tdTlExtra: 'Tiempo extra', tdAdded: 'Agregado por ti', tdDayExtra: 'Extra agregado',
+        tdExtra: 'Tiempo extra', tdTlExtra: 'Tiempo extra', tdAdded: 'Agregado por ti', tdFace: 'Confirmada', tdNoFace: 'Sin confirmar', tdDayExtra: 'Extra agregado',
         tdFoldOn: 'Ubicación permitida', tdFoldOff: 'Ubicación no permitida', tdLocOn: 'Activar', tdLocOff: 'Ubicación apagada', tdFoldHow: 'Cómo cuidamos tu ubicación',
         tdDoneIn: 'Entrada registrada', tdDoneOut: 'Salida registrada', tdDoneBreak: 'Descanso registrado', tdDoneBack: 'Regreso registrado',
         tdGreetIn: 'Que tengas un buen turno.', tdGreetOut: 'Buen trabajo. Descansa.', tdTodayWorked: 'Hoy trabajaste',
@@ -64,7 +64,7 @@ const TEXTS = {
         tdDayEmpty: 'No punches yet today.', tdDayOnTime: 'You clocked in on time.', tdDayLate: 'You clocked in {t} after your start time.', tdDayEarly: 'You clocked in {t} before your start time.', tdDayIn: 'Worked within your hours: {t}', tdDayOut: 'Outside: {t}',
         tdDayMeal: 'Meal', tdDayMealWin: 'You can eat', tdMealAt: 'Your meal: {a} – {b}.', tdMealCan: 'Meal: you can leave between {a} and {b} ({t}).', tdMealNowFixed: 'At your meal: be back at {h}.', tdMealNowRange: 'At your meal: {t} of {l}.', tdMealOver: 'You have been {t} at your meal: {o} over yours.', tdMealTook: 'Meal: {t} of {l}.', tdMealTookOver: 'Meal: {t} of {l}; {o} over.', tdMealOutside: 'You left for your meal outside your time.', tdMealPast: 'Your meal time has passed.', tdMarkHalf: 'Mark the days of this half month', tdMarkMonth: 'Mark the days of this month', tdMarkBtn: 'Mark them', tdIdleUnmarked: 'Today you have {t}.',
         tdTlSwipe: 'Your punches today; slide sideways to see it all', tdDayNoSched: 'When you set your hours they are shaded here.', tdDaySetSched: 'Set my hours',
-        tdExtra: 'Overtime', tdTlExtra: 'Overtime', tdAdded: 'Added by you', tdDayExtra: 'Added overtime',
+        tdExtra: 'Overtime', tdTlExtra: 'Overtime', tdAdded: 'Added by you', tdFace: 'Confirmed', tdNoFace: 'Not confirmed', tdDayExtra: 'Added overtime',
         tdFoldOn: 'Location allowed', tdFoldOff: 'Location not allowed', tdLocOn: 'Turn on', tdLocOff: 'Location off', tdFoldHow: 'How we protect your location',
         tdDoneIn: 'Clock-in saved', tdDoneOut: 'Clock-out saved', tdDoneBreak: 'Break saved', tdDoneBack: 'Back from break saved',
         tdGreetIn: 'Have a good shift.', tdGreetOut: 'Good work. Rest well.', tdTodayWorked: 'Today you worked',
@@ -81,6 +81,7 @@ const todayPunches = (st) => {
 };
 // Un rato que la persona anotó a mano («Agregar tiempo extra»): cuenta en las horas, pero no es su entrada ni su salida del turno
 const isExtra = (p) => Array.isArray(p.flags) && p.flags.includes('extra');
+const faceOf = (p) => (Array.isArray(p.flags) && p.flags.includes('face') ? { face: true } : {}); // confirmada con Face ID o huella
 // ¿Ya marcó comida hoy? (`mealMarked`: la marcada sin señal, que todavía no viene en la lista)
 const hadMeal = (st) => !!st.mealMarked || !!st.onMeal || todayPunches(st).some((p) => p.kind === 'break_start' && !!p.meal);
 const lastIn = (punches) => { for (let i = punches.length - 1; i >= 0; i -= 1) if (punches[i].kind === 'in') return i; return -1; };
@@ -114,16 +115,16 @@ function timelineOf(punches, m) {
         if (p.kind === 'in') { inside = true; from = at; worked = 0; pause = NaN; }
         else if (p.kind === 'break_start') { pause = at; if (from <= at) worked += at - from; from = NaN; }
         else if (p.kind === 'break_end') from = at;
-        if (p.kind === 'in') items.push({ k: 'in', pid: p.id, min: p.localMin, inside: p.inside, geoState: p.geoState, ...(p.localDate && m.today && p.localDate < m.today ? { prev: true } : {}) });
+        if (p.kind === 'in') items.push({ k: 'in', ...faceOf(p), pid: p.id, min: p.localMin, inside: p.inside, geoState: p.geoState, ...(p.localDate && m.today && p.localDate < m.today ? { prev: true } : {}) });
         else if (p.kind === 'break_start') {
             const n = punches[i + 1];
             const meal = p.meal ? { meal: true } : {};
-            if (n && n.kind === 'break_end') items.push({ k: 'break', pid: p.id, from: p.localMin, ...meal }); else items.push({ k: 'break', pid: p.id, from: p.localMin, min: Math.max(0, Math.floor((m.now - at) / MIN)), ongoing: true, ...meal });
+            if (n && n.kind === 'break_end') items.push({ k: 'break', ...faceOf(p), pid: p.id, from: p.localMin, ...meal }); else items.push({ k: 'break', ...faceOf(p), pid: p.id, from: p.localMin, min: Math.max(0, Math.floor((m.now - at) / MIN)), ongoing: true, ...meal });
         }
-        if (p.kind === 'break_end') { items.push({ k: 'back', pid: p.id, min: p.localMin, ...(Number.isFinite(pause) ? { dur: Math.max(0, Math.round((at - pause) / MIN)) } : {}), ...(p.meal ? { meal: true } : {}) }); pause = NaN; }
+        if (p.kind === 'break_end') { items.push({ k: 'back', ...faceOf(p), pid: p.id, min: p.localMin, ...(Number.isFinite(pause) ? { dur: Math.max(0, Math.round((at - pause) / MIN)) } : {}), ...(p.meal ? { meal: true } : {}) }); pause = NaN; }
         else if (p.kind === 'out') {
             if (inside && from <= at) worked += at - from;
-            items.push({ k: 'out', pid: p.id, min: p.localMin, inside: p.inside, geoState: p.geoState, ...(inside ? { worked: Math.max(0, Math.floor(worked / MIN)) } : {}), ...(p.earlyMin > 0 ? { earlyMin: p.earlyMin, note: p.note || '', auth: p.auth || '', covered: !!p.covered } : {}) });
+            items.push({ k: 'out', ...faceOf(p), pid: p.id, min: p.localMin, inside: p.inside, geoState: p.geoState, ...(inside ? { worked: Math.max(0, Math.floor(worked / MIN)) } : {}), ...(p.earlyMin > 0 ? { earlyMin: p.earlyMin, note: p.note || '', auth: p.auth || '', covered: !!p.covered } : {}) });
             inside = false; from = NaN; worked = 0; pause = NaN;
         }
     }
@@ -351,16 +352,17 @@ function make(opts = {}) {
         const esc = c.esc; if (!m.timeline.length) return '';
         // en cada marca, su apodo o su calle; «Dentro/Fuera» solo sale si no se sabe el lugar (en un grupo, «Fuera» se avisa igual)
         const spot = (id) => (at && id ? at.row(id) : '');
-        const tag = (it) => { const s = spot(it.pid); return s ? `${TEAM && it.inside === false ? chipOf(c, it) : ''}${s}` : chipOf(c, it); };
+        const ok = (it) => (it.face ? ` <span class="ctd-chip ctd-chip-ok">✓ ${esc(c.T('tdFace'))}</span>` : '');
+        const tag = (it) => { const s = spot(it.pid); return `${ok(it)}${s ? `${TEAM && it.inside === false ? chipOf(c, it) : ''}${s}` : chipOf(c, it)}`; };
         const firstIn = m.timeline.find((x) => x.k === 'in');
         const late = (it) => (TEAM && it === firstIn && m.lateMin > 0 ? ` <span class="ctd-chip ctd-chip-wn">${esc(c.T('tdLate', { t: c.minText(m.lateMin) }))}</span>` : '');
         const li = m.timeline.map((it) => {
             if (it.k === 'in') return `<li><span class="ctd-dt"></span><div><b>${esc(c.clock(it.min))}</b> ${esc(c.T('tdTlIn'))}${it.prev ? ` <span class="ctd-tm">· ${esc(c.T('tdYesterday'))}</span>` : ''} ${late(it)}${tag(it)}</div></li>`;
             if (it.k === 'out') return `<li><span class="ctd-dt"></span><div><b>${esc(c.clock(it.min))}</b> ${esc(c.T('tdTlOut'))}${it.worked === undefined ? '' : ` <span class="ctd-tm">· ${esc(c.T('tdTlWorked', { t: c.minText(it.worked) }))}</span>`} ${tag(it)}${whyHtml(c, it)}</div></li>`;
-            if (it.k === 'back') return `<li><span class="ctd-dt ctd-dt-br"></span><div><b>${esc(c.clock(it.min))}</b> ${esc(c.T(it.meal ? 'tdTlMealBack' : 'tdTlBack'))}${it.dur === undefined ? '' : ` <span class="ctd-tm">· ${esc(c.T('tdTlDur', { t: c.minText(it.dur) }))}</span>`}${spot(it.pid)}</div></li>`;
+            if (it.k === 'back') return `<li><span class="ctd-dt ctd-dt-br"></span><div><b>${esc(c.clock(it.min))}</b> ${esc(c.T(it.meal ? 'tdTlMealBack' : 'tdTlBack'))}${it.dur === undefined ? '' : ` <span class="ctd-tm">· ${esc(c.T('tdTlDur', { t: c.minText(it.dur) }))}</span>`}${ok(it)}${spot(it.pid)}</div></li>`;
             if (it.k === 'break') {
                 if (it.ongoing) return `<li><span class="ctd-dt ctd-dt-br ctd-dt-now"></span><div><b>${esc(fromText(c, c.clock(it.from)))}</b> <span class="ctd-tm">${esc(c.T(it.meal ? 'tdTlMealOn' : 'tdTlBreakOn', { t: c.minText(it.min) }))}</span>${spot(it.pid)}</div></li>`;
-                return `<li><span class="ctd-dt ctd-dt-br"></span><div><b>${esc(c.clock(it.from))}</b> ${esc(c.T(it.meal ? 'tdTlMeal' : 'tdTlBreak'))}${spot(it.pid)}</div></li>`;
+                return `<li><span class="ctd-dt ctd-dt-br"></span><div><b>${esc(c.clock(it.from))}</b> ${esc(c.T(it.meal ? 'tdTlMeal' : 'tdTlBreak'))}${ok(it)}${spot(it.pid)}</div></li>`;
             }
             if (it.k === 'extra') return `<li><span class="ctd-dt ctd-dt-xt"></span><div><b>${esc(`${c.clock(it.from)} – ${c.clock(it.to)}`)}</b> ${esc(c.T('tdTlExtra'))} <span class="ctd-tm">· ${esc(c.minText(it.dur))}${it.prev ? ` · ${esc(c.T('tdYesterday'))}` : ''}</span> <span class="ctd-chip ctd-chip-xt">${esc(c.T('tdAdded'))}</span>${it.note ? ` <span class="ctd-tm">“${esc(it.note)}”</span>` : ''}</div></li>`;
             if (it.k === 'now') return `<li><span class="ctd-dt ctd-dt-now"></span><div><b>${esc(c.T('tdTlNow', { h: clock12(c, it.at) }))}</b> <span class="ctd-tm">${esc(c.T('tdTlNowSub', { t: c.minText(it.worked) }))}</span></div></li>`;
@@ -452,7 +454,10 @@ function make(opts = {}) {
     // la confirmación de lo que se acaba de checar (30 s, mientras se puede deshacer)
     function confirmHtml(c, st, m) {
         const esc = c.esc; const p = st.last; const key = (p.meal && { break_start: 'tdDoneMeal', break_end: 'tdDoneMealBack' }[p.kind]) || { in: 'tdDoneIn', out: 'tdDoneOut', break_start: 'tdDoneBreak', break_end: 'tdDoneBack' }[p.kind] || 'tdDoneIn';
-        const chip = chipOf(c, p); const noGeo = p.geoState && p.geoState !== 'ok' && p.inside == null;
+        // Face ID o huella: si quedó confirmada se ve junto a la hora; si se canceló o falló, se dice (la checada ya quedó guardada)
+        const notFaced = !!(c.S.notice && String(c.S.notice.text || '').includes(c.T('savedNoFace')));
+        const faceChip = faceOf(p).face ? ` <span class="ctd-chip ctd-chip-ok">✓ ${esc(c.T('tdFace'))}</span>` : notFaced ? ` <span class="ctd-chip ctd-chip-wn">${esc(c.T('tdNoFace'))}</span>` : '';
+        const chip = `${chipOf(c, p)}${faceChip}`; const noGeo = p.geoState && p.geoState !== 'ok' && p.inside == null;
         const noGeoNote = noGeo ? `<div class="chk-notice chk-warn" role="note">${c.ICONS.warn}<span>${esc(c.T('tdNoGeo'))}</span></div>` : '';
         const seeDay = `<button type="button" class="chk-link" data-a="p:seeday" data-act="chk-p-seeday">${esc(c.T('tdSeeDay'))}</button>`;
         if (p.kind === 'out') {

@@ -21,7 +21,7 @@ const TXT = {
         chk_nav_umbral: 'Umbral', chk_nav_umbral_aria: 'Volver a Umbral, el menú inicial', chk_nav_sum: 'Análisis', chk_nav_punch: 'Checar', chk_nav_days: 'Mis checadas', chk_nav_stats: 'Análisis', chk_nav_time: 'Tiempo', chk_nav_jor: 'Mi jornada',
         chk_which: 'Tu negocio', chk_loading: 'Cargando…', chk_gone: 'Este servicio no está disponible ahora.',
         chk_mode_aria: 'Qué Checador quieres usar', chk_mode_personal: 'Personal', chk_mode_biz: 'Empleos', chk_mode_team: 'Equipo', chk_mode_jobs: 'Trabajos', chk_sub_jobs: 'Varios clientes en un día: tú marcas y cada cliente ve si sigues ahí.', chk_st_working: 'Trabajando', chk_st_break: 'En descanso', chk_st_left: 'Saliste {t}', chk_st_none: 'Sin checar', chk_st_pend: '{n} por ver', chk_st_in: '{n} en turno', chk_st_open: '1 en curso', chk_st_n: '{n} hoy', chk_st_group: 'Mi grupo', chk_sub_personal: 'Tu cuenta personal: solo tú ves esto.', chk_sub_team: 'Grupos de checadas con las personas de tu equipo.',
-        chk_pf_title: 'Checador', chk_pf_intro: 'Lo que se llena una sola vez. Después solo checas.', chk_pf_jor: 'Mi jornada', chk_pf_jor_s: 'Cuántas horas trabajas cada día', chk_pf_places: 'Mis lugares', chk_pf_places_s: 'Para saber si checas dentro o fuera', chk_pf_loc: 'Mi ubicación', chk_pf_loc_s: 'Ver y cambiar tu permiso', chk_loc_on: 'Permitida', chk_loc_off: 'Apagada', chk_pf_emps: 'Mis empleos y grupos', chk_pf_emps_s: 'Tu código, tus empleos y tus grupos', chk_pf_cname: 'Mi nombre para clientes', chk_pf_cname_s: 'Y quitar clientes de tu lista',
+        chk_pf_title: 'Checador', chk_pf_intro: 'Lo que se llena una sola vez. Después solo checas.', chk_pf_face: 'Face ID o huella', chk_face_on: 'Activado en este celular', chk_face_off: 'Apagado en este celular', chk_face_h: 'Confirma tus checadas', chk_face_p: 'Al checar, tu celular te pide Face ID o tu huella, y la checada queda como «Confirmada».', chk_face_1: 'SGN nunca ve ni guarda tu cara ni tu huella: eso lo revisa tu celular.', chk_face_2: 'Si falla o lo cancelas, tu checada se guarda igual, sin la marca.', chk_face_3: 'Quien revisa tus horas (tu grupo o tu negocio) ve la marca.', chk_face_4: 'Dice que alguien pudo desbloquear este celular (cara, huella o código), no que seas tú.', chk_face_5: 'Tu celular puede llamarlo «llave de acceso».', chk_face_btn_on: 'Activar en este celular', chk_face_btn_off: 'Quitar de este celular', chk_face_done: 'Listo: al checar te pedirá confirmar.', chk_face_removed: 'Se quitó de este celular.', chk_face_fail: 'No se activó. Inténtalo otra vez.', m_chk_face_on: 'Activa la confirmación con Face ID o huella en este celular.', m_chk_face_on_e: 'La activas y, al marcar tu entrada, miras el celular.', m_chk_face_off: 'Deja de pedir Face ID o huella al checar en este celular.', m_chk_face_off_e: 'Cambias de celular: la quitas del anterior.', chk_pf_jor: 'Mi jornada', chk_pf_jor_s: 'Cuántas horas trabajas cada día', chk_pf_places: 'Mis lugares', chk_pf_places_s: 'Para saber si checas dentro o fuera', chk_pf_loc: 'Mi ubicación', chk_pf_loc_s: 'Ver y cambiar tu permiso', chk_loc_on: 'Permitida', chk_loc_off: 'Apagada', chk_pf_emps: 'Mis empleos y grupos', chk_pf_emps_s: 'Tu código, tus empleos y tus grupos', chk_pf_cname: 'Mi nombre para clientes', chk_pf_cname_s: 'Y quitar clientes de tu lista',
         m_chk_pf_open: 'Abre esa parte de tu Checador, donde se llena una sola vez.', m_chk_pf_open_e: 'Tocas «Mi jornada» para poner tu horario.',
         chk_inv_h: 'Tu Checador personal', chk_inv_p: 'Checa por tu cuenta, pon tu jornada y mira tu tiempo extra. Empieza con tu mes de prueba.', chk_inv_btn: 'Empezar mi mes de prueba',
         chk_data_title: 'Mis datos del Checador personal', chk_data_hint: 'Tu jornada, los días que marcaste en tu año, tus lugares, tus checadas y tus trabajos (clientes y visitas) son solo tuyos. Puedes bajarlos o borrarlos cuando quieras.', chk_data_yo: 'Tienes datos guardados del Checador personal. Puedes bajarlos o borrarlos cuando quieras.',
@@ -75,7 +75,7 @@ const TXT = {
         chk_nav_umbral: 'Umbral', chk_nav_umbral_aria: 'Back to Umbral, the main menu', chk_nav_sum: 'Analysis', chk_nav_punch: 'Clock', chk_nav_days: 'My punches', chk_nav_stats: 'Analysis', chk_nav_time: 'Time', chk_nav_jor: 'My schedule',
         chk_which: 'Your business', chk_loading: 'Loading…', chk_gone: 'This service is not available right now.',
         chk_mode_aria: 'Which time clock do you want to use', chk_mode_personal: 'Personal', chk_mode_biz: 'Employers', chk_mode_team: 'Team', chk_mode_jobs: 'Jobs', chk_sub_jobs: 'Several clients in a day: you mark and each client sees whether you are still there.', chk_st_working: 'Working', chk_st_break: 'On break', chk_st_left: 'Left {t}', chk_st_none: 'No punch', chk_st_pend: '{n} to review', chk_st_in: '{n} on shift', chk_st_open: '1 in progress', chk_st_n: '{n} today', chk_st_group: 'My group', chk_sub_team: 'Groups of punches with the people of your team.', chk_sub_personal: 'Your personal account: only you see this.',
-        chk_pf_title: 'Time clock', chk_pf_intro: 'What you fill in just once. After that you only clock.', chk_pf_jor: 'My schedule', chk_pf_jor_s: 'How many hours you work each day', chk_pf_places: 'My places', chk_pf_places_s: 'To know whether you clock inside or outside', chk_pf_loc: 'My location', chk_pf_loc_s: 'See and change your permission', chk_loc_on: 'Allowed', chk_loc_off: 'Off', chk_pf_emps: 'My jobs and groups', chk_pf_emps_s: 'Your code, your jobs and your groups', chk_pf_cname: 'My name for clients', chk_pf_cname_s: 'And remove clients from your list',
+        chk_pf_title: 'Time clock', chk_pf_intro: 'What you fill in just once. After that you only clock.', chk_pf_face: 'Face ID or fingerprint', chk_face_on: 'On for this phone', chk_face_off: 'Off for this phone', chk_face_h: 'Confirm your punches', chk_face_p: 'When you clock, your phone asks for Face ID or your fingerprint, and the punch is marked “Confirmed”.', chk_face_1: 'SGN never sees or keeps your face or fingerprint: your phone checks it.', chk_face_2: 'If it fails or you cancel, your punch is still saved, without the mark.', chk_face_3: 'Whoever reviews your hours (your group or your business) sees the mark.', chk_face_4: 'It says someone could unlock this phone (face, fingerprint or code), not that it was you.', chk_face_5: 'Your phone may call it a “passkey”.', chk_face_btn_on: 'Turn on for this phone', chk_face_btn_off: 'Remove from this phone', chk_face_done: 'Done: it will ask you to confirm when you clock.', chk_face_removed: 'Removed from this phone.', chk_face_fail: 'It was not turned on. Try again.', m_chk_face_on: 'Turns on Face ID or fingerprint confirmation on this phone.', m_chk_face_on_e: 'You turn it on and, when you clock in, you look at your phone.', m_chk_face_off: 'Stops asking for Face ID or fingerprint when you clock on this phone.', m_chk_face_off_e: 'You change phones: you remove it from the old one.', chk_pf_jor: 'My schedule', chk_pf_jor_s: 'How many hours you work each day', chk_pf_places: 'My places', chk_pf_places_s: 'To know whether you clock inside or outside', chk_pf_loc: 'My location', chk_pf_loc_s: 'See and change your permission', chk_loc_on: 'Allowed', chk_loc_off: 'Off', chk_pf_emps: 'My jobs and groups', chk_pf_emps_s: 'Your code, your jobs and your groups', chk_pf_cname: 'My name for clients', chk_pf_cname_s: 'And remove clients from your list',
         m_chk_pf_open: 'Opens that part of your time clock, where you fill it in just once.', m_chk_pf_open_e: 'You tap “My schedule” to set your hours.',
         chk_inv_h: 'Your personal time clock', chk_inv_p: 'Clock on your own, set your schedule and see your overtime. Start with your trial month.', chk_inv_btn: 'Start my trial month',
         chk_data_title: 'My personal time clock data', chk_data_hint: 'Your schedule, your places, your punches and your jobs (clients and visits) are only yours. You can download or delete them whenever you want.', chk_data_yo: 'You have personal time clock data saved. You can download or delete it whenever you want.',
@@ -167,11 +167,19 @@ window.MiChk = function MiChk(H) {
     const jorVisible = () => !!(jor && (persAccess() || bizVisible() || groupMember()) && modes().length); // quien solo tiene empleo o solo checa en un grupo también entra: ahí ve su horario y el año que le armaron
     const mineOk = () => persOn() && persAccess();
     const empsOk = () => !!(emp && bizOn()) || teamOn();
-    const PF = [['jor', jorVisible], ['places', () => mineOk() && !!window.ChkPersonal], ['loc', () => mineOk() && !!window.ChkPersonal], ['emps', empsOk], ['cname', () => !!jobs && mineOk()]];
+    // Face ID o huella (mi-face.js): solo si este celular lo tiene y la persona usa el Checador de alguna manera
+    const faceOk = () => !!(window.MiFace && window.MiFace.supported() && (mineOk() || bizVisible() || groupMember()));
+    if (window.MiFace) window.MiFace.init((m, p, b) => H.api(m, p, b), (ok) => { if (ok && /^me-pf-(chk|face)$/.test(S.view)) H.render(); });
+    const PF = [['jor', jorVisible], ['places', () => mineOk() && !!window.ChkPersonal], ['loc', () => mineOk() && !!window.ChkPersonal], ['emps', empsOk], ['cname', () => !!jobs && mineOk()], ['face', faceOk]];
+    const faceView = () => {
+        const on = window.MiFace.isOn(); C.facePainted = on;
+        const btn = on ? `<button type="button" class="mi-btn ghost" data-act="chk-face-off">${esc(T('chk_face_btn_off'))}</button>` : `<button type="button" class="mi-btn" data-act="chk-face-on">${esc(T('chk_face_btn_on'))}</button>`;
+        return `<div class="chk"><section class="mi-card"><h3>${esc(T('chk_face_h'))}</h3><p>${esc(T('chk_face_p'))}</p><ul class="chk-facel">${[1, 2, 3, 4, 5].map((n) => `<li>${esc(T(`chk_face_${n}`))}</li>`).join('')}</ul><p class="mi-muted" role="status"><b>${esc(T(on ? 'chk_face_on' : 'chk_face_off'))}</b></p>${btn}</section></div>`;
+    };
     const pfRows = () => PF.filter((r) => r[1]()).map((r) => r[0]);
     const pfVisible = () => visible() && pfRows().length > 0;
     const hasPlaces = () => visible() && pfRows().includes('places'); // su fila vive en el perfil principal, no en la lista del Checador
-    const PF_IC = { jor: ICON, loc: svg('<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>'), places: svg('<path d="M12 21s7-6.2 7-11.2A7 7 0 0 0 5 9.8C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.4"/>'), emps: svg('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>'), cname: svg('<path d="M3 11.5V4h7.5L21 14.5 13.5 22z"/><circle cx="7.5" cy="8.5" r="1.4"/>') };
+    const PF_IC = { jor: ICON, loc: svg('<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>'), places: svg('<path d="M12 21s7-6.2 7-11.2A7 7 0 0 0 5 9.8C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.4"/>'), emps: svg('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>'), cname: svg('<path d="M3 11.5V4h7.5L21 14.5 13.5 22z"/><circle cx="7.5" cy="8.5" r="1.4"/>'), face: svg('<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M9 9v1.5M15 9v1.5M12 9v4h-1M9 16c1.8 1.3 4.2 1.3 6 0"/>') };
     const CHEV = svg('<path d="M9 6l6 6-6 6"/>');
     let plc = null; // «Mis lugares» y «Mi ubicación»: la misma pieza del Checador personal (chk-personal.js), cada una en su pantalla
     const dropPlc = () => { if (plc) plc.destroy(); plc = null; };
@@ -181,7 +189,7 @@ window.MiChk = function MiChk(H) {
         const p = part || 'chk';
         if (p !== 'chk' && !pfRows().includes(p)) return;
         if (p === 'chk' && !/^me-pf-/.test(S.view)) C.listAcct = S.tab === 'me' && !S.view; // abierta desde Cuenta: su «‹ Atrás» regresa a Cuenta
-        if (S.view === 'me-pf-chk' || !/^me-pf-(jor|places|loc|emps|cname)$/.test(S.view)) C.from = { view: S.view, tab: S.tab };
+        if (S.view === 'me-pf-chk' || !/^me-pf-(jor|places|loc|emps|cname|face)$/.test(S.view)) C.from = { view: S.view, tab: S.tab };
         dropPlc(); if (jor) jor.drop(); C.tried = false; C.locOn = undefined;
         if (p === 'jor') jor.enter(type);
         S.modal = null; H.openMe(`me-pf-${p}`);
@@ -202,7 +210,7 @@ window.MiChk = function MiChk(H) {
         try { const st = await H.api('GET', `/chkp/state?lang=${H.lang()}`); C.locOn = !!st.consent && !locStopped(); } catch { C.locOn = null; }
         C.locBusy = false; if (S.view === 'me-pf-chk') H.render();
     }
-    const pfSub = (id) => { if (id !== 'loc') return T(`chk_pf_${id}_s`); if (C.locOn === undefined) loadLoc(); return C.locOn === true ? T('chk_loc_on') : C.locOn === false ? T('chk_loc_off') : T('chk_pf_loc_s'); };
+    const pfSub = (id) => { if (id === 'face') return T(window.MiFace.isOn() ? 'chk_face_on' : 'chk_face_off'); if (id !== 'loc') return T(`chk_pf_${id}_s`); if (C.locOn === undefined) loadLoc(); return C.locOn === true ? T('chk_loc_on') : C.locOn === false ? T('chk_loc_off') : T('chk_pf_loc_s'); };
     const pfList = () => `<p class="mi-muted" style="margin:0">${esc(T('chk_pf_intro'))}</p><div class="mi-wl">${pfRows().filter((id) => id !== 'places').map((id) => `<button type="button" class="mi-wr pf-part" data-act="chk-pf-open" data-part="${id}"><i class="mi-wi" aria-hidden="true">${PF_IC[id]}</i><span class="mi-wt"><b>${esc(T(`chk_pf_${id}`))}</b><small>${esc(pfSub(id))}</small></span><i class="mi-chv" aria-hidden="true">${CHEV}</i></button>`).join('')}</div>`;
     function empsView() {
         const work = emp && bizOn() ? emp.screen(C.info) : '';
@@ -213,6 +221,7 @@ window.MiChk = function MiChk(H) {
         if (p === 'jor') return jor ? jor.view() : '';
         if (p === 'places' || p === 'loc') return '<div id="chk-places-host" class="chk-main"></div>';
         if (p === 'emps') return empsView();
+        if (p === 'face') return faceOk() ? faceView() : '';
         return p === 'cname' && jobs ? jobs.nameView() : '';
     }
     // después de cada pintada de una de esas pantallas
@@ -231,6 +240,8 @@ window.MiChk = function MiChk(H) {
             return;
         }
         if (p === 'cname' && jobs) jobs.prime();
+        // se pide el reto antes de que toque el botón; si cambia lo que se sabe (activado o no), se vuelve a pintar
+        if (p === 'face' && window.MiFace) window.MiFace.prepare().then(() => { if (S.view === 'me-pf-face' && window.MiFace.isOn() !== C.facePainted) H.render(); });
     }
     // «Administrar grupo» (personas y reglas): desde «Hoy», desde Mi perfil o desde «Mi jornada»; al volver se regresa ahí
     async function openAdmin(gid) {
@@ -373,6 +384,7 @@ window.MiChk = function MiChk(H) {
     function personalAdapter(section) {
         const P = window.ChkPersonal;
         return {
+            confirm: window.MiFace ? window.MiFace.confirm : null,
             lang: () => H.lang(), scope: `${phoneKey()}.personal`, ownNav: false, helpActs: true, tiles: true, toast: (m) => H.toast(m), texts: P.TEXTS, tabs: P.TABS, rangeOf: P.rangeOf, ext: P.make({ openJornada: () => openPf('jor', 'personal'), backToLog: (m) => backToLog(m), scope: `${phoneKey()}.personal`, section, where: { api: (...a) => H.api(...a), daysPath: (q) => `/chkp/days?${q}`, lang: () => H.lang(), toast: (m) => H.toast(m), fail: (e, x) => H.fail(e, x) } }), afterDraw: () => syncNav(),
             queueOnAuth: true, // SESIÓN ÚNICA: una checada con la sesión ya cerrada se guarda en este celular y se manda al volver a entrar (ver ChkMine.js)
             api: async (method, sub, body) => {
@@ -387,6 +399,7 @@ window.MiChk = function MiChk(H) {
         if (report && report.isOpen()) { report.afterRender(); return; }
         if (C.top && home) { home.afterRender(); return; }
         if (Date.now() - C.stAt > 20000) loadBar();
+        if (window.MiFace) window.MiFace.prepare(); // el reto de Face ID o huella, listo antes de que toque «Entrada» (se vuelve a pedir cada 20 min)
         if (inJobs()) { if (persAccess()) jobs.afterRender(); return; }
         if (curMode() === 'team') { if (team) team.afterRender(); return; }
         const host = document.getElementById('chk-host'); if (!host || !window.ChkMine) return;
@@ -399,6 +412,7 @@ window.MiChk = function MiChk(H) {
         if (!C.ctl) {
             const base = `/chk/${encodeURIComponent(l.id)}`;
             C.ctl = window.ChkMine.mount(host, {
+                confirm: window.MiFace ? window.MiFace.confirm : null,
                 lang: () => H.lang(), scope: `${phoneKey()}.${l.id}`, ownNav: false, helpActs: true, tiles: true, toast: (m) => H.toast(m), afterDraw: () => syncNav(),
                 askInPunch: true, texts: { es: { ttSent: 'Solicitud enviada. La ves en Mis checadas.' }, en: { ttSent: 'Request sent. You see it in My punches.' } }, // «Pedir tiempo libre» es un botón de «Checar» (Daniel, 2026-12-23)
                 api: async (method, sub, body) => {
@@ -484,6 +498,14 @@ window.MiChk = function MiChk(H) {
 
     async function click(act, el) {
         if (act === 'chk-pf-open') { openPf(el.dataset.part); return; }
+        if (act === 'chk-face-on') {
+            try { H.toast(T(await window.MiFace.activate((person() && (person().nickname || person().name)) || 'Umbral') ? 'chk_face_done' : 'chk_face_fail')); } catch { H.toast(T('chk_face_fail')); }
+            H.render(); return;
+        }
+        if (act === 'chk-face-off') {
+            try { await window.MiFace.deactivate(); H.toast(T('chk_face_removed')); } catch (e) { if (!H.fail(e, true)) H.toast(H.errText(e)); }
+            H.render(); return;
+        }
         if (act === 'chk-t-admin') { await openAdmin(Number(el.dataset.id)); return; }
         if (act === 'chk-t-admin-back' && team) {
             const to = C.adminFrom; C.adminFrom = '';

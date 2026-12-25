@@ -12,7 +12,7 @@
 const bridge = require('./checadorBridge');
 
 module.exports = function registerEndChecadorPersonRoutes(app, deps) {
-    const { biz, rateLimit, read, writeLimiter, bad, idOf, personId } = deps;
+    const { biz, rateLimit, read, writeLimiter, bad, idOf, personId, face } = deps;
     // «Mi código»: uno por minuto mientras está a la vista (holgado para quien entra y sale de la pantalla)
     const myCode = rateLimit({ windowMs: 15 * 60 * 1000, max: 60, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `chkc${req.mi.person.id}` });
     const isOn = () => { const b = bridge.get(); return !!(b && b.isOn()); };
@@ -62,7 +62,12 @@ module.exports = function registerEndChecadorPersonRoutes(app, deps) {
     app.get('/api/public/mi/chk/:id/year', ...read, (req, res) => { const c = ctxOf(req, res); if (c) reply(res, c.b.year(c.u, req.query, en(req))); });
     app.get('/api/public/mi/chk/:id/where', ...read, (req, res) => { const c = ctxOf(req, res); if (c) reply(res, c.b.where(c.u, req.query, en(req))); });
     app.get('/api/public/mi/chk/:id/tt', ...read, (req, res) => { const c = ctxOf(req, res); if (c) reply(res, c.b.tt(c.u, req.query, en(req))); });
-    app.post('/api/public/mi/chk/:id/punch', ...read, writeLimiter, (req, res) => { const c = ctxOf(req, res); if (c) reply(res, c.b.punch(c.u, req.body, en(req))); });
+    app.post('/api/public/mi/chk/:id/punch', ...read, writeLimiter, (req, res) => {
+        const c = ctxOf(req, res); if (!c) return undefined;
+        const r = c.b.punch(c.u, req.body, en(req));
+        if (face && r.status === 200 && r.body) face.confirm(personId(req), 'chk_punches', req.body, r.body, { host: req.hostname }); // con Face ID o huella queda «confirmada»
+        return reply(res, r);
+    });
     app.post('/api/public/mi/chk/:id/undo', ...read, writeLimiter, (req, res) => { const c = ctxOf(req, res); if (c) reply(res, c.b.undo(c.u, idOf((req.body || {}).punchId), en(req))); });
     app.post('/api/public/mi/chk/:id/consent', ...read, writeLimiter, (req, res) => { const c = ctxOf(req, res); if (c) reply(res, c.b.consent(c.u, req.body, en(req))); });
     app.post('/api/public/mi/chk/:id/tt', ...read, writeLimiter, (req, res) => { const c = ctxOf(req, res); if (c) reply(res, c.b.ttCreate(c.u, req.body, en(req))); });

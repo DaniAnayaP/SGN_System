@@ -46,7 +46,7 @@ function offsetOf(zone, ms) {
 }
 
 // Una checada dentro de la lista de «Mis checadas»: hora, sitio y ubicación (`nextDay` = ya era el día siguiente al del turno)
-const dayPunch = (v, date, place) => ({ id: v.id, kind: v.kind, meal: !!v.meal, time: v.time, nextDay: v.localDate > date, inside: v.inside, geoState: v.geoState, place: v.inside === null ? '' : (place || ''), geo: v.geo ? { lat: v.geo.lat, lng: v.geo.lng, acc: v.geo.acc } : null, ...(v.flags && v.flags.includes('extra') ? { extra: true, note: v.note || '' } : {}) });
+const dayPunch = (v, date, place) => ({ id: v.id, kind: v.kind, meal: !!v.meal, time: v.time, nextDay: v.localDate > date, inside: v.inside, geoState: v.geoState, place: v.inside === null ? '' : (place || ''), geo: v.geo ? { lat: v.geo.lat, lng: v.geo.lng, acc: v.geo.acc } : null, ...(v.flags && v.flags.includes('extra') ? { extra: true, note: v.note || '' } : {}), ...(v.flags && v.flags.includes('face') ? { face: true } : {}) });
 const pad2 = (n) => String(n).padStart(2, '0');
 const nowIso = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
 const isDate = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) === s;
@@ -431,6 +431,7 @@ module.exports = function createEndChecadorDb(db, deps = {}) {
 
     // ------------------------------------------------------------------ análisis (las checadas → días)
     // Agrupa las checadas de una persona en TURNOS ABIERTOS: cada «Entrada» con su «Salida» y sus descansos. { sessions }
+    const faced = (r) => !r || String(r.flags || '').split(',').includes('face'); // sin fila de salida no resta: el turno sigue abierto
     function sessionsOf(rows) {
         const sessions = []; let cur = null; let brk = 0; let brkStart = null; let brkMeal = false;
         rows.forEach((r) => {
@@ -546,7 +547,7 @@ module.exports = function createEndChecadorDb(db, deps = {}) {
             if (outside) total.outsideCount += 1; if (noLoc) total.noLocCount += 1; if (noOut) total.noOutCount += 1;
             days.push({
                 date: d, absent: false, in: first.inRow.at_utc, inTz: first.tz, inTime: hhmm(localOf(first.inMs, first.tz).min), out: last.outRow ? last.outRow.at_utc : '', outTime: last.outRow ? hhmm(localOf(last.outMs, last.tz).min) : '', ongoing, noOut,
-                workedMin: worked, extraMin: extra, lateMin, outside, noLoc, sessions: list.length, breakMin: list.reduce((a, s) => a + s.breakMin, 0), mealMin: list.reduce((a, s) => a + s.mealMin, 0), addedMin: plus, early: list.filter((s) => s.early).map((s) => ({ ...earlyView(s.early), date: d })), inRowId: first.inRow.id, outRowId: last.outRow ? last.outRow.id : 0, shiftDay: isShiftDay, outNext: !!(last.outRow && last.outRow.local_date > d),
+                workedMin: worked, extraMin: extra, lateMin, outside, noLoc, sessions: list.length, breakMin: list.reduce((a, s) => a + s.breakMin, 0), mealMin: list.reduce((a, s) => a + s.mealMin, 0), addedMin: plus, face: list.every((s) => faced(s.inRow) && faced(s.outRow)), early: list.filter((s) => s.early).map((s) => ({ ...earlyView(s.early), date: d })), inRowId: first.inRow.id, outRowId: last.outRow ? last.outRow.id : 0, shiftDay: isShiftDay, outNext: !!(last.outRow && last.outRow.local_date > d),
             });
         }
         return { from, to, shift, rules, days, total };
