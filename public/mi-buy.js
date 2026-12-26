@@ -588,7 +588,7 @@ window.MiBuy = function MiBuy(H) {
     // al escribir solo se guarda el dato (sin repintar, así no se pierde el cursor)
     function input(event) {
         const el = event.target; const bf = el.dataset && el.dataset.bf; if (!bf) return false;
-        if (SH && (bf === 'sq' || bf === 'spaid')) { SH.input(el); return true; }
+        if (SH && (bf === 'sq' || bf === 'spaid' || bf === 'saddr')) { SH.input(el); return true; }
         const cash = () => { el.value = el.value.replace(/[^\d.,$\s]/g, '').slice(0, 20); return el.value; };
         const f = B.form; const r = B.review;
         if (B.page === 'form' && f) {

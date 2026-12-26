@@ -258,7 +258,7 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
     if (endUpdates) require('./endUpdatesRoutes')(app, { endUpdates, withPerson, secure, pageLimiter });
     // Noticias de SGN (2026-12-24): lo que se escribe para «Novedades»; ruta /api/public/mi/news en endNewsRoutes.js (la persona solo lee)
     if (endNews) require('./endNewsRoutes')(app, { endNews, bizNews: deps.endBizNews, people: store, ecApi, endCustomers, withPerson, secure, pageLimiter });
-    const finance = endFinance ? require('./endFinanceRoutes')(app, { rateLimit, endPersons: store, endCustomers, endFinance, endStore, access: endUmbral, ecApi, withPerson, secure, pageLimiter, authLimiter, verifyPassword }) : null;
+    const finance = endFinance ? require('./endFinanceRoutes')(app, { rateLimit, endPersons: store, endCustomers, endFinance, endStore, places: endChecadorPersonal, access: endUmbral, ecApi, withPerson, secure, pageLimiter, authLimiter, verifyPassword }) : null;
     // Oportunidades · Invertir (pieza 1): sus rutas /api/public/mi/opp/* viven en endOpportunitiesRoutes.js y usan la misma sesión de persona
     const opportunities = endOpportunities ? require('./endOpportunitiesRoutes')(app, { rateLimit, endOpportunities, endLoan, access: endUmbral, withPerson, secure, pageLimiter, logSaasTableChange, logAct }) : null;
     // Oportunidades · Adelanto de quincena (pieza 2): sus rutas /api/public/mi/adv/* viven en endAdvanceRoutes.js y usan la misma sesión de persona. Necesita los dos interruptores (Invertir y el suyo)

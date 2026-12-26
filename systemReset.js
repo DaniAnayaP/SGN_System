@@ -248,6 +248,7 @@ const TABLES = {
     ec_products: { action: WIPE, group: 'captures' },
     ec_orders: { action: WIPE, group: 'captures' },
     ec_order_lines: { action: WIPE, group: 'captures' },
+    ec_store_settings: { action: WIPE, group: 'captures' },
     // Noticias de los negocios (2026-12-24): lo que cada negocio escribe para «Novedades» es dato de los clientes: se va con ellos.
     ec_biz_news: { action: WIPE, group: 'captures' },
     // Mi cartera · Verificación del celular (2026-12-12): qué celular verificó cada persona, los códigos pedidos (solo su HMAC, que se borra al usarse o vencer) y los envíos (solo la huella del celular, para los límites): son datos de las personas

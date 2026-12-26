@@ -3,15 +3,19 @@
 // «Tienda» de la PERSONA (Daniel, 2026-12-26): /api/public/mi/shop* dentro de Finanzas › Por comprar. Las registra endFinanceRoutes.js, así llevan la MISMA puerta de Finanzas.
 //   · Solo los negocios a los que la persona está LIGADA (sus aliados), activos, y que publicaron algo. Se identifican por el enlace (linkId), que es de ella.
 //   · Los precios salen SIEMPRE de la base; la pantalla solo dice qué producto y cuántos.
+//   · Recoger en tienda o a domicilio (según lo que prendió el negocio), con día y hora de las que salen de su horario. A domicilio se manda la dirección: la de «Mis lugares» o una escrita; si el lugar no tenía, se le guarda.
 //   · «Ya lo recibí» anota el gasto en sus Finanzas (con su compra, para poder ponerle ticket o factura). SGN no cobra ni mueve dinero.
 //   · Los avisos (campana): el negocio confirmó, ya está listo, lo entregó o no pudo. Nunca montos.
 // ---------------------------------------------------------------------------
 const ef = require('./endFinance');
+const ec = require('./endCustomers');
+const { slotDays } = require('./endStoreDb');
 
 const WINDOW_DAYS = 14;
 const NOTICE_KINDS = ['confirmed', 'ready', 'delivered', 'rejected'];
+const CONFLICTS = ['STATE', 'GONE', 'TOO_MANY_OPEN', 'SLOT', 'MODE'];
 
-module.exports = function registerEndStorePersonRoutes(app, { shop, fin, persons, endCustomers, ecApi, info, mid, midWrite, limiter, bad, idOf, personId }) {
+module.exports = function registerEndStorePersonRoutes(app, { shop, fin, persons, endCustomers, ecApi, places, info, mid, midWrite, limiter, bad, idOf, personId }) {
     const orderLimiter = limiter(10 * 60 * 1000, 30);
     const isoOf = (stamp) => (stamp ? String(stamp).replace(' ', 'T') + 'Z' : '');
 
@@ -24,6 +28,10 @@ module.exports = function registerEndStorePersonRoutes(app, { shop, fin, persons
         }
         return out;
     }
+    // el horario del negocio es el de sus citas (Mis clientes › Servicios); sin guardar aún, el de partida
+    const scheduleOf = (clientId) => { const s = endCustomers.getSettings(clientId); return s ? s.schedule : ec.defaultSchedule(); };
+    // «Mis lugares» de la persona (su nombre y su dirección; el punto del mapa NO se le manda a ningún negocio)
+    const placesOf = (id) => { try { return places ? places.placesOf(id).map((p) => ({ id: p.id, name: p.name, address: p.address || '' })) : []; } catch { return []; } };
     const orderJson = (o, allies) => {
         const a = allies.find((x) => x.link.clientId === o.clientId);
         const view = a ? a.view : ecApi.viewOfClient(o.clientId);
@@ -31,6 +39,7 @@ module.exports = function registerEndStorePersonRoutes(app, { shop, fin, persons
             id: o.id, linkId: a ? a.link.id : 0, businessName: view ? view.name : '', status: o.status, totalCents: o.totalCents, currency: endCustomers.currencyOf(o.clientId), category: o.category,
             reason: o.reason, createdAt: isoOf(o.createdAt), confirmedAt: isoOf(o.confirmedAt), readyAt: isoOf(o.readyAt), closedAt: isoOf(o.closedAt), receivedAt: isoOf(o.receivedAt), movementId: o.movementId,
             lines: o.lines.map((l) => ({ productId: l.productId, name: l.name, qty: l.qty, priceCents: l.priceCents, category: l.category })),
+            mode: o.mode, slotDate: o.slotDate, slotFrom: o.slotFrom, slotTo: o.slotTo, address: o.address, feeCents: o.feeCents,
         };
     };
     function catalog(id) {
@@ -39,11 +48,15 @@ module.exports = function registerEndStorePersonRoutes(app, { shop, fin, persons
         for (const { link, view } of allies) {
             const products = shop.listPublic(link.clientId);
             if (!products.length) continue;
-            stores.push({ linkId: link.id, name: view.name, color: view.primary, currency: endCustomers.currencyOf(link.clientId), products });
+            const how = shop.settingsOf(link.clientId);
+            const timeZone = endCustomers.zoneOf(link.clientId);
+            stores.push({ linkId: link.id, name: view.name, color: view.primary, currency: endCustomers.currencyOf(link.clientId), products, modes: { pickup: how.pickup, delivery: how.delivery }, feeCents: how.feeCents, days: slotDays(timeZone, scheduleOf(link.clientId), Date.now()) });
         }
-        return { stores, orders: shop.listOrdersOfPerson(id).map((o) => orderJson(o, allies)) };
+        const orders = shop.listOrdersOfPerson(id);
+        const last = orders.filter((o) => o.mode === 'delivery' && o.address).sort((a, b) => b.id - a.id)[0];
+        return { stores, orders: orders.map((o) => orderJson(o, allies)), places: placesOf(id), lastAddress: last ? last.address : '' };
     }
-    const failFrom = (res, code) => bad(res, `SHOP_${code}`, code === 'NOT_FOUND' ? 404 : (code === 'STATE' || code === 'GONE' || code === 'TOO_MANY_OPEN') ? 409 : 400);
+    const failFrom = (res, code) => bad(res, `SHOP_${code}`, code === 'NOT_FOUND' ? 404 : CONFLICTS.includes(code) ? 409 : 400);
 
     app.get('/api/public/mi/shop', ...mid(), (req, res) => res.json(catalog(personId(req))));
 
@@ -52,8 +65,15 @@ module.exports = function registerEndStorePersonRoutes(app, { shop, fin, persons
         const b = req.body && typeof req.body === 'object' ? req.body : {};
         const link = persons.listLinks(id).find((l) => l.id === idOf(b.linkId));
         if (!link || !ecApi.viewOfClient(link.clientId)) return failFrom(res, 'NOT_FOUND');
-        const out = shop.createOrder(id, { clientId: link.clientId, customerId: link.customerId, uid: b.uid, lines: b.lines });
+        const out = shop.createOrder(id, {
+            clientId: link.clientId, customerId: link.customerId, uid: b.uid, lines: b.lines, mode: b.mode, date: b.date, from: b.from, address: b.address,
+            timeZone: endCustomers.zoneOf(link.clientId), schedule: scheduleOf(link.clientId),
+        });
         if (out.error) return failFrom(res, out.error);
+        // la dirección se captura UNA vez: si escogió un lugar de «Mis lugares» que no la tenía, se le guarda
+        if (!out.already && out.order.mode === 'delivery' && b.placeId && placesOf(id).some((p) => p.id === idOf(b.placeId) && !p.address)) {
+            try { places.updatePlace(id, idOf(b.placeId), { address: out.order.address }); } catch (err) { console.error('[tienda] no se guardó la dirección en el lugar:', err && err.code ? err.code : 'error'); }
+        }
         res.status(out.already ? 200 : 201).json({ order: orderJson(out.order, alliesOf(id)) });
     });
 
@@ -95,7 +115,7 @@ module.exports = function registerEndStorePersonRoutes(app, { shop, fin, persons
             const at = isoOf(o.updatedAt);
             if (Date.parse(at) < since) continue;
             const view = ecApi.viewOfClient(o.clientId);
-            if (view) out.push({ key: `shop:${o.id}:${o.status}`, source: 'shop', kind: o.status, at, orderId: o.id, businessName: view.name });
+            if (view) out.push({ key: `shop:${o.id}:${o.status}`, source: 'shop', kind: o.status === 'ready' && o.mode === 'delivery' ? 'onway' : o.status, at, orderId: o.id, businessName: view.name });
         }
         return out;
     }

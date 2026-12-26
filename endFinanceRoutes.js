@@ -15,7 +15,7 @@
 const ef = require('./endFinance');
 
 module.exports = function registerEndFinanceRoutes(app, deps) {
-    const { rateLimit, endPersons: persons, endCustomers, endFinance: fin, endStore, access, ecApi, withPerson, secure, pageLimiter, authLimiter, verifyPassword } = deps;
+    const { rateLimit, endPersons: persons, endCustomers, endFinance: fin, endStore, places, access, ecApi, withPerson, secure, pageLimiter, authLimiter, verifyPassword } = deps;
     const limiter = (windowMs, max) => rateLimit({ windowMs, max, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `p${req.mi.person.id}` });
     const writeLimiter = limiter(60 * 1000, 90);                    // cada captura, edición o borrado (la cola sin internet manda de a una)
     const receiptLimiter = limiter(10 * 60 * 1000, 20);             // fotos de tickets
@@ -286,7 +286,7 @@ module.exports = function registerEndFinanceRoutes(app, deps) {
     // «Por comprar» (2026-12-26): la lista de compras, leer el ticket y «Ya lo compré» (endFinanceBuyRoutes.js), con la misma puerta de Finanzas
     require('./endFinanceBuyRoutes')(app, { fin, read, gate, mid, midWrite, limiter, bad, idOf, personId, reader: require('./endConstanciaReader') });
     // «Tienda» (2026-12-26): comprar directo a los aliados; lleva la misma puerta de Finanzas (endStorePersonRoutes.js)
-    const shopRoutes = endStore ? require('./endStorePersonRoutes')(app, { shop: endStore, fin, persons, endCustomers, ecApi, info, mid, midWrite, limiter, bad, idOf, personId }) : null;
+    const shopRoutes = endStore ? require('./endStorePersonRoutes')(app, { shop: endStore, fin, persons, endCustomers, ecApi, places, info, mid, midWrite, limiter, bad, idOf, personId }) : null;
 
     // (Ya no hay barrido cada hora: antes borraba a quien llevaba 90 días con el servicio en pausa; sin pausa por negocio nadie pierde sus datos solo.)
 

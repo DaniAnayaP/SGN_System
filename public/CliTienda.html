@@ -385,7 +385,18 @@
             <div id="store-body">
             <p class="admin-hint store-legal" data-i18n="main.storeLegal"></p>
             <p class="admin-hint" id="store-settings-line"></p>
-            <section class="cli-section">
+            <section class="cli-section" data-help-key="storeDelivery">
+                <h2 class="cli-h"><span data-i18n="main.storeDelTitle"></span> <button type="button" class="admin-icon-btn" id="store-del-history" data-help-key="changeHistory"><i class="bx bx-history" aria-hidden="true"></i></button></h2>
+                <div class="store-del">
+                    <label class="store-check" data-help-key="storeDelPickup"><input type="checkbox" id="store-del-pickup"> <span data-i18n="main.storeDelPickup"></span></label>
+                    <label class="store-check" data-help-key="storeDelHome"><input type="checkbox" id="store-del-delivery"> <span data-i18n="main.storeDelHome"></span></label>
+                    <label class="store-fee" data-help-key="storeDelFee"><span data-i18n="main.storeDelFee"></span> <input type="text" id="store-del-fee" inputmode="decimal" maxlength="10" autocomplete="off"></label>
+                    <button type="button" class="btn" id="store-del-save" data-help-key="storeDelSave" data-i18n="main.storeSave"></button>
+                </div>
+                <p class="admin-hint" id="store-del-note" hidden></p>
+                <p class="admin-hint"><span id="store-del-hours"></span> <a href="CliServicios.html#cli-schedule-section" data-help-key="storeDelSchedule" data-i18n="main.storeDelSchedule"></a></p>
+            </section>
+            <section class="cli-section" id="pedidos">
                 <h2 class="cli-h" data-i18n="main.storeTitleO"></h2>
                 <p class="admin-hint" data-i18n="main.storeHintO"></p>
             <div class="data-table-wrapper" data-table-id="ec-pedidos" data-hidden-style="fade" data-header-tools="row" data-help-key="storeTableO">

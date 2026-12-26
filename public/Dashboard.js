@@ -17245,6 +17245,33 @@ function renderPrivacyNoticeRow(item) {
     row.append(tag, meta, desc, actions);
     return row;
 }
+// Aviso de la campana de la Tienda (solo Web): pedidos que nadie ha confirmado. «Ver pedidos» lleva a la pantalla; se apaga solo cuando ya no queda ninguno.
+function renderStoreNoticeRow(item) {
+    const row = document.createElement('div');
+    row.className = 'notifications-item notifications-item-unseen';
+    const tag = document.createElement('div');
+    tag.className = 'notifications-item-meta';
+    tag.style.fontWeight = '700';
+    tag.textContent = t('main.storeNoticeTag');
+    const meta = document.createElement('div');
+    meta.className = 'notifications-item-meta';
+    meta.textContent = formatNotificationDate(item.createdAt);
+    meta.title = timeStampTitle(item.createdAt);
+    const desc = document.createElement('div');
+    desc.className = 'notifications-item-desc';
+    desc.textContent = t('main.storeNoticeText', { n: item.count });
+    const actions = document.createElement('div');
+    actions.className = 'notifications-item-actions';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn';
+    btn.dataset.helpKey = 'storeNoticeOpen';
+    btn.textContent = t('main.storeNoticeBtn');
+    btn.addEventListener('click', () => { window.location.href = 'CliTienda.html#pedidos'; });
+    actions.appendChild(btn);
+    row.append(tag, meta, desc, actions);
+    return row;
+}
 function renderTreeNoticeRow(item) {
     if (item.kind === 'support') return renderSupportNoticeRow(item);
     if (item.kind === 'asset-alert' || item.kind === 'asset-activity') return renderAssetNoticeRow(item);
@@ -18015,6 +18042,7 @@ function renderActiveNotificationTab() {
             let row;
             if (item.kind === 'legal-notice') row = renderLegalNoticeRow(item);
             else if (item.kind === 'privacy-notice') row = renderPrivacyNoticeRow(item);
+            else if (item.kind === 'store-notice') row = renderStoreNoticeRow(item);
             else if (item.kind === 'color-updated' || item.kind === 'order-updated' || item.kind === 'notice-sent' || item.kind === 'access-denied' || item.kind === 'data-change' || item.kind === 'access-change' || item.kind === 'calibration' || item.kind === 'maintenance' || item.kind === 'asset-alert' || item.kind === 'asset-activity' || item.kind === 'support' || item.kind === 'sku-request' || item.kind === 'expansion' || item.kind === 'training' || item.kind === 'implementation' || item.kind === 'team-activity' || item.kind === 'explain-ready' || item.kind === 'shared-item') {
                 row = renderTreeNoticeRow(item);
                 // en Avisos, cada aviso llega contraído y se marca con «Ya lo revisé» (ver buildNoticeCard)
@@ -21696,6 +21724,7 @@ const TABLE_GRANT_PATHS = {
     'ec-ofertas': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-ofertas' },
     'ec-productos': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-tienda' },
     'ec-pedidos': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-tienda' },
+    'ec-entrega': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-tienda' },
     // Noticias de los negocios (Daniel, 2026-12-24): «Noticias» (hoja propia); mismo prefijo que db.js
     'ec-noticias': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-noticias' },
     // Mi cartera · Fechas especiales de mis aliados (Daniel, 2026-12-16, Pieza 4): «Fechas especiales» (hoja propia); mismo prefijo que db.js

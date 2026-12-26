@@ -1,6 +1,7 @@
 // ---------------------------------------------------------------------------
 // Mis clientes › Atención a clientes › Mi negocio › Tienda (Daniel, 2026-12-26): lo que el negocio vende a sus aliados de la app «Umbral» y los pedidos que le llegan para recoger.
 // Dos tablas estándar (ec-productos y ec-pedidos, con Control Interno); cada cambio queda en su historial. Los botones son del árbol (abilities): sin su hoja se ven bloqueados y el servidor los rechaza igual.
+// «Cómo entregas»: recoger en tienda y/o a domicilio (con su costo); los días y horas que se pueden escoger son los del horario del negocio (Mis clientes › Servicios).
 // Aquí no se cobra ni se guardan tarjetas: la persona paga en el negocio. Rutas en endStoreBusinessRoutes.js (/api/business/store/*). Los pedidos nuevos se buscan solos cada minuto.
 // ---------------------------------------------------------------------------
 (function () {
@@ -8,7 +9,7 @@ const C = window.CliCommon;
 const { t, esc } = C;
 const API = '/api/business/store';
 const TP = { table: 'ec-productos', group: 'menu.cliStore', columns: ['colProdName', 'colProdPrice', 'colProdCategory', 'colProdState', 'colProdOrders', 'colProdCreated'] };
-const TO = { table: 'ec-pedidos', group: 'menu.cliStore', columns: ['colOrdNumber', 'colOrdCustomer', 'colOrdLines', 'colOrdTotal', 'colOrdState', 'colOrdAt'] };
+const TO = { table: 'ec-pedidos', group: 'menu.cliStore', columns: ['colOrdNumber', 'colOrdCustomer', 'colOrdLines', 'colOrdTotal', 'colOrdState', 'colOrdMode', 'colOrdWhen', 'colOrdAddress', 'colOrdAt'] };
 const st = { ab: {}, data: null, text: '' };
 const $ = (id) => document.getElementById(id);
 // «2026-12-26 10:30:00» (UTC) → fecha y hora en la hora de quien mira
@@ -16,7 +17,22 @@ const whenText = (raw) => { if (!raw) return ''; const d = new Date(`${String(ra
 const money = (v) => C.priceText(v, st.data && st.data.currency);
 const catName = (c) => t(`main.storeCat_${c}`);
 const STATUS_CHIP = { sent: 'cli-chip-pending', confirmed: 'cli-chip-confirmed', ready: 'cli-chip-confirmed', delivered: 'cli-chip-done', rejected: 'cli-chip-cancelled', cancelled: 'cli-chip-off' };
-const statusText = (o) => t(`main.storeSt_${o.status}`);
+const statusText = (o) => t(o.status === 'ready' && o.mode === 'delivery' ? 'main.storeSt_onway' : `main.storeSt_${o.status}`);
+const modeText = (o) => t(o.mode === 'delivery' ? 'main.storeDelHome' : 'main.storeDelPickup');
+// el día y la hora que escogió la persona, en la hora del negocio
+const dayText = (date) => { if (!date) return ''; const d = new Date(`${date}T12:00:00`); return Number.isNaN(d.getTime()) ? date : d.toLocaleDateString(C.lang(), { weekday: 'short', day: 'numeric', month: 'short' }); };
+const slotText = (o) => (o.slotDate ? `${dayText(o.slotDate)} · ${o.slotFrom}–${o.slotTo}` : '');
+// «Lun–Sáb 10:00–19:00»: el horario semanal en un renglón (junta los días seguidos con las mismas horas)
+function hoursText(schedule) {
+    const name = (dow) => new Date(Date.UTC(2023, 0, 1 + dow)).toLocaleDateString(C.lang(), { weekday: 'short', timeZone: 'UTC' }); // 2023-01-01 fue domingo
+    const out = [];
+    for (const dow of [1, 2, 3, 4, 5, 6, 0]) {
+        const day = schedule[dow]; if (!day) continue;
+        const hours = `${day.open}–${day.close}`; const prev = out[out.length - 1];
+        if (prev && prev.hours === hours && prev.to === (dow + 6) % 7) prev.to = dow; else out.push({ from: dow, to: dow, hours });
+    }
+    return out.map((r) => `${r.from === r.to ? name(r.from) : `${name(r.from)}–${name(r.to)}`} ${r.hours}`).join(' · ');
+}
 const linesText = (o) => o.lines.map((l) => `${l.qty}× ${l.name}`).join(', ');
 
 (async function init() {
@@ -24,6 +40,9 @@ const linesText = (o) => o.lines.map((l) => `${l.qty}× ${l.name}`).join(', ');
         const role = await Dashboard.initDashboard({ activePage: document.body.dataset.activePage });
         if (!role) return;
         await load();
+        $('store-del-save')?.addEventListener('click', saveDelivery);
+        $('store-del-history')?.addEventListener('click', () => Dashboard.openChangeHistory('ec-entrega', st.data.clientId));
+        if (location.hash === '#pedidos') $('pedidos')?.scrollIntoView();
         const bar = $('filter-bar');
         bar?.addEventListener('data-table:filter-apply', () => { st.text = ($('filter-search-text')?.value || '').trim().toLowerCase(); drawTables(); });
         bar?.addEventListener('data-table:filter-clear', () => { st.text = ''; drawTables(); });
@@ -37,15 +56,16 @@ async function load(quiet) {
     try {
         const body = await C.api('GET', `${API}/overview`);
         if (quiet && JSON.stringify(body.orders) === JSON.stringify(st.data.orders) && JSON.stringify(body.products) === JSON.stringify(st.data.products)) return; // nada nuevo: no se repinta
-        apply(body);
+        apply(body, quiet);
     } catch (err) {
         console.error('Tienda: failed to load', err);
         if (!quiet) Dashboard.showToast(err && err.status === 403 ? C.errorText(err) : t('main.cliLoadError'), 'error');
     }
 }
 // Las rutas de escritura contestan con la pantalla completa ya al día
-function apply(body) {
+function apply(body, quiet) {
     st.data = body; st.ab = body.abilities || {};
+    if (!quiet) drawDelivery(); // el repaso de cada minuto no pisa lo que se esté cambiando
     const fresh = body.orders.filter((o) => o.status === 'sent').length;
     $('store-settings-line').textContent = t('main.storeSettingsLine', { n: body.products.length, max: body.limits.maxProducts, fresh });
     drawTables(); mountButtons();
@@ -79,10 +99,10 @@ function drawTables() {
     });
     C.drawTable({ tableKey: TP.table, group: TP.group, columns: TP.columns, rows: pRows, emptyText: t('main.storeEmptyP'), filteredText: t('main.emptyStateText'), hasAny: d.products.length > 0, downloadTitle: `${t('menu.catClientesNegocio')}_${t('main.storeTitleP')}` });
 
-    const oRows = d.orders.filter((o) => matches(st.text, String(o.id), o.customerName, linesText(o), statusText(o))).map((o) => {
+    const oRows = d.orders.filter((o) => matches(st.text, String(o.id), o.customerName, linesText(o), statusText(o), modeText(o), slotText(o), o.address)).map((o) => {
         const actions = [];
         if (o.status === 'sent') actions.push(actionBtn('bx-check', t('main.storeConfirm'), 'storeConfirm', ab.canAttend, () => move(o, 'confirmed')));
-        if (o.status === 'confirmed') actions.push(actionBtn('bx-package', t('main.storeReady'), 'storeReady', ab.canAttend, () => move(o, 'ready')));
+        if (o.status === 'confirmed') actions.push(actionBtn('bx-package', t(o.mode === 'delivery' ? 'main.storeOnWay' : 'main.storeReady'), 'storeReady', ab.canAttend, () => move(o, 'ready')));
         // un solo «siguiente paso» por pedido (confirmar → listo → entregado): así «Acciones» nunca pasa de tres botones y no se corta
         if (o.status === 'ready') actions.push(actionBtn('bx-check-double', t('main.storeDeliver'), 'storeDeliver', ab.canAttend, () => deliver(o)));
         if (o.status === 'sent' || o.status === 'confirmed') actions.push(actionBtn('bx-x', t('main.storeReject'), 'storeReject', ab.canAttend, () => openReject(o)));
@@ -95,11 +115,12 @@ function drawTables() {
         linesTd.title = o.lines.map((l) => `${l.qty}× ${l.name} · ${money(l.price)}`).join('\n');
         return {
             record: o, actions,
-            cells: [C.cell('colOrdNumber', o.id), C.cell('colOrdCustomer', o.customerName), linesTd, C.cell('colOrdTotal', money(o.total)), stateTd, C.cell('colOrdAt', whenText(o.createdAt))],
+            cells: [C.cell('colOrdNumber', o.id), C.cell('colOrdCustomer', o.customerName), linesTd, C.cell('colOrdTotal', money(o.total)), stateTd, C.cell('colOrdMode', modeText(o)), C.cell('colOrdWhen', slotText(o)), addressCell(o), C.cell('colOrdAt', whenText(o.createdAt))],
         };
     });
     C.drawTable({ tableKey: TO.table, group: TO.group, columns: TO.columns, rows: oRows, emptyText: t('main.storeEmptyO'), filteredText: t('main.emptyStateText'), hasAny: d.orders.length > 0, downloadTitle: `${t('menu.catClientesNegocio')}_${t('main.storeTitleO')}` });
 }
+function addressCell(o) { const td = C.cell('colOrdAddress', o.address); td.title = o.address; return td; }
 function mountButtons() {
     C.mountNewButton(TP.table, 'store-new', 'main.storeNew', 'storeNew', () => openForm(null));
     const btn = $('store-new');
@@ -117,6 +138,21 @@ async function send(method, path, body, doneKey) {
         if (err && err.status === 409) load(); // el pedido ya había cambiado: se vuelve a leer
         return false;
     }
+}
+
+// ---- cómo entrega ----
+function drawDelivery() {
+    const d = st.data.delivery; const can = !!st.ab.canEdit;
+    $('store-del-pickup').checked = d.pickup; $('store-del-delivery').checked = d.delivery; $('store-del-fee').value = d.fee ? String(d.fee) : '';
+    ['store-del-pickup', 'store-del-delivery', 'store-del-fee', 'store-del-save'].forEach((id) => { const el = $(id); el.disabled = !can || (id === 'store-del-delivery' && !d.canDeliver); el.title = can ? '' : lockedTitle(); });
+    const note = $('store-del-note'); note.hidden = d.canDeliver; note.textContent = d.canDeliver ? '' : t('main.storeDelNoKey');
+    const hours = hoursText(st.data.schedule);
+    $('store-del-hours').textContent = hours ? t('main.storeDelHours', { hours }) : t('main.storeDelNoHours');
+}
+async function saveDelivery() {
+    const btn = $('store-del-save'); btn.disabled = true;
+    await send('PUT', '/settings', { pickup: $('store-del-pickup').checked, delivery: $('store-del-delivery').checked, fee: $('store-del-fee').value.trim() }, 'main.storeSaved');
+    btn.disabled = !st.ab.canEdit;
 }
 
 // ---- productos ----
@@ -167,7 +203,7 @@ async function remove(p) {
 }
 
 // ---- pedidos ----
-const move = (o, status) => send('PUT', `/orders/${o.id}`, { status }, `main.storeDone_${status}`);
+const move = (o, status) => send('PUT', `/orders/${o.id}`, { status }, status === 'ready' && o.mode === 'delivery' ? 'main.storeDone_onway' : `main.storeDone_${status}`);
 async function deliver(o) {
     if (!(await Dashboard.confirm(t('main.storeDeliverAsk', { n: o.id, total: money(o.total) })))) return;
     await move(o, 'delivered');

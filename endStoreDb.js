@@ -4,10 +4,14 @@
 //   ec_products     lo que cada negocio vende: nombre, precio y en qué categoría de gasto entra (la de Finanzas). Oculto = no se ofrece
 //   ec_orders       el pedido que una persona manda a un negocio: sent → confirmed → ready → delivered (el negocio), o rejected (el negocio) / cancelled (la persona). received_at = ella ya lo anotó en sus gastos
 //   ec_order_lines  FOTO de lo pedido (nombre y precio del momento): si el producto cambia o se borra, el pedido no cambia
-// SGN no cobra, no guarda tarjetas ni mueve dinero: se paga directo en el negocio. No hay envíos a domicilio: es para recoger.
+//   ec_store_settings  cómo entrega cada negocio: recoger en tienda y/o envío a domicilio, y cuánto cobra por el envío (lo pone él). Sin fila = solo recoger
+// El pedido lleva cómo se entrega (recoger o a domicilio), el día y la hora (de las que salen del horario del negocio, el mismo de sus citas) y, a domicilio, la dirección CIFRADA (CHECADOR_ENC_KEY, AAD ec_orders|address|id).
+// SGN no cobra, no guarda tarjetas ni mueve dinero: se paga directo en el negocio.
 // El negocio solo ve lo que le piden a él (nunca la lista de compras ni los gastos de la persona).
 // ---------------------------------------------------------------------------
 const ef = require('./endFinance');
+const ec = require('./endCustomers');
+const { fromEnv } = require('./fieldCrypto');
 
 const NAME_MAX = 60;
 const REASON_MAX = 120;
@@ -21,6 +25,13 @@ const BIZ_MOVES = { confirmed: ['sent'], ready: ['confirmed'], delivered: ['conf
 const CANCEL_FROM = ['sent', 'confirmed'];
 const RECEIVE_FROM = ['confirmed', 'ready', 'delivered'];
 const UID_RE = /^[A-Za-z0-9-]{8,64}$/;
+const MODES = ['pickup', 'delivery'];
+const SLOT_WINDOW_MIN = 60; // cada horario que se escoge es de una hora
+const SLOT_DAYS = 7;        // de hoy a 6 días adelante
+const ADDRESS_MIN = 8;
+const ADDRESS_MAX = 200;
+const FEE_MAX_CENTS = 1000000;
+const ADDRESS_AAD = (id) => `ec_orders|address|${id}`;
 
 const clean = (v) => String(v).replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, ' ').replace(/\s+/g, ' ').trim();
 const chars = (v) => Array.from(v).length;
@@ -51,7 +62,38 @@ function readProduct(input, { partial = false } = {}) {
     return { fields: out };
 }
 
-module.exports = function createEndStoreDb(db, { endPersons }) {
+// Los días y horas que se pueden escoger, sacados del horario semanal del negocio (en SU zona): [{ date: 'YYYY-MM-DD', slots: [['10:00', '11:00'], …] }]
+function slotDays(timeZone, schedule, nowMs) {
+    const today = ec.utcMsToLocal(timeZone, nowMs).date;
+    const earliest = nowMs + ec.MIN_LEAD_MINUTES * 60000;
+    const out = [];
+    for (let i = 0; i < SLOT_DAYS; i += 1) {
+        const date = ec.addDays(today, i);
+        const hours = schedule[ec.weekdayOfDate(date)];
+        if (!hours) continue;
+        const close = ec.toMinutes(hours.close);
+        const slots = [];
+        for (let at = ec.toMinutes(hours.open); close - at >= 30; at += SLOT_WINDOW_MIN) {
+            const from = ec.fromMinutes(at);
+            if (ec.localToUtcMs(timeZone, date, from) >= earliest) slots.push([from, ec.fromMinutes(Math.min(at + SLOT_WINDOW_MIN, close))]);
+        }
+        if (slots.length) out.push({ date, slots });
+    }
+    return out;
+}
+
+// Lo que manda la pantalla del negocio sobre cómo entrega → { fields } o { code }. El costo del envío vacío o 0 = no se cobra envío
+function readSettings(input) {
+    const b = input && typeof input === 'object' ? input : {};
+    if (typeof b.pickup !== 'boolean' || typeof b.delivery !== 'boolean' || (!b.pickup && !b.delivery)) return { code: 'MODES' };
+    const none = b.fee === undefined || b.fee === null || String(b.fee).trim() === '' || Number(b.fee) === 0;
+    const feeCents = none ? 0 : ef.parseAmount(b.fee);
+    if (feeCents === null || feeCents > FEE_MAX_CENTS) return { code: 'FEE' };
+    return { fields: { pickup: b.pickup, delivery: b.delivery, feeCents } };
+}
+
+module.exports = function createEndStoreDb(db, { endPersons, crypto: cryptoOverride }) {
+    const fc = cryptoOverride || fromEnv('CHECADOR_ENC_KEY');
     db.exec(`
         CREATE TABLE IF NOT EXISTS ec_products (
             id          INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -97,9 +139,44 @@ module.exports = function createEndStoreDb(db, { endPersons }) {
             qty         INTEGER NOT NULL
         );
         CREATE INDEX IF NOT EXISTS idx_ec_order_lines ON ec_order_lines(order_id);
+        CREATE TABLE IF NOT EXISTS ec_store_settings (
+            client_id  INTEGER PRIMARY KEY REFERENCES clients(id) ON DELETE CASCADE,
+            pickup     INTEGER NOT NULL DEFAULT 1,
+            delivery   INTEGER NOT NULL DEFAULT 0,
+            fee_cents  INTEGER NOT NULL DEFAULT 0,
+            updated_at TEXT NOT NULL,
+            updated_by TEXT NOT NULL DEFAULT ''
+        );
     `);
+    // columnas nuevas en una tabla que ya existe en producción (ALTER TABLE no tiene «IF NOT EXISTS»)
+    const orderCols = new Set(db.prepare('PRAGMA table_info(ec_orders)').all().map((c) => c.name));
+    [['mode', "TEXT NOT NULL DEFAULT 'pickup'"], ['slot_date', "TEXT NOT NULL DEFAULT ''"], ['slot_from', "TEXT NOT NULL DEFAULT ''"], ['slot_to', "TEXT NOT NULL DEFAULT ''"],
+        ['slot_at', "TEXT NOT NULL DEFAULT ''"], ['address', "TEXT NOT NULL DEFAULT ''"], ['fee_cents', 'INTEGER NOT NULL DEFAULT 0']]
+        .forEach(([name, def]) => { if (!orderCols.has(name)) db.exec(`ALTER TABLE ec_orders ADD COLUMN ${name} ${def}`); });
+    // rotación de la llave: las direcciones se vuelven a cerrar con la llave de ahora
+    if (fc.ready()) {
+        db.prepare("SELECT id, address FROM ec_orders WHERE address <> ''").all().forEach((r) => {
+            try { if (!fc.textIsCurrent(r.address)) db.prepare('UPDATE ec_orders SET address = ? WHERE id = ?').run(fc.seal(fc.open(r.address, ADDRESS_AAD(r.id)), ADDRESS_AAD(r.id)), r.id); } catch { /* se queda como está */ }
+        });
+    }
+    const openAddress = (r) => { if (!r.address || !fc.ready()) return ''; try { return fc.open(r.address, ADDRESS_AAD(r.id)); } catch { return ''; } };
     const nowIso = () => new Date().toISOString().slice(0, 19).replace('T', ' '); // UTC, como las demás tablas ec_*
     const pid = (v) => Number(v) || 0;
+
+    // ---- cómo entrega el negocio ----
+    // delivery = lo que el negocio prendió Y se puede guardar la dirección cifrada (sin llave, a domicilio queda apagado)
+    function settingsOf(clientId) {
+        const r = db.prepare('SELECT * FROM ec_store_settings WHERE client_id = ?').get(pid(clientId));
+        const wanted = !!(r && r.delivery);
+        return { pickup: r ? !!r.pickup : true, delivery: wanted && fc.ready(), deliveryWanted: wanted, canDeliver: fc.ready(), feeCents: r ? r.fee_cents : 0 };
+    }
+    function saveSettings(clientId, f, by) {
+        const before = settingsOf(clientId);
+        db.prepare(`INSERT INTO ec_store_settings (client_id, pickup, delivery, fee_cents, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, ?)
+            ON CONFLICT(client_id) DO UPDATE SET pickup = excluded.pickup, delivery = excluded.delivery, fee_cents = excluded.fee_cents, updated_at = excluded.updated_at, updated_by = excluded.updated_by`)
+            .run(pid(clientId), f.pickup ? 1 : 0, f.delivery ? 1 : 0, f.feeCents, nowIso(), by || '');
+        return { before, settings: settingsOf(clientId) };
+    }
 
     // ---- productos ----
     const ORDERED_SQL = "(SELECT COUNT(DISTINCT l.order_id) FROM ec_order_lines l JOIN ec_orders o ON o.id = l.order_id WHERE l.product_id = p.id AND o.client_id = p.client_id AND o.status NOT IN ('cancelled', 'rejected')) AS ordered";
@@ -141,6 +218,7 @@ module.exports = function createEndStoreDb(db, { endPersons }) {
         id: r.id, clientId: r.client_id, customerId: r.customer_id, personId: r.person_id, customerName: r.customer_name || '', status: r.status, totalCents: r.total_cents, category: r.category,
         reason: r.reason || '', movementId: r.movement_id || 0, createdAt: r.created_at, confirmedAt: r.confirmed_at || '', readyAt: r.ready_at || '', closedAt: r.closed_at || '', receivedAt: r.received_at || '',
         updatedAt: r.updated_at, updatedBy: r.updated_by, lines: linesOf(r.id),
+        mode: r.mode || 'pickup', slotDate: r.slot_date || '', slotFrom: r.slot_from || '', slotTo: r.slot_to || '', address: openAddress(r), feeCents: r.fee_cents || 0,
     } : null);
     const SELECT_ORDER = 'SELECT o.*, c.name AS customer_name FROM ec_orders o LEFT JOIN ec_customers c ON c.id = o.customer_id';
     const listOrdersOfClient = (clientId, limit = 500) => db.prepare(`${SELECT_ORDER} WHERE o.client_id = ? ORDER BY o.id DESC LIMIT ?`).all(pid(clientId), limit).map(mapOrder);
@@ -149,7 +227,7 @@ module.exports = function createEndStoreDb(db, { endPersons }) {
     const listOrdersOfPerson = (personId, limit = 30) => db.prepare(`${SELECT_ORDER} WHERE o.person_id = ? ORDER BY CASE WHEN o.status IN ('sent', 'confirmed', 'ready') THEN 0 ELSE 1 END, o.id DESC LIMIT ?`).all(pid(personId), limit).map(mapOrder);
     const getOrderOfPerson = (personId, id) => mapOrder(db.prepare(`${SELECT_ORDER} WHERE o.person_id = ? AND o.id = ?`).get(pid(personId), pid(id)));
 
-    // input: { clientId, customerId, uid, lines: [{ productId, qty }] }. Los precios son SIEMPRE los de ahora en la base (lo que mande la pantalla no cuenta)
+    // input: { clientId, customerId, uid, lines: [{ productId, qty }], mode, date, from, address, timeZone, schedule }. Los precios y el costo del envío son SIEMPRE los de ahora en la base (lo que mande la pantalla no cuenta)
     const createOrder = db.transaction((personId, input) => {
         const { clientId, customerId, uid } = input;
         if (typeof uid !== 'string' || !UID_RE.test(uid)) return { error: 'UID' };
@@ -167,7 +245,19 @@ module.exports = function createEndStoreDb(db, { endPersons }) {
             lines.push({ productId: p.id, name: p.name, priceCents: p.price_cents, category: p.category, qty });
         }
         if (db.prepare(`SELECT COUNT(*) AS n FROM ec_orders WHERE person_id = ? AND client_id = ? AND status IN (${OPEN.map(() => '?').join(',')})`).get(pid(personId), pid(clientId), ...OPEN).n >= MAX_OPEN_ORDERS) return { error: 'TOO_MANY_OPEN' };
-        const total = lines.reduce((n, l) => n + l.priceCents * l.qty, 0);
+        const how = settingsOf(clientId); const mode = input.mode;
+        if (!MODES.includes(mode) || !how[mode]) return { error: 'MODE' };
+        const day = slotDays(input.timeZone, input.schedule, Date.now()).find((d) => d.date === input.date);
+        const slot = day && day.slots.find((s) => s[0] === input.from);
+        if (!slot) return { error: 'SLOT' };
+        let address = '';
+        if (mode === 'delivery') {
+            address = typeof input.address === 'string' ? clean(input.address) : '';
+            if (chars(address) < ADDRESS_MIN || chars(address) > ADDRESS_MAX || ef.looksLikeCardNumber(address)) return { error: 'ADDRESS' };
+        }
+        const fee = mode === 'delivery' ? how.feeCents : 0;
+        const slotAt = new Date(ec.localToUtcMs(input.timeZone, input.date, slot[0])).toISOString().slice(0, 19).replace('T', ' ');
+        const total = lines.reduce((n, l) => n + l.priceCents * l.qty, 0) + fee;
         const byCat = new Map(); for (const l of lines) byCat.set(l.category, (byCat.get(l.category) || 0) + l.priceCents * l.qty);
         const category = [...byCat.entries()].sort((a, b) => b[1] - a[1])[0][0]; // como gasto entra en la categoría donde más se va
         const at = nowIso();
@@ -175,6 +265,8 @@ module.exports = function createEndStoreDb(db, { endPersons }) {
             .run(pid(clientId), pid(customerId), pid(personId), uid, total, category, at, at).lastInsertRowid;
         const put = db.prepare('INSERT INTO ec_order_lines (order_id, product_id, name, price_cents, category, qty) VALUES (?, ?, ?, ?, ?, ?)');
         for (const l of lines) put.run(id, l.productId, l.name, l.priceCents, l.category, l.qty);
+        db.prepare('UPDATE ec_orders SET mode = ?, slot_date = ?, slot_from = ?, slot_to = ?, slot_at = ?, address = ?, fee_cents = ? WHERE id = ?')
+            .run(mode, input.date, slot[0], slot[1], slotAt, address ? fc.seal(address, ADDRESS_AAD(id)) : '', fee, id);
         return { order: getOrderOfPerson(personId, id) };
     });
 
@@ -211,11 +303,13 @@ module.exports = function createEndStoreDb(db, { endPersons }) {
             .run(pid(made.movementId), at, at, at, pid(personId), cur.id);
         return { before: cur, order: getOrderOfPerson(personId, id), movementId: made.movementId };
     });
-    // «Borrar mi cuenta»: el negocio conserva su venta (es su registro, como las citas); lo que aún no se entregaba se cancela y ya no queda ligado a la persona
+    // los pedidos que el negocio todavía no atiende (para su campana)
+    const countNew = (clientId) => db.prepare("SELECT COUNT(*) AS n, MAX(created_at) AS last FROM ec_orders WHERE client_id = ? AND status = 'sent'").get(pid(clientId));
+    // «Borrar mi cuenta»: el negocio conserva su venta (es su registro, como las citas); lo que aún no se entregaba se cancela y ya no queda ligado a la persona ni a su dirección
     const deleteAll = (personId) => {
         const at = nowIso();
         db.prepare("UPDATE ec_orders SET status = 'cancelled', closed_at = ?, updated_at = ? WHERE person_id = ? AND status IN ('sent', 'confirmed', 'ready')").run(at, at, pid(personId));
-        db.prepare('UPDATE ec_orders SET person_id = NULL, movement_id = NULL WHERE person_id = ?').run(pid(personId));
+        db.prepare("UPDATE ec_orders SET person_id = NULL, movement_id = NULL, address = '' WHERE person_id = ?").run(pid(personId));
         return true;
     };
     if (endPersons && typeof endPersons.onDeletePerson === 'function') endPersons.onDeletePerson(deleteAll);
@@ -223,10 +317,13 @@ module.exports = function createEndStoreDb(db, { endPersons }) {
     return {
         listProductsOfClient, getProduct, createProduct, updateProduct, deleteProduct, listPublic,
         listOrdersOfClient, getOrderOfClient, listOrdersOfPerson, getOrderOfPerson, createOrder, setStatus, cancelByPerson, receive, deleteAll,
-        limits: { name: NAME_MAX, reason: REASON_MAX, maxProducts: MAX_PRODUCTS, maxLines: MAX_LINES, maxQty: MAX_QTY, maxOpen: MAX_OPEN_ORDERS },
+        settingsOf, saveSettings, countNew,
+        limits: { name: NAME_MAX, reason: REASON_MAX, address: ADDRESS_MAX, maxProducts: MAX_PRODUCTS, maxLines: MAX_LINES, maxQty: MAX_QTY, maxOpen: MAX_OPEN_ORDERS },
     };
 };
 module.exports.readProduct = readProduct;
+module.exports.readSettings = readSettings;
+module.exports.slotDays = slotDays;
 module.exports.BIZ_MOVES = BIZ_MOVES;
 module.exports.CANCEL_FROM = CANCEL_FROM;
 module.exports.RECEIVE_FROM = RECEIVE_FROM;

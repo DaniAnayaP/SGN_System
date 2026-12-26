@@ -29,8 +29,8 @@ const TEXTS = {
         pJorTitle: 'Mi jornada', pJorText: 'Cuántas horas trabajas cada día. Lo que pases de esas horas cuenta como tiempo extra.', pJorQuick: 'Atajo', pJorHours: 'Horas por día', pJorDays: 'Días', pJorApply: 'Aplicar',
         pDaysMF: 'Lunes a viernes', pDaysMS: 'Lunes a sábado', pDaysAll: 'Todos los días', pRestWord: 'Descanso', pJorSave: 'Guardar', pJorSaved: 'Tu jornada quedó guardada.', pJorWeek: 'Tu semana: {t} en {n} día(s)',
         pDay0: 'Lunes', pDay1: 'Martes', pDay2: 'Miércoles', pDay3: 'Jueves', pDay4: 'Viernes', pDay5: 'Sábado', pDay6: 'Domingo',
-        pPlText: 'Tus lugares frecuentes. El Checador los usa para saber si checaste dentro o fuera. Es opcional.', pPlNone: 'Todavía no tienes lugares.', pPlName: 'Nombre del lugar', pPlRadius: 'Qué tan cerca cuenta como «dentro»', pPlAdd: 'Guardar con mi ubicación actual',
-        pPlNote: 'Tu celular te pedirá permiso. El lugar se guarda cifrado y solo tú lo ves.', pPlSaved: 'Lugar guardado.', pPlNoGeo: 'No pudimos saber dónde estás. Revisa el permiso de ubicación de tu celular.', pPlRemove: 'Quitar', pPlRemoved: 'Lugar quitado.',
+        pPlText: 'Tus lugares frecuentes. El Checador los usa para saber si checaste dentro o fuera, y su dirección sirve para tus pedidos a domicilio. Es opcional.', pPlAddr: 'Dirección para entregas (opcional)', pPlAddrAdd: 'Agregar dirección', pPlAddrEdit: 'Cambiar dirección', pPlAddrSave: 'Guardar dirección', pPlAddrCancel: 'Cancelar', pPlAddrSaved: 'Dirección guardada.', pPlNone: 'Todavía no tienes lugares.', pPlName: 'Nombre del lugar', pPlRadius: 'Qué tan cerca cuenta como «dentro»', pPlAdd: 'Guardar con mi ubicación actual',
+        pPlNote: 'Tu celular te pedirá permiso. El lugar se guarda cifrado y solo tú lo ves; si pides a domicilio, ese negocio ve la dirección.', pPlSaved: 'Lugar guardado.', pPlNoGeo: 'No pudimos saber dónde estás. Revisa el permiso de ubicación de tu celular.', pPlRemove: 'Quitar', pPlRemoved: 'Lugar quitado.',
         pPlAsk: '¿Quitar «{name}»?', pPlYes: 'Sí, quitar', pPlNo: 'No', pPlMax: 'Ya tienes 20 lugares. Quita uno para agregar otro.', pPlM: '{m} m',
     },
     en: {
@@ -50,8 +50,8 @@ const TEXTS = {
         pJorTitle: 'My schedule', pJorText: 'How many hours you work each day. What goes over those hours counts as overtime.', pJorQuick: 'Shortcut', pJorHours: 'Hours per day', pJorDays: 'Days', pJorApply: 'Apply',
         pDaysMF: 'Monday to Friday', pDaysMS: 'Monday to Saturday', pDaysAll: 'Every day', pRestWord: 'Rest', pJorSave: 'Save', pJorSaved: 'Your schedule was saved.', pJorWeek: 'Your week: {t} in {n} day(s)',
         pDay0: 'Monday', pDay1: 'Tuesday', pDay2: 'Wednesday', pDay3: 'Thursday', pDay4: 'Friday', pDay5: 'Saturday', pDay6: 'Sunday',
-        pPlText: 'Your frequent places. The Time clock uses them to know if you punched inside or outside. It is optional.', pPlNone: 'You do not have places yet.', pPlName: 'Name of the place', pPlRadius: 'How close counts as “inside”', pPlAdd: 'Save with my current location',
-        pPlNote: 'Your phone will ask for permission. The place is stored encrypted and only you see it.', pPlSaved: 'Place saved.', pPlNoGeo: 'We could not tell where you are. Check the location permission of your phone.', pPlRemove: 'Remove', pPlRemoved: 'Place removed.',
+        pPlText: 'Your frequent places. The Time clock uses them to know if you punched inside or outside, and their address works for your home delivery orders. It is optional.', pPlAddr: 'Delivery address (optional)', pPlAddrAdd: 'Add address', pPlAddrEdit: 'Change address', pPlAddrSave: 'Save address', pPlAddrCancel: 'Cancel', pPlAddrSaved: 'Address saved.', pPlNone: 'You do not have places yet.', pPlName: 'Name of the place', pPlRadius: 'How close counts as “inside”', pPlAdd: 'Save with my current location',
+        pPlNote: 'Your phone will ask for permission. The place is stored encrypted and only you see it; if you order home delivery, that business sees the address.', pPlSaved: 'Place saved.', pPlNoGeo: 'We could not tell where you are. Check the location permission of your phone.', pPlRemove: 'Remove', pPlRemoved: 'Place removed.',
         pPlAsk: 'Remove “{name}”?', pPlYes: 'Yes, remove', pPlNo: 'No', pPlMax: 'You already have 20 places. Remove one to add another.', pPlM: '{m} m',
     },
 };
@@ -99,11 +99,12 @@ function make(opts = {}) {
     const noticeHtml = (c) => (c.S.notice ? `<div class="chk-notice chk-${c.S.notice.kind}" role="status">${c.S.notice.kind === 'ok' ? c.ICONS.ok : c.ICONS.warn}<span>${c.esc(c.S.notice.text)}</span></div>` : '');
     function placesHtml(c) {
         const T = c.T; const esc = c.esc;
-        const list = (X.places || []).map((p) => `<li class="chk-req"><div><b>${esc(p.name)}</b> · <span class="chk-muted">${esc(T('pPlM', { m: p.radiusM }))}</span></div><div>${X.confirmDel === p.id
+        const addrForm = (p) => `<form class="chk-form" data-a="p:addrsave" data-act="chk-p-placeaddrsave"><label>${esc(T('pPlAddr'))}<input type="text" name="address" maxlength="200" autocomplete="street-address" value="${esc(p.address || '')}"></label><button type="submit" class="chk-btn chk-primary"${X.busy ? ' disabled' : ''}>${esc(T('pPlAddrSave'))}</button><button type="button" class="chk-link" data-a="p:addrno" data-act="chk-p-placeaddrno">${esc(T('pPlAddrCancel'))}</button></form>`;
+        const list = (X.places || []).map((p) => `<li class="chk-req"><div><b>${esc(p.name)}</b> · <span class="chk-muted">${esc(T('pPlM', { m: p.radiusM }))}</span>${p.address && X.editAddr !== p.id ? `<br><span class="chk-muted chk-small">${esc(p.address)}</span>` : ''}</div>${X.editAddr === p.id ? addrForm(p) : ''}<div>${X.confirmDel === p.id
             ? `<span>${esc(T('pPlAsk', { name: p.name }))}</span> <button type="button" class="chk-link" data-a="p:delyes:${p.id}" data-act="chk-p-placedelyes">${esc(T('pPlYes'))}</button> <button type="button" class="chk-link" data-a="p:delno" data-act="chk-p-placedelno">${esc(T('pPlNo'))}</button>`
-            : `<button type="button" class="chk-link" data-a="p:del:${p.id}" data-act="chk-p-placedel">${esc(T('pPlRemove'))}</button>`}</div></li>`).join('');
+            : `${X.editAddr === p.id ? '' : `<button type="button" class="chk-link" data-a="p:addr:${p.id}" data-act="chk-p-placeaddr">${esc(T(p.address ? 'pPlAddrEdit' : 'pPlAddrAdd'))}</button> `}<button type="button" class="chk-link" data-a="p:del:${p.id}" data-act="chk-p-placedel">${esc(T('pPlRemove'))}</button>`}</div></li>`).join('');
         const full = (X.places || []).length >= 20;
-        const add = full ? `<p class="chk-muted">${esc(T('pPlMax'))}</p>` : `<form class="chk-form" data-a="p:place" data-act="chk-p-placeadd"><label>${esc(T('pPlName'))}<input type="text" name="name" maxlength="60" required autocomplete="off"></label><label>${esc(T('pPlRadius'))}<select name="radius">${RADIUS.map((r) => `<option value="${r}"${r === 200 ? ' selected' : ''}>${esc(T('pPlM', { m: r }))}</option>`).join('')}</select></label><button type="submit" class="chk-btn chk-primary"${X.busy ? ' disabled' : ''}>${esc(T('pPlAdd'))}</button><p class="chk-muted chk-small">${esc(T('pPlNote'))}</p></form>`;
+        const add = full ? `<p class="chk-muted">${esc(T('pPlMax'))}</p>` : `<form class="chk-form" data-a="p:place" data-act="chk-p-placeadd"><label>${esc(T('pPlName'))}<input type="text" name="name" maxlength="60" required autocomplete="off"></label><label>${esc(T('pPlRadius'))}<select name="radius">${RADIUS.map((r) => `<option value="${r}"${r === 200 ? ' selected' : ''}>${esc(T('pPlM', { m: r }))}</option>`).join('')}</select></label><label>${esc(T('pPlAddr'))}<input type="text" name="address" maxlength="200" autocomplete="street-address"></label><button type="submit" class="chk-btn chk-primary"${X.busy ? ' disabled' : ''}>${esc(T('pPlAdd'))}</button><p class="chk-muted chk-small">${esc(T('pPlNote'))}</p></form>`;
         return `<p class="chk-muted">${esc(T('pPlText'))}</p>${noticeHtml(c)}${list ? `<ul class="chk-reqs">${list}</ul>` : (X.places ? `<p class="chk-muted">${esc(T('pPlNone'))}</p>` : `<p class="chk-muted">${esc(T('loading'))}</p>`)}${add}<p class="chk-muted chk-small">${esc(T('pLegal'))}</p>`;
     }
     // ---------- «Mi ubicación» (Mi perfil): se ve cómo está el permiso, qué se guarda, y se quita o se vuelve a dar. En «Checar» solo se avisa si está apagada ----------
@@ -128,6 +129,8 @@ function make(opts = {}) {
         if (a === 'tojor') return opts.openJornada ? opts.openJornada() : c.go('time'); // en Umbral, «Mi jornada» vive en Mi perfil
         if (a.startsWith('del:')) { X.confirmDel = Number(a.slice(4)); c.draw(); return undefined; }
         if (a === 'delno') { X.confirmDel = 0; c.draw(); return undefined; }
+        if (a.startsWith('addr:')) { X.editAddr = Number(a.slice(5)); X.confirmDel = 0; c.S.notice = null; c.draw(); return undefined; }
+        if (a === 'addrno') { X.editAddr = 0; c.draw(); return undefined; }
         if (a.startsWith('delyes:')) {
             const id = Number(a.slice(7)); X.confirmDel = 0;
             const r = await c.call('DELETE', `/places/${id}`, { lang: c.L() });
@@ -138,13 +141,23 @@ function make(opts = {}) {
     }
     async function submit(a, f, c) {
         if (FX && FX.mine(a)) return FX.submit(a, f, c);
+        if (a === 'addrsave') {
+            const id = X.editAddr; if (!id || X.busy) return;
+            const address = String(f.elements.address.value || '').trim();
+            X.busy = true; c.S.notice = null; c.draw();
+            const r = await c.call('PUT', `/places/${id}`, { address, lang: c.L() });
+            X.busy = false;
+            if (r.status === 200) { X.editAddr = 0; X.places = (X.places || []).map((p) => (p.id === id ? r.json.place : p)); c.S.notice = { kind: 'ok', text: c.T('pPlAddrSaved') }; } else c.S.notice = { kind: 'bad', text: c.errText(r) };
+            c.draw(); return;
+        }
         if (a === 'place') {
             const name = String(f.elements.name.value || '').trim(); const radiusM = Number(f.elements.radius.value);
+            const address = String((f.elements.address && f.elements.address.value) || '').trim();
             if (!name || X.busy) return;
             X.busy = true; c.S.notice = null; c.draw();
             const pos = await c.getPos();
             if (!pos.geo) { X.busy = false; c.S.notice = { kind: 'warn', text: c.T('pPlNoGeo') }; c.draw(); return; }
-            const r = await c.call('POST', '/places', { name, radiusM, lat: pos.geo.lat, lng: pos.geo.lng, lang: c.L() });
+            const r = await c.call('POST', '/places', { name, radiusM, lat: pos.geo.lat, lng: pos.geo.lng, address, lang: c.L() });
             X.busy = false;
             if (r.status === 201 || r.status === 200) { X.places = [...(X.places || []), r.json.place].sort((p, q) => String(p.name).localeCompare(String(q.name))); c.S.notice = { kind: 'ok', text: c.T('pPlSaved') }; } else c.S.notice = { kind: 'bad', text: c.errText(r) };
             c.draw();

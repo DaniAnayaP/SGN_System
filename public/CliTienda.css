@@ -5,3 +5,7 @@
 .data-table-new-record-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .store-legal { max-width: 52rem; margin: 0 0 0.4rem; }
 td[data-col="colOrdLines"] { max-width: 24rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.store-del { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.25rem; }
+.store-check, .store-fee { display: inline-flex; align-items: center; gap: 0.4rem; margin: 0; }
+.store-fee input { width: 7rem; }
+td[data-col="colOrdAddress"] { max-width: 18rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

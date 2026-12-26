@@ -4300,6 +4300,7 @@ const TABLE_CHANGES_SYSTEM_META = {
     'ec-ofertas': { area: 'Atención a clientes', modulo: 'Mis clientes', pantalla: 'Ofertas' },
     'ec-productos': { area: 'Atención a clientes', modulo: 'Mis clientes', pantalla: 'Tienda' },
     'ec-pedidos': { area: 'Atención a clientes', modulo: 'Mis clientes', pantalla: 'Tienda' },
+    'ec-entrega': { area: 'Atención a clientes', modulo: 'Mis clientes', pantalla: 'Tienda' },
     // Noticias de los negocios (Daniel, 2026-12-24): la tabla de «Noticias» del negocio
     'ec-noticias': { area: 'Atención a clientes', modulo: 'Mis clientes', pantalla: 'Noticias' },
     // Mi cartera · Fechas especiales de mis aliados (Daniel, 2026-12-16, Pieza 4): la tabla de «Fechas especiales» del negocio
@@ -4707,6 +4708,7 @@ const TABLE_GRANT_PATHS = {
     'ec-ofertas': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-ofertas' },
     'ec-productos': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-tienda' },
     'ec-pedidos': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-tienda' },
+    'ec-entrega': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-tienda' },
     'ec-noticias': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-noticias' }, // Noticias de los negocios (hoja propia); mismo prefijo que Dashboard.js
     // Mi cartera · Fechas especiales de mis aliados (Daniel, 2026-12-16, Pieza 4): «Fechas especiales» (hoja propia; NO se reparte sola a nadie). Mantener igual que public/Dashboard.js.
     'ec-fechas': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-fechas' },

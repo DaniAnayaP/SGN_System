@@ -5,7 +5,7 @@
 // SU jornada (por día y por semana). No es una nómina ni sustituye a su contrato; nadie más ve nada de esto: ni el negocio, ni el equipo de SGN (SGN solo ve CONTEOS anónimos).
 //
 // Es APARTE del Checador del negocio (endChecadorDb.js): tablas propias, con la persona como dueña (person_id → ec_persons, sin client_id ni user_id), de modo que ninguna ruta del negocio llega aquí ni al revés.
-//   chkp_places    los lugares de la persona (un círculo: centro cifrado + radio). Hasta 20.
+//   chkp_places    los lugares de la persona (un círculo: centro cifrado + radio). Hasta 20. address = dirección escrita, opcional y cifrada (para entregas a domicilio, 2026-12-26).
 //   chkp_jornada   su jornada DE ANTES: una fila por día de la semana (0 = lunes … 6 = domingo) con los MINUTOS que le tocan ese día (0 = descanso). Se conserva para los días anteriores a su plan.
 //   chkp_plans     «Mi jornada» de ahora, una por registro: cada cuánto va (semana, catorcena, quincena o mes), su horario con la comida y los días que se repiten. chkp_plan_periods = los días de cada quincena o mes.
 //   chkp_punches   cada checada (entrada, salida, descanso, «abrió la app»). La hora es la REAL del toque (UTC). La UBICACIÓN va CIFRADA (AES-256-GCM, llave CHECADOR_ENC_KEY, AAD tabla|columna|id) y solo si aceptó el aviso.
@@ -17,6 +17,7 @@
 // de 0 min (todo lo trabajado ese día es extra) · sin jornada definida NO se calcula extra (no se afirma que todo es extra).
 // ---------------------------------------------------------------------------
 const { fromEnv } = require('./fieldCrypto');
+const { looksLikeCardNumber } = require('./endFinance');
 const base = require('./endChecadorDb'); // solo las funciones sueltas de fecha y distancia (nada del negocio)
 const PLAN = require('./endChecadorPlan'); // «Mi jornada» por semana, catorcena, quincena o mes (funciones puras)
 const { dayPunch } = base;
@@ -40,7 +41,7 @@ const MAX_RANGE_DAYS = 62;
 const MAX_PUNCHES_PER_DAY = 40;
 const MAX_EXPORT_PUNCHES = 20000;
 const GEO_REASONS = ['denied', 'unavailable', 'declined'];
-const LIMITS = { name: 60, radiusMin: 20, radiusMax: 2000, dayMaxMin: 960, stepMin: 5 };
+const LIMITS = { name: 60, address: 200, radiusMin: 20, radiusMax: 2000, dayMaxMin: 960, stepMin: 5 };
 const CONSENT_VERSION = 1;
 // PASOS 2 Y 4 (2026-12-22, «Sigue con los pasos 2 a 5 del Checador»): opciones de Mi jornada, avisos de olvido y «Corregir una checada». Todo APAGADO de fábrica y de OPCIONES CERRADAS (nada de números sueltos).
 // Las cifras son EJEMPLOS de la maqueta, [POR DEFINIR por Daniel]: los valores de fábrica son solo una propuesta y la persona escoge dentro de las opciones.
@@ -304,6 +305,8 @@ module.exports = function createEndChecadorPersonalDb(db, deps = {}) {
         );
     `);
 
+    addColumns(db, 'chkp_places', [['address', "TEXT NOT NULL DEFAULT ''"]]);
+
     const readSetting = (key) => { const r = db.prepare('SELECT value FROM system_state WHERE key = ?').get(key); return r ? r.value : null; };
     const writeSetting = (key, value) => db.prepare('INSERT INTO system_state (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(key, String(value));
     const isEnabled = () => readSetting(SWITCH_KEY) === '1';
@@ -508,7 +511,9 @@ module.exports = function createEndChecadorPersonalDb(db, deps = {}) {
     // ------------------------------------------------------------------ sus lugares
     const sealPlaceGeo = (id, obj) => fc.seal(JSON.stringify(obj), AAD('chkp_places', 'geo', id));
     const openPlaceGeo = (id, text) => { if (!text) return null; try { return JSON.parse(fc.open(text, AAD('chkp_places', 'geo', id))); } catch { return null; } };
-    const placeView = (r) => { const g = fc.ready() ? openPlaceGeo(r.id, r.geo) : null; return { id: r.id, name: r.name, lat: g ? g.lat : null, lng: g ? g.lng : null, radiusM: r.radius_m, readable: !!g, createdAt: r.created_at }; };
+    const sealAddress = (id, text) => (text ? fc.seal(text, AAD('chkp_places', 'address', id)) : '');
+    const openAddress = (r) => { if (!r.address || !fc.ready()) return ''; try { return fc.open(r.address, AAD('chkp_places', 'address', r.id)); } catch { return ''; } };
+    const placeView = (r) => { const g = fc.ready() ? openPlaceGeo(r.id, r.geo) : null; return { id: r.id, name: r.name, lat: g ? g.lat : null, lng: g ? g.lng : null, radiusM: r.radius_m, readable: !!g, address: openAddress(r), createdAt: r.created_at }; };
     const placesOf = (pid) => db.prepare('SELECT * FROM chkp_places WHERE person_id = ? ORDER BY name COLLATE NOCASE, id').all(Number(pid) || 0).map(placeView);
     function readPlace(body, { partial = false } = {}) {
         const b = body && typeof body === 'object' ? body : {}; const f = {};
@@ -519,6 +524,7 @@ module.exports = function createEndChecadorPersonalDb(db, deps = {}) {
             if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) return { error: 'CHKP_PLACE_GEO' };
             f.lat = Math.round(lat * 1e6) / 1e6; f.lng = Math.round(lng * 1e6) / 1e6;
         }
+        if ('address' in b) { const address = oneLine(b.address, LIMITS.address); if (looksLikeCardNumber(address)) return { error: 'CHKP_PLACE_ADDRESS' }; f.address = address; }
         return { fields: f };
     }
     function createPlace(pid, f) {
@@ -528,7 +534,7 @@ module.exports = function createEndChecadorPersonalDb(db, deps = {}) {
         const now = nowIso(); let id = 0;
         db.transaction(() => {
             id = db.prepare("INSERT INTO chkp_places (person_id, name, geo, radius_m, created_at, updated_at) VALUES (?, ?, '', ?, ?, ?)").run(Number(pid), f.name, f.radiusM, now, now).lastInsertRowid;
-            db.prepare('UPDATE chkp_places SET geo = ? WHERE id = ?').run(sealPlaceGeo(id, { lat: f.lat, lng: f.lng }), id);
+            db.prepare('UPDATE chkp_places SET geo = ?, address = ? WHERE id = ?').run(sealPlaceGeo(id, { lat: f.lat, lng: f.lng }), sealAddress(id, f.address), id);
         })();
         return { ok: true, place: placeView(db.prepare('SELECT * FROM chkp_places WHERE id = ?').get(id)) };
     }
@@ -538,7 +544,8 @@ module.exports = function createEndChecadorPersonalDb(db, deps = {}) {
         if (!r) return { error: 'CHKP_NOT_FOUND', status: 404 };
         if (f.name && db.prepare('SELECT 1 FROM chkp_places WHERE person_id = ? AND name = ? COLLATE NOCASE AND id <> ?').get(Number(pid), f.name, r.id)) return { error: 'CHKP_PLACE_DUP', status: 409 };
         const cur = openPlaceGeo(r.id, r.geo) || { lat: 0, lng: 0 };
-        db.prepare('UPDATE chkp_places SET name = ?, radius_m = ?, geo = ?, updated_at = ? WHERE id = ?').run(f.name || r.name, f.radiusM || r.radius_m, sealPlaceGeo(r.id, { lat: f.lat !== undefined ? f.lat : cur.lat, lng: f.lng !== undefined ? f.lng : cur.lng }), nowIso(), r.id);
+        const geo = f.lat === undefined && f.lng === undefined ? r.geo : sealPlaceGeo(r.id, { lat: f.lat !== undefined ? f.lat : cur.lat, lng: f.lng !== undefined ? f.lng : cur.lng }); // cambiar solo el nombre o la dirección no toca el punto
+        db.prepare('UPDATE chkp_places SET name = ?, radius_m = ?, geo = ?, address = ?, updated_at = ? WHERE id = ?').run(f.name || r.name, f.radiusM || r.radius_m, geo, f.address === undefined ? r.address : sealAddress(r.id, f.address), nowIso(), r.id);
         return { ok: true, place: placeView(db.prepare('SELECT * FROM chkp_places WHERE id = ?').get(r.id)) };
     }
     function deletePlace(pid, id) {
@@ -956,7 +963,7 @@ module.exports = function createEndChecadorPersonalDb(db, deps = {}) {
 
     // ------------------------------------------------------------------ cifrado: al arrancar, vuelve a cerrar con la llave de ahora (rotación)
     let last = { at: '', sealed: 0, resealed: 0, errors: 0, skipped: '' };
-    const SEALED = [{ table: 'chkp_punches', cols: ['geo', 'note'] }, { table: 'chkp_places', cols: ['geo'] }];
+    const SEALED = [{ table: 'chkp_punches', cols: ['geo', 'note'] }, { table: 'chkp_places', cols: ['geo', 'address'] }];
     function unknownKids() {
         const kids = new Set();
         SEALED.forEach((p) => p.cols.forEach((c) => db.prepare(`SELECT DISTINCT substr(${c}, 8, 8) AS k FROM ${p.table} WHERE ${c} LIKE 'enc:v1:%'`).all().forEach((r) => { if (/^[0-9a-f]{8}$/.test(r.k)) kids.add(r.k); })));

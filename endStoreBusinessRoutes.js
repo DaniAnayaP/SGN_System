@@ -2,7 +2,8 @@
 // ---------------------------------------------------------------------------
 // «Tienda» del NEGOCIO (Daniel, 2026-12-26): /api/business/store/* de la pantalla Mis clientes › Atención a clientes › Mi negocio › Tienda. server.js las registra con UNA llamada.
 //   · Con sesión del sistema y «Mis clientes» contratado. Ver la pantalla = su hoja en el árbol (la administración del cliente entra siempre a lo contratado); cada botón pide SU hoja.
-//   · Productos (ec-productos): agregar, cambiar u ocultar, borrar. Pedidos (ec-pedidos): confirmar, listo, entregado, rechazar. Cada cambio queda en el historial de su tabla.
+//   · Productos (ec-productos): agregar, cambiar u ocultar, borrar. Pedidos (ec-pedidos): confirmar, listo (o en camino), entregado, rechazar. Cada cambio queda en el historial de su tabla.
+//   · «Cómo entregas» (ec-entrega): recoger en tienda y/o envío a domicilio y el costo del envío; los días y horas salen del horario del negocio (el de sus citas). Lo cambia quien puede cambiar productos.
 //   · El negocio ve SOLO lo que le piden a él. SGN no cobra ni guarda tarjetas: se paga en el negocio.
 // ---------------------------------------------------------------------------
 const ec = require('./endCustomers');
@@ -16,6 +17,7 @@ const LEAF = 'cat-clientes-negocio/cat-clientes-negocio-tienda';
 const SCREEN = { area: 'Atención a clientes', modulo: 'Mis clientes', pantalla: 'Tienda' };
 const PRODUCTS = 'ec-productos';
 const ORDERS = 'ec-pedidos';
+const DELIVERY = 'ec-entrega';
 
 const MESSAGES = {
     EC_FORBIDDEN: 'No tienes permiso para esto en Mis clientes.',
@@ -28,6 +30,8 @@ const MESSAGES = {
     STORE_NOTHING: 'No hay nada que cambiar.',
     STORE_STATE: 'Ese pedido ya cambió: vuelve a cargar la pantalla.',
     STORE_RATE: 'Demasiadas acciones seguidas. Espera un momento.',
+    STORE_MODES: 'Deja al menos una forma de entrega: recoger en tienda o a domicilio.',
+    STORE_FEE: 'El costo del envío no es válido: déjalo vacío o escribe un monto con hasta 2 decimales.',
 };
 const MESSAGES_EN = {
     EC_FORBIDDEN: 'You do not have permission for this in My customers.',
@@ -40,6 +44,8 @@ const MESSAGES_EN = {
     STORE_NOTHING: 'There is nothing to change.',
     STORE_STATE: 'That order already changed: reload the screen.',
     STORE_RATE: 'Too many actions in a row. Wait a moment.',
+    STORE_MODES: 'Keep at least one way to deliver: pick up in store or home delivery.',
+    STORE_FEE: 'The delivery cost is not valid: leave it empty or type an amount with up to 2 decimals.',
 };
 const fail = (res, code, status = 400) => res.status(status).json({ code, message: (wantsEnglish(res.req) && MESSAGES_EN[code]) || MESSAGES[code] || code });
 
@@ -81,11 +87,14 @@ module.exports = function registerEndStoreBusinessRoutes(app, deps) {
 
     function overview(req, ab) {
         const clientId = req.user.clientId;
+        const how = store.settingsOf(clientId);
         return {
-            abilities: ab, currency: endCustomers.currencyOf(clientId), categories: ef.EXPENSE_CATEGORIES,
+            abilities: ab, currency: endCustomers.currencyOf(clientId), categories: ef.EXPENSE_CATEGORIES, clientId,
+            delivery: { pickup: how.pickup, delivery: how.deliveryWanted, canDeliver: how.canDeliver, fee: how.feeCents / 100 }, schedule: endCustomers.ensureSettings(clientId).schedule,
             products: store.listProductsOfClient(clientId).map((p) => ({ id: p.id, name: p.name, price: p.priceCents / 100, category: p.category, hidden: p.hidden, ordered: p.ordered, createdAt: p.createdAt, ...ci(req, p.createdAt) })),
             orders: store.listOrdersOfClient(clientId).map((o) => ({
                 id: o.id, customerName: o.customerName, status: o.status, total: o.totalCents / 100, reason: o.reason, createdAt: o.createdAt,
+                mode: o.mode, slotDate: o.slotDate, slotFrom: o.slotFrom, slotTo: o.slotTo, address: o.address, fee: o.feeCents / 100,
                 lines: o.lines.map((l) => ({ name: l.name, qty: l.qty, price: l.priceCents / 100 })), ...ci(req, o.createdAt),
             })),
             limits: store.limits,
@@ -96,6 +105,17 @@ module.exports = function registerEndStoreBusinessRoutes(app, deps) {
     app.get('/api/business/store/overview', requireAuth, (req, res) => {
         const ab = gate(req, res);
         if (!ab) return;
+        noStore(res); res.json(overview(req, ab));
+    });
+    app.put('/api/business/store/settings', requireAuth, writeLimiter, (req, res) => {
+        const ab = gate(req, res, 'canEdit');
+        if (!ab) return;
+        const read = es.readSettings(req.body);
+        if (read.code) return failFrom(res, read.code);
+        const { before, settings } = store.saveSettings(req.user.clientId, read.fields, changedByLabel(req));
+        const note = (key, a, b) => { if (String(a) !== String(b)) log(req, DELIVERY, req.user.clientId, clientName(req.user.clientId), 'update', key, a, b); };
+        const yes = (v) => (v ? 'Sí' : 'No');
+        note('main.colStorePickup', yes(before.pickup), yes(settings.pickup)); note('main.colStoreDelivery', yes(before.deliveryWanted), yes(settings.deliveryWanted)); note('main.colStoreFee', pesos(before.feeCents), pesos(settings.feeCents));
         noStore(res); res.json(overview(req, ab));
     });
     app.post('/api/business/store/products', requireAuth, writeLimiter, (req, res) => {
@@ -139,7 +159,8 @@ module.exports = function registerEndStoreBusinessRoutes(app, deps) {
         const out = store.setStatus(req.user.clientId, idOf(req.params.id), status, { reason: typeof body.reason === 'string' ? body.reason : '', by: changedByLabel(req) });
         if (out.error) return failFrom(res, out.error);
         const { before, order } = out;
-        log(req, ORDERS, order.id, orderLabel(order), 'update', FIELD_KEYS.status, STATUS_ES[before.status], status === 'rejected' && order.reason ? `${STATUS_ES[status]}: ${order.reason}` : STATUS_ES[status]);
+        const said = (s) => (s === 'ready' && order.mode === 'delivery' ? 'En camino' : STATUS_ES[s]);
+        log(req, ORDERS, order.id, orderLabel(order), 'update', FIELD_KEYS.status, said(before.status), status === 'rejected' && order.reason ? `${said(status)}: ${order.reason}` : said(status));
         noStore(res); res.json(overview(req, ab));
     });
 
@@ -148,5 +169,11 @@ module.exports = function registerEndStoreBusinessRoutes(app, deps) {
         if (!(err && (err.status === 400 || err.status === 413))) console.error('[tienda] error inesperado:', err && err.stack ? err.stack : err);
         res.status(err && (err.status === 400 || err.status === 413) ? err.status : 500).json({ code: 'ERROR' });
     });
-    return { PRODUCTS, ORDERS };
+    // Para la campana (solo Web): los pedidos nuevos que le tocan a quien puede atenderlos
+    function newOrdersFor(req) {
+        if (!req.user.clientId) return { n: 0 };
+        const ab = abilities(req);
+        return ab.contracted && ab.canView && ab.canAttend ? store.countNew(req.user.clientId) : { n: 0 };
+    }
+    return { PRODUCTS, ORDERS, newOrdersFor };
 };

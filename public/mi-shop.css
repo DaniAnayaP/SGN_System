@@ -47,3 +47,19 @@
 .shop-lines > div span:first-child { min-width: 0; overflow-wrap: anywhere; }
 .shop-lines > div span:last-child { white-space: nowrap; }
 .shop-lines .sum { padding-top: .3rem; border-top: 1px solid var(--mi-line); font-weight: 800; }
+/* cómo se entrega, día, hora y a dónde */
+.shop-how { display: grid; grid-template-columns: minmax(0, 1fr); gap: .45rem; min-width: 0; padding-top: .1rem; }
+.shop-how .by-lbl { margin: .3rem 0 0; }
+.shop-how .fin-chiprow { min-width: 0; }
+.shop-modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; padding: 3px; border-radius: 13px; background: var(--mi-soft); }
+.shop-modes button { min-width: 0; min-height: 2.6rem; padding: .25rem .3rem; border: 0; border-radius: 10px; background: none; color: var(--mi-muted); font: inherit; font-size: .88rem; font-weight: 800; line-height: 1.15; cursor: pointer; }
+.shop-modes button[aria-pressed="true"] { background: var(--mi-card); color: var(--fin-on); box-shadow: var(--mi-shadow); }
+.shop-modes button:focus-visible, .shop-addr:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+.shop-only { font-weight: 800; }
+.shop-addr { width: 100%; min-width: 0; min-height: 3.8rem; box-sizing: border-box; padding: .6rem .8rem; border: 1px solid var(--mi-line); border-radius: 12px; background: var(--mi-bg); color: var(--mi-text); font: inherit; font-size: 1rem; line-height: 1.35; resize: none; }
+.shop-note { font-size: .78rem; }
+.shop-warn { padding: .6rem .8rem; border-radius: 12px; background: color-mix(in srgb, var(--mi-warn) 12%, var(--mi-card)); font-weight: 700; }
+.shop-sub { display: flex; justify-content: space-between; gap: .6rem; color: var(--mi-muted); font-size: .9rem; font-variant-numeric: tabular-nums; }
+.shop-when { display: grid; gap: .15rem; padding: .65rem .8rem; border-radius: 12px; background: var(--mi-soft); overflow-wrap: anywhere; }
+.shop-when b { font-size: .92rem; }
+.shop-when small { color: var(--mi-muted); }

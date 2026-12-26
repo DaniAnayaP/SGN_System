@@ -3,7 +3,8 @@
 // Este archivo NO hace nada al cargarse: solo define window.MiShop y lo arma mi-buy.js.
 //   · Solo se ve cuando algún aliado publicó productos (o ya hay un pedido). Sin eso, «Por comprar» queda igual que siempre.
 //   · El carrito vive en el teléfono; al negocio solo le llega lo que se le manda a él. Los precios los pone el servidor: aquí solo se dice qué y cuántos.
-//   · No se cobra nada: se paga en el negocio al recoger. «Ya lo recibí» anota el gasto en tus Finanzas.
+//   · Se escoge cómo (recoger en tienda o a domicilio), qué día y a qué hora. A domicilio, la dirección sale de «Mis lugares» o se escribe.
+//   · No se cobra nada: se paga directo al negocio. «Ya lo recibí» anota el gasto en tus Finanzas.
 // Todo texto que viene del servidor se escapa con esc() antes de pintarse.
 // ---------------------------------------------------------------------------
 (function () {
@@ -16,6 +17,9 @@ const TXT = {
         shop_add: 'Agregar {n}', shop_minus: 'Quitar uno de {n}', shop_plus: 'Agregar otro de {n}', shop_each: '{p} c/u',
         shop_count1: '1 cosa', shop_count: '{n} cosas', shop_see_cart: 'Ver carrito', shop_total: 'Total aproximado',
         shop_empty_h: 'Tu carrito está vacío', shop_empty: 'Agrega cosas de tus aliados y mándales el pedido.', shop_go_stores: 'Ver tiendas', shop_gone: 'Algo de tu carrito ya no está a la venta y se quitó.',
+        shop_how_h: '¿Cómo lo quieres?', shop_pickup: 'Recoger en tienda', shop_delivery: 'A domicilio', shop_day_q: '¿Qué día?', shop_time_q: '¿A qué hora?', shop_today: 'Hoy', shop_tomorrow: 'Mañana',
+        shop_where_q: '¿A dónde?', shop_other_addr: 'Otra', shop_addr_ph: 'Calle, número, colonia y referencias', shop_addr_ph_place: 'Escribe la dirección de {p}', shop_addr_note: '{b} verá esta dirección.', shop_items: 'Productos', shop_fee: 'Envío',
+        shop_pick_time: 'Escoge la hora.', shop_pick_address: 'Escribe la dirección completa.', shop_no_days: 'El negocio no tiene horarios en los próximos 7 días.', shop_no_modes: 'Este negocio no recibe pedidos por ahora.', shop_st_onway: 'En camino', shop_step_onway: 'En camino',
         shop_send: 'Enviar pedido', shop_sending: 'Enviando…', shop_sent: 'Pedido enviado', shop_pay: 'Pagas directo al negocio. SGN no cobra ni guarda tarjetas.',
         shop_orders: 'Mis pedidos', shop_more: 'Ver todos ({n})', shop_less: 'Ver menos',
         shop_st_sent: 'Enviado', shop_st_confirmed: 'Confirmado', shop_st_ready: 'Listo para recoger', shop_st_delivered: 'Entregado', shop_st_received: 'Recibido', shop_st_rejected: 'No disponible', shop_st_cancelled: 'Cancelado',
@@ -24,13 +28,17 @@ const TXT = {
         shop_rejected: 'El negocio no puede surtir este pedido.', shop_reason: 'Motivo: {r}', shop_cancelled: 'Cancelaste este pedido.',
         shop_recv: 'Ya lo recibí', shop_cancel: 'Cancelar pedido', shop_cancel_ask: '¿Cancelar este pedido?', shop_cancel_no: 'No', shop_cancel_yes: 'Sí, cancelar', shop_cancel_done: 'Pedido cancelado', shop_see: 'Ver mi gasto y ponerle ticket',
         shop_paid: '¿Cuánto pagaste?', shop_paid_cur: 'El pedido está en {c}: escribe lo que pagaste en tu moneda.', shop_how: '¿Cómo pagaste?', shop_save: 'Guardar como gasto', shop_saved: 'Listo: quedó como gasto',
-        n_shop_group: 'Tus pedidos', n_shop_confirmed: '{b} confirmó tu pedido.', n_shop_ready: 'Tu pedido en {b} ya está listo para recoger.', n_shop_delivered: '{b} marcó tu pedido como entregado: di «Ya lo recibí».', n_shop_rejected: '{b} no puede surtir tu pedido.', n_go_order: 'Ver pedido',
-        e_SHOP_NOT_FOUND: 'Ese pedido o negocio ya no está disponible.', e_SHOP_STATE: 'El pedido ya cambió. Se volvió a leer.', e_SHOP_GONE: 'Algo ya no está a la venta. Revisa tu carrito.', e_SHOP_TOO_MANY_OPEN: 'Ya tienes 5 pedidos abiertos con este negocio. Espera a que avancen o cancela uno.', e_SHOP_LINES: 'Revisa tu carrito: hasta 30 cosas y 99 de cada una.', e_SHOP_UID: 'No se pudo enviar. Vuelve a intentar.',
+        n_shop_group: 'Tus pedidos', n_shop_confirmed: '{b} confirmó tu pedido.', n_shop_ready: 'Tu pedido en {b} ya está listo para recoger.', n_shop_onway: '{b} ya va en camino con tu pedido.', n_shop_delivered: '{b} marcó tu pedido como entregado: di «Ya lo recibí».', n_shop_rejected: '{b} no puede surtir tu pedido.', n_go_order: 'Ver pedido',
+        e_SHOP_NOT_FOUND: 'Ese pedido o negocio ya no está disponible.', e_SHOP_STATE: 'El pedido ya cambió. Se volvió a leer.', e_SHOP_GONE: 'Algo ya no está a la venta. Revisa tu carrito.', e_SHOP_TOO_MANY_OPEN: 'Ya tienes 5 pedidos abiertos con este negocio. Espera a que avancen o cancela uno.', e_SHOP_LINES: 'Revisa tu carrito: hasta 30 cosas y 99 de cada una.', e_SHOP_UID: 'No se pudo enviar. Vuelve a intentar.', e_SHOP_SLOT: 'Esa hora ya no está disponible. Escoge otra.', e_SHOP_MODE: 'El negocio cambió cómo entrega. Revisa tu carrito.', e_SHOP_ADDRESS: 'Revisa la dirección: escríbela completa y sin números de tarjeta.',
         m_buy_s_tab: 'Cambia entre tu lista, las tiendas de tus aliados y tu carrito.', m_buy_s_tab_e: 'Entras a «Tiendas» para echar la leche al carrito.',
         m_buy_s_ally: 'Muestra solo los productos de ese negocio.', m_buy_s_ally_e: 'Solo lo de la tienda de la esquina.',
         m_buy_s_plus: 'Agrega uno a tu carrito. Todavía no se pide nada.', m_buy_s_plus_e: 'Dos veces «＋»: llevas 2 leches.',
         m_buy_s_minus: 'Quita uno de tu carrito.', m_buy_s_minus_e: 'Te arrepientes de una: la quitas.',
-        m_buy_s_send: 'Manda el pedido a ese negocio para que te lo aparte. No se cobra: pagas al recoger.', m_buy_s_send_e: 'Mandas tu súper y pasas por él en la tarde.',
+        m_buy_s_send: 'Manda el pedido a ese negocio con el día, la hora y cómo lo quieres. Aquí no se cobra: le pagas al negocio.', m_buy_s_send_e: 'Mandas tu súper y pasas por él mañana a las 10.',
+        m_buy_s_mode: 'Di si pasas por tu pedido o quieres que te lo lleven.', m_buy_s_mode_e: '«A domicilio» cuando no puedes salir.',
+        m_buy_s_day: 'Escoge el día en que lo quieres.', m_buy_s_day_e: 'Mañana.',
+        m_buy_s_time: 'Escoge la hora. Son las del horario del negocio.', m_buy_s_time_e: 'De 10:00 a 11:00.',
+        m_buy_s_place: 'Usa la dirección de uno de «Mis lugares», u «Otra» para escribir una.', m_buy_s_place_e: 'Tocas «Casa» y ya queda la dirección.',
         m_buy_s_order: 'Abre ese pedido: en qué va y qué pediste.', m_buy_s_order_e: 'Para saber si ya está listo.',
         m_buy_s_more: 'Muestra todos tus pedidos o solo los últimos.', m_buy_s_more_e: 'Para buscar uno anterior.',
         m_buy_s_cancel: 'Cancela el pedido. Solo mientras el negocio no lo tenga listo.', m_buy_s_cancel_e: 'Ya no vas a poder pasar: lo cancelas.',
@@ -46,6 +54,9 @@ const TXT = {
         shop_add: 'Add {n}', shop_minus: 'Remove one {n}', shop_plus: 'Add another {n}', shop_each: '{p} each',
         shop_count1: '1 item', shop_count: '{n} items', shop_see_cart: 'View cart', shop_total: 'Approximate total',
         shop_empty_h: 'Your cart is empty', shop_empty: 'Add things from your allies and send them the order.', shop_go_stores: 'See stores', shop_gone: 'Something in your cart is no longer for sale and was removed.',
+        shop_how_h: 'How do you want it?', shop_pickup: 'Pick up in store', shop_delivery: 'Home delivery', shop_day_q: 'Which day?', shop_time_q: 'What time?', shop_today: 'Today', shop_tomorrow: 'Tomorrow',
+        shop_where_q: 'Where to?', shop_other_addr: 'Other', shop_addr_ph: 'Street, number, neighborhood and landmarks', shop_addr_ph_place: 'Type the address of {p}', shop_addr_note: '{b} will see this address.', shop_items: 'Products', shop_fee: 'Delivery',
+        shop_pick_time: 'Choose the time.', shop_pick_address: 'Type the full address.', shop_no_days: 'The business has no hours in the next 7 days.', shop_no_modes: 'This business is not taking orders right now.', shop_st_onway: 'On the way', shop_step_onway: 'On the way',
         shop_send: 'Send order', shop_sending: 'Sending…', shop_sent: 'Order sent', shop_pay: 'You pay the business directly. SGN does not charge or keep cards.',
         shop_orders: 'My orders', shop_more: 'See all ({n})', shop_less: 'See less',
         shop_st_sent: 'Sent', shop_st_confirmed: 'Confirmed', shop_st_ready: 'Ready for pickup', shop_st_delivered: 'Delivered', shop_st_received: 'Received', shop_st_rejected: 'Not available', shop_st_cancelled: 'Cancelled',
@@ -54,13 +65,17 @@ const TXT = {
         shop_rejected: 'The business cannot fill this order.', shop_reason: 'Reason: {r}', shop_cancelled: 'You cancelled this order.',
         shop_recv: 'I got it', shop_cancel: 'Cancel order', shop_cancel_ask: 'Cancel this order?', shop_cancel_no: 'No', shop_cancel_yes: 'Yes, cancel', shop_cancel_done: 'Order cancelled', shop_see: 'See my expense and add the receipt',
         shop_paid: 'How much did you pay?', shop_paid_cur: 'The order is in {c}: type what you paid in your currency.', shop_how: 'How did you pay?', shop_save: 'Save as an expense', shop_saved: 'Done: saved as an expense',
-        n_shop_group: 'Your orders', n_shop_confirmed: '{b} confirmed your order.', n_shop_ready: 'Your order at {b} is ready for pickup.', n_shop_delivered: '{b} marked your order as delivered: tap “I got it”.', n_shop_rejected: '{b} cannot fill your order.', n_go_order: 'View order',
-        e_SHOP_NOT_FOUND: 'That order or business is no longer available.', e_SHOP_STATE: 'The order already changed. It was reloaded.', e_SHOP_GONE: 'Something is no longer for sale. Check your cart.', e_SHOP_TOO_MANY_OPEN: 'You already have 5 open orders with this business. Wait for them to move or cancel one.', e_SHOP_LINES: 'Check your cart: up to 30 things and 99 of each.', e_SHOP_UID: 'It could not be sent. Try again.',
+        n_shop_group: 'Your orders', n_shop_confirmed: '{b} confirmed your order.', n_shop_ready: 'Your order at {b} is ready for pickup.', n_shop_onway: '{b} is on the way with your order.', n_shop_delivered: '{b} marked your order as delivered: tap “I got it”.', n_shop_rejected: '{b} cannot fill your order.', n_go_order: 'View order',
+        e_SHOP_NOT_FOUND: 'That order or business is no longer available.', e_SHOP_STATE: 'The order already changed. It was reloaded.', e_SHOP_GONE: 'Something is no longer for sale. Check your cart.', e_SHOP_TOO_MANY_OPEN: 'You already have 5 open orders with this business. Wait for them to move or cancel one.', e_SHOP_LINES: 'Check your cart: up to 30 things and 99 of each.', e_SHOP_UID: 'It could not be sent. Try again.', e_SHOP_SLOT: 'That time is no longer available. Choose another one.', e_SHOP_MODE: 'The business changed how it delivers. Check your cart.', e_SHOP_ADDRESS: 'Check the address: type it in full and without card numbers.',
         m_buy_s_tab: 'Switches between your list, your allies’ stores and your cart.', m_buy_s_tab_e: 'You open “Stores” to put milk in the cart.',
         m_buy_s_ally: 'Shows only that business’s products.', m_buy_s_ally_e: 'Only the corner store’s things.',
         m_buy_s_plus: 'Adds one to your cart. Nothing is ordered yet.', m_buy_s_plus_e: 'Tap “＋” twice: you have 2 milks.',
         m_buy_s_minus: 'Removes one from your cart.', m_buy_s_minus_e: 'You change your mind about one: remove it.',
-        m_buy_s_send: 'Sends the order to that business so they set it aside. Nothing is charged: you pay on pickup.', m_buy_s_send_e: 'You send your groceries and pick them up in the afternoon.',
+        m_buy_s_send: 'Sends the order to that business with the day, time and how you want it. Nothing is charged here: you pay the business.', m_buy_s_send_e: 'You send your groceries and pick them up tomorrow at 10.',
+        m_buy_s_mode: 'Say whether you pick it up or want it brought to you.', m_buy_s_mode_e: '“Home delivery” when you cannot go out.',
+        m_buy_s_day: 'Choose the day you want it.', m_buy_s_day_e: 'Tomorrow.',
+        m_buy_s_time: 'Choose the time. They come from the business hours.', m_buy_s_time_e: 'From 10:00 to 11:00.',
+        m_buy_s_place: 'Uses the address of one of “My places”, or “Other” to type one.', m_buy_s_place_e: 'Tap “Home” and the address is set.',
         m_buy_s_order: 'Opens that order: where it stands and what you ordered.', m_buy_s_order_e: 'To know if it is ready.',
         m_buy_s_more: 'Shows all your orders or only the latest.', m_buy_s_more_e: 'To find an earlier one.',
         m_buy_s_cancel: 'Cancels the order. Only while the business has not marked it ready.', m_buy_s_cancel_e: 'You cannot go anymore: you cancel it.',
@@ -81,7 +96,7 @@ const localDay = (stamp) => { const d = new Date(stamp); return Number.isNaN(d.g
 window.MiShop = function MiShop(H, ctx) {
     const { S, T, esc } = H;
     H.addTexts('es', TXT.es); H.addTexts('en', TXT.en);
-    const fresh = () => ({ data: null, loading: false, stale: true, error: '', seq: 0, tab: 'list', q: '', ally: 0, cart: null, cartOwner: '', orderId: 0, recv: null, busy: '', uids: {}, gone: false, allOrders: false });
+    const fresh = () => ({ data: null, loading: false, stale: true, error: '', seq: 0, tab: 'list', q: '', ally: 0, cart: null, cartOwner: '', orderId: 0, recv: null, busy: '', uids: {}, gone: false, allOrders: false, opts: {} });
     let X = fresh();
     const F = () => H.fin();
     const offline = () => navigator.onLine === false;
@@ -95,7 +110,32 @@ window.MiShop = function MiShop(H, ctx) {
     const orders = () => (X.data && X.data.orders) || [];
     const has = () => !!(stores().length || orders().length);
     const tab = () => (has() ? X.tab : 'list');
-    const statusOf = (o) => (o.receivedAt ? 'received' : o.status);
+    const statusOf = (o) => (o.receivedAt ? 'received' : o.status === 'ready' && o.mode === 'delivery' ? 'onway' : o.status);
+    const places = () => (X.data && X.data.places) || [];
+    // ---- día y hora ----
+    const nextDate = (date) => { const d = new Date(`${date}T12:00:00`); d.setDate(d.getDate() + 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+    const dayName = (date, short) => {
+        const today = ctx.today();
+        if (date === today) return T('shop_today');
+        if (date === nextDate(today)) return T('shop_tomorrow');
+        try { return new Intl.DateTimeFormat(H.locale(), short ? { weekday: 'short', day: 'numeric' } : { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(`${date}T12:00:00`)); } catch { return date; }
+    };
+    const slotText = (o) => (o.slotDate ? `${dayName(o.slotDate)} · ${o.slotFrom}–${o.slotTo}` : '');
+    // lo que la persona va escogiendo para el pedido de un negocio; solo vale lo que siga existiendo
+    function optOf(s) {
+        const o = X.opts[s.linkId] || (X.opts[s.linkId] = { mode: '', date: '', from: '', placeId: 0, address: null, error: '' });
+        if (!s.modes[o.mode]) o.mode = s.modes.pickup ? 'pickup' : s.modes.delivery ? 'delivery' : '';
+        let day = s.days.find((d) => d.date === o.date);
+        if (!day) { day = s.days[0]; o.date = day ? day.date : ''; o.from = ''; }
+        if (day && !day.slots.some((x) => x[0] === o.from)) o.from = '';
+        if (o.address === null) { // de entrada: la última dirección que usó, o la del primer lugar que la tenga
+            const last = (X.data && X.data.lastAddress) || '';
+            const place = places().find((p) => p.address && (!last || p.address === last));
+            o.placeId = place ? place.id : 0; o.address = place ? place.address : last;
+        }
+        return o;
+    }
+    const feeOf = (g) => (optOf(g.store).mode === 'delivery' ? g.store.feeCents : 0);
     const pendingOrder = (o) => !o.receivedAt && (ACTIVE.includes(o.status) || o.status === 'delivered');
 
     // ---- carrito (vive en el teléfono, por persona) ----
@@ -135,13 +175,13 @@ window.MiShop = function MiShop(H, ctx) {
 
     // ---- datos ----
     const searching = () => { const el = document.activeElement; return !!el && el.id === 'mi-shop-q'; };
-    const typing = () => { const el = document.activeElement; return !!el && (el.id === 'mi-shop-q' || el.id === 'mi-shop-paid'); };
+    const typing = () => { const el = document.activeElement; return !!el && !!el.dataset && ['sq', 'spaid', 'saddr'].includes(el.dataset.bf); };
     const paint = () => { if (!ctx.onScreen() || S.modal) return; if (searching()) refresh(); else if (!typing()) H.render(); };
     async function load(force) {
         if (X.loading || (!force && !X.stale)) return;
         if (offline()) return;
         const seq = ++X.seq; X.loading = true; X.stale = false;
-        try { const out = await H.api('GET', '/shop'); if (seq !== X.seq) return; X.data = { stores: out.stores || [], orders: out.orders || [] }; prune(); }
+        try { const out = await H.api('GET', '/shop'); if (seq !== X.seq) return; X.data = { stores: out.stores || [], orders: out.orders || [], places: out.places || [], lastAddress: out.lastAddress || '' }; prune(); }
         catch (e) { if (seq !== X.seq) return; H.fail(e, true); } // sin tienda no se estorba a la lista: se vuelve a pedir al entrar otra vez
         finally { if (seq === X.seq) { X.loading = false; paint(); } }
     }
@@ -189,6 +229,7 @@ window.MiShop = function MiShop(H, ctx) {
     function fits(g) {
         const sum = ctx.sum(); if (!sum || g.store.currency !== myCurrency()) return '';
         const by = new Map(); g.lines.forEach((l) => by.set(l.category, (by.get(l.category) || 0) + l.priceCents * l.qty));
+        if (feeOf(g)) { const top = [...by.entries()].sort((a, b) => b[1] - a[1])[0][0]; by.set(top, by.get(top) + feeOf(g)); } // el envío entra en la categoría donde más se va (igual que el servidor)
         return Array.from(by).map(([category, cents]) => {
             const c = (sum.categories || []).find((x) => x.category === category); if (!c || !c.budgetCents) return '';
             const left = c.budgetCents - c.spentCents; const cat = ctx.catName(category);
@@ -196,14 +237,36 @@ window.MiShop = function MiShop(H, ctx) {
             return cents <= left ? `<p class="by-fit ok">${esc(T('by_fit', { cat, v: fmt(left, g.store.currency) }))}</p>` : `<p class="by-fit bad">${esc(T('by_over', { cat, v: fmt(cents - left, g.store.currency) }))}</p>`;
         }).join('');
     }
+    // «¿Cómo lo quieres?», día, hora y (a domicilio) a dónde. Las filas de opciones se deslizan: no se hacen dos renglones
+    function howCard(g) {
+        const s = g.store; const o = optOf(s); const id = s.linkId;
+        if (!o.mode) return `<p class="shop-warn">${esc(T('shop_no_modes'))}</p>`;
+        const pick = (act, value, label, on) => `<button type="button" data-act="${act}" data-id="${id}" data-value="${esc(value)}" aria-pressed="${on}">${esc(label)}</button>`;
+        const label = (key) => `<span class="by-lbl">${esc(T(key))}</span>`;
+        const chips = (key, keep, body) => `${label(key)}<div class="fin-chiprow" role="group" aria-label="${esc(T(key))}" data-keepx="${keep}-${id}">${body}</div>`;
+        const modes = ['pickup', 'delivery'].filter((m) => s.modes[m]);
+        const how = modes.length > 1 ? `${label('shop_how_h')}<div class="shop-modes" role="group" aria-label="${esc(T('shop_how_h'))}">${modes.map((m) => pick('buy-s-mode', m, T(`shop_${m}`), o.mode === m)).join('')}</div>` : `${label('shop_how_h')}<p class="shop-only">${esc(T(`shop_${o.mode}`))}</p>`;
+        const day = s.days.find((d) => d.date === o.date);
+        const when = !day ? `<p class="shop-warn">${esc(T('shop_no_days'))}</p>`
+            : `${chips('shop_day_q', 'shday', s.days.map((d) => pick('buy-s-day', d.date, dayName(d.date, true), o.date === d.date)).join(''))}${chips('shop_time_q', 'shtime', day.slots.map((x) => pick('buy-s-time', x[0], `${x[0]}–${x[1]}`, o.from === x[0])).join(''))}`;
+        let where = '';
+        if (o.mode === 'delivery') {
+            const place = places().find((p) => p.id === o.placeId);
+            const list = places().length ? `<div class="fin-chiprow" role="group" aria-label="${esc(T('shop_where_q'))}" data-keepx="shplace-${id}">${places().map((p) => pick('buy-s-place', p.id, p.name, o.placeId === p.id)).join('')}${pick('buy-s-place', 0, T('shop_other_addr'), !o.placeId)}</div>` : '';
+            where = `<label class="by-lbl" for="mi-shop-addr-${id}">${esc(T('shop_where_q'))}</label>${list}<textarea id="mi-shop-addr-${id}" class="shop-addr" data-bf="saddr" data-id="${id}" rows="2" maxlength="200" autocomplete="street-address" placeholder="${esc(place && !place.address ? T('shop_addr_ph_place', { p: place.name }) : T('shop_addr_ph'))}">${esc(o.address)}</textarea><p class="mi-muted shop-note">${esc(T('shop_addr_note', { b: s.name }))}</p>`;
+        }
+        return `<div class="shop-how">${how}${when}${where}</div>`;
+    }
     function groupCard(g) {
-        const s = g.store; const busy = X.busy === `send:${s.linkId}`;
+        const s = g.store; const busy = X.busy === `send:${s.linkId}`; const o = optOf(s); const fee = feeOf(g);
+        const sum = fee ? `<div class="shop-sub"><span>${esc(T('shop_items'))}</span><span>${esc(fmt(g.totalCents, s.currency))}</span></div><div class="shop-sub"><span>${esc(T('shop_fee'))}</span><span>${esc(fmt(fee, s.currency))}</span></div>` : '';
         return `<section class="mi-card shop-group"><h2>${esc(s.name)}</h2>
             ${g.lines.map((l) => `<div class="shop-line"><span class="by-body"><b>${esc(l.name)}</b><small>${esc(T('shop_each', { p: fmt(l.priceCents, s.currency) }))}</small></span>${stepper(s.linkId, l)}<span class="by-amt">${esc(fmt(l.priceCents * l.qty, s.currency))}</span></div>`).join('')}
-            <div class="shop-total"><span>${esc(T('shop_total'))}</span><strong>${esc(fmt(g.totalCents, s.currency))}</strong></div>${fits(g)}
-            <button type="button" class="mi-btn block" data-act="buy-s-send" data-id="${s.linkId}"${X.busy ? ' disabled' : ''}>${esc(T(busy ? 'shop_sending' : 'shop_send'))}</button></section>`;
+            ${howCard(g)}${sum}<div class="shop-total"><span>${esc(T('shop_total'))}</span><strong>${esc(fmt(g.totalCents + fee, s.currency))}</strong></div>${fits(g)}
+            ${o.error ? `<p class="mi-err" role="alert">${esc(o.error)}</p>` : ''}
+            <button type="button" class="mi-btn block" data-act="buy-s-send" data-id="${s.linkId}"${X.busy || !o.mode || !o.date ? ' disabled' : ''}>${esc(T(busy ? 'shop_sending' : 'shop_send'))}</button></section>`;
     }
-    const orderRow = (o) => `<button type="button" class="by-row" data-act="buy-s-order" data-id="${o.id}"><span class="by-ic">${BAG}</span><span class="by-body"><b>${esc(o.businessName)}</b><small>${esc([F().dayLabel(localDay(o.createdAt)), count(o.lines.length)].join(' · '))}</small><em class="by-chip${['confirmed', 'ready', 'delivered'].includes(statusOf(o)) ? ' on' : ''}">${esc(T(`shop_st_${statusOf(o)}`))}</em></span><span class="by-amt">${esc(fmt(o.totalCents, o.currency))}</span></button>`;
+    const orderRow = (o) => `<button type="button" class="by-row" data-act="buy-s-order" data-id="${o.id}"><span class="by-ic">${BAG}</span><span class="by-body"><b>${esc(o.businessName)}</b><small>${esc([pendingOrder(o) && o.slotDate ? `${dayName(o.slotDate)} ${o.slotFrom}` : F().dayLabel(localDay(o.createdAt)), count(o.lines.length)].join(' · '))}</small><em class="by-chip${['confirmed', 'ready', 'delivered'].includes(statusOf(o)) ? ' on' : ''}">${esc(T(`shop_st_${statusOf(o)}`))}</em></span><span class="by-amt">${esc(fmt(o.totalCents, o.currency))}</span></button>`;
     function cartView() {
         const g = groups(); const open = orders().filter(pendingOrder); const past = orders().filter((o) => !pendingOrder(o));
         const note = X.gone ? `<p class="mi-note" role="status">${esc(T('shop_gone'))}</p>` : '';
@@ -222,14 +285,16 @@ window.MiShop = function MiShop(H, ctx) {
         const confirmed = !!o.confirmedAt || ['confirmed', 'ready', 'delivered'].includes(o.status);
         const ready = !!o.readyAt || ['ready', 'delivered'].includes(o.status);
         const got = !!o.receivedAt;
+        const readyKey = o.mode === 'delivery' ? 'shop_step_onway' : 'shop_step_ready';
+        const how = o.slotDate ? `<div class="shop-when"><b>${esc(T(`shop_${o.mode}`))} · ${esc(slotText(o))}</b>${o.address ? `<small>${esc(o.address)}</small>` : ''}</div>` : '';
         const steps = off ? `<p class="shop-off">${esc(o.status === 'rejected' ? T('shop_rejected') : T('shop_cancelled'))}${o.status === 'rejected' && o.reason ? `<br>${esc(T('shop_reason', { r: o.reason }))}` : ''}</p>`
-            : `<ol class="shop-steps">${step('done', 1, T('shop_step_sent'), when(o.createdAt))}${confirmed ? step('done', 2, `${T('shop_step_conf')}: ${fmt(o.totalCents, o.currency)}`, when(o.confirmedAt)) : step('now', 2, T('shop_step_wait'), '')}${ready ? step('done', 3, T('shop_step_ready'), when(o.readyAt)) : step(confirmed ? 'now' : '', 3, T('shop_step_ready'), T('shop_step_ready_h'))}${got ? step('done', 4, T('shop_step_got'), when(o.receivedAt)) : step(ready ? 'now' : '', 4, T('shop_step_got'), T('shop_step_got_h'))}</ol>`;
-        const lines = `<div class="shop-lines">${o.lines.map((l) => `<div><span>${l.qty}× ${esc(l.name)}</span><span>${esc(fmt(l.priceCents * l.qty, o.currency))}</span></div>`).join('')}<div class="sum"><span>${esc(T('shop_total'))}</span><span>${esc(fmt(o.totalCents, o.currency))}</span></div></div>`;
+            : `<ol class="shop-steps">${step('done', 1, T('shop_step_sent'), when(o.createdAt))}${confirmed ? step('done', 2, `${T('shop_step_conf')}: ${fmt(o.totalCents, o.currency)}`, when(o.confirmedAt)) : step('now', 2, T('shop_step_wait'), '')}${ready ? step('done', 3, T(readyKey), when(o.readyAt)) : step(confirmed ? 'now' : '', 3, T(readyKey), T('shop_step_ready_h'))}${got ? step('done', 4, T('shop_step_got'), when(o.receivedAt)) : step(ready ? 'now' : '', 4, T('shop_step_got'), T('shop_step_got_h'))}</ol>`;
+        const lines = `<div class="shop-lines">${o.lines.map((l) => `<div><span>${l.qty}× ${esc(l.name)}</span><span>${esc(fmt(l.priceCents * l.qty, o.currency))}</span></div>`).join('')}${o.feeCents ? `<div><span>${esc(T('shop_fee'))}</span><span>${esc(fmt(o.feeCents, o.currency))}</span></div>` : ''}<div class="sum"><span>${esc(T('shop_total'))}</span><span>${esc(fmt(o.totalCents, o.currency))}</span></div></div>`;
         let actions = '';
         if (got) actions = o.movementId ? `<button type="button" class="mi-btn ghost block" data-act="buy-s-see" data-id="${o.movementId}">${esc(T('shop_see'))}</button>` : '';
         else if (!off && X.recv && X.recv.id === o.id) actions = recvForm(o);
         else if (!off) actions = `${confirmed ? `<button type="button" class="mi-btn block" data-act="buy-s-recv">${esc(T('shop_recv'))}</button>` : ''}${o.status === 'sent' || o.status === 'confirmed' ? `<button type="button" class="mi-btn ghost block" data-act="buy-s-cancel">${esc(T('shop_cancel'))}</button>` : ''}`;
-        return `${back}${X.error ? `<p class="mi-err" role="alert">${esc(X.error)}</p>` : ''}<section class="mi-card shop-order"><div><h2>${esc(o.businessName)}</h2><small class="mi-muted">${esc(T('shop_order_of', { d: F().dayLabel(localDay(o.createdAt)), c: count(o.lines.length) }))}</small></div>${steps}${lines}${actions}</section>`;
+        return `${back}${X.error ? `<p class="mi-err" role="alert">${esc(X.error)}</p>` : ''}<section class="mi-card shop-order"><div><h2>${esc(o.businessName)}</h2><small class="mi-muted">${esc(T('shop_order_of', { d: F().dayLabel(localDay(o.createdAt)), c: count(o.lines.length) }))}</small></div>${how}${steps}${lines}${actions}</section>`;
     }
     function recvForm(o) {
         const r = X.recv;
@@ -250,11 +315,15 @@ window.MiShop = function MiShop(H, ctx) {
     function openOrder(id) { Object.assign(X, { tab: 'order', orderId: id, recv: null, error: '', stale: true }); H.render(); top(); load(); }
     async function send(linkId) {
         const g = groups().find((x) => x.store.linkId === linkId); if (!g || X.busy) return;
+        const o = optOf(g.store); const address = String(o.address || '').trim();
+        o.error = !o.mode ? T('shop_no_modes') : !o.date ? T('shop_no_days') : !o.from ? T('shop_pick_time') : o.mode === 'delivery' && address.length < 8 ? T('shop_pick_address') : '';
+        if (o.error) { H.render(); return; }
         if (!X.uids[linkId]) X.uids[linkId] = F().newUid(); // el mismo envío repetido (mala señal) no duplica el pedido
         X.busy = `send:${linkId}`; X.error = ''; X.gone = false; H.render();
         try {
-            const out = await H.api('POST', '/shop/orders', { linkId, uid: X.uids[linkId], lines: g.lines.map((l) => ({ productId: l.id, qty: l.qty })) });
-            delete cart()[linkId]; delete X.uids[linkId]; saveCart();
+            const delivery = o.mode === 'delivery';
+            const out = await H.api('POST', '/shop/orders', { linkId, uid: X.uids[linkId], lines: g.lines.map((l) => ({ productId: l.id, qty: l.qty })), mode: o.mode, date: o.date, from: o.from, address: delivery ? address : '', placeId: delivery ? o.placeId : 0 });
+            delete cart()[linkId]; delete X.uids[linkId]; delete X.opts[linkId]; saveCart();
             X.data.orders = [out.order, ...orders().filter((o) => o.id !== out.order.id)];
             X.busy = ''; X.tab = 'order'; X.orderId = out.order.id; X.stale = true; H.toast(T('shop_sent')); paint(); top(); load();
         } catch (e) { X.busy = ''; if (H.fail(e, true)) return; X.error = H.errText(e); X.stale = true; paint(); load(); }
@@ -282,6 +351,12 @@ window.MiShop = function MiShop(H, ctx) {
             case 'buy-s-plus': setQty(id, Number(v), qtyOf(id, Number(v)) + 1); X.gone = false; H.render(); break;
             case 'buy-s-minus': setQty(id, Number(v), qtyOf(id, Number(v)) - 1); H.render(); break;
             case 'buy-s-send': send(id); break;
+            case 'buy-s-mode': case 'buy-s-day': case 'buy-s-time': case 'buy-s-place': {
+                const o = X.opts[id]; if (!o) break;
+                if (act === 'buy-s-mode') o.mode = v; else if (act === 'buy-s-day') o.date = v; else if (act === 'buy-s-time') o.from = v;
+                else { o.placeId = Number(v) || 0; const p = places().find((x) => x.id === o.placeId); o.address = p ? p.address : ''; }
+                o.error = ''; X.error = ''; delete X.uids[id]; H.render(); break;
+            }
             case 'buy-s-order': openOrder(id); break;
             case 'buy-s-more': X.allOrders = !X.allOrders; H.render(); break;
             case 'buy-s-cancel': S.modal = { type: 'buy-s-cancel', id: X.orderId }; H.render(); break;
@@ -293,7 +368,7 @@ window.MiShop = function MiShop(H, ctx) {
         }
     }
     function input(el) {
-        if (el.dataset.bf === 'sq') { X.q = el.value; refresh(); } else if (el.dataset.bf === 'spaid' && X.recv) { el.value = el.value.replace(/[^\d.,$\s]/g, '').slice(0, 20); X.recv.amount = el.value; }
+        if (el.dataset.bf === 'sq') { X.q = el.value; refresh(); } else if (el.dataset.bf === 'saddr') { const id = Number(el.dataset.id); const o = X.opts[id]; if (o) { o.address = el.value; delete X.uids[id]; } } else if (el.dataset.bf === 'spaid' && X.recv) { el.value = el.value.replace(/[^\d.,$\s]/g, '').slice(0, 20); X.recv.amount = el.value; }
     }
 
     return { tabs, tab, view, modal, after, enter, reset, click, input, save, openOrder, typing, refresh: () => { if (searching()) refresh(); } };
