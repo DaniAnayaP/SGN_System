@@ -1571,6 +1571,18 @@ const SEEDS = [
             en: ["Record an expense or income in a few taps.", "If it looks repeated, it asks before saving.", "Offline, it is kept and sent later.", "Choose between recording and the board."],
         },
     },
+    {
+        key: 'umbral-por-comprar-2026-12-26', authorizedAt: '2026-12-26T22:37:00Z', liveAt: '2026-12-26T22:39:00Z', scopes: ['app2'],
+        title: { es: "Umbral: «Por comprar», tu lista de compras con lo que ofrecen tus aliados", en: "Umbral: “To buy”, your shopping list with what your allies offer" },
+        what: {
+            es: "En Finanzas personales hay una pestaña nueva, Compras. Anotas lo que quieres comprar, cuánto y para cuándo; te dice si te cabe en tu presupuesto y qué de eso ofrecen tus aliados. El negocio no ve tu lista. En «Ya lo compré» agregas lo que tengas: ticket de compra, ticket de pago, factura, XML y foto. SGN lee el total, el lugar, la fecha y cómo pagaste, tú confirmas y queda como gasto con sus documentos.",
+            en: "Personal finances has a new tab, To buy. Write what you want to buy, how much and by when; it tells you whether it fits your budget and what your allies offer for it. The business does not see your list. In “I bought it” you add what you have: purchase receipt, payment receipt, invoice, XML and photo. SGN reads the total, place, date and how you paid, you confirm and it is saved as an expense with its documents.",
+        },
+        benefits: {
+            es: ["Antes de comprar sabes si te cabe.", "Ves lo que tus aliados ofrecen de lo que necesitas.", "Los documentos quedan juntos, en la misma compra.", "Si a una compra le falta la factura, te avisa."],
+            en: ["Know before buying whether it fits.", "See what your allies offer for what you need.", "The documents stay together, in the same purchase.", "If a purchase is missing its invoice, you get a reminder."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
