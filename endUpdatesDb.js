@@ -1547,6 +1547,18 @@ const SEEDS = [
             en: ["Less scrolling to find something.", "Search by what you want to do.", "Trial days left show on each icon.", "Grid or list, as you like."],
         },
     },
+    {
+        key: 'umbral-finanzas-ordenada-2026-12-25', authorizedAt: '2026-12-26T05:02:00Z', liveAt: '2026-12-26T05:05:00Z', scopes: ['app2'],
+        title: { es: "Umbral: Finanzas personales en Análisis, Anotar, Movimientos y Mi perfil", en: "Umbral: Personal finances in Analysis, Add, Entries and My profile" },
+        what: {
+            es: "Finanzas quedó como el Checador. «Análisis» son solo gráficas: en general, en qué gastas y lo que tienes y debes. «Anotar» es el único lugar para capturar un gasto, un ingreso o un abono. «Movimientos» es tu historial por quincena, mes o año, con los días cerrados hasta que los tocas. En «Mi perfil» llenas una vez tu presupuesto, metas, lo que debes, lo que te deben y lo que invertiste; también se abre desde tu cuenta.",
+            en: "Finances now works like the Time clock. “Analysis” is charts only: overview, where your money goes, and what you have and owe. “Add” is the only place to record an expense, income or payment. “Entries” is your history by half month, month or year, with days closed until you tap them. In “My profile” you fill in your budget, goals, debts, money owed to you and investments once; it also opens from your account.",
+        },
+        benefits: {
+            es: ["Cada cosa se captura en un solo lugar.", "El presupuesto de todas las categorías se guarda de una vez.", "Ves en qué categoría vas cerca del tope o ya te pasaste.", "En el historial abres solo el día que quieres ver."],
+            en: ["Each thing is recorded in one place.", "The budget for all categories is saved at once.", "You see which category is close to its limit or over it.", "In your history, you open only the day you want."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
