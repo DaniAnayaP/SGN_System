@@ -45,7 +45,7 @@ const TXT = {
         hm_n_unit: 'notas', hm_n_unit1: 'nota', hm_n_none: 'Aún sin notas', hm_n_cats1: '1 categoría', hm_n_cats: '{n} categorías', hm_c_unit: 'eventos', hm_c_unit1: 'evento', hm_c_none: 'Aún sin eventos', hm_c_sub: 'Tus fechas y lo que pasó.', hm_tp_unit: 'guardados', hm_tp_unit1: 'guardado', hm_tp_none: 'Aún sin guardados', hm_tp_sub: 'Un consejo corto cada día.', hm_fr_none: 'Aún sin guardadas', hm_fr_unit: 'guardadas', hm_fr_unit1: 'guardada', hm_fr_sub: 'Frases y poemas para leer.', hm_ck_none: 'Aún sin checadas', hm_ck_unit: 'checadas', hm_ck_unit1: 'checada', hm_ck_sub: 'Tu jornada y tu tiempo extra.', hm_tr_none: 'Aún sin planes', hm_tr_unit: 'planes', hm_tr_unit1: 'plan', hm_tr_inv: 'invitaciones', hm_tr_inv1: 'invitación', hm_tr_sub: 'Tus capacitaciones, paso a paso.', hm_tr_goal: 'MI OBJETIVO', hm_tr_line: '{done} de {total} actividades', hm_tr_gr: 'Calificación {g}', hm_tr_nogr: 'Aún sin calificación', hm_tr_all: 'Todas', hm_tr_pend: 'Pendientes', hm_tr_fin: 'Terminadas', hm_tr_r_gr: 'Mi calificación', hm_tr_r_co: 'Mis capacitaciones', hm_tr_of100: 'de 100', hm_tr_nonote: 'sin nota', hm_tr_empty: 'Aún no tienes un objetivo. Arma un plan o acepta uno y aquí verás tu avance.', hm_tr_aria: 'Tu objetivo: {pct} por ciento',
         hm_s_unit: 'espacios', hm_s_unit1: 'espacio', hm_s_none: 'Aún sin espacios', hm_s_notices1: '1 aviso nuevo.', hm_s_notices: '{n} avisos nuevos.', hm_s_quiet: 'Sin avisos nuevos.', hm_s_consent: 'Acepta el aviso de privacidad para empezar.',
         hm_l_sub: 'Pide o sigue tu préstamo con un prestamista aliado.', hm_o_sub: 'Mira las oportunidades y avisa cuál te interesa.', hm_req_sub: 'El equipo de SGN la está revisando.',
-        hm_sheet_open: 'Abrir', hm_sheet_add_expense: '＋ Anotar gasto', hm_sheet_add_inv: '＋ Gasto a facturar', hm_sheet_info: 'Qué es este servicio', hm_sheet_close: 'Cerrar', hm_cks_week: '{t} esta semana', hm_cks_week0: 'Tus gráficas', hm_cks_n: '{n} checadas', hm_cks_n1: '1 checada',
+        hm_sheet_open: 'Abrir', hm_sheet_info: 'Qué es este servicio', hm_sheet_close: 'Cerrar', hm_cks_week: '{t} esta semana', hm_cks_week0: 'Tus gráficas', hm_cks_n: '{n} checadas', hm_cks_n1: '1 checada',
         hm_st2: 'Elegir tu primer servicio', hm_st2b: '{n} días gratis, sin tarjeta', hm_code: 'Tengo el código de un negocio', hm_first_cta: 'Elegir mi primer servicio',
         // Inicio por grupos (Daniel, 2026-12-21: «me gustó por grupo, pero con el warning de Necesita tu atención»)
         hm_attn_t: 'Necesita tu atención', hm_tag_new: 'Nuevo', hm_t_trn1: '1 invitación de capacitación', hm_t_trn: '{n} invitaciones de capacitación', hm_t_trn_s: 'Revísala en Capacitación',
@@ -90,7 +90,7 @@ const TXT = {
         hm_n_unit: 'notes', hm_n_unit1: 'note', hm_n_none: 'No notes yet', hm_n_cats1: '1 category', hm_n_cats: '{n} categories', hm_c_unit: 'events', hm_c_unit1: 'event', hm_c_none: 'No events yet', hm_c_sub: 'Your dates and what happened.', hm_tp_unit: 'saved', hm_tp_unit1: 'saved', hm_tp_none: 'Nothing saved yet', hm_tp_sub: 'A short tip every day.', hm_fr_none: 'Nothing saved yet', hm_fr_unit: 'saved', hm_fr_unit1: 'saved', hm_fr_sub: 'Phrases and poems to read.', hm_ck_none: 'No punches yet', hm_ck_unit: 'punches', hm_ck_unit1: 'punch', hm_ck_sub: 'Your schedule and your overtime.', hm_tr_none: 'No plans yet', hm_tr_unit: 'plans', hm_tr_unit1: 'plan', hm_tr_inv: 'invitations', hm_tr_inv1: 'invitation', hm_tr_sub: 'Your trainings, step by step.', hm_tr_goal: 'MY GOAL', hm_tr_line: '{done} of {total} activities', hm_tr_gr: 'Grade {g}', hm_tr_nogr: 'No grade yet', hm_tr_all: 'All', hm_tr_pend: 'Pending', hm_tr_fin: 'Finished', hm_tr_r_gr: 'My grade', hm_tr_r_co: 'My trainings', hm_tr_of100: 'out of 100', hm_tr_nonote: 'no grade', hm_tr_empty: 'You have no goal yet. Make a plan or accept one and your progress will show here.', hm_tr_aria: 'Your goal: {pct} percent',
         hm_s_unit: 'spaces', hm_s_unit1: 'space', hm_s_none: 'No spaces yet', hm_s_notices1: '1 new notice.', hm_s_notices: '{n} new notices.', hm_s_quiet: 'No new notices.', hm_s_consent: 'Accept the privacy notice to start.',
         hm_l_sub: 'Ask for or follow your loan with an allied lender.', hm_o_sub: 'See the opportunities and say which one interests you.', hm_req_sub: 'The SGN team is reviewing it.',
-        hm_sheet_open: 'Open', hm_sheet_add_expense: '＋ Note an expense', hm_sheet_add_inv: '＋ Expense to invoice', hm_sheet_info: 'What this service is', hm_sheet_close: 'Close', hm_cks_week: '{t} this week', hm_cks_week0: 'Your charts', hm_cks_n: '{n} punches', hm_cks_n1: '1 punch',
+        hm_sheet_open: 'Open', hm_sheet_info: 'What this service is', hm_sheet_close: 'Close', hm_cks_week: '{t} this week', hm_cks_week0: 'Your charts', hm_cks_n: '{n} punches', hm_cks_n1: '1 punch',
         hm_st2: 'Pick your first service', hm_st2b: '{n} days free, no card', hm_code: 'I have a business code', hm_first_cta: 'Pick my first service',
         // Home by groups (2026-12-21)
         hm_attn_t: 'Needs your attention', hm_tag_new: 'New', hm_t_trn1: '1 training invitation', hm_t_trn: '{n} training invitations', hm_t_trn_s: 'Take a look in Training',
@@ -149,7 +149,8 @@ window.MiHome = function MiHome(H) {
         const today = ymdLocal();
         try {
             const s = await H.api('GET', `/fin/summary?month=${today.slice(0, 7)}`);
-            HM.fin = { ok: true, month: today.slice(0, 7), income: s.incomeCents, expense: s.expenseCents, balance: s.balanceCents, budgetTotal: s.budgetTotalCents, budgetLeft: s.budgetLeftCents, cur: s.currency || 'MXN', cats: (s.categories || []).filter((c) => c.spentCents > 0).map((c) => ({ c: c.category, v: c.spentCents })).sort((a, b) => b.v - a.v), moves: (s.movementCount !== undefined ? s.movementCount : s.incomeCents + s.expenseCents) };
+            HM.fin = { ok: true, month: today.slice(0, 7), income: s.incomeCents, expense: s.expenseCents, balance: s.balanceCents, budgetTotal: s.budgetTotalCents, budgetLeft: s.budgetLeftCents, cur: s.currency || 'MXN', cats: (s.categories || []).filter((c) => c.spentCents > 0).map((c) => ({ c: c.category, v: c.spentCents })).sort((a, b) => b.v - a.v), moves: (s.movementCount !== undefined ? s.movementCount : s.incomeCents + s.expenseCents), monthCount: Number(s.monthCount) || 0 }; // monthCount y pay: los cuadros de la hoja («N este mes», «1 deuda · 2 metas»)
+            const pc = (s.position && s.position.counts) || {}; HM.fin.pay = { debt: (Number(pc.debt) || 0) + (Number(pc.loan_in) || 0), owed: Number(pc.loan_out) || 0, invest: Number(pc.invest) || 0, goals: Number(s.openGoals) || 0 };
         } catch (e) {
             if (H.fail(e, true)) return false;
             HM.fin = e && e.code === 'FIN_CONSENT' ? { consent: false } : (HM.fin && HM.fin.ok ? HM.fin : { err: true });
@@ -266,8 +267,8 @@ window.MiHome = function MiHome(H) {
             HM.at = Date.now();
             if (!HM.nextDone) { HM.nextDone = true; HM.nextChanged = true; } // la primera vez: se cambia el «cargando» por lo que haya
             if (!other && !alDid && !HM.nextChanged) return; // lo único que se pidió no trajo nada nuevo
-        } finally { HM.busy = false; }
-        if (S.tab === 'home' && !S.view && (!S.modal || S.modal.type === 'home-svc')) H.render();
+        } finally { HM.busy = false; if (HM.again) { HM.again = false; HM.at = 0; setTimeout(() => { load(true).catch(() => { /* se queda con lo que tenía */ }); }, 0); } }
+        if (S.tab === 'home' && !S.view && (!S.modal || S.modal.type === 'home-svc')) { if (SH && SH.typing()) SH.patch(); else H.render(); }
     }
     // Misma altura en todas las vistas (Daniel, 2026-12-16): la vista más alta manda y las demás se estiran a ella; así lo de abajo no salta al deslizar, ni al tocar el ojito, ni cuando llegan los datos.
     // Justo después de pintar se arman, fuera de pantalla, todas las vistas (el anillo con y sin líneas y una por servicio) y se mide la mayor. Todo pasa antes de que se vea.
@@ -629,7 +630,7 @@ window.MiHome = function MiHome(H) {
             ? donut(segs.filter((x) => x.n > 0).map((x) => ({ v: x.n, col: x.col })), total, `<b>${pct}%</b><small>${esc(T('hm_g_ns_done'))}</small>`, `${aria}. ${pct}%`, 'hm-dn-g hm-dn-n')
             : dotRing(`<small>${esc(T('hm_g_nodata'))}</small>`, `${aria}. ${T('hm_g_nodata')}`, 'hm-dn-g');
         const lead = m.big ? `<b>${esc(m.unit ? `${m.big} ${m.unit}` : m.big)}</b>${m.sub ? ' · ' : ''}` : '';
-        const line = total ? (lead || m.sub ? `<span class="hm-sub">${lead}${esc(m.sub || '')}</span>` : '') : `<span class="hm-sub">${lead}${esc(T('hm_g_notes_none'))}</span>`;
+        const line = total ? (lead || m.sub ? `<span class="hm-sub">${lead}${esc(m.sub || '')}</span>` : '') : `<span class="hm-sub">${lead}${lead && !m.sub ? ' · ' : ''}${esc(T('hm_g_notes_none'))}</span>`;
         return `<span class="hm-kg"><span class="hm-lbl">${esc(T('hm_g_notes_by'))}</span><span class="hm-kdn">${ring}<span class="hm-lg">${rows}</span></span>${line}</span>`;
     }
     // Calendario (Daniel, 2026-12-22): su gráfico general, «Tu semana de un vistazo»: las siete columnas de «Día por día» y las cuatro cifras de siempre (Hoy · Mañana · Próx. 7 días · Por atender). Las mismas que la pantalla Calendario.
@@ -1139,25 +1140,20 @@ window.MiHome = function MiHome(H) {
         if (m.type === 'home-view') return viewSheet();
         const d = H.defs().find((x) => x.id === m.svc); const u = me(m.svc);
         if (!d || !u) return '';
-        const svc = m.svc;
-        if (svc === 'checador' && listed(svc) && ckQuick()) return ckSheet(d, u);
-        const met = svc === 'finance' ? sheetFin(d) : `<div class="hm-sheet-m">${(() => { const x = metricOf(svc); return (x.big ? `<span class="hm-big${x.small ? ' hm-bs' : ''}">${esc(x.big)}${x.unit ? `<small>${esc(x.unit)}</small>` : ''}</span>` : '') + (x.sub ? `<span class="hm-sub">${esc(x.sub)}</span>` : ''); })()}</div>`;
-        const canOpen = !!d.openAttrs; // sin pantalla propia no hay «Abrir»: quedan «Qué es este servicio» y «Cerrar»
-        const open = !canOpen ? '' : `<button type="button" class="mi-btn hm-btn" data-act="home-go" data-go="${esc(goAct(d.openAttrs))}" data-gsvc="${esc(goSvc(d.openAttrs))}" data-hm-first>${esc(T('hm_sheet_open'))}</button>`;
-        const mktFirst = svc === 'mercadito' && u.state === 'trial' && !(S.me && S.me.mkt && S.me.mkt.items); // Mercadito en prueba y sin publicar nada: se le dice cómo empezar
-        const note = canOpen && !mktFirst ? '' : `<p class="hv-hint">${esc(T(mktFirst && canOpen ? 'hm_k_mkt_run' : 'hm_k_noopen'))}</p>`;
-        const add = svc === 'finance' && HM.fin && HM.fin.ok ? `<button type="button" class="mi-btn ghost hm-btn" data-act="home-q-expense">${esc(T('hm_sheet_add_expense'))}</button>` : (svc === 'invoices' && HM.inv && HM.inv.ok ? `<button type="button" class="mi-btn ghost hm-btn" data-act="home-q-invoice">${esc(T('hm_sheet_add_inv'))}</button>` : '');
-        return `<div class="mi-modal-bg hm-bg" role="presentation"><div class="mi-modal hm-sheet" role="dialog" aria-modal="true" aria-labelledby="hm-sheet-t" style="--svc:${COLOR[svc]}"><span class="hm-grab" aria-hidden="true"></span><h2 id="hm-sheet-t" class="hm-th">${d.logo}<span>${esc(d.title)}</span>${pill(u)}</h2>${met}${note}${open || add ? `<div class="hm-btns">${open}${add}</div>` : ''}<button type="button" class="hm-link" data-act="um-info" data-svc="${svc}"${canOpen ? '' : ' data-hm-first'}>${esc(T('hm_sheet_info'))}</button><button type="button" class="hm-link" data-act="home-close">${esc(T('hm_sheet_close'))}</button></div></div>`;
+        const sh = sheetKit(); return sh ? sh.modal(m, d, u) : '';
     }
-    function sheetFin(d) {
-        const f = HM.fin;
-        if (f === undefined) return `<div class="hm-sheet-m"><span class="hm-sub">${esc(T('hm_f_loading'))}</span></div>`;
-        if (f && f.consent === false) return `<div class="hm-sheet-m"><span class="hm-sub">${esc(T('hm_f_consent'))}</span></div>`;
-        if (!f || !f.ok) return `<div class="hm-sheet-m"><span class="hm-sub">${esc(T('hm_f_err'))}</span></div>`;
-        const tot = f.income + f.expense;
-        return `<div class="hm-sheet-m"><span class="hm-lbl">${esc(T('hm_f_month', { month: monthName(`${f.month}-01`) }))}</span><span class="hm-big hm-xl">${amt(f.balance, f.cur)}</span>`
-            + (tot > 0 ? `<span class="hm-bar" aria-hidden="true"><i style="width:${((f.income / tot) * 100).toFixed(1)}%;background:var(--mi-ok)"></i><i style="width:${((f.expense / tot) * 100).toFixed(1)}%;background:var(--mi-warn)"></i></span><span class="hm-mini"><span>${esc(T('hm_f_in'))}<b style="color:var(--mi-ok)">+${amt(f.income, f.cur)}</b></span><span>${esc(T('hm_f_out'))}<b>−${amt(f.expense, f.cur)}</b></span></span>` : `<span class="hm-sub">${esc(T('hm_f_empty'))}</span>`) + '</div>';
-    }
+    // La hoja de cada servicio vive en mi-sheet.js (dos vistas y un icono para cambiar); aquí se le pasan los datos ya leídos. Se arma la primera vez que se abre.
+    let SH = null;
+    const sheetKit = () => {
+        if (SH || !window.MiSheet) return SH;
+        SH = window.MiSheet({
+            H, S, T, esc, HM, amt, money, hidden, monthName, shortDate, metricOf, pillCls, pillText, goAct, goSvc, has, hmWords, ckQuick,
+            color: (svc) => COLOR[svc],
+            chart: (svc) => (svc === 'invoices' ? invKpi() : svc === 'spaces' ? spacesKpi(me(svc)) : svc === 'training' ? trainKpi(me(svc)) : svc === 'notes' ? notesKpi() : svc === 'calendar' ? calKpi() : svc === 'checador' ? ckKpi() : ''),
+            reload: () => { HM.at = 0; HM.again = HM.busy; load(true).catch(() => { /* se queda con lo que tenía */ }); },
+        });
+        return SH;
+    };
     // de «data-act="svc-open" data-svc="opp"» a lo que hay que «apretar»
     const goAct = (attrs) => { const m = /data-act="([^"]+)"/.exec(attrs || ''); return m ? m[1] : ''; };
     const goSvc = (attrs) => { const m = /data-svc="([^"]+)"/.exec(attrs || ''); return m ? m[1] : ''; };
@@ -1168,21 +1164,10 @@ window.MiHome = function MiHome(H) {
     const closeSheet = () => { const wasView = !!(S.modal && S.modal.type === 'home-view'); const prioKey = S.modal && S.modal.type === 'home-prio' ? S.modal.key : ''; S.modal = null; H.render(); if (wasView) backToViewBtn(); else if (prioKey) backToDots(prioKey); };
     // La hoja rápida del Checador (Daniel, 2026-12-23: «Me gusta hazlo!»): ver si ya checó, checar ahí mismo (lo pinta mi-chk.js en .hm-cks-slot) y entrar directo a «Análisis» o a «Mis checadas»
     const ckQuick = () => { const c = H.chk && H.chk(); return c && c.quick && c.quick.ready() ? c.quick : null; };
-    function ckSheet(d, u) {
-        const c = HM.ck && HM.ck.ok ? HM.ck : null;
-        const week = c ? c.days.reduce((a, x) => a + (Number(x.v.personal) || 0), 0) : 0;
-        const n = Number((S.me.chkp && S.me.chkp.punches) || 0);
-        const left = u.state === 'trial' ? `<span class="hm-pill hm-p-ok">${esc(T(u.daysLeft === 1 ? 'hm_tag_d1' : 'hm_tag_d', { n: u.daysLeft }))}</span>` : pill(u);
-        const tile = (tab, icon, title, sub) => `<button type="button" class="hm-cks-tile" data-act="home-ck" data-tab="${tab}"><span>${icon}${esc(title)}</span><small>${esc(sub)}</small></button>`;
-        return `<div class="mi-modal-bg hm-bg" role="presentation"><div class="mi-modal hm-sheet hm-cks" role="dialog" aria-modal="true" aria-labelledby="hm-sheet-t" style="--svc:${COLOR[d.id]}">`
-            + `<div class="hm-cks-top"><span class="hm-grab" aria-hidden="true"></span><div class="hm-cks-head"><h2 id="hm-sheet-t" class="hm-th">${d.logo}<span>${esc(d.title)}</span></h2>${left}<button type="button" class="hm-x" data-act="home-close" data-hm-first aria-label="${esc(T('hm_sheet_close'))}">${SVG('<path d="M6 6l12 12M18 6L6 18"/>')}</button></div></div>`
-            + '<div class="hm-cks-slot"></div>'
-            + `<div class="hm-cks-two">${tile('sum', SVG('<path d="M6 20v-6M12 20V4M18 20v-9"/>'), T('chk_nav_sum'), week ? T('hm_cks_week', { t: hmWords(week) }) : T('hm_cks_week0'))}${tile('log', SVG('<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>'), T('chk_nav_days'), T(n === 1 ? 'hm_cks_n1' : 'hm_cks_n', { n }))}</div>`
-            + `<button type="button" class="hm-link" data-act="um-info" data-svc="${d.id}">${esc(T('hm_sheet_info'))} ›</button></div></div>`;
-    }
     function focus() {
         const slot = document.querySelector('.hm-cks-slot'); const q = slot && ckQuick(); if (q) q.slot(slot, S.modal, () => { HM.at = 0; load(true).catch(() => { /* se queda con lo que tenía */ }); });
-        const dlg = document.querySelector('.hm-sheet'); if (!dlg) return; const f = dlg.querySelector('[data-hm-first]') || dlg.querySelector('button'); if (f && !dlg.contains(document.activeElement)) f.focus();
+        if (SH && SH.focus()) return;
+        const dlg = document.querySelector('.hm-sheet'); if (!dlg) return; const f = dlg.querySelector('[data-hm-first]') || dlg.querySelector('button'); if (f && !dlg.contains(document.activeElement)) f.focus({ preventScroll: true });
     }
     // la hoja del Checador también se cierra deslizando hacia abajo desde su parte de arriba
     let drag = null;
@@ -1270,18 +1255,18 @@ window.MiHome = function MiHome(H) {
             case 'home-ck-f': { HM.ckF = el.dataset.v; H.store.set('homeCkF', HM.ckF); H.render(); const b = document.querySelector(`.hm-ck-flt [data-v="${HM.ckF}"]`); if (b) b.focus({ preventScroll: true }); break; }
             case 'home-ck': { const q = ckQuick(); const tab = el.dataset.tab === 'log' ? 'log' : 'sum'; S.modal = null; if (q) await q.open(tab); break; }
             case 'home-go': { const go = el.dataset.go; const gs = el.dataset.gsvc; S.modal = null; H.press(go, gs ? { svc: gs } : {}); break; }
-            case 'home-q-expense': case 'home-q-income': S.modal = null; if (H.fin) H.fin.quickAdd(act === 'home-q-income' ? 'income' : 'expense'); break;
-            case 'home-q-invoice': S.modal = null; if (H.inv) H.inv.quickAdd(); break;
             case 'home-q-biz': S.modal = null; H.press('tab', { tab: 'allies', openAdd: '1' }); break; // «Agregar un aliado» vive en la pestaña Aliados
-            default: break;
+            default: if (/^home-sh-/.test(act) && SH && S.modal && S.modal.type === 'home-svc') SH.click(act, el); break;
         }
     }
+    const input = (event) => !!(SH && S.modal && S.modal.type === 'home-svc' && SH.input(event));
+    const submit = () => { if (SH && S.modal && S.modal.type === 'home-svc') SH.submit(); };
     // Tab no se sale de la hoja mientras está abierta (Esc la cierra, como a todas, en mi-app.js)
     document.addEventListener('keydown', (event) => {
         if (!S.modal || (S.modal.type !== 'home-svc' && S.modal.type !== 'home-view' && S.modal.type !== 'home-prio')) return;
         if (event.key !== 'Tab') return;
         const dlg = document.querySelector('.hm-sheet'); if (!dlg) return;
-        const items = [...dlg.querySelectorAll('button:not([disabled])')]; if (!items.length) return;
+        const items = [...dlg.querySelectorAll('button:not([disabled]), input:not([disabled])')].filter((x) => !x.closest('[inert]')); if (!items.length) return;
         const first = items[0]; const last = items[items.length - 1];
         if (!dlg.contains(document.activeElement)) { event.preventDefault(); first.focus(); }
         else if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
@@ -1293,6 +1278,6 @@ window.MiHome = function MiHome(H) {
     }
     // Daniel, 2026-12-21: «dar clic en el nombre (abajo, «Inicio») para que se actualice Inicio». Tocar «Inicio» en la barra de abajo regresa al resumen (el anillo), sube al principio y vuelve a leer los datos, estés donde estés (en la ficha de un servicio, abajo en la pantalla o en otra pestaña).
     function toRing() { HM.anim = HM.page > 0 ? 'l' : ''; HM.page = 0; HM.dockOff = ''; HM.at = 0; }
-    return { view, hello, modal, click, focus, load, reset, after, toRing, levelOfItem, warmMarks };
+    return { view, hello, modal, click, input, submit, focus, load, reset, after, toRing, levelOfItem, warmMarks };
 };
 })();

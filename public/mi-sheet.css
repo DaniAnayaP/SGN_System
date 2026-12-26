@@ -1,0 +1,127 @@
+/* «Mi cartera» (App 2) · LA HOJA DE CADA SERVICIO en Inicio (Daniel, 2026-12-26): dos vistas sobre el mismo hueco y un icono para cambiar. Usa los colores de la persona (--mi-*, --hm-acc) en claro y oscuro. */
+.hm-sheet.sh { gap: .7rem; grid-template-columns: minmax(0, 1fr); padding-bottom: calc(.5rem + env(safe-area-inset-bottom)); }
+.sh button { font: inherit; color: inherit; cursor: pointer; }
+.hm-sheet.sh:focus, .hm-sheet.sh:focus-visible { outline: 0; }
+.sh .hm-cks-head { gap: .55rem; }
+.sh .hm-cks-head > .mi-svc-logo { width: 2.4rem; height: 2.4rem; border-radius: 11px; flex: 0 0 auto; margin: 0; background: var(--svc); background: linear-gradient(150deg, color-mix(in srgb, var(--svc) 76%, #fff), var(--svc)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3); }
+.sh .hm-cks-head > .mi-svc-logo svg { width: 1.3rem; height: 1.3rem; }
+.sh-tt { flex: 1 1 auto; min-width: 0; display: grid; }
+.sh-tt h2 { margin: 0; font-size: 1rem; line-height: 1.15; overflow-wrap: anywhere; }
+.sh-st { display: flex; align-items: center; gap: .3rem; font-size: .74rem; font-weight: 800; color: var(--mi-muted); }
+.sh-st::before { content: ''; width: .45rem; height: .45rem; border-radius: 50%; background: currentColor; flex: 0 0 auto; }
+.sh-s-ok { color: var(--mi-ok); }
+.sh-s-wt { color: var(--mi-blue); }
+.sh-s-wn { color: var(--mi-warn); }
+.sh-s-av { color: var(--hm-acc); }
+.hm-sw svg { color: var(--hm-acc); }
+
+/* las dos vistas en la misma celda: la hoja mide lo que la más alta y cambiar no la mueve */
+.sh-body { display: grid; grid-template-columns: minmax(0, 1fr); }
+.sh-pane { grid-area: 1 / 1; display: flex; flex-direction: column; gap: .65rem; min-width: 0; opacity: 0; visibility: hidden; transition: opacity .18s ease, visibility 0s linear .18s; }
+.sh-pane.on { opacity: 1; visibility: visible; transition: opacity .18s ease; }
+@media (prefers-reduced-motion: reduce) { .sh-pane, .sh-pane.on { transition: none; } }
+
+.sh-line { margin: 0; font-size: .84rem; color: var(--mi-muted); text-align: center; }
+
+/* tres cifras */
+.sh-kpis { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border: 1px solid var(--mi-line); border-radius: 14px; overflow: hidden; }
+.sh-kpi { display: grid; align-content: start; padding: .4rem .6rem; border-left: 1px solid var(--mi-line); min-width: 0; }
+.sh-kpi:first-child { border-left: 0; }
+.sh-kpi small { display: flex; align-items: center; gap: .3rem; font-size: .72rem; font-weight: 700; color: var(--mi-muted); white-space: nowrap; }
+.sh-kpi b { font-size: 1.05rem; letter-spacing: -.01em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.sh-kpi small i { width: .5rem; height: .5rem; border-radius: 2px; flex: 0 0 auto; }
+.sh-d-in { background: var(--mi-ok); }
+.sh-d-out { background: var(--mi-warn); }
+.sh-d-bad { background: var(--mi-bad); }
+
+/* «Anotar» */
+.sh-form { display: flex; flex-direction: column; gap: .5rem; min-width: 0; margin: 0; }
+.sh-form .mi-err { margin: 0; }
+.sh-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: var(--mi-soft); padding: 4px; border-radius: 12px; }
+.sh .sh-seg button { border: 0; background: transparent; border-radius: 9px; min-height: 2.3rem; font-weight: 800; color: var(--mi-muted); text-align: center; }
+.sh .sh-seg button[aria-pressed="true"] { background: var(--mi-card); color: var(--mi-text); box-shadow: 0 1px 3px rgba(0, 0, 0, .18); }
+.sh-amt { display: flex; gap: .5rem; align-items: stretch; }
+.sh-amt label { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: .3rem; border: 1.5px solid var(--mi-line); border-radius: 13px; padding: 0 .75rem; min-height: 3.1rem; cursor: text; }
+.sh-amt label > span { color: var(--mi-muted); font-weight: 800; font-size: 1.25rem; }
+.sh-amt input { border: 0; background: transparent; color: var(--mi-text); width: 100%; min-width: 0; padding: 0; font: inherit; font-size: 1.55rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.sh-amt input:focus, .sh-amt input:focus-visible { outline: 0; }
+.sh-amt label:focus-within { border-color: var(--hm-acc); box-shadow: 0 0 0 1px var(--hm-acc); }
+.sh .sh-save { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; gap: .35rem; padding: 0 .9rem; border: 1px solid var(--mi-primary); border-radius: 13px; background: var(--mi-primary); color: var(--mi-ink); font-weight: 800; }
+.sh .sh-save:disabled { opacity: .45; cursor: default; }
+.sh-save svg { width: 1.15rem; height: 1.15rem; }
+.sh-chips { display: flex; gap: .4rem; overflow-x: auto; scrollbar-width: none; padding: 1px 0; min-width: 0; -webkit-overflow-scrolling: touch; }
+.sh-chips::-webkit-scrollbar { display: none; }
+.sh .sh-chips button { flex: 0 0 auto; display: flex; align-items: center; gap: .35rem; min-height: 2.3rem; padding: 0 .75rem; border: 1px solid var(--mi-line); border-radius: 999px; background: var(--mi-card); font-size: .84rem; font-weight: 700; white-space: nowrap; }
+.sh-chips button svg { width: 1.05rem; height: 1.05rem; flex: 0 0 auto; }
+.sh .sh-chips button[aria-pressed="true"] { border-color: var(--hm-acc); color: var(--hm-acc); background: color-mix(in srgb, var(--mi-primary) 13%, var(--mi-card)); box-shadow: inset 0 0 0 1px var(--hm-acc); }
+.sh .sh-accs button { min-height: 2.1rem; font-size: .8rem; }
+.sh-warn { border: 1px solid var(--mi-warn); border-radius: 13px; padding: .55rem .7rem; display: grid; gap: .45rem; font-size: .84rem; }
+.sh-warn p { margin: 0; }
+.sh-warn div { display: flex; gap: .5rem; justify-content: flex-end; flex-wrap: wrap; }
+.sh .sh-warn button { min-height: 2.3rem; padding: 0 .9rem; border: 1px solid var(--mi-line); border-radius: 10px; background: transparent; font-weight: 800; }
+.sh .sh-warn button.on { background: var(--mi-primary); border-color: var(--mi-primary); color: var(--mi-ink); }
+
+/* botón principal de los demás servicios: al centro, sin cruzar toda la hoja */
+.sh .sh-main { align-self: center; display: flex; align-items: center; justify-content: center; gap: .45rem; min-width: 14rem; max-width: 100%; min-height: 3.1rem; padding: 0 1.4rem; border: 1px solid var(--mi-primary); border-radius: 14px; background: var(--mi-primary); color: var(--mi-ink); font-weight: 800; }
+.sh-main svg { width: 1.2rem; height: 1.2rem; }
+
+/* cuadros a cada parte (vista A) */
+.sh-tiles { display: flex; gap: .5rem; margin-top: auto; }
+.sh .sh-tiles button { flex: 1 1 0; min-width: 0; display: grid; justify-items: center; align-content: center; gap: .1rem; min-height: 4rem; padding: .5rem .3rem; border: 1px solid var(--mi-line); border-radius: 14px; background: var(--mi-card); text-align: center; }
+.sh-tiles svg { width: 1.25rem; height: 1.25rem; color: var(--hm-acc); }
+.sh-tiles b { font-size: .82rem; line-height: 1.15; max-width: 100%; overflow-wrap: anywhere; }
+.sh-tiles small { font-size: .68rem; line-height: 1.2; color: var(--mi-muted); }
+
+/* tablero (vista B) */
+.sh-board { display: flex; align-items: center; gap: .9rem; border: 1px solid var(--mi-line); border-radius: 16px; padding: .75rem; background: color-mix(in srgb, var(--mi-primary) 7%, transparent); }
+.sh-ring { width: 5.8rem; height: 5.8rem; flex: 0 0 auto; display: grid; place-items: center; border-radius: 50%; background: conic-gradient(var(--hm-acc) calc(var(--p) * 1%), var(--mi-line) 0); }
+.sh-ring.over { background: var(--mi-warn); }
+.sh-ring > span { width: 4.6rem; height: 4.6rem; display: grid; place-content: center; justify-items: center; border-radius: 50%; background: var(--mi-card); line-height: 1.1; text-align: center; }
+.sh-ring b { font-size: 1.15rem; }
+.sh-ring small { font-size: .62rem; font-weight: 700; color: var(--mi-muted); padding-inline: .3rem; }
+.sh-bt { display: grid; min-width: 0; font-size: .8rem; color: var(--mi-muted); }
+.sh-bt > small { font-size: .8rem; }
+.sh-bt > b { font-size: 1.65rem; line-height: 1.15; color: var(--mi-text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.sh-rounds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+.sh .sh-rounds button { display: grid; justify-items: center; gap: .3rem; padding: .15rem 0; border: 0; border-radius: 14px; background: transparent; font-size: .84rem; font-weight: 800; }
+.sh-rounds i { width: 3.1rem; height: 3.1rem; display: grid; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--mi-primary) 15%, var(--mi-card)); color: var(--hm-acc); }
+.sh-rounds button:first-child i { background: var(--mi-primary); color: var(--mi-ink); }
+.sh-rounds i svg { width: 1.35rem; height: 1.35rem; }
+.sh-rows { border: 1px solid var(--mi-line); border-radius: 14px; overflow: hidden; margin-top: auto; }
+.sh .sh-rows button { width: 100%; display: flex; align-items: center; gap: .7rem; min-height: 3rem; padding: .45rem .75rem; border: 0; border-top: 1px solid var(--mi-line); background: var(--mi-card); text-align: left; }
+.sh .sh-rows button:first-child { border-top: 0; }
+.sh .sh-rows button:focus-visible { outline-offset: -3px; }
+.sh-rows > button > svg { width: 1.25rem; height: 1.25rem; flex: 0 0 auto; color: var(--hm-acc); }
+.sh-rows button > span { flex: 1 1 auto; min-width: 0; display: grid; }
+.sh-rows b { font-size: .9rem; line-height: 1.2; }
+.sh-rows small { font-size: .74rem; color: var(--mi-muted); }
+.sh-chev { flex: 0 0 auto; color: var(--mi-muted); }
+.sh-chev svg { width: 1.1rem; height: 1.1rem; }
+.sh-card { border: 1px solid var(--mi-line); border-radius: 16px; padding: .75rem; display: grid; gap: .5rem; min-width: 0; }
+
+.hm-sheet.sh > .hm-link { justify-self: center; min-height: 2.4rem; padding: 0 1rem; }
+.hm-sheet.sh .hm-cks-state { margin: 0; }
+
+/* cuando la otra vista es más alta, lo de en medio se centra: el hueco no queda cargado a un lado */
+.sh-pane > .sh-main, .sh-pane > .hm-cks-slot { margin-block: auto; }
+/* dentro de la hoja, las cuatro cifras de los gráficos van en una sola fila (el tablero no crece de más) */
+.sh-card .hm-k4 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .3rem; }
+.sh-card .hm-k4t { padding: .3rem .35rem; min-width: 0; }
+.sh-card .hm-k4t small { font-size: .64rem; line-height: 1.15; }
+.sh-card .hm-k4t small svg { display: none; }
+.sh-card .hm-k4t b { font-size: .95rem; }
+.sh[data-svc="calendar"] .sh-card .hm-k4 ~ .hm-sub { display: none; }
+
+/* pantallas angostas (320 px) */
+@media (max-width: 22rem) {
+    .sh-kpi { padding-inline: .4rem; }
+    .sh-kpi b { font-size: .95rem; }
+    .sh .sh-save { padding: 0 .65rem; }
+    .sh-board { gap: .6rem; padding: .6rem; }
+    .sh-ring { width: 5rem; height: 5rem; }
+    .sh-ring > span { width: 3.95rem; height: 3.95rem; }
+    .sh-bt > b { font-size: 1.35rem; }
+    .sh .sh-tiles { gap: .35rem; }
+    .sh .sh-tiles button { padding-inline: .1rem; }
+    .sh-tiles b { font-size: .72rem; }
+}

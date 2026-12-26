@@ -503,7 +503,7 @@ const dt = typeof window.MiDates === 'function'
     : null;
 // Inicio de Umbral (Daniel, 2026-12-15): el anillo de los ocho servicios, «Hoy», las acciones rápidas y cada servicio con su dato. mi-home.js no es obligatorio: sin él, el Inicio de siempre.
 const home = typeof window.MiHome === 'function'
-    ? window.MiHome({ S, T, esc, api, fail, render, store, locale: () => locale(), addTexts: (code, texts) => Object.assign(D[code], texts), fmtDate: (d) => fmtDate(d), fmtTime: (t) => fmtTime(t), svcLogo: (l) => svcLogo(l), defs: () => umDefs(), press: (act, data) => press(act, data), um, fin, inv, allies: () => al, dates: () => dt, cal: () => cl, chk: () => chk })
+    ? window.MiHome({ S, T, esc, api, fail, errText, toast, render, store, locale: () => locale(), addTexts: (code, texts) => Object.assign(D[code], texts), fmtDate: (d) => fmtDate(d), fmtTime: (t) => fmtTime(t), svcLogo: (l) => svcLogo(l), defs: () => umDefs(), press: (act, data) => press(act, data), um, fin, inv, allies: () => al, dates: () => dt, cal: () => cl, chk: () => chk })
     : null;
 // Aprieta un botón «invisible» con esa acción: así la hoja del Inicio abre cada pantalla por el mismo camino de siempre, sin repetir su código
 function press(act, data) {
@@ -1840,6 +1840,7 @@ root.addEventListener('submit', (event) => {
     else if (event.target.id === 'mi-add-form') addLink(document.getElementById('mi-add-code').value, document.getElementById('mi-add-pin').value);
     else if (sp && /^mi-sp-/.test(event.target.id)) sp.submit(event.target);
     else if (fin && /^mi-fin-/.test(event.target.id)) fin.submit(event.target);
+    else if (home && /^mi-sh-/.test(event.target.id)) home.submit(event.target); // «Guardar» de la hoja de Inicio
     else if (opp && /^mi-opp-/.test(event.target.id)) opp.submit(event.target);
     else if (adv && /^mi-adv-/.test(event.target.id)) adv.submit(event.target);
     else if (ln && /^mi-ln-/.test(event.target.id)) ln.submit(event.target);
@@ -1859,6 +1860,7 @@ root.addEventListener('submit', (event) => {
 });
 // Al escribir: los números solo aceptan dígitos y lo que se ve (nombre de la app, saludo) cambia al instante sin repintar la pantalla (así no se pierde el cursor)
 root.addEventListener('input', (event) => {
+    if (home && home.input(event)) return; // el monto de la hoja de Inicio
     if (ph && ph.input(event)) return;
     if (av && av.input(event)) return; // barras y colores propios del constructor de avatar
     if (sp && sp.input(event)) return;

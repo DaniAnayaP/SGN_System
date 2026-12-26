@@ -959,10 +959,41 @@ window.MiFin = function MiFin(H) {
             H.render();
         }
     }
-    function enqueue(f) {
+    const pushQueue = (f) => {
         if (!F.queue.items.some((it) => it.uid === f.uid)) F.queue.items.push({ uid: f.uid, kind: f.kind, amount: normAmount(f.amount), category: f.category, account: f.account, note: f.note, date: f.date, ts: Date.now() });
-        saveQueue(); F.form = null; F.panel = ''; H.toast(T('f_saved_offline')); H.render(); window.scrollTo(0, 0);
+        saveQueue();
+    };
+    function enqueue(f) { pushQueue(f); F.form = null; F.panel = ''; H.toast(T('f_saved_offline')); H.render(); window.scrollTo(0, 0); }
+
+    // «Anotar» desde la hoja de Inicio (mi-sheet.js): las MISMAS reglas que el formulario (validación, «¿Es el mismo?», cola sin internet), con la fecha de hoy, sin nota y sin ticket.
+    // Devuelve { ok } | { queued } | { dup, uid } | { error } | { gone } (Finanzas ya no está: la página ya regresó a Inicio). El mismo uid en un reintento no duplica.
+    async function quickSave(q) {
+        const f = { ...blankForm(q.kind === 'income' ? 'income' : 'expense'), amount: String(q.amount || '') };
+        if (q.uid) f.uid = q.uid;
+        if ((f.kind === 'income' ? INCOME : EXPENSE).includes(q.category)) f.category = q.category;
+        if (ACCOUNTS.includes(q.account)) f.account = q.account;
+        const wrong = validateForm(f);
+        if (wrong) return { error: T(wrong) };
+        loadQueue();
+        const same = () => ({ dup: { amountCents: parseAmount(f.amount), category: f.category }, uid: f.uid });
+        if (!q.force) {
+            const day = F.data[`day:${f.date}`];
+            const loaded = day && day.value && day.value.movements.find((m) => m.kind === f.kind && m.category === f.category && m.amountCents === parseAmount(f.amount));
+            if (F.queue.items.some((it) => sameDay(it, f)) || (offline() && loaded)) return same();
+        }
+        if (offline()) { pushQueue(f); return { queued: true, uid: f.uid, cents: parseAmount(f.amount) }; }
+        try {
+            await H.api('POST', '/fin/movements', payloadOf(f, q.force));
+            invalidate(); return { ok: true, uid: f.uid, cents: parseAmount(f.amount) };
+        } catch (e) {
+            if (e.code === 'OFFLINE') { pushQueue(f); return { queued: true, uid: f.uid, cents: parseAmount(f.amount) }; }
+            if (bad(e, true)) return { gone: true };
+            if (e.code === 'DUPLICATE_SUSPECT' && e.existing) return { dup: { amountCents: e.existing.amountCents, category: e.existing.category }, uid: f.uid };
+            return { error: H.errText(e), uid: f.uid };
+        }
     }
+    // Lo que la hoja de Inicio necesita para dibujar el mismo «Anotar»: categorías, sus dibujos, las cuentas y los nombres
+    const quickKit = { cats: (kind) => (kind === 'income' ? INCOME : EXPENSE).slice(), icon: (c) => CAT_IC[c] || '', accounts: () => ACCOUNTS.slice(), accName: (a) => accName(a), newUid: () => newUid() };
     function quincena(which) {
         const f = F.form; if (!f) return;
         const base = validDate(f.date) ? f.date.slice(0, 7) : curMonth();
@@ -1182,6 +1213,6 @@ window.MiFin = function MiFin(H) {
     // al volver la señal: si lo que se veía venía de la memoria del aparato, se vuelve a preguntar
     window.addEventListener('online', () => { if (S.token && visible()) { loadQueue(); sync(); if (S.view === 'fin') { if (F.status && F.status.offlineCache) refresh(); else H.render(); } } });
     window.addEventListener('offline', () => { if (S.view === 'fin') H.render(); });
-    return { visible, tile, logo, view, modal, click, submit, after, catName, input: (event) => field(event.target), change: (event) => field(event.target), afterMe, reset, purgeLocal, open, openProfile, quickAdd, pendingCount, dataCard, navState };
+    return { visible, tile, logo, view, modal, click, submit, after, catName, input: (event) => field(event.target), change: (event) => field(event.target), afterMe, reset, purgeLocal, open, openProfile, quickAdd, quickSave, quickKit, sync, pendingCount, dataCard, navState };
 };
 })();

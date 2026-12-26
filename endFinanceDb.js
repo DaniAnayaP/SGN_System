@@ -243,7 +243,10 @@ module.exports = function createEndFinanceDb(db, { endPersons }) {
         const accounts = Object.fromEntries(ef.ACCOUNTS.map((a) => [a, 0]));
         for (const r of accRows) accounts[r.account] = (accounts[r.account] || 0) + (r.kind === 'income' ? r.cents : -r.cents);
         const months = db.prepare("SELECT COUNT(DISTINCT substr(occurred_on, 1, 7)) AS n FROM ec_fin_movements WHERE person_id = ? AND space_id IS NULL AND kind = 'income'").get(personId).n;
-        return { month, incomeCents: income, expenseCents: expense, balanceCents: income - expense, categories, earned, budgetTotalCents: budgetTotal, budgetLeftCents: budgetTotal - budgetSpent, accounts, monthsWithIncome: months, movementCount: countMovements(personId), position: itemsTotals(listItems(personId)) };
+        return { month, incomeCents: income, expenseCents: expense, balanceCents: income - expense, categories, earned, budgetTotalCents: budgetTotal, budgetLeftCents: budgetTotal - budgetSpent, accounts, monthsWithIncome: months, movementCount: countMovements(personId), position: itemsTotals(listItems(personId)),
+            // para la hoja de Inicio de Umbral: cuántos movimientos van este mes y cuántas metas faltan por completar (solo conteos)
+            monthCount: db.prepare("SELECT COUNT(*) AS n FROM ec_fin_movements WHERE person_id = ? AND space_id IS NULL AND substr(occurred_on, 1, 7) = ?").get(personId, month).n,
+            openGoals: listGoals(personId).filter((g) => g.savedCents < g.targetCents).length };
     }
 
     // ---- últimos meses (gráfico de Finanzas): ingresos y egresos de cada mes, con la MISMA cuenta que el resumen (solo lo personal, sin Espacios; todo movimiento cuenta, también los ligados a deudas e inversiones) ----
