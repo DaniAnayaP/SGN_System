@@ -475,7 +475,7 @@ const pu = typeof window.MiPush === 'function'
     : null;
 // Ayuda y soporte (Daniel, 2026-12-14): los recorridos sobre la pantalla real y el Modo ayuda (tocar un botón y que explique qué es, sin ejecutarlo); mi-help.js tampoco hace nada por su cuenta (sin él, Ayuda y soporte queda como siempre).
 const hp = typeof window.MiHelp === 'function'
-    ? window.MiHelp({ S, T, esc, api, fail, toast, addTexts: (code, texts) => Object.assign(D[code], texts), person: () => (S.me && S.me.person) || null, visible: (id) => (id === 'fin' ? !!(fin && fin.visible()) : id === 'inv' ? !!(inv && inv.visible()) : id === 'space' ? !!(sp && sp.visible()) : id === 'notes' ? !!(nt && nt.visible()) : id === 'calendar' ? !!(cl && cl.visible()) : id === 'tips' ? !!(tp && tp.visible()) : id === 'frases' ? !!(fr && fr.visible()) : false), go: (tab) => gotoTab(tab), locked: () => !!(lk && lk.locked()), rerender: () => render(), setMe: (out) => { S.me = out; } })
+    ? window.MiHelp({ S, T, esc, api, fail, toast, addTexts: (code, texts) => Object.assign(D[code], texts), person: () => (S.me && S.me.person) || null, visible: (id) => (id === 'fin' ? !!(fin && fin.visible()) : id === 'inv' ? !!(inv && inv.visible()) : id === 'space' ? !!(sp && sp.visible()) : id === 'notes' ? !!(nt && nt.visible()) : id === 'calendar' ? !!(cl && cl.visible()) : id === 'tips' ? !!(tp && tp.visible()) : id === 'frases' ? !!(fr && fr.visible()) : false), go: (tab) => gotoTab(tab), locked: () => !!(lk && lk.locked()), rerender: () => render(), press: (act) => press(act), setMe: (out) => { S.me = out; } })
     : null;
 // Pedir soporte (Daniel, 2026-12-14): en Ayuda y soporte, contarle a soporte de SGN qué pasó (con capturas) y seguir la solicitud aquí; mi-sup.js tampoco hace nada por su cuenta (sin él, Ayuda y soporte queda como siempre).
 // Actualizaciones (Daniel, 2026-12-20): en Cuenta, «Qué hay de nuevo en el sistema» (lo que SGN puso en producción y marcó para las personas, con «Qué cambió» y «Para qué te sirve»); mi-upd.js tampoco hace nada por su cuenta (sin él, Cuenta queda como siempre).
@@ -491,7 +491,7 @@ const soon = typeof window.MiSoon === 'function'
     ? window.MiSoon({ S, T, esc, api, fail, render, lang: () => lang, look: (svc) => umLook(svc), addTexts: (code, texts) => Object.assign(D[code], texts) })
     : null;
 const um = typeof window.MiUmbral === 'function'
-    ? window.MiUmbral({ S, T, esc, store, api, fail, toast, render, locale: () => locale(), reloadMe: () => loadMe(true), look: (svc) => umLook(svc), hasSoon: () => !!soon, addTexts: (code, texts) => Object.assign(D[code], texts), openPay: typeof window.MiPay === 'function' ? (svc, step) => pay.open(svc, step) : undefined, ribbon: (svc) => (dt ? dt.ribbon(svc) : '') })
+    ? window.MiUmbral({ S, T, esc, store, api, fail, toast, render, locale: () => locale(), reloadMe: () => loadMe(true), look: (svc) => umLook(svc), press: (act, data) => press(act, data), hasSoon: () => !!soon, addTexts: (code, texts) => Object.assign(D[code], texts), openPay: typeof window.MiPay === 'function' ? (svc, step) => pay.open(svc, step) : undefined, ribbon: (svc) => (dt ? dt.ribbon(svc) : '') })
     : null;
 // Pago por transferencia (Daniel, 2026-12-15): después de «Contratar», la cuenta de depósito, el concepto y subir el comprobante de pago. mi-pay.js tampoco hace nada por su cuenta: sin él, «Contratar» termina con el aviso de siempre.
 const pay = typeof window.MiPay === 'function'
@@ -795,7 +795,7 @@ function umDefs() {
     return defs.map((d) => ({ ...d, ...umLook(d.id) }));
 }
 function cartTiles() {
-    return (mlib ? mlib.receiveCard() : '') + (chk ? chk.receiveCard() : '') + (trn ? trn.receiveCard() : '') + (um ? um.list(umDefs()) : ''); // Capacitación: si le dieron un plan sin tener el servicio, aquí está su entrada · el encabezado con el resumen y las fichas agrupadas por estado (Activos, Disponibles, Próximamente)
+    return (mlib ? mlib.receiveCard() : '') + (chk ? chk.receiveCard() : '') + (trn ? trn.receiveCard() : '') + (um ? um.list(umDefs(), umExtra()) : ''); // Capacitación: si le dieron un plan sin tener el servicio, aquí está su entrada · el buscador y todos los servicios a la vista en sus cuatro grupos
 }
 
 // ---------- Avisos (la campana) ----------
@@ -940,14 +940,15 @@ function focusAdd(tries) { // la lista de aliados se carga primero: reintenta un
         if (f) { f.focus({ preventScroll: true }); f.scrollIntoView({ block: 'center' }); } else if ((tries || 0) < 12) focusAdd((tries || 0) + 1);
     }, tries ? 120 : 60);
 }
-// «Adelanto de quincena» no es una de las fichas de Umbral (lo da la empresa de la persona, no SGN): si lo tiene, aparece aquí como tarjeta propia
-function advCard() {
-    if (!(adv && adv.visible())) return '';
-    return `<section class="mi-card" data-svc-part="advance"><h2>${esc(T('a_tab'))}</h2><p class="mi-muted" style="margin:0">${esc(T('a_card_sub'))}</p><button type="button" class="mi-btn block" data-act="svc-open" data-svc="adv">${esc(T('open'))}</button></section>`;
+// «Adelanto de quincena» no es un servicio de SGN (lo da la empresa de la persona): si lo tiene, entra a la pantalla dentro de «Tu dinero» y al tocarlo abre directo
+const ADV_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="11" rx="2"/><circle cx="12" cy="13.5" r="2.5"/><path d="M7 4h10"/></svg>';
+function umExtra() {
+    if (!(adv && adv.visible())) return [];
+    return [{ id: 'advance', extra: true, title: T('a_tab'), sub: T('a_card_sub'), logo: cartLogo('#546E7A', ADV_ICON), openAttrs: 'data-act="svc-open" data-svc="adv"' }];
 }
 function servicesView() {
     // Notas ya es una ficha más de la lista de UMBRAL (umDefs): se ve siempre, con su prueba y su contrato (su precio lo define Daniel más adelante)
-    return `<main class="mi-main">${ownedPart()}${advCard()}
+    return `<main class="mi-main">${ownedPart()}
         <section class="um-wrap" data-svc-part="umbral">${cartTiles()}</section></main>`;
 }
 // «Cuenta» (antes «Yo») ampliada (Daniel, 2026-12-13): Seguridad (cambiar el PIN y cerrar sesión en otros aparatos), Ayuda y soporte, y Privacidad y términos (solo si SGN ya publicó esos textos)

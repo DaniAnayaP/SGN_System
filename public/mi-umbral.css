@@ -1,4 +1,4 @@
-/* «Mi cartera» (App 2) · UMBRAL: la sección «Servicios de Umbral» (encabezado, filtros y la fila de tarjetas que se voltean), la historia de cada servicio y la hoja de cobro (Daniel, 2026-12-15). Hereda los colores de la persona (--mi-*): claro, oscuro, el color elegido y la letra grande salen solos (todo en rem). */
+/* «Mi cartera» (App 2) · UMBRAL: la pantalla «Servicios» (buscador, filtros y los grupos en cuadrícula o lista), la hoja de cada servicio, la historia de cada servicio y la hoja de cobro (Daniel, 2026-12-15). Hereda los colores de la persona (--mi-*): claro, oscuro, el color elegido y la letra grande salen solos (todo en rem). */
 /* el color del acento como LETRA: el de la persona si ya viene ajustado; en oscuro se aclara para leerse sobre la tarjeta */
 .um-wrap, .um-sheet { --um-acc: var(--mi-primary-text, var(--mi-primary)); }
 :root[data-theme="dark"] .um-wrap, :root[data-theme="dark"] .um-sheet { --um-acc: var(--mi-primary-text, color-mix(in srgb, var(--mi-primary) 55%, #fff)); }
@@ -8,14 +8,7 @@
 /* ---- encabezado ---- */
 
 
-.um-tn { flex: 1 1 auto; min-width: 0; display: grid; }
-.um-tn strong { font-size: 1rem; line-height: 1.2; letter-spacing: -.005em; white-space: normal; overflow-wrap: anywhere; }
-.um-tn small { color: var(--mi-muted); font-size: .8rem; line-height: 1.35; margin-top: .1rem; }
-/* el botón «i»: explica el servicio antes de probarlo o contratarlo (toque cómodo: 44 px) */
-.um-info { flex: 0 0 auto; width: 2.75rem; height: 2.75rem; margin: -.4rem -.45rem -.4rem 0; border: 0; border-radius: 50%; background: transparent; color: var(--mi-muted); display: grid; place-items: center; }
-.um-info svg { width: 1.45rem; height: 1.45rem; }
-.um-info:hover, .um-info:active { color: var(--mi-text); background: var(--mi-soft); }
-.um-info:focus-visible, .um-link:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+.um-link:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
 .um-sr { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
 .um-pill { display: inline-flex; align-items: center; gap: .4rem; font-size: .78rem; font-weight: 800; border-radius: 99px; padding: .25rem .65rem; border: 1px solid transparent; white-space: nowrap; }
 .um-pill svg { width: .9rem; height: .9rem; }
@@ -28,81 +21,84 @@
 .um-prog { height: .4rem; border-radius: 99px; background: var(--mi-soft); overflow: hidden; margin-top: -.3rem; }
 .um-prog i { display: block; height: 100%; border-radius: 99px; background: var(--mi-ok); }
 .um-note-sm { margin: -.2rem 0 0; color: var(--mi-muted); font-size: .8rem; }
-.um-actions { display: flex; align-items: center; gap: .4rem; }
-.um-actions:empty { display: none; }
 .um-btn { min-height: 44px; padding: .5rem 1rem; font-size: .92rem; }
-.um-actions .um-btn { flex: 1 1 auto; }
 .um-link { min-height: 44px; padding: 0 .7rem; border: 0; background: transparent; color: var(--um-acc); font-weight: 800; font-size: .9rem; border-radius: 12px; cursor: pointer; white-space: nowrap; }
 
-/* ---- LA CARTERA: filtros, fila de tarjetas, puntos y barra de siete segmentos ---- */
+/* ---- SERVICIOS A LA VISTA: buscador, vista, filtros, lo que pide algo y los grupos ---- */
+.um-find { display: flex; align-items: center; gap: .5rem; }
+.um-srch { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: .5rem; min-height: 2.9rem; padding: 0 .3rem 0 .8rem; border: 1px solid var(--mi-line); border-radius: 14px; background: var(--mi-card); color: var(--mi-muted); }
+.um-srch:focus-within { border-color: var(--mi-primary); box-shadow: 0 0 0 1px var(--mi-primary); }
+.um-srch svg { width: 1.15rem; height: 1.15rem; flex: 0 0 auto; }
+.um-srch input { flex: 1 1 auto; width: 100%; min-width: 0; min-height: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; color: var(--mi-text); font: inherit; font-size: 1rem; padding: .45rem 0; margin: 0; outline: 0; -webkit-appearance: none; appearance: none; text-overflow: ellipsis; }
+.um-srch input::-webkit-search-cancel-button { display: none; }
+.um-qx { flex: 0 0 auto; width: 2.4rem; height: 2.4rem; border: 0; border-radius: 50%; background: transparent; color: var(--mi-muted); font-size: 1.4rem; line-height: 1; cursor: pointer; }
+.um-qx[hidden] { display: none; }
+.um-vw { flex: 0 0 auto; display: flex; gap: .15rem; padding: .15rem; border: 1px solid var(--mi-line); border-radius: 14px; background: var(--mi-card); }
+.um-vw button { width: 2.5rem; height: 2.5rem; border: 0; border-radius: 11px; background: transparent; color: var(--mi-muted); display: grid; place-items: center; cursor: pointer; }
+.um-vw button.on { background: var(--mi-primary); color: var(--mi-ink); }
+.um-vw svg { width: 1.2rem; height: 1.2rem; }
 .um-fil { display: flex; gap: .4rem; overflow-x: auto; margin: 0 -1rem; padding: .15rem 1rem; scrollbar-width: none; }
 .um-fil::-webkit-scrollbar { display: none; }
 .um-fchip { flex: 0 0 auto; display: inline-flex; align-items: center; gap: .4rem; min-height: 2.6rem; padding: 0 .9rem; border-radius: 99px; border: 1px solid var(--mi-line); background: var(--mi-card); color: var(--mi-text); font: inherit; font-size: .85rem; font-weight: 800; cursor: pointer; }
 .um-fchip em { font-style: normal; font-weight: 700; color: var(--mi-muted); }
 .um-fchip.on { background: var(--mi-primary); border-color: var(--mi-primary); color: var(--mi-ink); }
 .um-fchip.on em { color: inherit; opacity: .85; }
-.um-fchip:focus-visible, .um-x:focus-visible, .um-car:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
-.um-car { position: relative; display: flex; align-items: stretch; gap: .7rem; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 1rem; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; margin: 0 -1rem; padding: .4rem 1rem .9rem; scrollbar-width: none; }
-.um-car::-webkit-scrollbar { display: none; }
-.um-card { flex: 0 0 min(80%, 20rem); scroll-snap-align: start; perspective: 1100px; cursor: pointer; display: grid; -webkit-tap-highlight-color: transparent; }
-.um-in { display: grid; position: relative; transform-style: preserve-3d; transition: transform .7s cubic-bezier(.2, .8, .2, 1); }
-.um-card.flip .um-in { transform: rotateY(180deg); }
-/* las dos caras comparten el mismo espacio: la tarjeta mide lo que mida la más alta (con letra grande también) */
-.um-face { grid-area: 1 / 1; display: flex; flex-direction: column; gap: .55rem; min-height: 20rem; padding: .95rem; border-radius: 24px; position: relative; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
-.um-front { visibility: visible; transition: visibility 0s 0s; }
-.um-back { transform: rotateY(180deg); visibility: hidden; transition: visibility 0s .35s; background: var(--mi-card); color: var(--mi-text); border: 1px solid var(--mi-line); box-shadow: var(--mi-shadow); cursor: default; }
-.um-card.flip .um-front { visibility: hidden; transition-delay: .35s; }
-.um-card.flip .um-back { visibility: visible; transition-delay: 0s; }
-/* llenas de color: ya las usa o falta confirmar su pago */
-.um-k-active .um-front, .um-k-wait .um-front { color: #fff; background: var(--c1); background: linear-gradient(155deg, color-mix(in srgb, var(--c1) 86%, #000), color-mix(in srgb, var(--c1) 52%, #000)); box-shadow: 0 14px 26px -14px color-mix(in srgb, var(--c1) 80%, #000); }
-/* disponibles: borde punteado de su color y un brillo que pasa de vez en cuando */
-.um-k-avail .um-front { background: var(--mi-card); color: var(--mi-text); border: 2px dashed var(--c1); border: 2px dashed color-mix(in srgb, var(--c1) 62%, transparent); }
-.um-k-avail[data-um-state="none"] .um-front::after { content: ""; position: absolute; inset: -40% -60%; background: linear-gradient(100deg, transparent 40%, color-mix(in srgb, var(--c1) 20%, transparent) 50%, transparent 60%); transform: translateX(-60%); animation: um-shine 3.6s ease-in-out infinite; pointer-events: none; }
-@keyframes um-shine { 0%, 55% { transform: translateX(-60%); } 100% { transform: translateX(60%); } }
-/* próximamente / cerradas: en gris */
-.um-k-soon .um-front, .um-k-closed .um-front { background: var(--mi-soft); color: var(--mi-muted); border: 1px solid var(--mi-line); }
-.um-fh { display: flex; align-items: center; gap: .7rem; }
-.um-lg .mi-svc-logo { width: 2.9rem; height: 2.9rem; border-radius: 14px; background: var(--svc, var(--mi-primary)); background: linear-gradient(150deg, color-mix(in srgb, var(--svc, var(--mi-primary)) 76%, #fff), var(--svc, var(--mi-primary))); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 4px 10px rgba(20, 30, 45, .16); }
-.um-lg .mi-svc-logo svg { width: 1.5rem; height: 1.5rem; }
-.um-k-active .um-lg .mi-svc-logo, .um-k-wait .um-lg .mi-svc-logo { background: rgba(255, 255, 255, .22); box-shadow: none; color: #fff; }
-.um-k-soon .um-lg .mi-svc-logo, .um-k-closed .um-lg .mi-svc-logo { filter: saturate(.3); box-shadow: none; }
-.um-fh .um-tn strong { font-size: 1rem; line-height: 1.2; overflow-wrap: anywhere; }
-.um-fh .um-tn small { font-size: .78rem; line-height: 1.3; margin-top: .1rem; color: inherit; opacity: .85; }
-.um-fh .um-info { color: inherit; opacity: .8; }
-.um-fh .um-info:hover, .um-fh .um-info:active { color: inherit; opacity: 1; background: rgba(127, 127, 127, .18); }
-.um-k-active .um-fh .um-info:focus-visible, .um-k-wait .um-fh .um-info:focus-visible { outline-color: #fff; }
-.um-k-active .um-pill, .um-k-wait .um-pill { background: rgba(255, 255, 255, .22); color: #fff; border-color: transparent; }
-.um-k-active .um-meta, .um-k-wait .um-meta, .um-k-active .um-note-sm, .um-k-wait .um-note-sm { color: inherit; opacity: .9; }
-.um-front .um-big { margin-top: auto; display: grid; gap: .3rem; }
-.um-num { font-size: 3rem; font-weight: 800; letter-spacing: -.03em; line-height: 1; }
-.um-bigtxt { font-size: 1.75rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.08; overflow-wrap: anywhere; }
-.um-k-avail .um-bigtxt { color: var(--mi-text); color: color-mix(in srgb, var(--c1) 68%, var(--mi-text)); }
-.um-bigico svg { width: 2.2rem; height: 2.2rem; }
-.um-big small { font-size: .85rem; font-weight: 700; line-height: 1.35; opacity: .9; }
-.um-k-active .um-prog, .um-k-wait .um-prog { background: rgba(255, 255, 255, .28); margin-top: 0; }
-.um-k-active .um-prog i, .um-k-wait .um-prog i { background: #fff; }
-.um-front .um-actions { flex-wrap: wrap; }
-.um-k-active .um-front .um-btn, .um-k-wait .um-front .um-btn { background: #fff; border-color: #fff; color: #111; }
-.um-k-active .um-front .um-link, .um-k-wait .um-front .um-link { color: #fff; text-decoration: underline; }
-.um-k-avail .um-front .um-btn { background: var(--c1); border-color: var(--c1); color: #fff; }
-/* el reverso: qué es, los pasos y los botones */
-.um-bh { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
-.um-lab { font-size: .7rem; letter-spacing: .14em; text-transform: uppercase; font-weight: 800; color: var(--mi-muted); }
-.um-x { flex: 0 0 auto; width: 2.75rem; height: 2.75rem; margin: -.5rem -.5rem -.5rem 0; border: 0; border-radius: 50%; background: transparent; color: var(--mi-muted); font-size: 1.7rem; line-height: 1; cursor: pointer; }
-.um-bw { margin: 0; font-size: .86rem; line-height: 1.4; }
+.um-fchip:focus-visible, .um-x:focus-visible, .um-vw button:focus-visible, .um-qx:focus-visible, .um-tile:focus-visible, .um-lmain:focus-visible, .um-linfo:focus-visible, .um-todo:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+.um-res { display: grid; grid-template-columns: minmax(0, 1fr); gap: .55rem; align-content: start; margin-top: -.2rem; }
+.um-todo { display: flex; align-items: center; gap: .65rem; width: 100%; min-height: 3rem; padding: .5rem .8rem; border: 1px solid var(--mi-line); border-radius: 14px; background: var(--mi-soft); border-color: color-mix(in srgb, var(--mi-warn) 32%, var(--mi-card)); background: color-mix(in srgb, var(--mi-warn) 12%, var(--mi-card)); color: var(--mi-text); font: inherit; text-align: left; cursor: pointer; }
+.um-todo svg { width: 1.3rem; height: 1.3rem; flex: 0 0 auto; color: var(--mi-warn); }
+.um-todo span { flex: 1 1 auto; min-width: 0; display: grid; line-height: 1.3; }
+.um-todo b { font-size: .92rem; color: var(--mi-warn); }
+.um-todo small { font-size: .8rem; }
+.um-todo em { flex: 0 0 auto; font-style: normal; font-weight: 800; font-size: .88rem; color: var(--mi-warn); white-space: nowrap; }
+.um-grp { display: grid; grid-template-columns: minmax(0, 1fr); gap: .2rem; }
+.um-gt { margin: 0; font-size: .8rem; font-weight: 800; letter-spacing: .01em; color: var(--mi-muted); }
+/* cuadrícula: cuatro por renglón; con la letra muy grande bajan a tres sin encimarse */
+.um-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(3.8rem, 21%), 1fr)); gap: .55rem .1rem; padding: .55rem .2rem .45rem; border: 1px solid var(--mi-line); border-radius: 18px; background: var(--mi-card); }
+.um-tile { display: flex; flex-direction: column; align-items: center; gap: .3rem; min-width: 0; padding: 0; border: 0; border-radius: 14px; background: transparent; color: var(--mi-text); font: inherit; font-size: clamp(.66rem, 3.2vw, .74rem); font-weight: 600; line-height: 1.2; text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.um-tile:active .um-ico { transform: scale(.94); }
+.um-tname { max-width: 100%; overflow-wrap: anywhere; hyphens: auto; }
+.um-ico { position: relative; display: inline-grid; flex: 0 0 auto; transition: transform .12s ease; }
+.um-ico .mi-svc-logo { width: 2.95rem; height: 2.95rem; border-radius: 15px; border: 2px solid transparent; background: var(--c1); background: linear-gradient(150deg, color-mix(in srgb, var(--c1) 80%, #fff), var(--c1)); color: #fff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 3px 8px rgba(20, 30, 45, .14); }
+.um-ico .mi-svc-logo svg { width: 1.5rem; height: 1.5rem; }
+/* todavía no lo tiene: borde punteado de su color; próximamente o cerrado: en gris */
+.um-k-avail .um-ico .mi-svc-logo { background: var(--mi-card); border: 2px dashed var(--c1); border-color: color-mix(in srgb, var(--c1) 70%, transparent); color: var(--c1); color: color-mix(in srgb, var(--c1) 70%, var(--mi-text)); box-shadow: none; }
+.um-k-soon .um-ico .mi-svc-logo, .um-k-closed .um-ico .mi-svc-logo { background: var(--mi-soft); border: 1px solid var(--mi-line); color: var(--mi-muted); box-shadow: none; }
+.um-tile.um-k-soon, .um-tile.um-k-closed { color: var(--mi-muted); }
+.um-tg { position: absolute; right: -.6rem; bottom: -.35rem; min-width: 1.2rem; display: grid; place-items: center; padding: 0 .3rem; border: 1px solid var(--mi-line); border-radius: 99px; background: var(--mi-card); color: var(--mi-text); font-style: normal; font-size: .64rem; font-weight: 800; line-height: 1.55; white-space: nowrap; }
+.um-tg svg { width: .7rem; height: .7rem; margin: .14rem 0; }
+.um-al { position: absolute; top: -.35rem; right: -.4rem; width: 1.2rem; height: 1.2rem; display: grid; place-items: center; border: 2px solid var(--mi-card); border-radius: 50%; background: #c32f30; color: #fff; font-size: .72rem; font-weight: 800; line-height: 1; text-decoration: none; }
+.um-bd { position: absolute; top: -.45rem; right: -.55rem; line-height: 1; }
+/* lista y resultados de la búsqueda */
+.um-list { display: grid; grid-template-columns: minmax(0, 1fr); padding: 0 .3rem 0 .7rem; border: 1px solid var(--mi-line); border-radius: 18px; background: var(--mi-card); }
+.um-li { display: flex; align-items: center; gap: .2rem; border-top: 1px solid var(--mi-line); }
+.um-li:first-child { border-top: 0; }
+.um-lmain { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: .8rem; min-height: 3.7rem; padding: .5rem 0; border: 0; border-radius: 12px; background: transparent; color: var(--mi-text); font: inherit; text-align: left; cursor: pointer; }
+.um-li .um-ico .mi-svc-logo { width: 2.6rem; height: 2.6rem; border-radius: 12px; }
+.um-li .um-ico .mi-svc-logo svg { width: 1.3rem; height: 1.3rem; }
+.um-ltxt { display: grid; min-width: 0; line-height: 1.3; }
+.um-ltxt b { font-size: .95rem; overflow-wrap: anywhere; }
+.um-ltxt small { font-size: .8rem; color: var(--mi-muted); overflow-wrap: anywhere; }
+.um-ltxt small.w { color: var(--mi-warn); font-weight: 800; }
+.um-linfo { flex: 0 0 auto; width: 2.75rem; height: 2.75rem; border: 0; border-radius: 50%; background: transparent; color: var(--mi-muted); display: grid; place-items: center; cursor: pointer; }
+.um-linfo svg { width: 1.35rem; height: 1.35rem; }
+.um-nohit { display: grid; gap: .25rem; padding: 1rem; border-radius: 16px; background: var(--mi-soft); overflow-wrap: anywhere; }
+.um-nohit span { font-size: .85rem; color: var(--mi-muted); }
+/* la hoja de un servicio */
+.um-hubbg { cursor: pointer; }
+.um-hubbg > .um-sheet { cursor: auto; }
+.um-grab { justify-self: center; width: 2.6rem; height: .28rem; margin: -.45rem 0 -.1rem; border-radius: 99px; background: var(--mi-line); }
+.um-hub .um-pill { white-space: normal; }
+.um-hub .um-prog { margin-top: -.2rem; }
+.um-acts { display: flex; flex-wrap: wrap; gap: .45rem; }
+.um-acts > .um-btn { flex: 1 1 100%; }
+.um-acts > .um-link { flex: 1 1 8.5rem; border: 1px solid var(--mi-line); background: var(--mi-card); white-space: normal; }
+.um-acts > [data-act="um-contact"] { order: 3; flex-basis: 100%; border: 0; background: transparent; text-decoration: underline; }
+/* los pasos numerados de la historia */
+.um-bw { margin: 0; font-size: .9rem; line-height: 1.45; }
 .um-how { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
 .um-how li { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr); gap: .6rem; align-items: start; font-size: .8rem; line-height: 1.3; }
 .um-how i { width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--c1, var(--mi-primary)); color: #fff; display: grid; place-items: center; font-style: normal; font-weight: 800; font-size: .78rem; }
-.um-back .um-actions { margin-top: auto; flex-wrap: wrap; }
-.um-back > .um-link { align-self: center; }
-.um-dots { display: flex; gap: .35rem; justify-content: center; margin-top: -.4rem; }
-.um-dots i { width: .4rem; height: .4rem; border-radius: 50%; background: var(--mi-line); transition: width .25s, background .25s; }
-.um-dots i.on { width: 1.1rem; border-radius: 99px; background: var(--mi-primary); }
-.um-seg7 { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .25rem; }
-.um-seg7 i { height: .4rem; border-radius: 99px; background: var(--mi-line); }
-.um-seg7 i.a { background: var(--mi-ok); }
-.um-seg7 i.w { background: var(--mi-warn); }
-.um-sumtext { margin: -.35rem 0 0; text-align: center; font-size: .8rem; color: var(--mi-muted); }
 
 /* ---- la hoja del servicio ---- */
 /* la hoja es una COLUMNA: el cuerpo se desplaza y el pie se queda fijo abajo (antes el pie era «sticky» con márgenes negativos y en el iPhone recortaba el contenido y dejaba un hueco debajo de «Cerrar») */
@@ -138,7 +134,6 @@
 .um-trust { margin: 0; display: flex; align-items: center; gap: .55rem; background: var(--mi-soft); border-radius: 12px; padding: .6rem .7rem; font-size: .8rem; color: var(--mi-muted); }
 .um-trust svg { width: 1.15rem; height: 1.15rem; flex: 0 0 auto; color: var(--mi-ok); }
 .um-status { display: block; margin: 0; font-size: .85rem; font-weight: 700; line-height: 1.3; }
-/* el tono lleva el prefijo um-st-: «um-info» ya es el botón redondo de la «i» (44 × 44 px) y le pasaba su tamaño a esta línea, que se partía en una palabra por renglón en «Solicitud enviada» */
 .um-status.um-st-ok { color: var(--mi-ok); }
 .um-status.um-st-info { color: var(--mi-blue); }
 .um-status.um-st-warn { color: var(--mi-warn); }
@@ -203,4 +198,4 @@
 .um-sn { flex: 0 0 auto; width: 2.75rem; height: 2.75rem; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .16); color: #fff; font-size: 1.5rem; line-height: 1; cursor: pointer; }
 .um-sn:disabled { opacity: .35; cursor: default; }
 .um-story button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { .um-in { transition: none; } .um-k-avail[data-um-state="none"] .um-front::after { animation: none; } .um-sl.on { animation: none; } .um-dots i { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .um-ico { transition: none; } .um-sl.on { animation: none; } }
