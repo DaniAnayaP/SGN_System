@@ -24,7 +24,8 @@ const ITEM_NAME_MAX = 40;
 const NOTE_MAX = 120; const GOAL_NAME_MAX = 40; const MAX_CENTS = 9999999999; const KEEP_DAYS = 90;
 const BACK = { q: 119, m: 59, y: 4 };   // cuánto se puede ir atrás (la captura acepta hasta 5 años)
 const DAY_MAX = 200;                    // movimientos de un día que se piden al abrirlo
-const PARTS = ['bud', 'met', 'debt', 'owed', 'inv', 'data'];
+const PARTS = ['bud', 'split', 'met', 'debt', 'owed', 'inv', 'data'];
+const SPLIT_KEYS = ['need', 'want', 'save', 'invest'];
 const PART_KINDS = { debt: ['debt', 'loan_in'], owed: ['loan_out'], inv: ['invest'] }; // qué registros enseña cada parte de Mi perfil
 
 const TXT = {
@@ -53,13 +54,14 @@ const TXT = {
         f_photo_remove: 'Quitar la foto', f_photo_off: 'La foto del ticket necesita conexión.', f_photo_failed: 'El movimiento se guardó, pero la foto del ticket no se pudo subir.',
         f_dup_title: '¿Es el mismo?', f_dup_text: 'Ya tienes un movimiento igual ese día: {amount} en «{cat}».', f_dup_same: 'Es el mismo, no guardar', f_dup_other: 'No, es otro. Guardar',
         f_quincena: 'Quincena', f_q1: '1.ª (día 15)', f_q2: '2.ª (fin de mes)', f_q_note: 'Quincena', f_q_future: 'Esa fecha todavía no llega: se puso la de hoy.',
-        f_c_food: 'Comida', f_c_eating_out: 'Comida fuera', f_c_transport: 'Transporte', f_c_home: 'Casa y servicios', f_c_health: 'Salud', f_c_fun: 'Diversión', f_c_clothes: 'Ropa y cuidado', f_c_education: 'Educación', f_c_other_exp: 'Otros gastos',
+        f_c_food: 'Mi súper', f_c_eating_out: 'Comida hecha', f_c_transport: 'Transporte', f_c_home: 'Casa y servicios', f_c_health: 'Salud', f_c_fun: 'Diversión', f_c_clothes: 'Ropa y cuidado', f_c_education: 'Educación', f_c_other_exp: 'Otros gastos',
         f_c_salary: 'Sueldo o quincena', f_c_extra: 'Ingreso extra', f_c_other_inc: 'Otros ingresos',
         f_c_debt_pay: 'Pago de deuda', f_c_invest: 'Inversión', f_c_loan_back: 'Préstamo cobrado', f_c_invest_out: 'Inversión retirada',
         f_ab_owe: 'Lo que debo', f_ab_owed: 'Me deben', f_ab_goals: 'Mis metas', f_ab_inv: 'Lo que invertí', f_ab_inv_sub: 'Aportar, retirar o poner su valor de hoy', f_ab_back: 'Abonar',
         f_ab_empty: 'Aquí salen lo que debes, lo que te deben, tus metas y lo que invertiste. Primero dalos de alta en Mi perfil.', f_ab_to_profile: 'Ir a Mi perfil',
         f_pf_title: 'Mi perfil · Finanzas', f_pf_bud: 'Mi presupuesto', f_pf_bud_sub1: '{amount} al mes · 1 categoría', f_pf_bud_sub: '{amount} al mes · {n} categorías', f_pf_bud_none: 'Sin topes todavía',
         f_pf_met1: '1 meta', f_pf_metn: '{n} metas', f_pf_met0: 'Sin metas todavía', f_pf_rec1: '1 registro', f_pf_recn: '{n} registros', f_pf_rec0: 'Sin registros', f_pf_data_sub: 'Descargar o borrar',
+        f_pf_split: 'Mi reparto', f_split_intro: 'De lo que ganas, cuánto va a cada cosa. Los cuatro suman 100.', f_split_need: 'Necesidades', f_split_want: 'Gustos', f_split_save: 'Ahorro', f_split_invest: 'Inversión o deudas', f_split_income: '¿Cuánto ganas al mes?', f_split_income_hint: 'Si lo dejas vacío, uso los ingresos que anotes en el mes.', f_split_sum: 'Suma: {n} de 100', f_split_saved: 'Reparto guardado.', e_SPLIT: 'Los cuatro números deben sumar 100.',
         f_pf_note: 'Aquí das de alta una deuda, una meta o una inversión. Después, los abonos se hacen en Anotar.',
         f_bud_total: 'Tope al mes (suma de abajo)', f_bud_nocap: 'sin tope', f_bud_hint: 'Deja vacío lo que no quieras limitar.', f_bud_saved_all: 'Presupuesto guardado.',
         f_d_title: 'Deudas e inversiones', f_d_owe: 'Lo que debo', f_d_owed: 'Me deben', f_d_net: 'Neto', f_d_net_hint: 'Lo que invertí + lo que me deben − lo que debo. Solo cuenta lo que sigue abierto.',
@@ -132,13 +134,14 @@ const TXT = {
         f_photo_remove: 'Remove the photo', f_photo_off: 'The receipt photo needs a connection.', f_photo_failed: 'The entry was saved, but the receipt photo could not be uploaded.',
         f_dup_title: 'Is it the same one?', f_dup_text: 'You already have a matching entry that day: {amount} in “{cat}”.', f_dup_same: 'It is the same, do not save', f_dup_other: 'No, it is another one. Save',
         f_quincena: 'Paycheck', f_q1: '1st (the 15th)', f_q2: '2nd (month end)', f_q_note: 'Paycheck', f_q_future: 'That date has not arrived yet: today’s date was used.',
-        f_c_food: 'Food', f_c_eating_out: 'Eating out', f_c_transport: 'Transport', f_c_home: 'Home and bills', f_c_health: 'Health', f_c_fun: 'Fun', f_c_clothes: 'Clothes and care', f_c_education: 'Education', f_c_other_exp: 'Other expenses',
+        f_c_food: 'Groceries', f_c_eating_out: 'Ready-made food', f_c_transport: 'Transport', f_c_home: 'Home and bills', f_c_health: 'Health', f_c_fun: 'Fun', f_c_clothes: 'Clothes and care', f_c_education: 'Education', f_c_other_exp: 'Other expenses',
         f_c_salary: 'Salary or paycheck', f_c_extra: 'Extra income', f_c_other_inc: 'Other income',
         f_c_debt_pay: 'Debt payment', f_c_invest: 'Investment', f_c_loan_back: 'Loan collected', f_c_invest_out: 'Investment withdrawn',
         f_ab_owe: 'What I owe', f_ab_owed: 'Owed to me', f_ab_goals: 'My goals', f_ab_inv: 'What I invested', f_ab_inv_sub: 'Add, withdraw or enter its value today', f_ab_back: 'Pay or add',
         f_ab_empty: 'Here you will see what you owe, what you are owed, your goals and what you invested. Add them in My profile first.', f_ab_to_profile: 'Go to My profile',
         f_pf_title: 'My profile · Finances', f_pf_bud: 'My budget', f_pf_bud_sub1: '{amount} a month · 1 category', f_pf_bud_sub: '{amount} a month · {n} categories', f_pf_bud_none: 'No caps yet',
         f_pf_met1: '1 goal', f_pf_metn: '{n} goals', f_pf_met0: 'No goals yet', f_pf_rec1: '1 record', f_pf_recn: '{n} records', f_pf_rec0: 'No records', f_pf_data_sub: 'Download or delete',
+        f_pf_split: 'My split', f_split_intro: 'How much of what you earn goes to each thing. The four add up to 100.', f_split_need: 'Needs', f_split_want: 'Treats', f_split_save: 'Savings', f_split_invest: 'Investment or debts', f_split_income: 'How much do you earn a month?', f_split_income_hint: 'If left empty, I use the income you note in the month.', f_split_sum: 'Total: {n} of 100', f_split_saved: 'Split saved.', e_SPLIT: 'The four numbers must add up to 100.',
         f_pf_note: 'Here you add a debt, a goal or an investment. Later, you note payments in Add.',
         f_bud_total: 'Monthly cap (sum of the ones below)', f_bud_nocap: 'no cap', f_bud_hint: 'Leave empty what you do not want to limit.', f_bud_saved_all: 'Budget saved.',
         f_d_title: 'Debts and investments', f_d_owe: 'What I owe', f_d_owed: 'Owed to me', f_d_net: 'Net', f_d_net_hint: 'What I invested + what I am owed − what I owe. Only what is still open counts.',
@@ -221,7 +224,7 @@ const IC = {
     trend: svg('<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>'),
     data: svg('<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>'),
 };
-const PF_ICON = { bud: IC.wallet, met: IC.target, debt: IC.out, owed: IC.in, inv: IC.trend, data: IC.data };
+const PF_ICON = { bud: IC.wallet, split: IC.data, met: IC.target, debt: IC.out, owed: IC.in, inv: IC.trend, data: IC.data };
 
 // ---- reglas de captura que el servidor vuelve a revisar (aquí solo ayudan a avisar antes) ----
 // COMA DECIMAL (Pulido de Mi cartera): «12,50» vale 12.50 (UNA coma, 1 o 2 dígitos al final y sin punto). «1,250» sigue siendo mil doscientos cincuenta; «1.250,50» y «1,2,3» se rechazan. Igual que endFinance.js parseAmount.
@@ -279,7 +282,7 @@ window.MiFin = function MiFin(H) {
         pfBack: null, prevSec: 'ana', pfDirect: false,      // para saber a dónde regresa Mi perfil
         data: {}, busy: {},                                // lo pedido al servidor, cada cosa con su llave
         form: null, addTab: 'expense', panel: '', editFrom: 'mov',
-        item: null, itemForm: null, pay: null, goalNew: null, goalAdd: null, bud: null,
+        item: null, itemForm: null, pay: null, goalNew: null, goalAdd: null, bud: null, split: null,
         queue: { items: [], failed: [] }, syncing: false, syncBlocked: '',
     };
     const person = () => H.person();
@@ -354,7 +357,7 @@ window.MiFin = function MiFin(H) {
             Object.keys(F.openDays).filter((d) => F.openDays[d] && d >= p.from && d <= p.to).forEach((d) => list.push([`day:${d}`, F.filter, dayUrl(d)]));
         } else if (F.sec === 'add') { if (F.addTab === 'pay' && !(F.form && F.form.id)) { items(); goals(); } }
         else if (!F.part) { items(); goals(); sum('now', now); }
-        else if (F.part === 'bud') sum('now', now);
+        else if (F.part === 'bud' || F.part === 'split') sum('now', now);
         else if (F.part === 'met') goals();
         else items();
         return list;
@@ -416,7 +419,7 @@ window.MiFin = function MiFin(H) {
     // Deja la pantalla como al entrar. opts = { sec, tab } cuando se llega directo (Inicio: «Gasto» o «Ingreso»; Cuenta: «Mi perfil»)
     function open(opts) {
         const o = opts || {};
-        S.view = 'fin'; Object.assign(F, { sec: o.sec || 'ana', ana: 'gen', part: '', page: 'main', range: 'm', off: 0, catMonth: curMonth(), filter: 'all', openDays: {}, openMonths: {}, pfBack: null, prevSec: 'ana', pfDirect: false, form: null, addTab: o.tab || 'expense', panel: '', item: null, itemForm: null, pay: null, goalNew: null, goalAdd: null, bud: null, error: '' });
+        S.view = 'fin'; Object.assign(F, { sec: o.sec || 'ana', ana: 'gen', part: '', page: 'main', range: 'm', off: 0, catMonth: curMonth(), filter: 'all', openDays: {}, openMonths: {}, pfBack: null, prevSec: 'ana', pfDirect: false, form: null, addTab: o.tab || 'expense', panel: '', item: null, itemForm: null, pay: null, goalNew: null, goalAdd: null, bud: null, split: null, error: '' });
         Object.keys(keptX).forEach((k) => delete keptX[k]);
         invalidate(); loadQueue();
         if (o.sec === 'buy' && H.buy && H.buy()) H.buy().enter();
@@ -454,7 +457,7 @@ window.MiFin = function MiFin(H) {
         else if (S.view === 'fin') H.render();
     }
     function afterMe() { if (visible()) { loadQueue(); if (F.queue.items.length) sync(); } }
-    function reset() { Object.assign(F, { status: null, data: {}, busy: {}, form: null, item: null, itemForm: null, pay: null, goalNew: null, goalAdd: null, bud: null, sec: 'ana', ana: 'gen', part: '', page: 'main', openDays: {}, openMonths: {}, queue: { items: [], failed: [] }, error: '' }); F.seq += 1; }
+    function reset() { Object.assign(F, { status: null, data: {}, busy: {}, form: null, item: null, itemForm: null, pay: null, goalNew: null, goalAdd: null, bud: null, split: null, sec: 'ana', ana: 'gen', part: '', page: 'main', openDays: {}, openMonths: {}, queue: { items: [], failed: [] }, error: '' }); F.seq += 1; }
     function purgeLocal(key) { const k = key || phoneKey(); if (k) { H.store.del(`finq.${k}`); H.store.del(`fin.status.${k}`); } }
     // Cuántos movimientos guardados sin internet siguen sin enviarse (se lee del aparato: sirve aunque Finanzas no se haya abierto en esta sesión). Cerrar sesión los borra, así que antes se avisa.
     function pendingCount() { loadQueue(); return F.queue.items.length; }
@@ -678,8 +681,9 @@ window.MiFin = function MiFin(H) {
             bud: !sum ? '…' : caps.length ? T(caps.length === 1 ? 'f_pf_bud_sub1' : 'f_pf_bud_sub', { amount: money(sum.budgetTotalCents), n: caps.length }) : T('f_pf_bud_none'),
             met: goals ? countSub(goals.goals.length, 'f_pf_met1', 'f_pf_metn', 'f_pf_met0') : '…',
             debt: count('debt'), owed: count('owed'), inv: count('inv'), data: T('f_pf_data_sub'),
+            split: !sum || !sum.split ? '…' : SPLIT_KEYS.map((k) => sum.split[k]).join(' · '),
         };
-        const titles = { bud: T('f_pf_bud'), met: T('f_goal_title'), debt: T('f_d_owe'), owed: T('f_d_owed'), inv: T('f_ab_inv'), data: T('f_mydata_title') };
+        const titles = { bud: T('f_pf_bud'), split: T('f_pf_split'), met: T('f_goal_title'), debt: T('f_d_owe'), owed: T('f_d_owed'), inv: T('f_ab_inv'), data: T('f_mydata_title') };
         const rows = PARTS.map((id) => `<button type="button" class="mi-wr" data-act="fin-pf" data-value="${id}"><i class="mi-wi" aria-hidden="true">${PF_ICON[id]}</i><span class="mi-wt"><b>${esc(titles[id])}</b><small>${esc(subs[id])}</small></span><i class="mi-chv" aria-hidden="true">${IC.chev}</i></button>`).join('');
         return `${backRow('fin-pf-back', T('back'))}<h1 class="fin-h">${esc(T('f_pf_title'))}</h1><div class="mi-wl">${rows}</div><p class="mi-muted" style="margin:0">${esc(T('f_pf_note'))}</p>`;
     }
@@ -692,6 +696,27 @@ window.MiFin = function MiFin(H) {
         const fields = BUDGET_ORDER.map((c) => `<label class="fin-field" for="mi-fin-bud-${c}"><span>${esc(catName(c))}</span><input id="mi-fin-bud-${c}" type="text" inputmode="decimal" data-ff="bud" data-cat="${c}" autocomplete="off" maxlength="20" placeholder="${esc(T('f_bud_nocap'))}" value="${esc(F.bud.vals[c])}" ${paused() ? 'disabled' : ''}></label>`).join('');
         return `${head}<form class="fin-form" id="mi-fin-bud-form" novalidate><section class="mi-card"><div class="fc-hero"><small>${esc(T('f_bud_total'))}</small><div class="fc-big" id="mi-fin-bud-total">${esc(money(budTotal()))}</div></div></section>
             <section class="mi-card fin-fields">${fields}</section><p class="mi-muted" style="margin:0">${esc(T('f_bud_hint'))}</p>${F.bud.error ? `<p class="mi-err" role="alert">${esc(F.bud.error)}</p>` : ''}${paused() ? '' : `<button type="submit" class="mi-btn block" ${F.bud.busy ? 'disabled' : ''}>${esc(T(F.bud.busy ? 'f_saving' : 'f_save'))}</button>`}</form>`;
+    }
+    // «Mi reparto» (2026-12-26): de lo que gana, cuánto va a necesidades, gustos, ahorro e inversión o deudas; con eso «Por comprar» dice cuánto queda de cada cosa
+    const splitSum = () => SPLIT_KEYS.reduce((n, k) => n + (Number(F.split && F.split.vals[k]) || 0), 0);
+    function splitView() {
+        const sum = dget('now', curMonth());
+        if (!F.split && sum && sum.split) F.split = { vals: Object.fromEntries(SPLIT_KEYS.map((k) => [k, String(sum.split[k])])), income: sum.split.incomeCents ? shortText(sum.split.incomeCents) : '', error: '', busy: false };
+        const head = backRow('fin-pf-back', F.pfDirect ? T('back') : T('f_profile'), T('f_pf_split'));
+        if (!F.split) return head + waiting('now', curMonth());
+        const fields = SPLIT_KEYS.map((k) => `<label class="fin-field" for="mi-fin-split-${k}"><span>${esc(T(`f_split_${k}`))} %</span><input id="mi-fin-split-${k}" type="text" inputmode="numeric" data-ff="split" data-cat="${k}" autocomplete="off" maxlength="3" value="${esc(F.split.vals[k])}" ${paused() ? 'disabled' : ''}></label>`).join('');
+        return `${head}<form class="fin-form" id="mi-fin-split-form" novalidate><p class="mi-muted" style="margin:0">${esc(T('f_split_intro'))}</p><section class="mi-card fin-fields">${fields}</section><p class="mi-muted" style="margin:0" id="mi-fin-split-total">${esc(T('f_split_sum', { n: splitSum() }))}</p>
+            <div class="mi-field"><label for="mi-fin-split-income">${esc(T('f_split_income'))}</label><input id="mi-fin-split-income" type="text" inputmode="decimal" data-ff="splitIncome" autocomplete="off" maxlength="20" value="${esc(F.split.income)}" ${paused() ? 'disabled' : ''}></div><p class="mi-muted" style="margin:0">${esc(T('f_split_income_hint'))}</p>${F.split.error ? `<p class="mi-err" role="alert">${esc(F.split.error)}</p>` : ''}${paused() ? '' : `<button type="submit" class="mi-btn block" ${F.split.busy ? 'disabled' : ''}>${esc(T(F.split.busy ? 'f_saving' : 'f_save'))}</button>`}</form>`;
+    }
+    async function submitSplit() {
+        const s = F.split; if (!s || s.busy) return;
+        if (splitSum() !== 100) { s.error = T('e_SPLIT'); H.render(); return; }
+        if (s.income.trim() && parseAmount(s.income) === null) { s.error = T('e_AMOUNT'); H.render(); return; }
+        s.error = ''; s.busy = true; H.render();
+        try {
+            await H.api('PUT', '/fin/split', { ...Object.fromEntries(SPLIT_KEYS.map((k) => [k, Number(s.vals[k]) || 0])), income: s.income.trim() ? normAmount(s.income) : '' });
+            F.split = null; H.toast(T('f_split_saved')); leavePart(); invalidate(); delete F.data.now; delete F.data.sum; H.render(); window.scrollTo(0, 0);
+        } catch (e) { if (bad(e, true)) return; s.busy = false; s.error = H.errText(e); H.render(); }
     }
     function metView() {
         const goals = dget('goals', 'all'); const head = backRow('fin-pf-back', T('f_profile'), T('f_goal_title'));
@@ -734,7 +759,7 @@ window.MiFin = function MiFin(H) {
         const data = dget('items', 'all');
         return `${backRow('fin-pf-back', T('f_profile'), T('f_mydata_title'))}<section class="mi-card"><p class="mi-muted" style="margin:0">${esc(T('f_data_hint'))}</p><button type="button" class="mi-btn ghost block" data-act="fin-download">${esc(T('f_download'))}</button>${data && data.items.length ? `<button type="button" class="mi-btn ghost block" data-act="fin-download-items">${esc(T('f_d_download'))}</button>` : ''}<button type="button" class="mi-btn danger block" data-act="fin-data-ask">${esc(T('f_del_data'))}</button></section>`;
     }
-    const profView = () => (!F.part ? pfList() : F.part === 'bud' ? budView() : F.part === 'met' ? metView() : F.part === 'data' ? dataView() : itemsView(F.part));
+    const profView = () => (!F.part ? pfList() : F.part === 'bud' ? budView() : F.part === 'split' ? splitView() : F.part === 'met' ? metView() : F.part === 'data' ? dataView() : itemsView(F.part));
 
     function mainView() {
         const st = F.status; const prov = st && st.provider ? st.provider.name : '';
@@ -1091,17 +1116,17 @@ window.MiFin = function MiFin(H) {
     }
     function goSec(sec) {
         if (F.form && F.form.id) F.form = null; // una edición a medias se deja
-        Object.assign(F, { page: 'main', item: null, itemForm: null, pay: null, goalNew: null, goalAdd: null, bud: null, part: '', panel: '', pfDirect: false, sec });
+        Object.assign(F, { page: 'main', item: null, itemForm: null, pay: null, goalNew: null, goalAdd: null, bud: null, split: null, part: '', panel: '', pfDirect: false, sec });
         if (sec === 'buy' && H.buy && H.buy()) H.buy().enter();
         H.render(); window.scrollTo(0, 0);
     }
     function openPart(part) {
         if (F.sec !== 'prof') { F.prevSec = F.sec; F.pfDirect = true; F.pfBack = null; }
-        Object.assign(F, { sec: 'prof', part, page: 'main', bud: null, goalNew: null });
+        Object.assign(F, { sec: 'prof', part, page: 'main', bud: null, split: null, goalNew: null });
         H.render(); window.scrollTo(0, 0);
     }
     // «‹ Atrás» dentro de una parte de Mi perfil: a la lista, o a donde se estaba si se llegó directo (un enlace de Análisis)
-    function leavePart() { if (F.pfDirect) { F.sec = F.prevSec; F.pfDirect = false; } F.part = ''; F.goalNew = null; F.bud = null; }
+    function leavePart() { if (F.pfDirect) { F.sec = F.prevSec; F.pfDirect = false; } F.part = ''; F.goalNew = null; F.bud = null; F.split = null; }
     function profileBack() {
         if (F.part) { leavePart(); H.render(); window.scrollTo(0, 0); return; }
         if (F.pfBack !== null && H.openMe) { const to = F.pfBack; F.pfBack = null; S.view = ''; H.openMe(to); return; }
@@ -1188,6 +1213,7 @@ window.MiFin = function MiFin(H) {
         if (form.id === 'mi-fin-form') saveForm(false);
         else if (form.id === 'mi-fin-consent-form') submitConsent();
         else if (form.id === 'mi-fin-bud-form') submitBudget();
+        else if (form.id === 'mi-fin-split-form') submitSplit();
         else if (form.id === 'mi-fin-goal-form') submitGoal();
         else if (form.id === 'mi-fin-goaladd-form') submitGoalAdd();
         else if (form.id === 'mi-fin-item-form') submitItem();
@@ -1207,6 +1233,8 @@ window.MiFin = function MiFin(H) {
         else if (ff === 'note' && f) f.note = el.value;
         else if (ff === 'date' && f) { f.date = el.value; f.qNote = ''; }
         else if (ff === 'bud' && F.bud) { F.bud.vals[el.dataset.cat] = cash(); const total = document.getElementById('mi-fin-bud-total'); if (total) total.textContent = money(budTotal()); }
+        else if (ff === 'split' && F.split) { el.value = el.value.replace(/\D+/g, '').slice(0, 3); F.split.vals[el.dataset.cat] = el.value; const total = document.getElementById('mi-fin-split-total'); if (total) total.textContent = T('f_split_sum', { n: splitSum() }); }
+        else if (ff === 'splitIncome' && F.split) F.split.income = cash();
         else if (ff === 'gName' && F.goalNew) F.goalNew.name = el.value;
         else if (ff === 'gTarget' && F.goalNew) F.goalNew.target = cash();
         else if (ff === 'gSaved' && F.goalNew) F.goalNew.saved = cash();
@@ -1221,7 +1249,7 @@ window.MiFin = function MiFin(H) {
     window.addEventListener('online', () => { if (S.token && visible()) { loadQueue(); sync(); if (S.view === 'fin') { if (F.status && F.status.offlineCache) refresh(); else H.render(); } } });
     window.addEventListener('offline', () => { if (S.view === 'fin') H.render(); });
     // lo que «Por comprar» (mi-buy.js) usa de Finanzas: el mismo dinero, las mismas categorías y cuentas; `touched` = algo cambió (lo cargado se vuelve a pedir)
-    const kit = { money, accName, dateLabel, catIcon: (c) => CAT_IC[c] || '', expenseCats: () => EXPENSE.slice(), accounts: () => ACCOUNTS.slice(), shortAmount: (cents) => shortText(cents), parseAmount, normAmount, newUid: () => newUid(), goSec, touched: invalidate };
+    const kit = { money, accName, dateLabel, dayLabel, monthName, monthShort, catIcon: (c) => CAT_IC[c] || '', expenseCats: () => EXPENSE.slice(), accounts: () => ACCOUNTS.slice(), shortAmount: (cents) => shortText(cents), parseAmount, normAmount, newUid: () => newUid(), goSec, touched: invalidate };
     return { visible, tile, logo, view, modal, click, submit, after, catName, input: (event) => field(event.target), change: (event) => field(event.target), afterMe, reset, purgeLocal, open, openProfile, quickAdd, quickSave, quickKit, sync, pendingCount, dataCard, navState, ...kit };
 };
 })();

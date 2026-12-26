@@ -135,6 +135,20 @@ module.exports = function registerEndFinanceRoutes(app, deps) {
         res.json({ ok: true });
     });
 
+    // ---- «necesario o gusto» de un gasto y «Mi reparto» (2026-12-26) ----
+    app.put('/api/public/mi/fin/movements/:id/need', ...midWrite(), (req, res) => {
+        const need = (req.body || {}).need;
+        if (!ef.NEEDS.includes(need)) return bad(res, 'NOTHING');
+        const out = fin.setNeed(personId(req), idOf(req.params.id), need);
+        if (out.error) return bad(res, out.error, 404);
+        res.json({ movement: movementJson(out.movement) });
+    });
+    app.put('/api/public/mi/fin/split', ...midWrite(), (req, res) => {
+        const parsed = ef.readSplit(req.body);
+        if (parsed.code) return bad(res, parsed.code);
+        res.json({ split: fin.setSplit(personId(req), parsed.split) });
+    });
+
     // ---- foto del ticket: solo de la persona; el servidor la revisa (imagen de verdad, hasta 5 MB), la reduce y la guarda en JPEG sin los datos ocultos de la cámara ----
     app.put('/api/public/mi/fin/receipts/:id', ...read, receiptLimiter, gate({ write: true }), async (req, res) => {
         const id = idOf(req.params.id);

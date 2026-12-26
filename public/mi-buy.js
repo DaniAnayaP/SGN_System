@@ -11,7 +11,7 @@
 const TXT = {
     es: {
         by_title: 'Por comprar', by_add: 'Agregar', by_new: '¿Qué quieres comprar?', by_new_h: 'Agregar a mi lista', by_edit_h: 'Editar', by_name_ph: 'Ej. llantas, despensa, lentes', by_amount: '¿Cuánto más o menos?', by_amount_opt: 'Puede ir vacío', by_when: '¿Para cuándo?', by_cat: '¿En qué entra?',
-        by_w_week: 'Esta semana', by_w_month: 'Este mes', by_w_later: 'Después', by_save: 'Guardar en mi lista', by_save_edit: 'Guardar cambios',
+        by_w_week: 'Esta semana', by_w_month: 'Este mes', by_w_later: 'Después', by_save: 'Guardar en mi lista', by_save_edit: 'Guardar cambios', by_docs_row: 'Documentos', by_docs_saved1: '1 documento guardado', by_docs_saved: '{n} documentos guardados', by_docs_none: 'Sin documentos todavía', by_docs_noinv: 'falta la factura', by_back_hist: 'Mi historial', by_goal_made: 'Meta creada: la ves en Mi perfil, en Metas.', by_offer_line: '{t} · {p}',
         by_sum_month: 'Este mes piensas gastar', by_sum_left: 'Te quedan {v} de tu presupuesto', by_sum_over: 'Te pasarías por {v} de tu presupuesto', by_sum_already: 'Ya vas {v} arriba de tu presupuesto del mes', by_sum_nobudget: 'Poner mi presupuesto para saber si me cabe', by_sum_noamount: 'Ponle precio a tus compras para sumar',
         by_g_late: 'Atrasadas', by_g_week: 'Esta semana', by_g_month: 'Este mes', by_g_later: 'Después', by_g_done: 'Ya compradas', by_more: 'Ver todas ({n})', by_less: 'Ver menos',
         by_offer1: '1 oferta de tus aliados', by_offers: '{n} ofertas de tus aliados', by_svc1: 'Un aliado lo ofrece', by_svcs: '{n} opciones de tus aliados',
@@ -30,6 +30,7 @@ const TXT = {
         by_saved: 'Compra guardada', by_saved_inv: 'Compra guardada, también en Facturas', by_inv_rfc: 'Para guardarla en Facturas primero pon tu RFC.', by_inv_fail: 'La compra quedó; no se pudo pasar a Facturas.', by_doc_fail: 'La compra quedó, pero faltó subir: {d}',
         by_buy_acc: '{a} ····{n}', by_view: 'Ver', by_del_doc: 'Quitar', by_del_doc_ask: '¿Quitar {d}?', by_del_doc_yes: 'Sí, quitar', by_noinv: 'No voy a pedir factura', by_noinv_on: 'Sin factura (no te lo recordamos). Tocar para recordármelo', by_close: 'Cerrar', by_download: 'Descargar', by_open_pdf: 'Abrir PDF',
         by_pend_h1: 'A una compra le falta la factura', by_pend_h: 'A {n} compras les falta la factura', by_ndocs1: '1 documento', by_ndocs: '{n} documentos', by_nodocs: 'sin documentos', by_offline: 'Sin internet: tu lista se ve, pero para cambiarla necesitas señal.', by_retry: 'Reintentar',
+        m_buy_docs_toggle: 'Muestra u oculta los documentos de esta compra.', m_buy_docs_toggle_e: 'Para ver el ticket.',
         m_buy_add: 'Agrega algo a tu lista de por comprar.', m_buy_add_e: 'Anotas «llantas, más o menos 4,800, este mes».',
         m_buy_item: 'Abre esa compra: si te cabe en tu presupuesto, qué ofrecen tus aliados y «Ya lo compré».', m_buy_item_e: 'Antes de ir a comprar, revisas si hay una oferta.',
         m_buy_open: 'Abre una compra ya hecha, con sus documentos.', m_buy_open_e: 'Para ver el ticket o subir la factura que te llegó después.',
@@ -57,7 +58,7 @@ const TXT = {
     },
     en: {
         by_title: 'To buy', by_add: 'Add', by_new: 'What do you want to buy?', by_new_h: 'Add to my list', by_edit_h: 'Edit', by_name_ph: 'E.g. tires, groceries, glasses', by_amount: 'About how much?', by_amount_opt: 'Can be left empty', by_when: 'By when?', by_cat: 'Which category?',
-        by_w_week: 'This week', by_w_month: 'This month', by_w_later: 'Later', by_save: 'Save to my list', by_save_edit: 'Save changes',
+        by_w_week: 'This week', by_w_month: 'This month', by_w_later: 'Later', by_save: 'Save to my list', by_save_edit: 'Save changes', by_docs_row: 'Documents', by_docs_saved1: '1 document saved', by_docs_saved: '{n} documents saved', by_docs_none: 'No documents yet', by_docs_noinv: 'invoice missing', by_back_hist: 'My history', by_goal_made: 'Goal created: see it in My profile, under Goals.', by_offer_line: '{t} · {p}',
         by_sum_month: 'This month you plan to spend', by_sum_left: 'You have {v} left in your budget', by_sum_over: 'You would go {v} over your budget', by_sum_already: 'You are already {v} over this month’s budget', by_sum_nobudget: 'Set my budget to know if it fits', by_sum_noamount: 'Add prices to your purchases to add them up',
         by_g_late: 'Overdue', by_g_week: 'This week', by_g_month: 'This month', by_g_later: 'Later', by_g_done: 'Already bought', by_more: 'See all ({n})', by_less: 'See less',
         by_offer1: '1 offer from your allies', by_offers: '{n} offers from your allies', by_svc1: 'An ally offers it', by_svcs: '{n} options from your allies',
@@ -76,6 +77,7 @@ const TXT = {
         by_saved: 'Purchase saved', by_saved_inv: 'Purchase saved, also in Invoices', by_inv_rfc: 'To save it in Invoices, add your tax ID first.', by_inv_fail: 'The purchase was saved; it could not be passed to Invoices.', by_doc_fail: 'The purchase was saved, but these did not upload: {d}',
         by_buy_acc: '{a} ····{n}', by_view: 'View', by_del_doc: 'Remove', by_del_doc_ask: 'Remove {d}?', by_del_doc_yes: 'Yes, remove', by_noinv: 'I will not ask for an invoice', by_noinv_on: 'No invoice (we will not remind you). Tap to be reminded', by_close: 'Close', by_download: 'Download', by_open_pdf: 'Open PDF',
         by_pend_h1: 'A purchase is missing its invoice', by_pend_h: '{n} purchases are missing their invoice', by_ndocs1: '1 document', by_ndocs: '{n} documents', by_nodocs: 'no documents', by_offline: 'No internet: you can see your list, but you need signal to change it.', by_retry: 'Try again',
+        m_buy_docs_toggle: 'Shows or hides the documents of this purchase.', m_buy_docs_toggle_e: 'To see the receipt.',
         m_buy_add: 'Add something to your to-buy list.', m_buy_add_e: 'You note “tires, about 4,800, this month”.',
         m_buy_item: 'Opens that item: whether it fits your budget, what your allies offer and “I bought it”.', m_buy_item_e: 'Before going shopping, you check for an offer.',
         m_buy_open: 'Opens a purchase you made, with its documents.', m_buy_open_e: 'To see the receipt or upload the invoice that arrived later.',
@@ -114,6 +116,7 @@ const IC = {
     pdf: svg('<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M10 14h6M10 17h4"/>'),
     xml: svg('<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M11 12l-2 2.5L11 17M15 12l2 2.5-2 2.5"/>'),
     photo: svg('<rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/>'),
+    chart: svg('<path d="M5 20V10M12 20V4M19 20v-7"/>'),
     bag: svg('<path d="M5 8h14l-1 13H6z"/><path d="M9 8a3 3 0 0 1 6 0"/>'),
 };
 const KINDS = ['ticket_buy', 'ticket_pay', 'pdf', 'xml', 'photo'];
@@ -134,7 +137,7 @@ const whenOf = (due) => { const g = groupOf(due); return g === 'late' ? 'week' :
 window.MiBuy = function MiBuy(H) {
     const { S, T, esc } = H;
     H.addTexts('es', TXT.es); H.addTexts('en', TXT.en);
-    const fresh = () => ({ page: 'list', data: null, sum: null, loading: false, error: '', seq: 0, run: 0, wantName: '', wantCategory: 'other_exp', wantAmount: null, form: null, wantId: 0, allDone: false, docs: {}, reading: '', review: null, dup: null, saving: false, buyId: 0, buy: null, view: null, stale: true });
+    const fresh = () => ({ page: 'list', data: null, sum: null, loading: false, error: '', seq: 0, run: 0, wantName: '', wantCategory: 'other_exp', wantAmount: null, form: null, wantId: 0, allDone: false, docs: {}, reading: '', review: null, dup: null, saving: false, buyId: 0, buy: null, view: null, stale: true, hist: { months: 6, filter: 'all', q: '', month: '', shown: 30 }, from: 'list', mvId: 0, offersOpen: false, docsOpen: false });
     let B = fresh();
     const F = () => H.fin();
     const money = (cents) => F().money(cents);
@@ -142,8 +145,10 @@ window.MiBuy = function MiBuy(H) {
     const phoneKey = () => String((H.person() && H.person().phone) || '').replace(/\D/g, '');
     const cacheKey = () => `buy.${phoneKey()}`;
     const onScreen = () => S.view === 'fin' && F().navState().sec === 'buy';
-    const paint = () => { if (onScreen() && !S.modal) H.render(); };
+    const typing = () => { const el = document.activeElement; return B.page === 'form' && el && (el.id === 'mi-buy-what' || el.id === 'mi-buy-amount'); };
+    const paint = () => { if (!onScreen() || S.modal) return; if (typing()) refreshForm(); else H.render(); };
     const offline = () => navigator.onLine === false;
+    const A = window.MiBuyAn(H, { data: () => B.data, sum: () => B.sum, money, catName, today: () => today(), dateLabel: (d) => F().dateLabel(d), dayLabel: (d) => F().dayLabel(d), monthName: (m) => F().monthName(m), monthShort: (m) => F().monthShort(m) });
 
     // ---- datos ----
     async function load(force) {
@@ -156,10 +161,10 @@ window.MiBuy = function MiBuy(H) {
             B.data = data; B.sum = sum;
             try { H.store.set(cacheKey(), JSON.stringify({ wants: data.wants, buys: [], docsReady: data.docsReady })); } catch { /* sin caché */ }
         } catch (e) { if (seq !== B.seq) return; if (!H.fail(e, true)) B.error = H.errText(e); } finally { if (seq === B.seq) { B.loading = false; paint(); } }
-        if (seq === B.seq && H.allies()) { const ok = await H.allies().ensure(); if (ok && seq === B.seq && (B.page === 'list' || B.page === 'item')) paint(); }
+        if (seq === B.seq && H.allies()) { const ok = await H.allies().ensure(); if (ok && seq === B.seq && (B.page === 'list' || B.page === 'item' || B.page === 'form')) paint(); }
     }
     const stale = () => { B.stale = true; };
-    function enter() { Object.assign(B, { page: 'list', form: null, wantId: 0, docs: {}, review: null, dup: null, buy: null, buyId: 0, reading: '', stale: true, error: '' }); }
+    function enter() { Object.assign(B, { page: 'list', form: null, wantId: 0, docs: {}, review: null, dup: null, buy: null, buyId: 0, reading: '', stale: true, error: '', from: 'list', mvId: 0 }); }
     function reset() { B = fresh(); }
     function after() { if (onScreen() && B.stale && !B.loading) load(); }
 
@@ -202,9 +207,9 @@ window.MiBuy = function MiBuy(H) {
         const from = new Date(); from.setDate(from.getDate() - 30); const since = iso(from);
         const miss = buys.filter((b) => b.date >= since && !b.noInvoice && !b.docs.some((d) => d.kind === 'pdf' || d.kind === 'xml'));
         if (!miss.length) return '';
-        return `<section class="mi-card by-pend"><h3>${esc(miss.length === 1 ? T('by_pend_h1') : T('by_pend_h', { n: miss.length }))}</h3>${miss.slice(0, 3).map(buyRow).join('')}</section>`;
+        return `<section class="mi-card by-pend"><h3>${esc(miss.length === 1 ? T('by_pend_h1') : T('by_pend_h', { n: miss.length }))}</h3>${miss.slice(0, 3).map((b) => buyRow(b, ' data-docs="1"')).join('')}</section>`;
     }
-    const buyRow = (b) => `<button type="button" class="by-row" data-act="buy-open-buy" data-id="${b.movementId}"><span class="by-body"><b>${esc(b.item)}</b><small>${esc([b.merchant, F().dateLabel(b.date), b.docs.length ? T(b.docs.length === 1 ? 'by_ndocs1' : 'by_ndocs', { n: b.docs.length }) : T('by_nodocs')].filter(Boolean).join(' · '))}</small></span><span class="by-amt">${esc(money(b.amountCents))}</span></button>`;
+    const buyRow = (b, extra) => `<button type="button" class="by-row" data-act="buy-open-buy" data-id="${b.movementId}"${typeof extra === 'string' ? extra : ''}><span class="by-body"><b>${esc(b.item)}</b><small>${esc([b.merchant, F().dateLabel(b.date), b.docs.length ? T(b.docs.length === 1 ? 'by_ndocs1' : 'by_ndocs', { n: b.docs.length }) : T('by_nodocs')].filter(Boolean).join(' · '))}</small></span><span class="by-amt">${esc(money(b.amountCents))}</span></button>`;
     const wantRow = (w) => `<button type="button" class="by-row" data-act="buy-open-item" data-id="${w.id}"><span class="by-ic">${F().catIcon(w.category)}</span><span class="by-body"><b>${esc(w.name)}</b><small>${esc(catName(w.category))}</small>${allyChip(w.name)}</span><span class="by-amt">${w.amountCents === null ? '' : esc(money(w.amountCents))}</span></button>`;
 
     function listView() {
@@ -212,21 +217,53 @@ window.MiBuy = function MiBuy(H) {
         if (!B.data) return head(T('by_title'), '') + (B.error ? `${errLine(B.error)}<button type="button" class="mi-btn block" data-act="buy-retry">${esc(T('by_retry'))}</button>` : offline() ? `<p class="mi-note">${esc(T('by_offline'))}</p>` : spin());
         const list = wants(); const buys = B.data.buys || [];
         const groups = ['late', 'week', 'month', 'later'].map((g) => { const items = list.filter((w) => groupOf(w.due) === g); return items.length ? `<h2 class="by-group${g === 'late' ? ' late' : ''}">${esc(T(`by_g_${g}`))}</h2><div class="by-list">${items.map(wantRow).join('')}</div>` : ''; }).join('');
+        const histLink = A.hist().length ? `<button type="button" class="by-row by-histlink" data-act="buy-hist"><span class="by-ic">${IC.chart}</span><span class="by-body"><b>${esc(T('by_hist'))}</b><small>${esc(T('by_hist_month', { v: money(A.monthTotal()) }))}</small></span><span class="by-go">${IC.chev}</span></button>` : '';
         const empty = list.length ? '' : `<section class="mi-card by-empty"><span class="by-empty-ic">${IC.bag}</span><h2>${esc(T('by_empty_h'))}</h2><p class="mi-muted">${esc(T('by_empty'))}</p></section>`;
         const done = buys.length ? `<h2 class="by-group">${esc(T('by_g_done'))}</h2><div class="by-list">${(B.allDone ? buys : buys.slice(0, 3)).map(buyRow).join('')}</div>${buys.length > 3 ? `<button type="button" class="fc-link" data-act="buy-more" aria-expanded="${B.allDone}">${esc(B.allDone ? T('by_less') : T('by_more', { n: buys.length }))}</button>` : ''}` : '';
-        return head(T('by_title'), addBtn) + (offline() ? `<p class="mi-note" role="status">${esc(T('by_offline'))}</p>` : '') + errLine(B.error) + pendingDocs(buys) + summaryCard(list) + empty + groups + done;
+        return head(T('by_title'), addBtn) + (offline() ? `<p class="mi-note" role="status">${esc(T('by_offline'))}</p>` : '') + errLine(B.error) + pendingDocs(buys) + summaryCard(list) + histLink + empty + groups + done;
     }
 
+    // ---- agregar o editar: arriba lo que se escribe; abajo, lo que cambia según lo escrito (se rehace solo eso, sin perder el cursor) ----
+    const catChips = (act, current, keep) => `<div class="fin-chiprow" role="group" aria-label="${esc(T('by_cat'))}" data-keepx="${keep}">${F().expenseCats().map((c) => `<button type="button" data-act="${act}" data-value="${c}" aria-pressed="${current === c}"><span class="by-ci">${F().catIcon(c)}</span>${esc(catName(c))}</button>`).join('')}</div>`;
+    const formAmount = (f) => (f.amount.trim() ? F().parseAmount(f.amount) : null);
+    function offerLine(name) {
+        const al = H.allies(); if (!al) return '';
+        const m = matchesOf(name); const n = m.offers.length || m.services.length; if (!n) return '';
+        const label = m.offers.length ? T(n === 1 ? 'by_offer1' : 'by_offers', { n }) : T(n === 1 ? 'by_svc1' : 'by_svcs', { n });
+        const first = m.offers.length ? `: ${m.offers[0].o.title}` : '';
+        const open = B.offersOpen ? al.wantHtml(name, T('by_ask_svc')) : '';
+        return `<button type="button" class="by-offline" data-act="buy-offers" aria-expanded="${B.offersOpen}"><span>${esc(label + first)}</span>${IC.chev}</button>${open ? `<div class="al-off-list">${open}</div><p class="mi-muted by-priv">${esc(T('by_private'))}</p>` : ''}`;
+    }
+    function formDyn(f) {
+        const need = A.needOf(f.category, f.need); const amount = formAmount(f);
+        const fit = A.fitCard({ amountCents: amount, category: f.category, need });
+        const tight = !f.id && fit.fits === false;
+        const goal = tight ? A.goalCard(amount) : '';
+        const save = tight ? `<button type="button" class="mi-btn block" data-act="buy-goal" ${f.busy ? 'disabled' : ''}>${esc(T('by_make_goal'))}</button><button type="submit" class="mi-btn ghost block" ${f.busy ? 'disabled' : ''}>${esc(T('by_save'))}</button>`
+            : `<button type="submit" class="mi-btn block" ${f.busy ? 'disabled' : ''}>${esc(T(f.id ? 'by_save_edit' : 'by_save'))}</button>`;
+        return `<div class="mi-field"><span class="by-lbl">${esc(T('by_cat'))}</span>${catChips('buy-cat', f.category, 'by-cats')}</div>${A.seg(need)}${fit.html}${A.onCard(f.name)}${offerLine(f.name)}${goal}${errLine(f.error)}${save}`;
+    }
     function formView() {
-        const f = B.form;
-        const chips = [['week', 'by_w_week'], ['month', 'by_w_month'], ['later', 'by_w_later']].map(([id, key]) => `<button type="button" data-act="buy-when" data-value="${id}" aria-pressed="${f.when === id}">${esc(T(key))}</button>`).join('');
-        const cats = F().expenseCats().map((c) => `<button type="button" data-act="buy-cat" data-value="${c}" aria-pressed="${f.category === c}"><span class="by-ci">${F().catIcon(c)}</span><span>${esc(catName(c))}</span></button>`).join('');
-        return back('') + `<form class="mi-card by-form" id="mi-buy-form" novalidate><h2>${esc(T(f.id ? 'by_edit_h' : 'by_new_h'))}</h2>
+        const f = B.form; const named = !!f.name.trim();
+        const when = [['week', 'by_w_week'], ['month', 'by_w_month'], ['later', 'by_w_later']].map(([id, key]) => `<option value="${id}" ${f.when === id ? 'selected' : ''}>${esc(T(key))}</option>`).join('');
+        return back('') + `<form class="by-flow" id="mi-buy-form" novalidate><h2>${esc(T(f.id ? 'by_edit_h' : 'by_new_h'))}</h2>
             <div class="mi-field"><label for="mi-buy-what">${esc(T('by_new'))}</label><input id="mi-buy-what" type="text" data-bf="name" maxlength="80" autocomplete="off" placeholder="${esc(T('by_name_ph'))}" value="${esc(f.name)}"></div>
-            <div class="mi-field"><label for="mi-buy-amount">${esc(T('by_amount'))}</label><input id="mi-buy-amount" type="text" data-bf="amount" inputmode="decimal" autocomplete="off" placeholder="${esc(T('by_amount_opt'))}" value="${esc(f.amount)}"></div>
-            <div class="mi-field"><span class="by-lbl">${esc(T('by_when'))}</span><div class="fin-chiprow" role="group" aria-label="${esc(T('by_when'))}">${chips}</div></div>
-            <div class="mi-field"><span class="by-lbl">${esc(T('by_cat'))}</span><div class="by-cats" role="group" aria-label="${esc(T('by_cat'))}">${cats}</div></div>
-            ${errLine(f.error)}<button type="submit" class="mi-btn block" ${f.busy ? 'disabled' : ''}>${esc(T(f.id ? 'by_save_edit' : 'by_save'))}</button></form>`;
+            <div class="by-flow" id="by-start" ${named ? 'hidden' : ''}>${named ? '' : A.startBlock()}</div>
+            <div class="by-flow" id="by-more" ${named ? '' : 'hidden'}><div class="by-two"><div class="mi-field"><label for="mi-buy-amount">${esc(T('by_amount'))}</label><input id="mi-buy-amount" type="text" data-bf="amount" inputmode="decimal" autocomplete="off" placeholder="${esc(T('by_amount_opt'))}" value="${esc(f.amount)}"></div>
+            <div class="mi-field"><label for="mi-buy-when">${esc(T('by_when'))}</label><select id="mi-buy-when" data-bf="when">${when}</select></div></div>
+            <div class="by-flow" id="by-dyn">${named ? formDyn(f) : ''}</div></div></form>`;
+    }
+    function refreshForm() {
+        const f = B.form; const start = document.getElementById('by-start'); const more = document.getElementById('by-more'); const dyn = document.getElementById('by-dyn');
+        if (!f || !start || !more || !dyn) return;
+        const named = !!f.name.trim(); start.hidden = named; more.hidden = !named;
+        if (!named && !start.firstChild) start.innerHTML = A.startBlock();
+        const row = dyn.querySelector('[data-keepx]'); const x = row ? row.scrollLeft : 0;
+        dyn.innerHTML = named ? formDyn(f) : '';
+        const next = dyn.querySelector('[data-keepx]'); if (!next) return;
+        next.scrollLeft = x;
+        const on = next.querySelector('[aria-pressed="true"]');
+        if (on && (on.offsetLeft < next.scrollLeft || on.offsetLeft + on.offsetWidth > next.scrollLeft + next.clientWidth)) next.scrollLeft = Math.max(0, on.offsetLeft - (next.clientWidth - on.offsetWidth) / 2);
     }
 
     function itemView() {
@@ -234,7 +271,8 @@ window.MiBuy = function MiBuy(H) {
         const al = H.allies(); const html = al ? al.wantHtml(w.name, T('by_ask_svc')) : '';
         const waiting = al && !html && B.loading;
         const info = [w.amountCents === null ? '' : money(w.amountCents), catName(w.category), T(`by_g_${groupOf(w.due)}`)].filter(Boolean).join(' · ');
-        return back('') + `<section class="mi-card by-item"><h2>${esc(w.name)}</h2><p class="mi-muted">${esc(info)}</p>${fit(w)}<button type="button" class="mi-btn block" data-act="buy-bought">${esc(T('by_bought'))}</button></section>
+        const need = A.needOf(w.category, w.need);
+        return back('') + `<section class="mi-card by-item"><h2>${esc(w.name)}</h2><p class="mi-muted">${esc(info)}</p><button type="button" class="mi-btn block" data-act="buy-bought">${esc(T('by_bought'))}</button></section>${A.seg(need)}${A.fitCard({ amountCents: w.amountCents, category: w.category, need }).html}${A.onCard(w.name)}
             <h2 class="by-group">${esc(T('by_allies'))}</h2>${html ? `<div class="al-off-list">${html}</div>` : `<p class="mi-muted">${esc(T(waiting ? 'by_allies_wait' : 'by_allies_none'))}</p>`}<p class="mi-muted by-priv">${esc(T('by_private'))}</p>
             <div class="by-actions"><button type="button" class="mi-btn small ghost" data-act="buy-edit">${esc(T('by_edit'))}</button><button type="button" class="mi-btn small ghost" data-act="buy-del-ask">${esc(T('by_remove'))}</button></div>`;
     }
@@ -260,7 +298,6 @@ window.MiBuy = function MiBuy(H) {
     function reviewView() {
         const r = B.review;
         const acc = F().accounts().map((a) => `<button type="button" data-act="buy-acc" data-value="${a}" aria-pressed="${r.account === a}">${esc(F().accName(a))}</button>`).join('');
-        const cats = F().expenseCats().map((c) => `<button type="button" data-act="buy-cat" data-value="${c}" aria-pressed="${r.category === c}"><span class="by-ci">${F().catIcon(c)}</span><span>${esc(catName(c))}</span></button>`).join('');
         const hint = r.read ? (r.found ? T('by_rev_some') : T('by_rev_none')) : '';
         const other = r.payTotal && r.payTotal !== r.readTotal ? `<p class="mi-note">${esc(T('by_pay_total', { v: money(r.payTotal) }))} <button type="button" class="fc-link" data-act="buy-use-total">${esc(T('by_use_it'))}</button></p>` : '';
         const cur = r.otherCurrency ? `<p class="mi-note">${esc(T('by_cur', { c: r.otherCurrency }))}</p>` : '';
@@ -273,16 +310,17 @@ window.MiBuy = function MiBuy(H) {
             <div class="mi-field"><label for="mi-buy-time">${esc(T('by_f_time'))}</label><input id="mi-buy-time" type="time" data-bf="time" value="${esc(r.time)}"></div></div>
             <div class="mi-field"><span class="by-lbl">${esc(T('by_f_acc'))}</span><div class="fin-chiprow" role="group" aria-label="${esc(T('by_f_acc'))}">${acc}</div></div>
             ${r.account === 'cash' ? '' : `<div class="mi-field"><label for="mi-buy-last4">${esc(T('by_f_last4'))}</label><input id="mi-buy-last4" type="text" data-bf="last4" inputmode="numeric" maxlength="4" autocomplete="off" value="${esc(r.last4)}"></div>`}
-            <div class="mi-field"><span class="by-lbl">${esc(T('by_cat'))}</span><div class="by-cats" role="group" aria-label="${esc(T('by_cat'))}">${cats}</div></div>
+            <div class="mi-field"><span class="by-lbl">${esc(T('by_cat'))}</span>${catChips('buy-cat', r.category, 'by-rcats')}</div>
             ${inv}${errLine(r.error)}<button type="submit" class="mi-btn block" ${B.saving ? 'disabled' : ''}>${esc(T('by_save_buy'))}</button></form>`;
     }
 
+    const spentHead = (cat, date, account, name, cents, extra) => `<section class="mi-card by-item by-headc"><small class="mi-muted">${esc([catName(cat), F().dayLabel(date), F().accName(account), extra].filter(Boolean).join(' · '))}</small><h2>${esc(name)}</h2><p class="by-big">${esc(money(cents))}</p></section>`;
+    const backTo = () => (B.from === 'hist' ? `<div class="fin-head"><button type="button" class="mi-btn ghost small" data-act="buy-back">‹ ${esc(T('by_back_hist'))}</button></div>` : back(''));
     function buyView() {
         const v = B.buy;
-        if (!v) return back('') + (B.error ? errLine(B.error) : spin());
+        if (!v) return backTo() + (B.error ? errLine(B.error) : spin());
         const b = v.buy; const m = v.movement;
         const paid = b.last4 ? T('by_buy_acc', { a: F().accName(m.account), n: b.last4 }) : F().accName(m.account);
-        const info = [b.merchant, [F().dateLabel(m.date), b.time].filter(Boolean).join(' '), paid, catName(m.category)].filter(Boolean).join(' · ');
         const by = Object.fromEntries(b.docs.map((d) => [d.kind, d]));
         const rows = KINDS.map((kind) => {
             const d = by[kind]; const name = T(`by_d_${kind}`);
@@ -291,7 +329,25 @@ window.MiBuy = function MiBuy(H) {
             return docRow(kind, !!d, '', extra);
         }).join('');
         const noInvoice = !by.pdf && !by.xml ? `<button type="button" class="fc-link" data-act="buy-noinv" aria-pressed="${b.noInvoice}">${esc(T(b.noInvoice ? 'by_noinv_on' : 'by_noinv'))}</button>` : '';
-        return back('') + `<section class="mi-card by-item"><h2>${esc(b.item)}</h2><p class="by-big">${esc(money(m.amountCents))}</p><p class="mi-muted">${esc(info)}</p></section><section class="mi-card by-docs">${rows}${noInvoice}${errLine(B.error)}</section>`;
+        const count = b.docs.length ? T(b.docs.length === 1 ? 'by_docs_saved1' : 'by_docs_saved', { n: b.docs.length }) : T('by_docs_none');
+        const miss = !by.pdf && !by.xml && !b.noInvoice ? T('by_docs_noinv') : '';
+        const linked = !F().expenseCats().includes(m.category);
+        const need = A.needOf(m.category, m.need);
+        const review = linked ? '' : `${A.seg(need)}${A.analysis({ id: m.id, amountCents: m.amountCents, category: m.category, date: m.date, need, name: b.item })}`;
+        return backTo() + spentHead(m.category, m.date, m.account, b.item, m.amountCents, [b.merchant, b.time].filter(Boolean).join(' ')) + review
+            + `<button type="button" class="by-row" data-act="buy-docs-toggle" aria-expanded="${B.docsOpen}"><span class="by-ic">${IC.pdf}</span><span class="by-body"><b>${esc(T('by_docs_row'))}</b><small>${esc([count, miss, b.last4 ? paid : ''].filter(Boolean).join(' · '))}</small></span><span class="by-go${B.docsOpen ? ' open' : ''}">${IC.chev}</span></button>`
+            + (B.docsOpen ? `<section class="mi-card by-docs">${rows}${noInvoice}</section>` : '') + errLine(B.error);
+    }
+    // un gasto del historial que no se capturó con «Ya lo compré»: su análisis (sin documentos)
+    function mvView() {
+        const e = A.hist().find((x) => x.id === B.mvId); if (!e) { B.page = 'hist'; return histView(); }
+        const name = e.name || catName(e.category);
+        return backTo() + spentHead(e.category, e.date, e.account, name, e.amountCents, e.merchant) + A.seg(e.need) + A.analysis(e) + errLine(B.error);
+    }
+    function histView() {
+        const head2 = `<div class="fin-head"><button type="button" class="mi-btn ghost small" data-act="buy-back">‹ ${esc(T('by_h_back'))}</button><h1>${esc(T('by_hist'))}</h1></div>`;
+        if (!B.data) return head2 + (B.error ? errLine(B.error) : spin());
+        return head2 + `<div class="by-flow">${A.historyView(B.hist)}</div>`;
     }
 
     function view() {
@@ -300,6 +356,8 @@ window.MiBuy = function MiBuy(H) {
         if (B.page === 'docs') return docsView();
         if (B.page === 'review' && B.review) return reviewView();
         if (B.page === 'buy') return buyView();
+        if (B.page === 'hist') return histView();
+        if (B.page === 'mv') return mvView();
         return listView();
     }
 
@@ -370,16 +428,45 @@ window.MiBuy = function MiBuy(H) {
 
     // ---- guardar ----
     async function submitForm() {
+        await saveWant();
+    }
+    async function saveWant() {
         const f = B.form; if (!f || f.busy) return;
         if (!f.name.trim()) { f.error = T('e_WANT_NAME'); paint(); return; }
         if (f.amount.trim() && F().parseAmount(f.amount) === null) { f.error = T('e_AMOUNT'); paint(); return; }
         f.busy = true; f.error = ''; paint();
-        const body = { uid: f.uid, name: f.name, amount: f.amount.trim() ? F().normAmount(f.amount) : '', due: f.keepDue && f.when === f.whenWas ? f.due : dueFor(f.when), category: f.category };
+        const body = { uid: f.uid, name: f.name, amount: f.amount.trim() ? F().normAmount(f.amount) : '', due: f.keepDue && f.when === f.whenWas ? f.due : dueFor(f.when), category: f.category, need: f.need };
         try {
             const out = await H.api(f.id ? 'PUT' : 'POST', f.id ? `/fin/buy/wants/${f.id}` : '/fin/buy/wants', body);
             if (B.data) { B.data.wants = B.data.wants.filter((w) => w.id !== out.want.id).concat(out.want); }
             B.form = null; B.page = f.id ? 'item' : 'list'; B.wantId = out.want.id; B.stale = true; H.toast(T('by_added')); paint(); window.scrollTo(0, 0); load(true);
         } catch (e) { if (H.fail(e, true)) return; f.busy = false; f.error = H.errText(e); paint(); }
+    }
+    // lo que no cabe este mes, como meta de ahorro (Mi perfil › Metas)
+    async function makeGoal() {
+        const f = B.form; if (!f || f.busy) return;
+        const cents = formAmount(f); if (!f.name.trim() || cents === null) return;
+        f.busy = true; f.error = ''; refreshForm();
+        try {
+            await H.api('POST', '/fin/goals', { name: Array.from(f.name.trim()).slice(0, 40).join(''), target: F().normAmount(f.amount) });
+            B.form = null; F().touched(); H.toast(T('by_goal_made')); goList(); load(true);
+        } catch (e) { if (H.fail(e, true)) return; f.busy = false; f.error = H.errText(e); refreshForm(); }
+    }
+    // «necesario o gusto»: en lo que escribe, en su lista o en un gasto ya hecho
+    async function setNeed(value) {
+        if (B.page === 'form' && B.form) { B.form.need = value; refreshForm(); return; }
+        if (B.page === 'item') {
+            const w = want(); if (!w || w.need === value) return;
+            try { const out = await H.api('PUT', `/fin/buy/wants/${w.id}`, { uid: w.uid, name: w.name, amount: w.amountCents === null ? '' : F().normAmount(F().shortAmount(w.amountCents)), due: w.due, category: w.category, need: value }); B.data.wants = B.data.wants.map((x) => (x.id === out.want.id ? out.want : x)); } catch (e) { if (H.fail(e)) return; }
+            paint(); return;
+        }
+        const id = B.page === 'buy' && B.buy ? B.buy.movement.id : B.page === 'mv' ? B.mvId : 0; if (!id) return;
+        try {
+            await H.api('PUT', `/fin/movements/${id}/need`, { need: value });
+            if (B.data && B.data.history) B.data.history = B.data.history.map((e) => (e.id === id ? { ...e, need: value } : e));
+            if (B.buy && B.buy.movement.id === id) B.buy.movement.need = value;
+        } catch (e) { if (H.fail(e)) return; }
+        paint();
     }
     async function submitBuy(extra) {
         const r = B.review; if (!r || B.saving) return;
@@ -422,8 +509,8 @@ window.MiBuy = function MiBuy(H) {
             return 'ok';
         } catch (e) { return e && e.code === 'ENTITY' ? 'rfc' : 'fail'; }
     }
-    async function openBuy(id) {
-        B.page = 'buy'; B.buyId = id; B.buy = null; B.error = ''; paint(); window.scrollTo(0, 0);
+    async function openBuy(id, keepDocs) {
+        B.docsOpen = !!keepDocs; B.page = 'buy'; B.buyId = id; B.buy = null; B.error = ''; paint(); window.scrollTo(0, 0);
         try { const out = await H.api('GET', `/fin/buy/buys/${id}`); if (B.buyId !== id) return; B.buy = out; } catch (e) { if (H.fail(e, true)) return; if (B.buyId !== id) return; B.error = H.errText(e); }
         paint();
     }
@@ -447,20 +534,31 @@ window.MiBuy = function MiBuy(H) {
     }
 
     // ---- eventos ----
-    function goList() { Object.assign(B, { page: 'list', form: null, docs: {}, review: null, dup: null, buy: null, buyId: 0, reading: '', error: '', saving: false }); B.run += 1; paint(); window.scrollTo(0, 0); if (B.stale) load(); }
+    function goList() { Object.assign(B, { page: 'list', from: 'list', mvId: 0, form: null, docs: {}, review: null, dup: null, buy: null, buyId: 0, reading: '', error: '', saving: false }); B.run += 1; paint(); window.scrollTo(0, 0); if (B.stale) load(); }
     async function click(act, el) {
         const v = el.dataset.value; const id = Number(el.dataset.id) || 0;
         switch (act) {
             case 'buy-open': F().open({ sec: 'buy' }); break; // desde la campana
-            case 'buy-open-buy': if (!onScreen()) F().goSec('buy'); openBuy(id); break; // desde «Movimientos» o desde la lista
+            case 'buy-open-buy': if (!onScreen()) F().goSec('buy'); B.from = 'list'; openBuy(id, el.dataset.docs === '1'); break; // desde «Movimientos» o desde la lista
             case 'buy-retry': B.error = ''; load(true); paint(); break;
             case 'buy-more': B.allDone = !B.allDone; paint(); break;
-            case 'buy-add': B.form = { id: 0, uid: F().newUid(), name: '', amount: '', when: 'month', category: 'other_exp', due: '', keepDue: false, error: '', busy: false }; B.page = 'form'; paint(); window.scrollTo(0, 0); { const i = document.getElementById('mi-buy-what'); if (i) i.focus(); } break;
-            case 'buy-open-item': B.wantId = id; B.page = 'item'; paint(); window.scrollTo(0, 0); break;
-            case 'buy-back': if ((B.page === 'docs') && want()) { B.page = 'item'; B.docs = {}; B.error = ''; B.reading = ''; B.run += 1; paint(); } else if (B.page === 'review') { B.page = 'docs'; B.review = null; paint(); } else if (B.page === 'form' && B.form && B.form.id) { B.form = null; B.page = 'item'; paint(); } else goList(); break;
-            case 'buy-edit': { const w = want(); if (!w) break; B.form = { id: w.id, uid: w.uid, name: w.name, amount: w.amountCents === null ? '' : F().shortAmount(w.amountCents), when: whenOf(w.due), whenWas: whenOf(w.due), category: w.category, due: w.due, keepDue: true, error: '', busy: false }; B.page = 'form'; paint(); window.scrollTo(0, 0); break; }
-            case 'buy-when': if (B.form) { B.form.when = v; paint(); } break;
-            case 'buy-cat': if (B.page === 'form' && B.form) B.form.category = v; else if (B.review) B.review.category = v; paint(); break;
+            case 'buy-add': B.offersOpen = false; B.form = { id: 0, uid: F().newUid(), name: '', amount: '', when: 'month', category: 'other_exp', need: '', picked: false, due: '', keepDue: false, error: '', busy: false }; B.page = 'form'; paint(); window.scrollTo(0, 0); { const i = document.getElementById('mi-buy-what'); if (i) i.focus(); } break;
+            case 'buy-open-item': B.from = 'list'; B.wantId = id; B.page = 'item'; paint(); window.scrollTo(0, 0); break;
+            case 'buy-back': if (B.page === 'hist') { if (B.from === 'hist-form' && B.form) { B.page = 'form'; B.from = 'list'; paint(); } else goList(); window.scrollTo(0, 0); } else if ((B.page === 'mv' || B.page === 'buy') && B.from === 'hist') { B.page = 'hist'; B.from = B.histFrom || 'list'; B.buy = null; B.error = ''; paint(); window.scrollTo(0, 0); } else if ((B.page === 'docs') && want()) { B.page = 'item'; B.docs = {}; B.error = ''; B.reading = ''; B.run += 1; paint(); } else if (B.page === 'review') { B.page = 'docs'; B.review = null; paint(); } else if (B.page === 'form' && B.form && B.form.id) { B.form = null; B.page = 'item'; paint(); } else goList(); break;
+            case 'buy-edit': { const w = want(); if (!w) break; B.form = { id: w.id, uid: w.uid, name: w.name, amount: w.amountCents === null ? '' : F().shortAmount(w.amountCents), when: whenOf(w.due), whenWas: whenOf(w.due), category: w.category, need: w.need, picked: true, due: w.due, keepDue: true, error: '', busy: false }; B.offersOpen = false; B.page = 'form'; paint(); window.scrollTo(0, 0); break; }
+            case 'buy-sugg': { const e = A.hist().find((x) => x.id === id); if (!e || !B.form) break; Object.assign(B.form, { name: e.name, amount: F().shortAmount(e.amountCents), category: e.category, need: e.need, picked: true }); H.render(); break; }
+            case 'buy-offers': B.offersOpen = !B.offersOpen; refreshForm(); break;
+            case 'buy-goal': makeGoal(); break;
+            case 'buy-need': setNeed(v); break;
+            case 'buy-hist': { const q = el.dataset.q || ''; B.histFrom = B.page === 'form' ? 'hist-form' : 'list'; B.from = B.histFrom; B.hist = { months: q ? 12 : 6, filter: 'all', q, month: '', shown: 30 }; B.page = 'hist'; paint(); window.scrollTo(0, 0); if (B.stale) load(); break; }
+            case 'buy-hfilter': Object.assign(B.hist, { filter: v, month: '', shown: 30 }); paint(); break;
+            case 'buy-hrange': Object.assign(B.hist, { months: Number(v) || 6, month: '', shown: 30 }); paint(); break;
+            case 'buy-hclear': Object.assign(B.hist, { q: '', month: '', shown: 30 }); paint(); break;
+            case 'buy-hmonth': B.hist.month = B.hist.month === v ? '' : v; B.hist.shown = 30; paint(); break;
+            case 'buy-hmore': B.hist.shown += 30; paint(); break;
+            case 'buy-mv': { const e = A.hist().find((x) => x.id === id); if (!e) break; B.from = 'hist'; B.error = ''; if (e.bought) openBuy(id); else { B.mvId = id; B.page = 'mv'; paint(); window.scrollTo(0, 0); } break; }
+            case 'buy-docs-toggle': B.docsOpen = !B.docsOpen; paint(); break;
+            case 'buy-cat': if (B.page === 'form' && B.form) { B.form.category = v; B.form.picked = true; refreshForm(); } else if (B.review) { B.review.category = v; paint(); } break;
             case 'buy-acc': if (B.review) { B.review.account = v; paint(); } break;
             case 'buy-del-ask': { const w = want(); if (w) { S.modal = { type: 'buy-del', name: w.name }; H.render(); } break; }
             case 'buy-del-do': S.modal = null; try { await H.api('DELETE', `/fin/buy/wants/${B.wantId}`); if (B.data) B.data.wants = B.data.wants.filter((w) => w.id !== B.wantId); H.toast(T('by_removed')); F().touched(); goList(); } catch (e) { if (H.fail(e)) return; H.render(); } break;
@@ -486,7 +584,14 @@ window.MiBuy = function MiBuy(H) {
         const el = event.target; const bf = el.dataset && el.dataset.bf; if (!bf) return false;
         const cash = () => { el.value = el.value.replace(/[^\d.,$\s]/g, '').slice(0, 20); return el.value; };
         const f = B.form; const r = B.review;
-        if (B.page === 'form' && f) { if (bf === 'name') f.name = el.value; else if (bf === 'amount') f.amount = cash(); }
+        if (B.page === 'form' && f) {
+            if (bf === 'name') {
+                f.name = el.value; f.error = '';
+                // la categoría se adivina de lo que ya compró, mientras no la haya elegido
+                if (!f.picked) { const like = A.similar(f.name)[0]; f.category = like ? like.category : 'other_exp'; }
+            } else if (bf === 'amount') f.amount = cash(); else if (bf === 'when') f.when = el.value;
+            refreshForm();
+        }
         else if (r) {
             if (bf === 'total') r.total = cash(); else if (bf === 'item') r.item = el.value; else if (bf === 'merchant') r.merchant = el.value; else if (bf === 'date') r.date = el.value; else if (bf === 'time') r.time = el.value;
             else if (bf === 'last4') { el.value = el.value.replace(/\D+/g, '').slice(0, 4); r.last4 = el.value; } else if (bf === 'toInv') r.toInv = el.checked;

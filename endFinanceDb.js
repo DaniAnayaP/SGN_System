@@ -98,6 +98,10 @@ module.exports = function createEndFinanceDb(db, { endPersons }) {
         );
         CREATE INDEX IF NOT EXISTS idx_ec_fin_item_events_item ON ec_fin_item_events(item_id, id);
     `);
+    // 2026-12-26: «necesario o gusto» de cada gasto (vacío = según su categoría) y «Mi reparto» de la persona
+    const columnsOf = (table) => db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name);
+    if (!columnsOf('ec_fin_movements').includes('need')) db.exec("ALTER TABLE ec_fin_movements ADD COLUMN need TEXT NOT NULL DEFAULT ''");
+    if (!columnsOf('ec_fin_state').includes('split')) db.exec("ALTER TABLE ec_fin_state ADD COLUMN split TEXT NOT NULL DEFAULT ''");
 
     const nowIso = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
 
@@ -131,7 +135,7 @@ module.exports = function createEndFinanceDb(db, { endPersons }) {
 
     // ---- movimientos ----
     const mapMovement = (r) => (r ? {
-        id: r.id, uid: r.uid, kind: r.kind, amountCents: r.amount_cents, category: r.category, account: r.account, note: r.note, date: r.occurred_on, hasReceipt: !!r.has_receipt, createdAt: r.created_at, updatedAt: r.updated_at || '',
+        id: r.id, uid: r.uid, kind: r.kind, amountCents: r.amount_cents, category: r.category, need: r.kind === 'expense' ? ef.needOf(r.category, r.need) : '', account: r.account, note: r.note, date: r.occurred_on, hasReceipt: !!r.has_receipt, createdAt: r.created_at, updatedAt: r.updated_at || '',
     } : null);
     // «Por comprar» (2026-12-26): la lista de compras, lo de cada compra y sus documentos (endFinanceBuyDb.js)
     const buy = require('./endFinanceBuyDb')(db);
@@ -179,6 +183,32 @@ module.exports = function createEndFinanceDb(db, { endPersons }) {
         db.prepare('DELETE FROM ec_fin_movements WHERE id = ? AND person_id = ?').run(cur.id, personId);
         return { ok: true };
     });
+    // «necesario o gusto» de un gasto suyo (no de los abonos ni inversiones)
+    function setNeed(personId, id, need) {
+        const cur = getMovement(personId, id);
+        if (!cur || cur.kind !== 'expense' || !ef.needOf(cur.category, need)) return { error: 'NOT_FOUND' };
+        db.prepare('UPDATE ec_fin_movements SET need = ?, updated_at = ? WHERE person_id = ? AND id = ?').run(need, nowIso(), personId, cur.id);
+        return { movement: getMovement(personId, cur.id) };
+    }
+    // El historial de gastos para «Mi historial» y el análisis de cada compra: los de la lista manual desde una fecha, con el nombre de lo comprado (o la nota), el lugar y cuántos documentos tienen
+    function spendHistory(personId, since) {
+        const cats = ef.EXPENSE_CATEGORIES;
+        return db.prepare(`SELECT m.id, m.amount_cents AS cents, m.category, m.account, m.note, m.occurred_on AS date, m.need, b.movement_id AS bought, b.item, b.merchant,
+                (SELECT COUNT(*) FROM ec_fin_buy_files f WHERE f.movement_id = m.id) AS docs
+            FROM ec_fin_movements m LEFT JOIN ec_fin_buys b ON b.movement_id = m.id AND b.person_id = m.person_id
+            WHERE m.person_id = ? AND m.space_id IS NULL AND m.kind = 'expense' AND m.category IN (${cats.map(() => '?').join(',')}) AND m.occurred_on >= ?
+            ORDER BY m.occurred_on DESC, m.id DESC LIMIT 1500`).all(Number(personId) || 0, ...cats, String(since || ''))
+            .map((r) => ({ id: r.id, amountCents: r.cents, category: r.category, account: r.account, date: r.date, need: ef.needOf(r.category, r.need), name: r.item || r.note || '', merchant: r.merchant || '', docs: r.docs, bought: !!r.bought }));
+    }
+    function getSplit(personId) {
+        const r = db.prepare('SELECT split FROM ec_fin_state WHERE person_id = ?').get(Number(personId) || 0);
+        let saved = null; try { saved = r && r.split ? JSON.parse(r.split) : null; } catch { saved = null; }
+        return { ...ef.SPLIT_DEFAULT, ...(saved && typeof saved === 'object' ? saved : {}), custom: !!saved };
+    }
+    function setSplit(personId, split) {
+        db.prepare('UPDATE ec_fin_state SET split = ?, updated_at = ? WHERE person_id = ?').run(JSON.stringify(split), nowIso(), Number(personId) || 0);
+        return getSplit(personId);
+    }
     // La lista de un mes (o de TODO el historial con month = 'all'), del más nuevo al más viejo, de a poco; con `kind` opcional ('income' | 'expense'). `totals` = ingresos y egresos de ese mismo alcance sin importar el filtro de tipo: son el encabezado del historial.
     function listMovements(personId, month, { limit = 100, offset = 0, kind = '', range = null } = {}) {
         const lim = Math.min(ef.PAGE_SIZE_MAX, Math.max(1, Number(limit) || 100)); const off = Math.max(0, Math.min(1000000, Number(offset) || 0));
@@ -249,7 +279,7 @@ module.exports = function createEndFinanceDb(db, { endPersons }) {
         const accounts = Object.fromEntries(ef.ACCOUNTS.map((a) => [a, 0]));
         for (const r of accRows) accounts[r.account] = (accounts[r.account] || 0) + (r.kind === 'income' ? r.cents : -r.cents);
         const months = db.prepare("SELECT COUNT(DISTINCT substr(occurred_on, 1, 7)) AS n FROM ec_fin_movements WHERE person_id = ? AND space_id IS NULL AND kind = 'income'").get(personId).n;
-        return { month, incomeCents: income, expenseCents: expense, balanceCents: income - expense, categories, earned, budgetTotalCents: budgetTotal, budgetLeftCents: budgetTotal - budgetSpent, accounts, monthsWithIncome: months, movementCount: countMovements(personId), position: itemsTotals(listItems(personId)),
+        return { month, split: getSplit(personId), incomeCents: income, expenseCents: expense, balanceCents: income - expense, categories, earned, budgetTotalCents: budgetTotal, budgetLeftCents: budgetTotal - budgetSpent, accounts, monthsWithIncome: months, movementCount: countMovements(personId), position: itemsTotals(listItems(personId)),
             // para la hoja de Inicio de Umbral: cuántos movimientos van este mes y cuántas metas faltan por completar (solo conteos)
             monthCount: db.prepare("SELECT COUNT(*) AS n FROM ec_fin_movements WHERE person_id = ? AND space_id IS NULL AND substr(occurred_on, 1, 7) = ?").get(personId, month).n,
             openGoals: listGoals(personId).filter((g) => g.savedCents < g.targetCents).length };
@@ -461,7 +491,7 @@ module.exports = function createEndFinanceDb(db, { endPersons }) {
     }
 
     return {
-        incomeByMonth, aggregate, isEnabled, setEnabled, getState, acceptConsent, syncPause, pauseExpired, listStates, getMovement, findByUid, findSuspect, createMovement, updateMovement, deleteMovement, listMovements, allMovements, countMovements,
+        setNeed, spendHistory, getSplit, setSplit, incomeByMonth, aggregate, isEnabled, setEnabled, getState, acceptConsent, syncPause, pauseExpired, listStates, getMovement, findByUid, findSuspect, createMovement, updateMovement, deleteMovement, listMovements, allMovements, countMovements,
         buy, saveReceipt, removeReceipt, getReceipt, summary, trend, listItems, itemsTotals, getItem, createItem, updateItem, deleteItem, addItemEvent, deleteItemEvent, allItems, listBudgets, setBudget, setBudgets, periodTotals, listGoals, getGoal, createGoal, updateGoal, deleteGoal, deleteAll, dataCounts,
     };
 };

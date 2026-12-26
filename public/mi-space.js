@@ -134,8 +134,8 @@ const TXT = {
     },
 };
 const CATS = ['food', 'eating_out', 'transport', 'home', 'health', 'fun', 'clothes', 'education', 'other_exp'];
-const CAT_ES = { food: 'Comida', eating_out: 'Comida fuera', transport: 'Transporte', home: 'Casa y servicios', health: 'Salud', fun: 'Diversión', clothes: 'Ropa y cuidado', education: 'Educación', other_exp: 'Otros gastos' };
-const CAT_EN = { food: 'Food', eating_out: 'Eating out', transport: 'Transport', home: 'Home and bills', health: 'Health', fun: 'Fun', clothes: 'Clothes and care', education: 'Education', other_exp: 'Other expenses' };
+const CAT_ES = { food: 'Mi súper', eating_out: 'Comida hecha', transport: 'Transporte', home: 'Casa y servicios', health: 'Salud', fun: 'Diversión', clothes: 'Ropa y cuidado', education: 'Educación', other_exp: 'Otros gastos' };
+const CAT_EN = { food: 'Groceries', eating_out: 'Ready-made food', transport: 'Transport', home: 'Home and bills', health: 'Health', fun: 'Fun', clothes: 'Clothes and care', education: 'Education', other_exp: 'Other expenses' };
 CATS.forEach((c) => { TXT.es[`sp_c_${c}`] = CAT_ES[c]; TXT.en[`sp_c_${c}`] = CAT_EN[c]; });
 
 // ---- números y fechas (todo en el aparato; el servidor vuelve a revisar todo) ----

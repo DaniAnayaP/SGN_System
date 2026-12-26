@@ -135,6 +135,21 @@ const readRange = (from, to) => {
     if (to < from || to > ec.addDays(from, RANGE_MAX_DAYS - 1)) return null;
     return { from, to };
 };
+// «Necesario» o «gusto» (Daniel, 2026-12-26): viene puesto según la categoría y la persona lo cambia con un toque. Lo que no es de la lista manual (abonos, inversiones) y los ingresos no llevan ninguno
+const NEEDS = ['need', 'want'];
+const NEED_CATEGORIES = ['food', 'transport', 'home', 'health', 'education'];
+const needOf = (category, stored) => (!EXPENSE_CATEGORIES.includes(category) ? '' : NEEDS.includes(stored) ? stored : NEED_CATEGORIES.includes(category) ? 'need' : 'want');
+// «Mi reparto»: qué parte de lo que gana va a necesidades, gustos, ahorro e inversión o deudas (los cuatro suman 100); «income» es lo que gana al mes, opcional
+const SPLIT_DEFAULT = Object.freeze({ need: 50, want: 30, save: 10, invest: 10, incomeCents: null });
+function readSplit(input) {
+    const b = input && typeof input === 'object' ? input : {};
+    const parts = ['need', 'want', 'save', 'invest'].map((k) => b[k]);
+    if (!parts.every((n) => Number.isInteger(n) && n >= 0 && n <= 100) || parts.reduce((a, n) => a + n, 0) !== 100) return { code: 'SPLIT' };
+    let incomeCents = null;
+    if (b.income !== undefined && b.income !== null && String(b.income).trim() !== '') { incomeCents = parseAmount(b.income); if (incomeCents === null) return { code: 'AMOUNT' }; }
+    return { split: { need: b.need, want: b.want, save: b.save, invest: b.invest, incomeCents } };
+}
+
 // «Mi presupuesto» guarda todos los topes de una vez: { food: '2500', eating_out: null, … } → { list: [{ category, cents|null }] } o { code, category } (si uno está mal no se guarda ninguno)
 function readBudgets(input) {
     if (!input || typeof input !== 'object' || Array.isArray(input)) return { code: 'CATEGORY' };
@@ -256,10 +271,10 @@ const CSV_HEADERS = {
 };
 const CSV_WORDS = {
     es: { debt_pay: 'Pago de deuda', invest: 'Inversión', loan_back: 'Préstamo cobrado', invest_out: 'Inversión retirada', debt: 'Deuda', loan_in: 'Préstamo adquirido', loan_out: 'Préstamo ofrecido', expense: 'Egreso', income: 'Ingreso', yes: 'Sí', no: 'No', cash: 'Efectivo', debit: 'Débito', credit: 'Crédito',
-        food: 'Comida', eating_out: 'Comida fuera', transport: 'Transporte', home: 'Casa y servicios', health: 'Salud', fun: 'Diversión', clothes: 'Ropa y cuidado', education: 'Educación', other_exp: 'Otros egresos',
+        food: 'Mi súper', eating_out: 'Comida hecha', transport: 'Transporte', home: 'Casa y servicios', health: 'Salud', fun: 'Diversión', clothes: 'Ropa y cuidado', education: 'Educación', other_exp: 'Otros egresos',
         salary: 'Sueldo o quincena', extra: 'Ingreso extra', other_inc: 'Otros ingresos' },
     en: { debt_pay: 'Debt payment', invest: 'Investment', loan_back: 'Loan collected', invest_out: 'Investment withdrawn', debt: 'Debt', loan_in: 'Loan taken', loan_out: 'Loan given', expense: 'Expense', income: 'Income', yes: 'Yes', no: 'No', cash: 'Cash', debit: 'Debit', credit: 'Credit',
-        food: 'Food', eating_out: 'Eating out', transport: 'Transport', home: 'Home and bills', health: 'Health', fun: 'Fun', clothes: 'Clothes and care', education: 'Education', other_exp: 'Other expenses',
+        food: 'Groceries', eating_out: 'Ready-made food', transport: 'Transport', home: 'Home and bills', health: 'Health', fun: 'Fun', clothes: 'Clothes and care', education: 'Education', other_exp: 'Other expenses',
         salary: 'Salary or paycheck', extra: 'Extra income', other_inc: 'Other income' },
 };
 const CSV_ITEM_HEADERS = {
@@ -289,6 +304,6 @@ function buildCsv(rows, lang) {
 
 module.exports = {
     EXPENSE_CATEGORIES, INCOME_CATEGORIES, ACCOUNTS, KINDS, NOTE_MAX, GOAL_NAME_MAX, MAX_MOVEMENTS, MAX_RECEIPTS, MAX_GOALS, AMOUNT_MAX_CENTS, RECEIPT_MAX_BYTES, RECEIPT_SIDE, PAUSE_KEEP_DAYS, PAGE_SIZE_MAX, CONSENT_VERSION,
-    UID_RE, oneLine, chars, categoriesOf, looksLikeCardNumber, parseAmount, todayUtc, dateInRange, readMovement, readBudget, readBudgets, readRange, RANGE_MAX_DAYS, readGoal, readMonth,readMonthOrAll, readKindFilter, TREND_MIN, TREND_MAX, TREND_DEFAULT, readTrendMonths, readTrendTo, monthShift, trendMonths, parseReceipt, csvCell, centsText, buildCsv,
+    NEEDS, NEED_CATEGORIES, needOf, SPLIT_DEFAULT, readSplit, UID_RE, oneLine, chars, categoriesOf, looksLikeCardNumber, parseAmount, todayUtc, dateInRange, readMovement, readBudget, readBudgets, readRange, RANGE_MAX_DAYS, readGoal, readMonth,readMonthOrAll, readKindFilter, TREND_MIN, TREND_MAX, TREND_DEFAULT, readTrendMonths, readTrendTo, monthShift, trendMonths, parseReceipt, csvCell, centsText, buildCsv,
     CSV_WORDS, ITEM_KINDS, ITEM_ROLES, ROLE_MOVEMENT, LINKED_EXPENSE, LINKED_INCOME, ITEM_NAME_MAX, ITEM_WHO_MAX, MAX_ITEMS, readItem, readItemEvent, buildItemsCsv,
 };

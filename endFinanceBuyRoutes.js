@@ -37,13 +37,14 @@ module.exports = function registerEndFinanceBuyRoutes(app, { fin, read, gate, mi
         const due = b.due === undefined || b.due === null ? '' : b.due;
         if (due !== '' && (typeof due !== 'string' || !ec.isValidDate(due) || due < daysAgo(DUE_AHEAD_DAYS) || due > ec.addDays(todayUtc(), DUE_AHEAD_DAYS))) return { code: 'DATE' };
         if (!ef.EXPENSE_CATEGORIES.includes(b.category)) return { code: 'CATEGORY' };
-        return { fields: { name, amountCents, due, category: b.category } };
+        return { fields: { name, amountCents, due, category: b.category, need: ef.NEEDS.includes(b.need) ? b.need : '' } };
     }
 
     // ---- la lista y las compras recientes ----
     app.get('/api/public/mi/fin/buy', ...mid(), (req, res) => {
         const id = personId(req);
-        res.json({ wants: buy.listWants(id), buys: buy.recent(id, daysAgo(RECENT_DAYS)), docsReady: buy.docsReady(), read: reader.available() });
+        // el historial: los últimos 12 meses completos (con ese se arman «Mi historial» y el análisis de cada compra en el teléfono)
+        res.json({ wants: buy.listWants(id), buys: buy.recent(id, daysAgo(RECENT_DAYS)), history: fin.spendHistory(id, `${ef.monthShift(todayUtc().slice(0, 7), -11)}-01`), docsReady: buy.docsReady(), read: reader.available() });
     });
     app.post('/api/public/mi/fin/buy/wants', ...midWrite(), (req, res) => {
         const uid = (req.body || {}).uid;
