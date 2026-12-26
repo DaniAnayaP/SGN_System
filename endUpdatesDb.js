@@ -1619,6 +1619,18 @@ const SEEDS = [
             en: ["The business confirms and says when it is ready.", "You see if it fits your budget before ordering.", "What you receive lands in your expenses."],
         },
     },
+    {
+        key: 'tienda-entrega-2026-12-26', authorizedAt: '2026-12-26T23:54:00Z', liveAt: '2026-12-26T23:57:00Z', scopes: ['web', 'app2'],
+        title: { es: "Tienda: escoge día y hora, para recoger o a domicilio", en: "Store: choose day and time, pickup or home delivery" },
+        what: {
+            es: "En Umbral, al pedir a un aliado escoges el día y la hora dentro de su horario. Si el negocio ofrece envío a domicilio, escoges un lugar de «Mis lugares» o escribes la dirección. En la Web, el negocio prende cómo entrega en Mis clientes › Mi negocio › Tienda (el envío nace apagado) y la campana le avisa los pedidos nuevos. En Umbral cierra la app y vuelve a abrirla.",
+            en: "In Umbral, when you order from an ally you choose the day and time within their hours. If the business offers home delivery, pick a place from “My places” or type the address. On the Web, the business turns on how it delivers under My customers › My business › Store (delivery starts off) and the bell announces new orders. In Umbral, close the app and open it again.",
+        },
+        benefits: {
+            es: ["Tú escoges cuándo y dónde recibirlo.", "La dirección se guarda una vez, en Mis lugares.", "El negocio se entera de los pedidos nuevos en su campana."],
+            en: ["You choose when and where you get it.", "The address is saved once, in My places.", "The business learns about new orders in its bell."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
