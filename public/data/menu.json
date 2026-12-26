@@ -7871,6 +7871,65 @@
           ]
         },
         {
+          "id": "cat-clientes-negocio-tienda", "labelKey": "menu.cliStore", "icon": "bx-store-alt", "href": "CliTienda.html",
+          "submenu": [
+            {
+              "id": "class-control-interno", "labelKey": "menu.classControlInterno", "isClassification": true,
+              "submenu": [
+                { "id": "colSysEmpresa", "labelKey": "main.colSysEmpresa", "permissionOnly": true },
+                { "id": "colSysArea", "labelKey": "main.colSysArea", "permissionOnly": true },
+                { "id": "colSysModulo", "labelKey": "main.colSysModulo", "permissionOnly": true },
+                { "id": "colSysPantalla", "labelKey": "main.colSysPantalla", "permissionOnly": true },
+                { "id": "colSysCentroCostos", "labelKey": "main.colSysCentroCostos", "permissionOnly": true },
+                { "id": "colSysFecha", "labelKey": "main.colSysFecha", "permissionOnly": true },
+                { "id": "colSysDiaNum", "labelKey": "main.colSysDiaNum", "permissionOnly": true },
+                { "id": "colSysDiaTexto", "labelKey": "main.colSysDiaTexto", "permissionOnly": true },
+                { "id": "colSysMesNum", "labelKey": "main.colSysMesNum", "permissionOnly": true },
+                { "id": "colSysMesTexto", "labelKey": "main.colSysMesTexto", "permissionOnly": true },
+                { "id": "colSysAnio", "labelKey": "main.colSysAnio", "permissionOnly": true },
+                { "id": "colSysSemana", "labelKey": "main.colSysSemana", "permissionOnly": true },
+                { "id": "colSysHora", "labelKey": "main.colSysHora", "permissionOnly": true }
+              ]
+            },
+            { "id": "colProdName", "labelKey": "main.colProdName", "permissionOnly": true },
+            { "id": "colProdPrice", "labelKey": "main.colProdPrice", "permissionOnly": true },
+            { "id": "colProdCategory", "labelKey": "main.colProdCategory", "permissionOnly": true },
+            { "id": "colProdState", "labelKey": "main.colProdState", "permissionOnly": true },
+            { "id": "colProdOrders", "labelKey": "main.colProdOrders", "permissionOnly": true },
+            { "id": "colProdCreated", "labelKey": "main.colProdCreated", "permissionOnly": true },
+            { "id": "colOrdNumber", "labelKey": "main.colOrdNumber", "permissionOnly": true },
+            { "id": "colOrdCustomer", "labelKey": "main.colOrdCustomer", "permissionOnly": true },
+            { "id": "colOrdLines", "labelKey": "main.colOrdLines", "permissionOnly": true },
+            { "id": "colOrdTotal", "labelKey": "main.colOrdTotal", "permissionOnly": true },
+            { "id": "colOrdState", "labelKey": "main.colOrdState", "permissionOnly": true },
+            { "id": "colOrdAt", "labelKey": "main.colOrdAt", "permissionOnly": true },
+            {
+              "id": "class-botones", "labelKey": "menu.classBotones", "isClassification": true,
+              "submenu": [
+                { "id": "colStoreAddAuth", "labelKey": "main.colStoreAddAuth", "permissionOnly": true },
+                { "id": "colStoreEditAuth", "labelKey": "main.colStoreEditAuth", "permissionOnly": true },
+                { "id": "colStoreDeleteAuth", "labelKey": "main.colStoreDeleteAuth", "permissionOnly": true },
+                { "id": "colStoreOrderAuth", "labelKey": "main.colStoreOrderAuth", "permissionOnly": true }
+              ]
+            }
+          ],
+          "iconsSubmenu": [
+            { "id": "iconZoomOut", "labelKey": "main.decreaseFontSize", "permissionOnly": true },
+            { "id": "iconZoomIn", "labelKey": "main.increaseFontSize", "permissionOnly": true },
+            { "id": "iconPin", "labelKey": "main.pinColumns", "permissionOnly": true },
+            { "id": "iconVisibility", "labelKey": "main.columnVisibility", "permissionOnly": true },
+            { "id": "iconHistory", "labelKey": "main.changeHistory", "permissionOnly": true },
+            { "id": "iconLegend", "labelKey": "main.columnLegendBtn", "permissionOnly": true },
+            { "id": "iconFilter", "labelKey": "main.filterToggle", "permissionOnly": true },
+            { "id": "iconFilterClear", "labelKey": "main.filterClearBtn", "permissionOnly": true },
+            { "id": "iconFilterAdvanced", "labelKey": "main.filterAdvancedBtn", "permissionOnly": true },
+            { "id": "iconSavedSearch", "labelKey": "main.savedSearchBtn", "permissionOnly": true },
+            { "id": "iconSavedLayout", "labelKey": "main.savedLayoutBtn", "permissionOnly": true },
+            { "id": "iconTableFormat", "labelKey": "main.tblFmtLeaf", "permissionOnly": true },
+            { "id": "iconDownload", "labelKey": "main.downloadReport", "permissionOnly": true }
+          ]
+        },
+        {
           "id": "cat-clientes-negocio-noticias", "labelKey": "menu.cliNews", "icon": "bx-news", "href": "CliNoticias.html",
           "submenu": [
             {

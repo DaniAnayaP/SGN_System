@@ -22,7 +22,7 @@ const WINDOW_DAYS = 14; // los avisos de citas y de videos duran 2 semanas
 const MAX_NOTICES = 60;
 
 module.exports = function registerEndNoticesRoutes(app, deps) {
-    const { rateLimit, endPersons: store, endCustomers, ecApi, learnRoutes, offerRoutes, spaceRoutes, noteRoutes, ticketRoutes, umbralRoutes, soonRoutes, datesRoutes, phrasesRoutes, calendarRoutes, trainRoutes, connectRoutes, checadorAlerts, pendingAlerts, withPerson, secure, pageLimiter } = deps;
+    const { rateLimit, endPersons: store, endCustomers, ecApi, learnRoutes, offerRoutes, shopRoutes, spaceRoutes, noteRoutes, ticketRoutes, umbralRoutes, soonRoutes, datesRoutes, phrasesRoutes, calendarRoutes, trainRoutes, connectRoutes, checadorAlerts, pendingAlerts, withPerson, secure, pageLimiter } = deps;
     const writeLimiter = rateLimit({ windowMs: 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `n${req.mi.person.id}` });
 
     const isoOf = (stamp) => (stamp ? String(stamp).replace(' ', 'T') + 'Z' : '');
@@ -68,6 +68,7 @@ module.exports = function registerEndNoticesRoutes(app, deps) {
             ...(wants(person, 'appt') ? apptNotices(person) : []),
             ...(learnRoutes && wants(person, 'learn') ? learnRoutes.noticesFor(person) : []),
             ...(offerRoutes && wants(person, 'offer') ? offerRoutes.noticesFor(person) : []), // ofertas nuevas de sus aliados (Cuenta › Notificaciones › «Ofertas»)
+            ...(shopRoutes ? shopRoutes.noticesFor(person) : []), // sus pedidos en la tienda de un aliado (confirmado, listo, entregado o no se pudo): no se apaga, ella lo pidió; nunca montos
             ...(ticketRoutes ? ticketRoutes.noticesFor(person) : []), // lo que soporte de SGN contestó: no se puede apagar (es la respuesta a lo que ella pidió)
             ...(umbralRoutes ? umbralRoutes.noticesFor(person) : []), // lo que el equipo decidió de su pago al contratar: tampoco se apaga (es la respuesta a lo que ella pidió)
             ...(soonRoutes ? soonRoutes.noticesFor(person) : []), // «Avísame cuando esté» de Próximamente: el servicio que ella pidió ya abrió (solo el servicio; tampoco se apaga: ella lo pidió)

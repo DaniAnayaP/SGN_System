@@ -146,8 +146,10 @@ window.MiBuy = function MiBuy(H) {
     const cacheKey = () => `buy.${phoneKey()}`;
     const onScreen = () => S.view === 'fin' && F().navState().sec === 'buy';
     const typing = () => { const el = document.activeElement; return B.page === 'form' && el && (el.id === 'mi-buy-what' || el.id === 'mi-buy-amount'); };
-    const paint = () => { if (!onScreen() || S.modal) return; if (typing()) refreshForm(); else H.render(); };
+    const paint = () => { if (!onScreen() || S.modal) return; if (typing()) refreshForm(); else if (SH && SH.typing()) SH.refresh(); else H.render(); };
     const offline = () => navigator.onLine === false;
+    // «Tiendas · Carrito · Mi pedido» (mi-shop.js): comprar directo a los aliados. Solo se ve cuando alguno publicó productos.
+    const SH = window.MiShop ? window.MiShop(H, { sum: () => B.sum, catName, today: () => today(), onScreen: () => onScreen() && B.page === 'list', openBuy: (id) => { B.from = 'list'; openBuy(id, true); }, stale: () => { B.stale = true; }, reload: () => load(true) }) : null;
     const A = window.MiBuyAn(H, { data: () => B.data, sum: () => B.sum, money, catName, today: () => today(), dateLabel: (d) => F().dateLabel(d), dayLabel: (d) => F().dayLabel(d), monthName: (m) => F().monthName(m), monthShort: (m) => F().monthShort(m) });
 
     // ---- datos ----
@@ -164,9 +166,9 @@ window.MiBuy = function MiBuy(H) {
         if (seq === B.seq && H.allies()) { const ok = await H.allies().ensure(); if (ok && seq === B.seq && (B.page === 'list' || B.page === 'item' || B.page === 'form')) paint(); }
     }
     const stale = () => { B.stale = true; };
-    function enter() { Object.assign(B, { page: 'list', form: null, wantId: 0, docs: {}, review: null, dup: null, buy: null, buyId: 0, reading: '', stale: true, error: '', from: 'list', mvId: 0 }); }
-    function reset() { B = fresh(); }
-    function after() { if (onScreen() && B.stale && !B.loading) load(); }
+    function enter() { Object.assign(B, { page: 'list', form: null, wantId: 0, docs: {}, review: null, dup: null, buy: null, buyId: 0, reading: '', stale: true, error: '', from: 'list', mvId: 0 }); if (SH) SH.enter(); }
+    function reset() { B = fresh(); if (SH) SH.reset(); }
+    function after() { if (onScreen() && B.stale && !B.loading) load(); if (SH) SH.after(); }
 
     const wants = () => (B.data && B.data.wants) || [];
     const want = () => wants().find((w) => w.id === B.wantId) || null;
@@ -220,7 +222,7 @@ window.MiBuy = function MiBuy(H) {
         const histLink = A.hist().length ? `<button type="button" class="by-row by-histlink" data-act="buy-hist"><span class="by-ic">${IC.chart}</span><span class="by-body"><b>${esc(T('by_hist'))}</b><small>${esc(T('by_hist_month', { v: money(A.monthTotal()) }))}</small></span><span class="by-go">${IC.chev}</span></button>` : '';
         const empty = list.length ? '' : `<section class="mi-card by-empty"><span class="by-empty-ic">${IC.bag}</span><h2>${esc(T('by_empty_h'))}</h2><p class="mi-muted">${esc(T('by_empty'))}</p></section>`;
         const done = buys.length ? `<h2 class="by-group">${esc(T('by_g_done'))}</h2><div class="by-list">${(B.allDone ? buys : buys.slice(0, 3)).map(buyRow).join('')}</div>${buys.length > 3 ? `<button type="button" class="fc-link" data-act="buy-more" aria-expanded="${B.allDone}">${esc(B.allDone ? T('by_less') : T('by_more', { n: buys.length }))}</button>` : ''}` : '';
-        return head(T('by_title'), addBtn) + (offline() ? `<p class="mi-note" role="status">${esc(T('by_offline'))}</p>` : '') + errLine(B.error) + pendingDocs(buys) + summaryCard(list) + histLink + empty + groups + done;
+        return head(T('by_title'), addBtn) + (SH ? SH.tabs() : '') + (offline() ? `<p class="mi-note" role="status">${esc(T('by_offline'))}</p>` : '') + errLine(B.error) + pendingDocs(buys) + summaryCard(list) + histLink + empty + groups + done;
     }
 
     // ---- agregar o editar: arriba lo que se escribe; abajo, lo que cambia según lo escrito (se rehace solo eso, sin perder el cursor) ----
@@ -358,6 +360,7 @@ window.MiBuy = function MiBuy(H) {
         if (B.page === 'buy') return buyView();
         if (B.page === 'hist') return histView();
         if (B.page === 'mv') return mvView();
+        if (SH && SH.tab() !== 'list') return (SH.tab() === 'order' ? '' : head(T('by_title'), '') + SH.tabs()) + (offline() ? `<p class="mi-note" role="status">${esc(T('by_offline'))}</p>` : '') + SH.view();
         return listView();
     }
 
@@ -365,6 +368,7 @@ window.MiBuy = function MiBuy(H) {
     function modal(m) {
         const shell = (inner) => `<div class="mi-modal-bg" role="presentation"><div class="mi-modal" role="dialog" aria-modal="true">${inner}</div></div>`;
         const two = (yesAct, yesText, attrs) => `<div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('cancel'))}</button><button type="button" class="mi-btn danger" data-act="${yesAct}"${attrs || ''}>${esc(yesText)}</button></div>`;
+        if (SH && /^buy-s-/.test(m.type)) return SH.modal(m);
         if (m.type === 'buy-del') return shell(`<h2>${esc(T('by_remove_ask', { n: m.name }))}</h2>${two('buy-del-do', T('by_remove_yes'))}`);
         if (m.type === 'buy-docdel') return shell(`<h2>${esc(T('by_del_doc_ask', { d: T(`by_d_${m.kind}`) }))}</h2>${two('buy-doc-del-do', T('by_del_doc_yes'), ` data-value="${m.kind}"`)}`);
         if (m.type === 'buy-dup') return shell(`<h2>${esc(T('by_dup_h'))}</h2><p class="mi-muted" style="margin:0">${esc(T('by_dup', { v: money(m.existing.amountCents), cat: catName(m.existing.category) }))}</p><button type="button" class="mi-btn block" data-act="buy-same">${esc(T('by_dup_same'))}</button><button type="button" class="mi-btn ghost block" data-act="buy-other">${esc(T('by_dup_other'))}</button>`);
@@ -537,6 +541,8 @@ window.MiBuy = function MiBuy(H) {
     function goList() { Object.assign(B, { page: 'list', from: 'list', mvId: 0, form: null, docs: {}, review: null, dup: null, buy: null, buyId: 0, reading: '', error: '', saving: false }); B.run += 1; paint(); window.scrollTo(0, 0); if (B.stale) load(); }
     async function click(act, el) {
         const v = el.dataset.value; const id = Number(el.dataset.id) || 0;
+        if (SH && act === 'buy-s-open') { F().open({ sec: 'buy' }); SH.openOrder(id); return; } // desde la campana
+        if (SH && /^buy-s-/.test(act)) { if (B.page !== 'list') goList(); SH.click(act, el); return; }
         switch (act) {
             case 'buy-open': F().open({ sec: 'buy' }); break; // desde la campana
             case 'buy-open-buy': if (!onScreen()) F().goSec('buy'); B.from = 'list'; openBuy(id, el.dataset.docs === '1'); break; // desde «Movimientos» o desde la lista
@@ -578,10 +584,11 @@ window.MiBuy = function MiBuy(H) {
             default: break;
         }
     }
-    function submit(form) { if (form.id === 'mi-buy-form') submitForm(); else if (form.id === 'mi-buy-review') submitBuy(); }
+    function submit(form) { if (form.id === 'mi-buy-form') submitForm(); else if (form.id === 'mi-buy-review') submitBuy(); else if (SH && form.id === 'mi-buy-shop-recv') SH.save(); }
     // al escribir solo se guarda el dato (sin repintar, así no se pierde el cursor)
     function input(event) {
         const el = event.target; const bf = el.dataset && el.dataset.bf; if (!bf) return false;
+        if (SH && (bf === 'sq' || bf === 'spaid')) { SH.input(el); return true; }
         const cash = () => { el.value = el.value.replace(/[^\d.,$\s]/g, '').slice(0, 20); return el.value; };
         const f = B.form; const r = B.review;
         if (B.page === 'form' && f) {
