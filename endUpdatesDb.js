@@ -1535,6 +1535,18 @@ const SEEDS = [
             en: ["The tab says the same as the screen.", "No need to reload."],
         },
     },
+    {
+        key: 'umbral-servicios-a-la-vista-2026-12-25', authorizedAt: '2026-12-26T04:27:00Z', liveAt: '2026-12-26T04:27:00Z', scopes: ['app2'],
+        title: { es: "Umbral: en «Servicios» ves todo de un vistazo y puedes buscar", en: "Umbral: “Services” now shows everything at a glance, with search" },
+        what: {
+            es: "Los servicios se ven como íconos ordenados en cuatro grupos. Puedes escribir lo que quieres hacer («gasto», «horario») y te dice en cuál. Al tocar un ícono se abre su hoja con «Abrir» y lo demás que ya tenías. Si prefieres lista, cámbiala arriba: se recuerda. Lo que te pide algo, como subir un comprobante, sale primero.",
+            en: "Services appear as icons in four groups. Type what you want to do (“expense”, “schedule”) and it tells you which one does it. Tap an icon to open its sheet with “Open” and everything you had before. Prefer a list? Switch at the top: it is remembered. Anything that needs you, such as uploading a receipt, comes first.",
+        },
+        benefits: {
+            es: ["Menos deslizar para encontrar algo.", "Buscas por lo que quieres hacer.", "Ves los días de prueba que quedan en cada ícono.", "Cuadrícula o lista, como te guste."],
+            en: ["Less scrolling to find something.", "Search by what you want to do.", "Trial days left show on each icon.", "Grid or list, as you like."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
