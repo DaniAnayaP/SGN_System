@@ -26,6 +26,7 @@ button { cursor: pointer; }
 .mi-shell { max-width: 32rem; margin: 0 auto; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; padding-bottom: calc(4.6rem + env(safe-area-inset-bottom)); }
 .mi-shell.no-nav { padding-bottom: env(safe-area-inset-bottom); }
 .mi-top { display: flex; align-items: center; gap: .7rem; padding: calc(.8rem + env(safe-area-inset-top)) 1rem .8rem; background: var(--mi-primary); color: var(--mi-ink); position: sticky; top: 0; z-index: 5; }
+html[data-vvt] .mi-top, html[data-vvt] .dm-band { transform: translateY(var(--mi-vvt, 0px)); } /* teclado del iPhone: la barra de arriba se queda donde se ve (mi-app.js) */
 .mi-brand { flex: 1 1 auto; min-width: 0; }
 .mi-brand strong { display: block; font-size: 1.05rem; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mi-avatar { width: 2.5rem; height: 2.5rem; border-radius: 50%; background: rgba(255, 255, 255, .22); color: inherit; display: inline-grid; place-items: center; font-weight: 800; font-size: 1.1rem; flex: 0 0 auto; overflow: hidden; border: 2px solid rgba(255, 255, 255, .55); }

@@ -222,7 +222,7 @@ window.MiBuy = function MiBuy(H) {
         const chips = [['week', 'by_w_week'], ['month', 'by_w_month'], ['later', 'by_w_later']].map(([id, key]) => `<button type="button" data-act="buy-when" data-value="${id}" aria-pressed="${f.when === id}">${esc(T(key))}</button>`).join('');
         const cats = F().expenseCats().map((c) => `<button type="button" data-act="buy-cat" data-value="${c}" aria-pressed="${f.category === c}"><span class="by-ci">${F().catIcon(c)}</span><span>${esc(catName(c))}</span></button>`).join('');
         return back('') + `<form class="mi-card by-form" id="mi-buy-form" novalidate><h2>${esc(T(f.id ? 'by_edit_h' : 'by_new_h'))}</h2>
-            <div class="mi-field"><label for="mi-buy-name">${esc(T('by_new'))}</label><input id="mi-buy-name" type="text" data-bf="name" maxlength="80" autocomplete="off" placeholder="${esc(T('by_name_ph'))}" value="${esc(f.name)}"></div>
+            <div class="mi-field"><label for="mi-buy-what">${esc(T('by_new'))}</label><input id="mi-buy-what" type="text" data-bf="name" maxlength="80" autocomplete="off" placeholder="${esc(T('by_name_ph'))}" value="${esc(f.name)}"></div>
             <div class="mi-field"><label for="mi-buy-amount">${esc(T('by_amount'))}</label><input id="mi-buy-amount" type="text" data-bf="amount" inputmode="decimal" autocomplete="off" placeholder="${esc(T('by_amount_opt'))}" value="${esc(f.amount)}"></div>
             <div class="mi-field"><span class="by-lbl">${esc(T('by_when'))}</span><div class="fin-chiprow" role="group" aria-label="${esc(T('by_when'))}">${chips}</div></div>
             <div class="mi-field"><span class="by-lbl">${esc(T('by_cat'))}</span><div class="by-cats" role="group" aria-label="${esc(T('by_cat'))}">${cats}</div></div>
@@ -455,7 +455,7 @@ window.MiBuy = function MiBuy(H) {
             case 'buy-open-buy': if (!onScreen()) F().goSec('buy'); openBuy(id); break; // desde «Movimientos» o desde la lista
             case 'buy-retry': B.error = ''; load(true); paint(); break;
             case 'buy-more': B.allDone = !B.allDone; paint(); break;
-            case 'buy-add': B.form = { id: 0, uid: F().newUid(), name: '', amount: '', when: 'month', category: 'other_exp', due: '', keepDue: false, error: '', busy: false }; B.page = 'form'; paint(); window.scrollTo(0, 0); { const i = document.getElementById('mi-buy-name'); if (i) i.focus(); } break;
+            case 'buy-add': B.form = { id: 0, uid: F().newUid(), name: '', amount: '', when: 'month', category: 'other_exp', due: '', keepDue: false, error: '', busy: false }; B.page = 'form'; paint(); window.scrollTo(0, 0); { const i = document.getElementById('mi-buy-what'); if (i) i.focus(); } break;
             case 'buy-open-item': B.wantId = id; B.page = 'item'; paint(); window.scrollTo(0, 0); break;
             case 'buy-back': if ((B.page === 'docs') && want()) { B.page = 'item'; B.docs = {}; B.error = ''; B.reading = ''; B.run += 1; paint(); } else if (B.page === 'review') { B.page = 'docs'; B.review = null; paint(); } else if (B.page === 'form' && B.form && B.form.id) { B.form = null; B.page = 'item'; paint(); } else goList(); break;
             case 'buy-edit': { const w = want(); if (!w) break; B.form = { id: w.id, uid: w.uid, name: w.name, amount: w.amountCents === null ? '' : F().shortAmount(w.amountCents), when: whenOf(w.due), whenWas: whenOf(w.due), category: w.category, due: w.due, keepDue: true, error: '', busy: false }; B.page = 'form'; paint(); window.scrollTo(0, 0); break; }

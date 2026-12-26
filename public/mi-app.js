@@ -1958,6 +1958,16 @@ if (isIos()) document.addEventListener('focusout', () => { setTimeout(() => { co
 window.addEventListener('beforeinstallprompt', (event) => { event.preventDefault(); S.installEvent = event; if (S.token && S.me && S.tab === 'me' && !S.modal && !S.view) render(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { hiddenAt = Date.now(); return; } checkVersion(hiddenAt > 0 && Date.now() - hiddenAt >= 30000); });
 window.addEventListener('online', () => { checkVersion(false); });
+// «El encabezado siempre se debe quedar fijo» (Daniel, 2026-12-26): en el iPhone, al salir el teclado, Safari recorre la parte que se ve y la barra de arriba se iba con ella. Se baja lo mismo que se recorrió, solo mientras se escribe (así nunca queda un hueco con el teclado cerrado); con zoom de dos dedos no se toca.
+if (window.visualViewport) {
+    const vv = window.visualViewport; const root = document.documentElement;
+    const keepTop = () => {
+        const off = vv.scale > 1.01 || !isTyping() ? 0 : Math.max(0, Math.round(vv.offsetTop));
+        if (off) { root.style.setProperty('--mi-vvt', `${off}px`); root.setAttribute('data-vvt', ''); } else root.removeAttribute('data-vvt');
+    };
+    vv.addEventListener('resize', keepTop); vv.addEventListener('scroll', keepTop);
+    document.addEventListener('focusin', keepTop); document.addEventListener('focusout', keepTop);
+}
 setInterval(() => { if (!document.hidden) checkVersion(false); }, 5 * 60 * 1000);
 // Al volver a la app se lee de nuevo (una cita confirmada o cancelada aparece sin hacer nada)
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S.token && S.me && !S.me.mustChange && S.view !== 'wizard') refreshBell(); if (!document.hidden && S.token && S.me && !S.me.mustChange && (S.tab === 'services' || S.tab === 'allies' || S.tab === 'home' || S.tab === 'news') && dt) dt.enter(); if (!document.hidden && S.token && S.me && !S.modal && !S.view && S.tab === 'home') loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); });
