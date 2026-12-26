@@ -1607,6 +1607,18 @@ const SEEDS = [
             en: ["You know if it fits before buying.", "Splits needs from treats.", "If it does not fit, save it as a goal."],
         },
     },
+    {
+        key: 'tienda-carrito-aliados-2026-12-26', authorizedAt: '2026-12-26T23:25:00Z', liveAt: '2026-12-26T23:30:00Z', scopes: ['web', 'app2'],
+        title: { es: "Tienda y carrito: pide a tus aliados y pasa a recoger", en: "Store and cart: order from your allies and pick up" },
+        what: {
+            es: "Un negocio publica sus productos con precio en la Web (Mis clientes › Mi negocio › Tienda). Sus aliados los ven en Umbral, en Por comprar: los echan al carrito, mandan el pedido y reciben aviso cuando está listo. Se paga en el negocio; aquí no se cobra. «Ya lo recibí» lo anota como gasto. En Umbral aparece cuando un aliado ya publicó productos; cierra la app y vuelve a abrirla.",
+            en: "A business publishes its products with prices on the Web (My customers › My business › Store). Its allies see them in Umbral, under To buy: they add them to the cart, send the order and get a notice when it is ready. Payment is at the business; nothing is charged here. “I got it” records the expense. It shows in Umbral once an ally has published products; close the app and open it again.",
+        },
+        benefits: {
+            es: ["El negocio confirma y avisa cuando está listo.", "Ves si te cabe en tu presupuesto antes de pedir.", "Lo que recibes queda en tus gastos."],
+            en: ["The business confirms and says when it is ready.", "You see if it fits your budget before ordering.", "What you receive lands in your expenses."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
