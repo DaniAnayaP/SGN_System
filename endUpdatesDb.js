@@ -1583,6 +1583,18 @@ const SEEDS = [
             en: ["Know before buying whether it fits.", "See what your allies offer for what you need.", "The documents stay together, in the same purchase.", "If a purchase is missing its invoice, you get a reminder."],
         },
     },
+    {
+        key: 'umbral-encabezado-fijo-2026-12-26', authorizedAt: '2026-12-26T22:55:00Z', liveAt: '2026-12-26T22:58:00Z', scopes: ['app2'],
+        title: { es: "Umbral: el encabezado se queda fijo al escribir en el iPhone", en: "Umbral: the header stays put while you type on iPhone" },
+        what: {
+            es: "Al salir el teclado en el iPhone, la barra de arriba se subía y quedaba cortada. Ahora se queda en su lugar mientras escribes, en todas las pantallas de Umbral. Cierra la app y vuelve a abrirla para verlo.",
+            en: "When the keyboard opened on iPhone, the top bar slid up and got cut off. It now stays in place while you type, on every Umbral screen. Close the app and open it again to see it.",
+        },
+        benefits: {
+            es: ["El título y los avisos siempre a la vista.", "Aplica a todas las pantallas de Umbral."],
+            en: ["Title and notices always in view.", "Applies to every Umbral screen."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
