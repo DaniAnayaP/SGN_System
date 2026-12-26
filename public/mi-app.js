@@ -351,7 +351,7 @@ function fail(err, quiet) {
     return false;
 }
 const fin = typeof window.MiFin === 'function'
-    ? window.MiFin({ S, T, esc, person, store, locale, api, rawGet, fail, errText, toast, render, lang: () => lang, reloadMe: () => loadMe(true), doLogout: () => logout(true), addTexts: (code, texts) => Object.assign(D[code], texts), spaceEntry: () => (sp ? sp.entry() : '') })
+    ? window.MiFin({ S, T, esc, person, store, locale, api, rawGet, fail, errText, toast, render, lang: () => lang, reloadMe: () => loadMe(true), doLogout: () => logout(true), addTexts: (code, texts) => Object.assign(D[code], texts), spaceEntry: () => (sp ? sp.entry() : ''), openMe: (view) => openMe(view) })
     : null;
 // Espacios compartidos (pieza 4): vive dentro de Finanzas; mi-space.js tampoco hace nada por su cuenta. Si el archivo no cargó, Finanzas sigue igual y no sale «Mis espacios».
 const sp = typeof window.MiSpace === 'function'
@@ -449,7 +449,7 @@ const look = typeof window.MiLook === 'function'
 // Mi perfil (Perfil único, Daniel 2026-12-20): la lista de partes (foto y nombre, Sobre mí, perfil de inversionista, razones sociales, celular), «Sobre mí» y sus datos; mi-profile.js tampoco hace nada por su cuenta (sin él «Editar perfil» queda como siempre). Inversiones y Facturas mandan aquí lo que antes llenaban por su lado.
 const pf = typeof window.MiProfile === 'function'
     ? window.MiProfile({ S, T, esc, api, rawGet, fail, errText, toast, render, locale, lang: () => lang, reloadMe: () => loadMe(true), addTexts: (code, texts) => Object.assign(D[code], texts), person: () => person(),
-        mods: () => ({ opp, inv, rec: actv && actv.rec ? actv : null, prio: prr, chk: chk && chk.pfVisible() ? chk : null }), openMe: (view) => openMe(view), meScreen: (body, act) => meScreen(body, act), basicView: () => profileView(), goOpp: () => gotoTab('opp'), openInv: () => { if (inv) inv.open(); }, goTips: () => { S.tab = 'home'; if (tp) tp.open(); } })
+        mods: () => ({ opp, inv, rec: actv && actv.rec ? actv : null, prio: prr, chk: chk && chk.pfVisible() ? chk : null, fin: fin && fin.visible() ? fin : null }), openMe: (view) => openMe(view), meScreen: (body, act) => meScreen(body, act), basicView: () => profileView(), goOpp: () => gotoTab('opp'), openInv: () => { if (inv) inv.open(); }, goTips: () => { S.tab = 'home'; if (tp) tp.open(); } })
     : null;
 if (pf) { if (opp) opp.attachProfile(pf); if (inv) inv.attachProfile(pf); }
 // Actividad (la 3.ª pestaña de la barra de abajo; la constante se llama «actv» porque el manejador de clics ya usa «act» para el data-act): mi-act.js tampoco hace nada por su cuenta; si el archivo no cargó, la pestaña NO sale (nunca una pantalla vacía). Devuelve { visible, view, enter, badge, click, submit, input, change, afterMe, reset }.
@@ -1293,7 +1293,6 @@ function modalView() {
     if (mlib && /^lib-/.test(m.type)) return mlib.modal(m);
     if (chk && /^chk-/.test(m.type)) return chk.modal(m);
     if (cn && /^conn-/.test(m.type)) return cn.modal(m);
-    if (sn && /^svcnav-/.test(m.type)) return sn.modal(m);
     if (look && /^look-/.test(m.type)) return look.modal(m);
     if (actv && actv.modal && /^act-/.test(m.type)) return actv.modal(m);
     if (al && /^al-/.test(m.type)) return al.modal(m);
@@ -1727,7 +1726,7 @@ root.addEventListener('click', async (event) => {
     if (el.dataset.from === 'bell' && S.view === 'notices') S.view = S.noticesFrom || ''; // un botón de un aviso: la campana se cierra y sigue el camino de siempre
     if (rpt && /^rpx-/.test(act)) { rpt.click(act, el); return; }
     // con el reporte abierto, cualquier botón que lleve a otro lado lo cierra (la ayuda, el soporte y «cerrar ventana» no)
-    if (rpt && rpt.active() && !/^(hlp|sup|pu|lk|upd)-|^(modal-close|svcnav-more)$/.test(act)) { rpt.drop(); render(); }
+    if (rpt && rpt.active() && !/^(hlp|sup|pu|lk|upd)-|^modal-close$/.test(act)) { rpt.drop(); render(); }
     if (sn && /^svcnav-/.test(act)) { await sn.click(act, el); return; }
     if (sp && /^sp-/.test(act)) { await sp.click(act, el); return; }
     if (fin && /^fin-/.test(act)) { await fin.click(act, el); return; }

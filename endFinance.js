@@ -128,6 +128,26 @@ function readGoal(input, { partial = false } = {}) {
 }
 
 const readMonth = (raw, nowMs = Date.now()) => (typeof raw === 'string' && MONTH_RE.test(raw) ? raw : todayUtc(nowMs).slice(0, 7));
+// Un periodo «del día A al día B» (Análisis y Mis movimientos por quincena, mes o año, 2026-12-25): dos fechas válidas, en orden y de un año cuando mucho; cualquier otra cosa = null
+const RANGE_MAX_DAYS = 366;
+const readRange = (from, to) => {
+    if (typeof from !== 'string' || typeof to !== 'string' || !ec.isValidDate(from) || !ec.isValidDate(to)) return null;
+    if (to < from || to > ec.addDays(from, RANGE_MAX_DAYS - 1)) return null;
+    return { from, to };
+};
+// «Mi presupuesto» guarda todos los topes de una vez: { food: '2500', eating_out: null, … } → { list: [{ category, cents|null }] } o { code, category } (si uno está mal no se guarda ninguno)
+function readBudgets(input) {
+    if (!input || typeof input !== 'object' || Array.isArray(input)) return { code: 'CATEGORY' };
+    const keys = Object.keys(input);
+    if (!keys.length || keys.length > EXPENSE_CATEGORIES.length) return { code: 'CATEGORY' };
+    const list = [];
+    for (const category of keys) {
+        const parsed = readBudget({ category, amount: input[category] });
+        if (parsed.code) return { code: parsed.code, category };
+        list.push(parsed);
+    }
+    return { list };
+}
 // Historial de Movimientos (Daniel, 2026-12-15): month=all pide TODOS los meses; `kind` (income | expense) filtra por tipo y cualquier otro valor significa «todos».
 const readMonthOrAll = (raw, nowMs = Date.now()) => (raw === 'all' ? 'all' : readMonth(raw, nowMs));
 const readKindFilter = (raw) => (raw === 'income' || raw === 'expense' ? raw : '');
@@ -269,6 +289,6 @@ function buildCsv(rows, lang) {
 
 module.exports = {
     EXPENSE_CATEGORIES, INCOME_CATEGORIES, ACCOUNTS, KINDS, NOTE_MAX, GOAL_NAME_MAX, MAX_MOVEMENTS, MAX_RECEIPTS, MAX_GOALS, AMOUNT_MAX_CENTS, RECEIPT_MAX_BYTES, RECEIPT_SIDE, PAUSE_KEEP_DAYS, PAGE_SIZE_MAX, CONSENT_VERSION,
-    UID_RE, oneLine, chars, categoriesOf, looksLikeCardNumber, parseAmount, todayUtc, dateInRange, readMovement, readBudget, readGoal, readMonth, readMonthOrAll, readKindFilter, TREND_MIN, TREND_MAX, TREND_DEFAULT, readTrendMonths, readTrendTo, monthShift, trendMonths, parseReceipt, csvCell, centsText, buildCsv,
+    UID_RE, oneLine, chars, categoriesOf, looksLikeCardNumber, parseAmount, todayUtc, dateInRange, readMovement, readBudget, readBudgets, readRange, RANGE_MAX_DAYS, readGoal, readMonth,readMonthOrAll, readKindFilter, TREND_MIN, TREND_MAX, TREND_DEFAULT, readTrendMonths, readTrendTo, monthShift, trendMonths, parseReceipt, csvCell, centsText, buildCsv,
     CSV_WORDS, ITEM_KINDS, ITEM_ROLES, ROLE_MOVEMENT, LINKED_EXPENSE, LINKED_INCOME, ITEM_NAME_MAX, ITEM_WHO_MAX, MAX_ITEMS, readItem, readItemEvent, buildItemsCsv,
 };

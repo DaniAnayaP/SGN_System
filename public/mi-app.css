@@ -221,10 +221,6 @@ body:has(.mi-umb) .mi-shell { padding-bottom: calc(5.6rem + env(safe-area-inset-
 .fin-link { color: var(--mi-primary-text, var(--mi-primary)); font-weight: 700; font-size: .9rem; overflow-wrap: anywhere; }
 :root[data-theme="dark"] .fin-link { color: var(--mi-text); text-decoration: underline; }
 .fin-pill { font-size: .75rem; font-weight: 700; padding: .2rem .6rem; border-radius: 999px; background: var(--mi-soft); color: var(--mi-muted); max-width: 60%; text-align: right; overflow-wrap: anywhere; }
-.fin-ttl { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem .75rem; }
-.fin-ttl h1 { flex: 1 1 auto; min-width: 0; }
-.fin-top { flex-wrap: wrap; }
-.fin-top .fin-sp { margin-left: auto; } /* a la derecha aunque baje de renglón */ /* «‹ Inicio», «Lo ofrece …» y «Espacios» comparten fila; si no caben, bajan */
 .fin-tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px; padding: 3px; border-radius: 12px; background: var(--mi-soft); }
 .fin-tabs button { grid-column: span 2; }
 .fin-tabs button:nth-child(n+4) { grid-column: span 3; }
@@ -234,10 +230,6 @@ body:has(.mi-umb) .mi-shell { padding-bottom: calc(5.6rem + env(safe-area-inset-
 :root[data-size="large"] .fin-tabs button:last-child { grid-column: 1 / -1; }
 .fin-tabs button[aria-pressed="true"] { background: var(--mi-card); color: var(--mi-text); box-shadow: var(--mi-shadow); }
 .fin-tabs button:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 1px; }
-/* Las pestañas de Finanzas van en UNA fila que se desliza de lado (Daniel, 2026-12-16); la mitad de la siguiente se asoma para que se note que hay más */
-.fin-tabs.fin-scroll, :root[data-size="large"] .fin-tabs.fin-scroll { display: flex; position: relative; gap: 2px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; scroll-snap-type: x proximity; }
-.fin-tabs.fin-scroll::-webkit-scrollbar { display: none; }
-.fin-tabs.fin-scroll button, :root[data-size="large"] .fin-tabs.fin-scroll button { flex: 0 0 auto; grid-column: auto; padding: .3rem 1rem; font-size: .85rem; white-space: nowrap; scroll-snap-align: center; }
 .fin-month { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
 .fin-month strong { display: block; text-align: center; overflow-wrap: anywhere; }
 .fin-month strong::first-letter { text-transform: uppercase; }
@@ -252,25 +244,16 @@ body:has(.mi-umb) .mi-shell { padding-bottom: calc(5.6rem + env(safe-area-inset-
 .fin-tag.in { color: var(--mi-ok); }
 .fin-tag.bad { color: var(--mi-bad); }
 .fin-tag.link { color: var(--mi-primary); max-width: 100%; overflow-wrap: anywhere; }
-.fin-chips { display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--mi-soft); margin-top: .75rem; }
-.fin-chips button { flex: 1 1 0; min-width: 0; min-height: 2.6rem; padding: .3rem .2rem; border: 0; border-radius: 9px; background: transparent; color: var(--mi-muted); font-weight: 700; font-size: .85rem; cursor: pointer; }
-.fin-chips button[aria-pressed="true"] { background: var(--mi-card); color: var(--mi-text); box-shadow: var(--mi-shadow); }
-.fin-chips button:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 1px; }
-.fin-mon { margin: 1rem 0 .25rem; font-size: .85rem; font-weight: 800; color: var(--mi-muted); }
-.fin-mon:first-child { margin-top: 0; }
-.fin-mon::first-letter { text-transform: uppercase; }
 .fin-amt.bad { color: var(--mi-bad); }
 .fin-cat { display: grid; gap: .35rem; padding: .35rem 0; border-top: 1px solid var(--mi-line); }
 .fin-cat:first-of-type { border-top: 0; }
 .fin-bar { height: .55rem; border-radius: 999px; background: var(--mi-soft); overflow: hidden; }
 .fin-bar i { display: block; height: 100%; border-radius: 999px; background: var(--mi-primary); }
 .fin-bar i.over { background: var(--mi-bad); }
-.fin-over-text { color: var(--mi-bad); font-weight: 800; font-size: .85rem; }
 .fin-mov { display: grid; gap: .45rem; padding: .55rem 0; border-top: 1px solid var(--mi-line); }
 .fin-mov:first-of-type { border-top: 0; }
 .fin-mov.pend { opacity: .85; border-left: 3px solid var(--mi-warn); padding-left: .6rem; }
 .fin-mov-actions { display: flex; gap: .4rem; flex-wrap: wrap; }
-.fin-inline { display: grid; gap: .6rem; padding: .6rem; border-radius: 12px; background: var(--mi-soft); }
 .fin-banner, .fin-warn { padding: .7rem .85rem; border-radius: 12px; font-size: .9rem; border: 1px solid var(--mi-warn); background: rgba(180, 95, 6, .1); display: grid; gap: .5rem; }
 :root[data-theme="dark"] .fin-banner, :root[data-theme="dark"] .fin-warn { background: rgba(255, 193, 105, .12); }
 .fin-pending, .fin-failed { border-color: var(--mi-warn); }
@@ -279,6 +262,73 @@ body:has(.mi-umb) .mi-shell { padding-bottom: calc(5.6rem + env(safe-area-inset-
 .fin-ticket img { max-width: 100%; max-height: 60dvh; border-radius: 10px; background: #fff; }
 .fin-add { position: sticky; bottom: calc(4.9rem + env(safe-area-inset-bottom)); z-index: 4; box-shadow: 0 6px 18px rgba(0, 0, 0, .22); }
 @media (max-width: 22rem) { .fin-row { gap: .5rem; } .fin-pill { max-width: 55%; } .fin-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } .fin-tabs button, .fin-tabs button:nth-child(n+4) { font-size: .85rem; grid-column: auto; } .fin-tabs button:last-child { grid-column: 1 / -1; } }
+/* ===== Finanzas personales ordenada como el Checador (2026-12-25) · mi-fin.js: Análisis · Anotar · Mis movimientos · Mi perfil. Cabe en 320 px y en claro u oscuro ===== */
+:root { --fin-on: var(--mi-primary-text, var(--mi-primary)); } /* el color de la app para lo elegido; en oscuro se aclara para que se lea */
+:root[data-theme="dark"] { --fin-on: color-mix(in srgb, var(--mi-primary) 42%, #ffffff); }
+.fin-head { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; min-width: 0; }
+.fin-head h1, .fin-h { margin: 0; font-size: 1.3rem; }
+.fin-head h1 { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.fin-ic { flex: 0 0 auto; display: grid; place-items: center; width: 2.6rem; height: 2.6rem; padding: 0; border: 1px solid var(--mi-line); border-radius: 999px; background: var(--mi-card); color: var(--fin-on); cursor: pointer; }
+.fin-ic svg { width: 1.25rem; height: 1.25rem; }
+/* celular angosto: «Mis espacios» se queda en su dibujo (con su globito) para que el título y los tres botones quepan en una fila */
+@media (max-width: 23rem) { .fin-head .fin-sp { justify-content: center; width: 2.6rem; padding: 0; font-size: 0; } .fin-head .fin-sp svg { width: 1.25rem; height: 1.25rem; } .fin-head .fin-sp-n { font-size: .68rem; } }
+/* fichas que se deslizan de lado (una sola fila, nunca dos) */
+.fin-chiprow { display: flex; align-items: center; gap: .4rem; min-width: 0; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; position: relative; padding: 1px; }
+.fin-chiprow::-webkit-scrollbar, .fin-picks::-webkit-scrollbar { display: none; }
+.fin-chiprow > button { flex: 0 0 auto; min-height: 2.4rem; padding: 0 .9rem; border: 1px solid var(--mi-line); border-radius: 999px; background: var(--mi-card); color: var(--mi-text); font: inherit; font-size: .88rem; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.fin-chiprow > button[aria-pressed="true"], .fin-pick[aria-pressed="true"] { border-color: var(--fin-on); box-shadow: inset 0 0 0 1px var(--fin-on); color: var(--fin-on); background: color-mix(in srgb, var(--mi-primary) 10%, var(--mi-card)); }
+.fin-quin > span { flex: 0 0 auto; font-size: .82rem; font-weight: 700; color: var(--mi-muted); }
+.fin-seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; padding: 3px; border-radius: 14px; background: var(--mi-soft); }
+.fin-seg button { min-width: 0; min-height: 2.6rem; padding: .25rem .3rem; border: 0; border-radius: 11px; background: transparent; color: var(--mi-muted); font: inherit; font-size: .88rem; font-weight: 700; line-height: 1.15; cursor: pointer; }
+.fin-seg button[aria-pressed="true"] { background: var(--mi-card); color: var(--mi-text); box-shadow: var(--mi-shadow); }
+.fin-ic:focus-visible, .fin-chiprow > button:focus-visible, .fin-seg button:focus-visible, .fin-pick:focus-visible, .fin-three button:focus-visible, .fin-day:focus-visible, .fin-acts button:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 1px; }
+/* Anotar */
+.fin-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: .8rem; }
+.fin-amount { display: flex; align-items: baseline; justify-content: center; gap: .2rem; padding: .3rem 0; font-size: 2.7rem; font-weight: 800; line-height: 1.2; cursor: text; }
+.fin-amount span { color: var(--mi-muted); font-size: 1.7rem; }
+.fin-amount input { box-sizing: content-box; min-width: 1ch; max-width: 80vw; padding: 0 .1rem; border: 0; border-bottom: 2px solid var(--mi-line); border-radius: 0; background: transparent; color: var(--mi-text); font: inherit; font-variant-numeric: tabular-nums; }
+.fin-amount input:focus { outline: 0; border-bottom-color: var(--fin-on); }
+.fin-lbl { margin: 0 0 -.35rem; font-size: .86rem; font-weight: 700; color: var(--mi-muted); }
+.fin-picks { display: flex; gap: .5rem; min-width: 0; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; position: relative; padding: 1px; }
+.fin-pick { flex: 0 0 4.8rem; display: grid; justify-items: center; align-content: start; gap: .3rem; min-height: 4.9rem; padding: .6rem .2rem .5rem; border: 1px solid var(--mi-line); border-radius: 16px; background: var(--mi-card); color: var(--mi-text); font: inherit; font-size: .72rem; font-weight: 700; line-height: 1.15; text-align: center; cursor: pointer; }
+.fin-pick svg { width: 1.6rem; height: 1.6rem; }
+.fin-pick span { overflow-wrap: anywhere; }
+.fin-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+.fin-three button { display: flex; align-items: center; justify-content: center; gap: .35rem; min-width: 0; min-height: 2.6rem; padding: 0 .35rem; border: 1px solid var(--mi-line); border-radius: 12px; background: var(--mi-card); color: var(--mi-text); font: inherit; font-size: .84rem; font-weight: 700; cursor: pointer; }
+.fin-three button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fin-three svg { flex: 0 0 auto; width: 1.1rem; height: 1.1rem; }
+.fin-three button.on, .fin-three button[aria-expanded="true"] { border-color: var(--fin-on); color: var(--fin-on); }
+.fin-three button:disabled { opacity: .5; cursor: default; }
+.fin-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: .6rem; padding: .7rem; border-radius: 14px; background: var(--mi-soft); }
+/* Mis movimientos: días (y meses) cerrados; tocas uno y se abre */
+.fin-days, .fin-inner { display: grid; grid-template-columns: minmax(0, 1fr); gap: .45rem; }
+.fin-inner { margin-left: .35rem; padding-left: .55rem; border-left: 2px solid var(--mi-line); }
+.fin-day { display: grid; grid-template-columns: 3.9rem minmax(0, 1fr) auto .9rem; align-items: center; gap: .55rem; width: 100%; min-height: 3rem; padding: .45rem .7rem; border: 1px solid var(--mi-line); border-radius: 14px; background: var(--mi-card); color: var(--mi-text); font: inherit; text-align: start; cursor: pointer; }
+.fin-day-d { font-size: .86rem; font-weight: 800; }
+.fin-day-a { display: grid; justify-items: end; min-width: 6.4rem; font-size: .88rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fin-day-a b.in { color: var(--fc-in-ink); }
+.fin-chev { display: grid; width: .9rem; height: .9rem; color: var(--mi-muted); }
+.fin-day[aria-expanded="true"] .fin-chev { transform: rotate(90deg); }
+.fin-dayopen { overflow: hidden; border: 1px solid var(--fin-on); border-radius: 14px; background: var(--mi-card); }
+.fin-dayopen > .fin-day { border: 0; border-radius: 0; }
+.fin-daybody { padding: 0 .7rem .35rem; }
+.fin-li { display: flex; align-items: flex-start; justify-content: space-between; gap: .7rem; padding: .6rem 0; border-top: 1px solid var(--mi-line); }
+.fin-li > div { display: grid; gap: .15rem; min-width: 0; }
+.fin-li b { overflow-wrap: anywhere; }
+.fin-li small { font-size: .8rem; color: var(--mi-muted); overflow-wrap: anywhere; }
+.fin-pending .fin-li:first-child { border-top: 0; }
+.fin-acts { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .25rem; }
+.fin-acts button { min-height: 2.1rem; padding: 0 .8rem; border: 1px solid var(--mi-line); border-radius: 999px; background: transparent; color: var(--mi-text); font: inherit; font-size: .8rem; font-weight: 700; cursor: pointer; }
+.fin-acts button.danger { color: var(--mi-bad); }
+/* Mi perfil · Finanzas */
+.fin-fields { gap: 0; padding-block: .3rem; }
+.fin-field { display: flex; align-items: center; justify-content: space-between; gap: .7rem; min-height: 3.1rem; border-top: 1px solid var(--mi-line); }
+.fin-field:first-child { border-top: 0; }
+.fin-field span { min-width: 0; font-size: .92rem; font-weight: 700; overflow-wrap: anywhere; }
+.fin-field input { flex: 0 0 7.2rem; width: 7.2rem; min-width: 0; min-height: 2.5rem; padding: .3rem .6rem; border: 1px solid var(--mi-line); border-radius: 10px; background: var(--mi-bg); color: var(--mi-text); font: inherit; font-size: 1rem; text-align: right; }
+.fin-field input:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 1px; }
+.fin-noic .mi-wr + .mi-wr::before { left: .95rem; }
+.fin-wait { display: grid; place-items: center; min-height: 8rem; }
 /* «Hay una versión nueva» (2026-12-13): franja fina bajo la barra de arriba; se ve en claro, oscuro y con texto grande */
 .mi-update { display: flex; align-items: center; justify-content: space-between; gap: .6rem; flex-wrap: wrap; padding: .55rem 1rem; background: var(--mi-soft); color: var(--mi-text); border-bottom: 1px solid var(--mi-line); font-size: .88rem; font-weight: 600; }
 .mi-update span { min-width: 0; overflow-wrap: anywhere; }

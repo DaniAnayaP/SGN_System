@@ -88,7 +88,15 @@ module.exports = function registerEndFinanceRoutes(app, deps) {
     // ---- movimientos ----
     app.get('/api/public/mi/fin/movements', ...mid(), (req, res) => {
         const month = ef.readMonthOrAll(req.query.month);
-        res.json({ month, ...fin.listMovements(personId(req), month, { limit: req.query.limit, offset: req.query.offset, kind: ef.readKindFilter(req.query.kind) }) });
+        const range = ef.readRange(req.query.from, req.query.to); // «from» y «to» (un día o un periodo) mandan sobre «month»
+        res.json({ month: range ? '' : month, ...fin.listMovements(personId(req), month, { limit: req.query.limit, offset: req.query.offset, kind: ef.readKindFilter(req.query.kind), range }) });
+    });
+
+    // ---- un periodo por días (quincena, mes o año) para Análisis y Mis movimientos ----
+    app.get('/api/public/mi/fin/days', ...mid(), (req, res) => {
+        const range = ef.readRange(req.query.from, req.query.to);
+        if (!range) return bad(res, 'DATE');
+        res.json({ ...fin.periodTotals(personId(req), range), currency: req.fin.state.currency });
     });
     app.post('/api/public/mi/fin/movements', ...midWrite(), (req, res) => {
         const parsed = ef.readMovement(req.body);
@@ -155,6 +163,12 @@ module.exports = function registerEndFinanceRoutes(app, deps) {
     // ---- presupuesto: el tope del mes por categoría de gasto ----
     app.get('/api/public/mi/fin/budgets', ...mid(), (req, res) => res.json({ budgets: fin.listBudgets(personId(req)) }));
     app.put('/api/public/mi/fin/budgets', ...midWrite(), (req, res) => {
+        const all = req.body && typeof req.body === 'object' ? req.body.budgets : undefined; // «Mi presupuesto»: todos los topes en un solo Guardar
+        if (all !== undefined) {
+            const many = ef.readBudgets(all);
+            if (many.code) return bad(res, many.code, 400, { category: many.category });
+            return res.json({ budgets: fin.setBudgets(personId(req), many.list) });
+        }
         const parsed = ef.readBudget(req.body);
         if (parsed.code) return bad(res, parsed.code);
         res.json({ budgets: fin.setBudget(personId(req), parsed.category, parsed.cents) });

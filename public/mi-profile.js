@@ -18,6 +18,7 @@ const TXT = {
         pf_progress: 'Tu perfil: {n} de {m} partes', pf_ok: 'Listo', pf_miss: 'Falta', pf_load: '…', pf_uses: 'Lo usa: {x}',
         pf_use_all: 'todos los servicios', pf_h_main: 'Perfil principal', pf_places: 'Mis lugares', pf_places_sum: 'Tu casa, tu trabajo, tu taller…', pf_use_places: 'Checador', m_pf_places: 'Tus lugares frecuentes: se guardan una sola vez, aquí.', m_pf_places_e: 'Hoy los usa el Checador para saber si checaste dentro o fuera.', pf_h_svc: 'Perfil de cada servicio', pf_back_acct: 'Cuenta', pf_svc_fac: 'Mi RFC y los de otros', pf_use_about: 'Consejos', pf_use_invest: 'Inversiones', pf_use_ents: 'Facturas', pf_use_phone: 'Préstamos y recuperar tu PIN',
         pf_chk: 'Checador', pf_chk_sum: 'Jornada, empleos y grupos',
+        pf_fin: 'Finanzas personales', pf_fin_sum: 'Presupuesto, metas y deudas',
         pf_basic: 'Foto y nombre', pf_basic_none: 'Tu nombre, tu foto y cómo te saluda la app',
         pf_about: 'Sobre mí', pf_about_none: 'Cuéntanos de ti (todo es opcional)',
         pf_invest: 'Perfil de inversionista', pf_invest_none: 'Tres preguntas; solo tú ves tus respuestas',
@@ -63,6 +64,7 @@ const TXT = {
         pf_progress: 'Your profile: {n} of {m} parts', pf_ok: 'Done', pf_miss: 'Missing', pf_load: '…', pf_uses: 'Used by: {x}',
         pf_use_all: 'all your services', pf_h_main: 'Main profile', pf_places: 'My places', pf_places_sum: 'Your home, your job, your workshop…', pf_use_places: 'Time clock', m_pf_places: 'Your frequent places: saved just once, here.', m_pf_places_e: 'Today the Time clock uses them to know if you punched inside or outside.', pf_h_svc: 'Profile for each service', pf_back_acct: 'Account', pf_svc_fac: 'My tax ID and other people’s', pf_use_about: 'Tips', pf_use_invest: 'Investments', pf_use_ents: 'Invoices', pf_use_phone: 'Préstamos and recovering your PIN',
         pf_chk: 'Time clock', pf_chk_sum: 'Schedule, jobs and groups',
+        pf_fin: 'Personal finances', pf_fin_sum: 'Budget, goals and debts',
         pf_basic: 'Photo and name', pf_basic_none: 'Your name, your photo and how the app greets you',
         pf_about: 'About me', pf_about_none: 'Tell us about you (all optional)',
         pf_invest: 'Investor profile', pf_invest_none: 'Three questions; only you see your answers',
@@ -117,6 +119,7 @@ const IC = {
     chev: svg('<path d="M9 6l6 6-6 6"/>'),
     lock: svg('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
     warn: svg('<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.2v.1"/>'),
+    wallet: svg('<path d="M3 7a2 2 0 0 1 2-2h13v4"/><path d="M3 7v11a2 2 0 0 0 2 2h14a1 1 0 0 0 1-1v-4"/><path d="M21 9h-5a2 2 0 0 0 0 4h5z"/>'),
     repeat: svg('<path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>'),
     pin: svg('<path d="M12 21s7-6.2 7-11.2A7 7 0 0 0 5 9.8C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.4"/>'),
     idcard: svg('<rect x="3" y="5" width="18" height="14" rx="2.2"/><circle cx="9" cy="11" r="2.1"/><path d="M5.8 16.2a3.4 3.4 0 0 1 6.4 0M14.5 10h3.5M14.5 13.5h2.5"/>'),
@@ -157,6 +160,7 @@ window.MiProfile = function MiProfile(H) {
             list.push({ id: 'ents', icon: 'receipt', title: T('pf_ents'), sum: s ? (s.active ? (s.max ? T('pf_ents_sum', { n: s.active, max: s.max }) : T('pf_ents_sum_one', { n: s.active })) : T('pf_ents_none')) : T('pf_ents_none'), uses: T('pf_use_ents'), ok: s ? (s.active > 0 ? true : 'opt') : null, count: false });
         }
         if (m.chk) list.push({ id: 'chk', icon: 'clock', title: T('pf_chk'), sum: T('pf_chk_sum'), uses: '', ok: 'opt', count: false }); // lo del Checador que se llena una sola vez (mi-chk.js)
+        if (m.fin) list.push({ id: 'fin', icon: 'wallet', title: T('pf_fin'), sum: T('pf_fin_sum'), uses: '', ok: 'opt', count: false }); // lo de Finanzas que se llena una sola vez (mi-fin.js)
         if (m.prio) list.push({ id: 'prio', icon: 'warn', title: T('pf_prio'), sum: T('pf_prio_sum'), uses: T('pf_use_prio'), ok: 'opt', count: false }); // Qué es urgente para mí (2026-12-22): opcional, no cuenta para el avance
         if (m.rec) list.push({ id: 'rec', icon: 'repeat', title: T('pf_rec'), sum: T('pf_rec_sum'), uses: T('pf_use_rec'), ok: 'opt', count: false }); // Actividad recurrente (2026-12-22): opcional, no cuenta para el avance
         const v = S.me && S.me.verify;
@@ -168,7 +172,7 @@ window.MiProfile = function MiProfile(H) {
     const MAIN = ['basic', 'about', 'places', 'phone'];
     function groups(acct) {
         const list = parts();
-        const SERVICE = { chk: () => [T('chk_title'), T('pf_chk_sum')], rfc: () => [T('i_title'), T('pf_svc_fac')], invest: () => [T('pf_use_invest'), T('pf_invest')], prio: () => [T('pf_use_prio'), T('pf_prio')], rec: () => [T('pf_use_rec'), T('pf_rec')] };
+        const SERVICE = { chk: () => [T('chk_title'), T('pf_chk_sum')], fin: () => [T('pf_fin'), T('pf_fin_sum')], rfc: () => [T('i_title'), T('pf_svc_fac')], invest: () => [T('pf_use_invest'), T('pf_invest')], prio: () => [T('pf_use_prio'), T('pf_prio')], rec: () => [T('pf_use_rec'), T('pf_rec')] };
         // en Cuenta solo se avisa lo que FALTA del perfil principal; en Mi perfil van todas las etiquetas
         const row = (x, title, sub, main) => `<button type="button" class="mi-wr pf-part" data-act="pf-open" data-part="${x.id}"${acct ? ' data-from="acct"' : ''}><i class="mi-wi" aria-hidden="true">${IC[x.icon]}</i><span class="mi-wt"><b>${esc(title)}</b><small>${esc(sub)}</small>${!acct && main && x.uses ? `<small class="pf-use">${esc(T('pf_uses', { x: x.uses }))}</small>` : ''}</span>${!acct || (main && x.ok === false) ? pill(x.ok) : ''}<i class="mi-chv" aria-hidden="true">${IC.chev}</i></button>`;
         const block = (key, rows) => (rows.length ? `<h2 class="pf-h">${esc(T(key))}</h2><div class="mi-wl">${rows.join('')}</div>` : '');
@@ -212,6 +216,7 @@ window.MiProfile = function MiProfile(H) {
         if (part === 'rec' && !m.rec) return false;
         if (part === 'prio' && !m.prio) return false;
         if (part === 'chk') { if (!m.chk) return false; m.chk.openPf(); return true; }
+        if (part === 'fin') { if (!m.fin) return false; m.fin.openProfile(back === 'acct' ? '' : 'me-profile'); return true; }
         if (part === 'places') { if (!m.chk || !m.chk.hasPlaces()) return false; m.chk.openPf('places'); return true; } // recuerda solo si venía de Cuenta o de Mi perfil
         if (!(opts && opts.keepBack)) P.back = back || '';
         if (part === 'basic') H.openMe('me-pf-basic');

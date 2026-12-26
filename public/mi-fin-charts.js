@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------------------
 // «Mi cartera de servicios» · Finanzas personales CON GRÁFICOS (Daniel, 2026-12-21: «algo elegante, práctico, entendible, fácil»). App 2 (Umbral) solamente.
-// Este archivo NO hace nada al cargarse: solo define window.MiFinCharts (y module.exports para las pruebas de Node). mi-fin.js lo usa para dibujar el Resumen, el Presupuesto, las Metas y el total de Movimientos.
+// Este archivo NO hace nada al cargarse: solo define window.MiFinCharts (y module.exports para las pruebas de Node). mi-fin.js lo usa para dibujar Análisis (General · En qué gasto · Tengo y debo), las metas y el total de Mis movimientos.
 //   · Las funciones de arriba son PURAS (números adentro, números afuera): porcentajes, escala del eje, partir una barra en trozos, la frase del «mes más ajustado»… Se prueban solas.
 //   · Las de abajo arman el HTML con lo que reciben (textos ya traducidos, dinero ya formateado, esc() para todo lo que escribió la persona). Todo dibujo es CSS o SVG propio: sin librerías de gráficos.
 //   · Regla de oro: NINGÚN gráfico se entiende solo por color o por forma. Cada barra lleva su cifra escrita; los SVG llevan su texto para lector de pantalla y su tabla («Ver como tabla»).
@@ -9,7 +9,6 @@
 (function () {
 'use strict';
 
-const TOP_CATEGORIES = 5;       // categorías de egreso que se ven; las demás se juntan en «Otras N categorías» (salvo las que se pasaron de su tope)
 const NEAR_CAP = 0.85;          // desde aquí «Casi llegas al tope»
 const BOLD_ON = '\u0002'; const BOLD_OFF = '\u0003';
 
@@ -94,20 +93,6 @@ function trendFacts(months) {
     return { tightest, tightestIsLast: !!(tightest && last && tightest.month === last.month), dataMonths: data.length, vs };
 }
 
-// Egresos por categoría: de mayor a menor; se ven las 5 primeras MÁS cualquiera que se haya pasado de su tope; el resto se junta en una fila (nunca se junta UNA sola categoría).
-function expenseSplit(categories, opts) {
-    const o = { top: TOP_CATEGORIES, all: false, ...(opts || {}) };
-    const rows = (categories || []).filter((x) => num(x.spentCents) > 0 || num(x.budgetCents) > 0)
-        .map((x, i) => ({ category: x.category, spentCents: num(x.spentCents), budgetCents: num(x.budgetCents), idx: i }))
-        .sort((a, b) => b.spentCents - a.spentCents || a.idx - b.idx);
-    const over = (x) => x.budgetCents > 0 && x.spentCents > x.budgetCents;
-    const canExpand = rows.length > o.top + 1;
-    if (o.all || !canExpand) return { rows, rest: null, canExpand };
-    const shown = rows.filter((x, i) => i < o.top || over(x));
-    const hidden = rows.filter((x) => !shown.includes(x));
-    if (hidden.length <= 1) return { rows, rest: null, canExpand };
-    return { rows: shown, rest: { count: hidden.length, cents: hidden.reduce((a, x) => a + x.spentCents, 0), categories: hidden.map((x) => x.category) }, canExpand };
-}
 // Estado de una categoría contra su tope: sin tope, bien, casi (desde 85 %) o pasada
 function budgetStatus(spent, cap) {
     if (!(num(cap) > 0)) return 'none';
@@ -131,20 +116,6 @@ function incomeSegments(earned, order) {
     const p = splitPercents(list.map((x) => x.cents));
     return { total: list.reduce((a, x) => a + x.cents, 0), items: list.map((x, i) => ({ category: x.category, cents: x.cents, pct: p[i] })) };
 }
-// Metas juntas: lo ahorrado (cada meta cuenta hasta su monto), lo que quieren juntar y el porcentaje
-function goalsTotals(goals) {
-    const list = (goals || []).filter((g) => num(g.targetCents) > 0);
-    const saved = list.reduce((a, g) => a + Math.min(num(g.savedCents), g.targetCents), 0);
-    const target = list.reduce((a, g) => a + g.targetCents, 0);
-    return { count: list.length, savedCents: saved, targetCents: target, pct: target > 0 ? clamp(Math.round(saved / target * 100), 0, 100) : 0 };
-}
-// Orden del Presupuesto: primero lo que tiene tope (la más cercana o pasada arriba), al final lo que no tiene
-function budgetOrder(list) {
-    return list.map((x, i) => ({ ...x, idx: i, ratio: x.capCents > 0 ? x.spentCents / x.capCents : -1 }))
-        .sort((a, b) => (b.ratio - a.ratio) || (b.spentCents - a.spentCents) || (a.idx - b.idx));
-}
-// Barra que sale del centro: lo negativo a la izquierda, lo positivo a la derecha
-const divergent = (cents, scale) => ({ side: num(cents) < 0 ? 'l' : 'r', width: widthPct(Math.abs(num(cents)), scale) });
 // «$6,360.00» → ['$6,360', '.00'] para poner los centavos más chicos (si no se reconoce, todo es la parte grande)
 function splitMoney(text) { const m = /^(.*?)([.,]\d{2})$/.exec(String(text)); return m ? [m[1], m[2]] : [String(text), '']; }
 const cap1 = (t) => { const s = String(t); return s.charAt(0).toUpperCase() + s.slice(1); };
@@ -177,81 +148,87 @@ function makeKit(c) {
     return { T, esc, c, rich, w, track, fill, tick, status, line, sw, card, link, hero, row };
 }
 
-// ---- 1. Resumen: saldo del mes, ingresos contra egresos y lo que queda del presupuesto (con la marca «Hoy») ----
-// o = { today: 'YYYY-MM-DD', canAdd }
-function summaryHero(s, c, o) {
+// ---- 1. Cuánto queda del periodo (quincena, mes o año): la cifra grande y lo que entró contra lo que salió, en la misma escala ----
+function flowBars(incomeCents, expenseCents, c) {
     const k = makeKit(c); const { T, esc } = k;
-    const title = esc(T('f_month_title', { month: c.monthLabel(s.month) }));
-    if (!s.movementCount) { // todavía no hay NADA capturado: una silueta punteada y qué hacer
-        const ghost = '<div class="fc-ghost" aria-hidden="true"><i style="height:38%"></i><i style="height:62%"></i><i style="height:48%"></i><i style="height:80%"></i><i style="height:55%"></i><i style="height:70%"></i></div>';
-        return k.card(title, `${k.hero(T('f_balance'), 0)}${ghost}<p class="fc-em"><b>${esc(T('fg_empty_title'))}</b> ${esc(T('fg_empty_body'))}</p>${o && o.canAdd ? `<button type="button" class="mi-btn block" data-act="fin-add">${esc(T('fg_empty_btn'))}</button>` : ''}`, 'fc-hc');
-    }
-    const inc = s.incomeCents; const exp = s.expenseCents; const bal = s.balanceCents; const scale = Math.max(inc, exp);
-    const two = `<div class="fc-two">${k.line(`${k.sw('in')}${esc(T('f_income'))}`, esc(c.money(inc)))}${k.track(k.fill(widthPct(inc, scale), 'in'))}${k.line(`${k.sw('out')}${esc(T('f_expense'))}`, esc(c.money(exp)))}${k.track(k.fill(widthPct(exp, scale), 'out'))}</div>`;
+    const inc = num(incomeCents); const exp = num(expenseCents); const scale = Math.max(inc, exp);
+    return `<div class="fc-two">${k.line(`${k.sw('in')}${esc(T('fg_in'))}`, esc(c.money(inc)))}${k.track(k.fill(widthPct(inc, scale), 'in'))}${k.line(`${k.sw('out')}${esc(T('fg_out'))}`, esc(c.money(exp)))}${k.track(k.fill(widthPct(exp, scale), 'out'))}</div>`;
+}
+// o = { label, incomeCents, expenseCents }
+function keptCard(o, c) {
+    const k = makeKit(c); const { T, esc } = k;
+    const inc = num(o.incomeCents); const exp = num(o.expenseCents); const bal = inc - exp;
     const rate = savedRate(inc, bal);
-    const chip = rate !== null ? `<div class="fc-chips"><span class="fc-chip">${ICON.check}${esc(T('fg_kept', { pct: rate }))}</span></div>`
-        : (bal < 0 && inc > 0 ? `<div class="fc-chips"><span class="fc-chip warn">${ICON.warn}${esc(T('fg_overspent', { amount: c.money(-bal) }))}</span></div>` : '');
-    const none = !inc && !exp ? `<p class="fc-em">${esc(T('fg_month_empty'))}</p>` : '';
-    let budget = '';
-    if (s.budgetTotalCents > 0) {
-        const used = s.budgetTotalCents - s.budgetLeftCents; const usedPct = Math.round(pctOf(used, s.budgetTotalCents)); const left = s.budgetLeftCents;
-        const prog = monthProgress(s.month, o && o.today);
-        const marks = k.fill(widthPct(used, s.budgetTotalCents), 'out') + (used > s.budgetTotalCents ? '<i class="fc-cap" aria-hidden="true"></i>' : '') + (prog ? k.tick(prog.pct, 'hoy') : '');
-        const sub = prog ? T('fg_budget_used_day', { pct: bold(String(usedPct)), mpct: bold(String(Math.round(prog.pct))), day: prog.day, days: prog.days }) : T('fg_budget_used', { pct: bold(String(usedPct)) });
-        budget = `<div class="fc-div"></div>${k.line(esc(T(left >= 0 ? 'fg_budget_left' : 'fg_budget_over')), esc(c.money(Math.abs(left))), left < 0 ? 'neg' : '')}${k.track(marks)}<div class="fc-sb">${k.rich(sub)}</div>`;
-    }
-    return k.card(title, `${k.hero(T('f_balance'), bal)}${two}${chip}${none}${budget}`, 'fc-hc');
+    const sub = rate !== null ? T('fg_of_income', { pct: rate }) : (bal < 0 && inc > 0 ? T('fg_overspent', { amount: c.money(-bal) }) : '');
+    return k.card('', `${k.hero(o.label, bal, { sub })}${flowBars(inc, exp, c)}`, 'fc-hc');
+}
+// Todavía no hay nada en ese periodo: una silueta punteada y qué hacer. o = { title, body, button }
+function emptyCard(o, c) {
+    const k = makeKit(c); const { esc } = k;
+    const ghost = '<div class="fc-ghost" aria-hidden="true"><i style="height:38%"></i><i style="height:62%"></i><i style="height:48%"></i><i style="height:80%"></i><i style="height:55%"></i><i style="height:70%"></i></div>';
+    return k.card('', `${ghost}<p class="fc-em"><b>${esc(o.title)}</b>${o.body ? ` ${esc(o.body)}` : ''}</p>${o.button ? `<button type="button" class="mi-btn block" data-act="fin-sec" data-value="add">${esc(o.button)}</button>` : ''}`, 'fc-hc');
 }
 
-// ---- 2. Egresos por categoría (con la rayita del tope y lo que se pasó) ----
-// o = { all } — «Ver todas las categorías»
-function expenseCard(s, c, o) {
+// ---- 2. Presupuesto usado en el mes, con la marca de hoy ----
+function budgetCard(s, c, o) {
+    if (!(s.budgetTotalCents > 0)) return '';
     const k = makeKit(c); const { T, esc } = k;
-    const title = esc(T('f_by_cat'));
-    const split = expenseSplit(s.categories, { all: !!(o && o.all) });
-    if (!split.rows.length) return k.card(title, `<p class="mi-muted" style="margin:0">${esc(T('f_no_exp'))}</p>`);
-    const scale = Math.max(1, ...split.rows.map((r) => Math.max(r.spentCents, r.budgetCents)), split.rest ? split.rest.cents : 0);
-    const anyCap = split.rows.some((r) => r.budgetCents > 0);
-    const rows = split.rows.map((r) => {
+    const used = s.budgetTotalCents - s.budgetLeftCents; const usedPct = Math.round(pctOf(used, s.budgetTotalCents)); const over = used > s.budgetTotalCents;
+    const prog = monthProgress(s.month, o && o.today);
+    const marks = k.fill(widthPct(used, s.budgetTotalCents), 'out') + (over ? '<i class="fc-cap" aria-hidden="true"></i>' : '') + (prog ? k.tick(prog.pct, 'hoy') : '');
+    const lines = `${over ? k.status('bad', T('fg_over', { amount: c.money(used - s.budgetTotalCents) })) : ''}<span class="fc-mu">${esc(T('fg_bud_of', { spent: c.money(used), total: c.money(s.budgetTotalCents) }))}${prog ? ` · ${esc(T('fg_today_mark', { pct: Math.round(prog.pct) }))}` : ''}</span>`;
+    return k.card('', `${k.line(esc(T('fg_bud_used')), `${usedPct} %`)}${k.track(marks)}<div class="fc-sb fc-wrap">${lines}</div>`);
+}
+
+// ---- 3. En qué gasto: cada categoría contra SU tope (la barra llena = su tope); sin tope, contra la que más gastó ----
+function capRows(categories) {
+    return (categories || []).filter((x) => num(x.spentCents) > 0 || num(x.budgetCents) > 0)
+        .map((x, i) => ({ category: x.category, spentCents: num(x.spentCents), budgetCents: num(x.budgetCents), idx: i }))
+        .sort((a, b) => b.spentCents - a.spentCents || a.idx - b.idx);
+}
+function capCard(s, c) {
+    const k = makeKit(c); const { T, esc } = k;
+    const rows = capRows(s.categories);
+    if (!rows.length) return k.card('', `<p class="mi-muted" style="margin:0">${esc(T('f_no_exp'))}</p>`);
+    const most = Math.max(1, ...rows.map((r) => r.spentCents));
+    return k.card('', rows.map((r) => {
         const st = budgetStatus(r.spentCents, r.budgetCents); const cap = r.budgetCents;
-        const upTo = st === 'over' ? cap : r.spentCents;
-        let inner = k.fill(widthPct(upTo, scale), 'out');
-        if (st === 'over') inner += `<i class="fc-fl ov" style="left:${k.w(widthPct(cap, scale))}%;width:${k.w(widthPct(r.spentCents - cap, scale))}%"></i>`;
-        if (cap > 0) inner += k.tick(widthPct(cap, scale));
-        const sub = (st === 'over' ? k.status('bad', T('fg_over', { amount: c.money(r.spentCents - cap) })) : (st === 'near' ? k.status('warn', T('fg_near')) : '')) + (cap > 0 ? `<span class="fc-mu">${esc(T('fg_cap', { amount: c.money(cap) }))}</span>` : '');
+        let inner;
+        // pasada: la parte hasta el tope en naranja y lo que sobró, con rayas rojas, en la misma barra
+        if (st === 'over') inner = `${k.fill(widthPct(cap, r.spentCents), 'out')}<i class="fc-fl ov" style="left:${k.w(widthPct(cap, r.spentCents))}%;width:${k.w(widthPct(r.spentCents - cap, r.spentCents))}%"></i>`;
+        else inner = k.fill(widthPct(r.spentCents, cap > 0 ? cap : most), cap > 0 ? 'out' : 'mu');
+        const sub = st === 'over' ? k.status('bad', T('fg_over', { amount: c.money(r.spentCents - cap) }))
+            : st === 'near' ? k.status('warn', T('fg_near_cap', { amount: c.money(cap) }))
+                : `<span class="fc-mu">${esc(cap > 0 ? T('fg_cap', { amount: c.money(cap) }) : T('fg_no_cap'))}</span>`;
         return k.row(esc(c.catName(r.category)), esc(c.money(r.spentCents)), k.track(inner), sub);
-    }).join('');
-    const rest = split.rest ? k.row(esc(T('fg_rest', { n: split.rest.count })), esc(c.money(split.rest.cents)), k.track(k.fill(widthPct(split.rest.cents, scale), 'mu')), esc(split.rest.categories.map((x) => c.catName(x)).join(', '))) : '';
-    const toggle = split.canExpand ? k.link('fin-cats-all', T(o && o.all ? 'fg_cats_less' : 'fg_cats_all')) : '';
-    return k.card(title, `${anyCap ? `<p class="fc-lg"><i class="fc-tkm" aria-hidden="true"></i>${esc(T('fg_tope_legend'))}</p>` : ''}${rows}${rest}${toggle}`);
+    }).join(''));
 }
 
-// ---- 3. Ingresos por categoría: una barra partida y la lista con su porcentaje ----
-function incomeCard(s, c, order) {
+// ---- 4. Ingresos por categoría: una barra partida y la lista con su porcentaje ----
+function incomeCard(earned, c, order) {
     const k = makeKit(c); const { T, esc } = k;
-    const title = esc(T('f_inc_by_cat'));
-    const seg = incomeSegments(s.earned, order);
-    if (!seg.items.length) return k.card(title, `<p class="mi-muted" style="margin:0">${esc(T('f_no_inc'))}</p>`);
+    const seg = incomeSegments(earned, order);
+    if (seg.items.length < 2) return ''; // con una sola fuente no dice nada nuevo: ya está en «Entró»
     const colors = ['s1', 's2', 's3', 's4', 's5'];
     const aria = seg.items.map((x) => `${c.catName(x.category)} ${pctLabel(x.pct, x.cents)} %`).join(', ');
     const bar = `<div class="fc-seg" role="img" aria-label="${esc(T('fg_inc_aria', { list: aria }))}">${seg.items.map((x, i) => `<i class="${colors[i % colors.length]}" style="flex:${x.cents}"></i>`).join('')}</div>`;
     const list = seg.items.map((x, i) => k.line(`${k.sw(colors[i % colors.length])}${esc(c.catName(x.category))}`, `${esc(c.money(x.cents))}<em>${esc(pctLabel(x.pct, x.cents))} %</em>`)).join('');
-    return k.card(title, `${k.line(esc(T('fg_inc_total')), esc(c.money(seg.total)))}${bar}${list}`);
+    return k.card(esc(T('f_inc_by_cat')), `${bar}${list}`);
 }
 
-// ---- 4. Últimos meses: columnas azules (ingresos) y naranjas (egresos) + una frase + «Ver como tabla» ----
-// o = { table } — verdadero cuando la persona pidió la tabla
+// ---- 5. Meses: columnas azules (entró) y naranjas (salió) + «el mes más ajustado» + «Ver como tabla» ----
+// o = { table, title }
 function trendCard(trend, c, o) {
     if (!trend || !Array.isArray(trend.months) || !trend.months.some((m) => m.hasData)) return '';
     const k = makeKit(c); const { T, esc } = k;
     const months = trend.months; const g = trendGeometry(months); const last = months[months.length - 1];
-    const title = esc(T('fg_trend_title', { n: months.length }));
+    const title = esc((o && o.title) || T('fg_trend_title', { n: months.length }));
     const first = months[0].month;
-    const legend = `<div class="fc-lgd"><span>${k.sw('in')}${esc(T('f_income'))}</span><span>${k.sw('out')}${esc(T('f_expense'))}</span>${g.axis.unit !== 'u' ? `<span class="fc-mu">${esc(T(g.axis.unit === 'M' ? 'fg_trend_unit_m' : 'fg_trend_unit_k'))}</span>` : ''}</div>`;
+    const legend = `<div class="fc-lgd"><span>${k.sw('in')}${esc(T('fg_in'))}</span><span>${k.sw('out')}${esc(T('fg_out'))}</span>${g.axis.unit !== 'u' ? `<span class="fc-mu">${esc(T(g.axis.unit === 'M' ? 'fg_trend_unit_m' : 'fg_trend_unit_k'))}</span>` : ''}</div>`;
     let body;
     if (o && o.table) {
         const cell = (m, cents) => (m.hasData ? esc(c.money(cents)) : '—');
-        body = `<div class="fc-tw"><table class="fc-table"><caption class="fc-sr">${esc(T('fg_trend_aria', { from: c.monthLabel(first), to: c.monthLabel(last.month) }))}</caption><thead><tr><th scope="col">${esc(T('fg_th_month'))}</th><th scope="col">${esc(T('f_income'))}</th><th scope="col">${esc(T('f_expense'))}</th><th scope="col">${esc(T('fg_th_balance'))}</th></tr></thead><tbody>${months.map((m) => `<tr><th scope="row">${esc(cap1(c.monthName(m.month)))}</th><td>${cell(m, m.incomeCents)}</td><td>${cell(m, m.expenseCents)}</td><td${m.hasData && m.balanceCents < 0 ? ' class="neg"' : ''}>${cell(m, m.balanceCents)}</td></tr>`).join('')}</tbody></table></div>`;
+        body = `<div class="fc-tw"><table class="fc-table"><caption class="fc-sr">${esc(T('fg_trend_aria', { from: c.monthLabel(first), to: c.monthLabel(last.month) }))}</caption><thead><tr><th scope="col">${esc(T('fg_th_month'))}</th><th scope="col">${esc(T('fg_in'))}</th><th scope="col">${esc(T('fg_out'))}</th><th scope="col">${esc(T('fg_th_balance'))}</th></tr></thead><tbody>${months.map((m) => `<tr><th scope="row">${esc(cap1(c.monthName(m.month)))}</th><td>${cell(m, m.incomeCents)}</td><td>${cell(m, m.expenseCents)}</td><td${m.hasData && m.balanceCents < 0 ? ' class="neg"' : ''}>${cell(m, m.balanceCents)}</td></tr>`).join('')}</tbody></table></div>`;
     } else {
         const grid = g.ticks.map((t) => `<line x1="${g.L}" x2="${g.R}" y1="${t.y}" y2="${t.y}" class="${t.pesos === 0 ? 'ax' : 'gr'}"/><text x="${g.L - 6}" y="${round1(t.y + 4)}" class="tx r">${esc(t.pesos === 0 ? '0' : axisLabel(t.pesos, g.axis.unit, c))}</text>`).join('');
         const cols = g.groups.map((gr, i) => {
@@ -262,84 +239,43 @@ function trendCard(trend, c, o) {
         }).join('');
         body = `<svg class="fc-trend${months.length > 8 ? ' dense' : ''}" viewBox="0 0 ${g.W} ${g.H}" role="img" aria-label="${esc(T('fg_trend_aria', { from: c.monthLabel(first), to: c.monthLabel(last.month) }))}">${grid}${cols}</svg>`;
     }
-    const f = trendFacts(months); const sentences = [];
-    if (f.tightest) {
-        if (f.tightestIsLast) sentences.push(T('fg_trend_tight_this', { n: months.length }));
-        else sentences.push(T(f.tightest.balanceCents >= 0 ? 'fg_trend_tight' : 'fg_trend_tight_neg', { month: c.monthName(f.tightest.month), amount: c.money(Math.abs(f.tightest.balanceCents)) }));
-    }
-    if (f.vs) sentences.push(cap1(T(`fg_vs_${f.vs.kind}${o && o.now ? '' : '_p'}`, { month: c.monthName(last.month), prev: c.monthName(f.vs.prev) })));
-    const sentence = sentences.length ? `<div class="fc-sb">${esc(sentences.join(' '))}</div>` : '';
+    const f = trendFacts(months); let sentence = '';
+    if (f.tightest) sentence = `<div class="fc-sb">${esc(T(f.tightest.balanceCents >= 0 ? 'fg_trend_tight' : 'fg_trend_tight_neg', { month: c.monthName(f.tightest.month), amount: c.money(Math.abs(f.tightest.balanceCents)) }))}</div>`;
     return k.card(title, `${o && o.table ? '' : legend}${body}${sentence}${k.link('fin-trend-table', T(o && o.table ? 'fg_trend_chart' : 'fg_trend_table'))}`);
 }
 
-// ---- 5. Mis cuentas: lo disponible hoy y cada cuenta con su barra (la tarjeta en gris: es lo que se debe) ----
-function accountsCard(s, c) {
+// ---- 6. Tengo y debo: lo disponible hoy, lo que está abierto con otras personas e instituciones, y las metas ----
+function haveCard(s, c) {
     const k = makeKit(c); const { T, esc } = k;
     const a = s.accounts || { cash: 0, debit: 0, credit: 0 };
-    const owe = Math.max(0, -num(a.credit));
-    const scale = Math.max(Math.abs(num(a.cash)), Math.abs(num(a.debit)), owe, 1);
-    const note = `<p class="fc-nt">${esc(T('f_acc_note'))}</p>`;
-    const rows = `${k.row(esc(T('f_acc_cash')), esc(c.money(a.cash)), k.track(k.fill(widthPct(a.cash, scale), 's1')), '', a.cash < 0 ? 'neg' : '')}${k.row(esc(T('f_acc_debit')), esc(c.money(a.debit)), k.track(k.fill(widthPct(a.debit, scale), 's1')), '', a.debit < 0 ? 'neg' : '')}${k.row(`${esc(T('f_acc_credit'))} <em class="fc-mu">${esc(T('f_acc_credit_sub'))}</em>`, esc(c.money(owe)), k.track(k.fill(widthPct(owe, scale), 'mu')), '', owe > 0 ? 'neg' : '')}`;
-    if (!s.movementCount) return k.card(esc(T('f_accounts')), `<p class="fc-em">${esc(T('fg_acc_empty'))}</p>${rows}${note}`);
-    return k.card(esc(T('f_accounts')), `${k.hero(T('fg_avail'), available(a), { small: true, sub: T('fg_avail_sub') })}${rows}${note}`);
+    const owe = Math.max(0, -num(a.credit)); const favor = Math.max(0, num(a.credit)); // a la tarjeta también le puede quedar saldo a favor
+    const money = (v) => `${v < 0 ? '−' : ''}${c.money(Math.abs(v))}`;
+    const card = favor > 0 ? k.line(esc(T('fg_credit_favor')), esc(c.money(favor))) : k.line(esc(T('fg_credit_owe')), esc(money(-owe)), owe > 0 ? 'neg' : '');
+    return k.card('', `${k.hero(T('fg_avail'), available(a))}${k.line(esc(T('f_acc_cash')), esc(money(num(a.cash))), a.cash < 0 ? 'neg' : '')}${k.line(esc(T('f_acc_debit')), esc(money(num(a.debit))), a.debit < 0 ? 'neg' : '')}${card}<p class="fc-nt">${esc(T('fg_acc_note'))}</p>`);
 }
-
-// ---- 6. Mi situación (deudas e inversiones): barras que salen del centro, azul lo que tengo y rojo lo que debo ----
-function situationCard(pos, c) {
+function owedCard(pos, c) {
+    const count = pos && pos.counts ? Object.values(pos.counts).reduce((x, y) => x + y, 0) : 0;
+    if (!count) return '';
     const k = makeKit(c); const { T, esc } = k;
-    const items = [[T('f_d_owed'), num(pos.owedToMeCents)], [T('f_d_inv'), num(pos.investedValueCents)], [T('f_d_owe'), -num(pos.owedCents)]];
-    const scale = Math.max(1, ...items.map(([, v]) => Math.abs(v)), Math.abs(num(pos.netCents)));
-    const dv = ([name, v], strong) => { const d = divergent(v, scale); const sign = v < 0 ? '−' : (v > 0 ? '+' : ''); return `<div class="fc-dv${strong ? ' sg' : ''}">${k.line(esc(name), `${sign}${esc(c.money(Math.abs(v)))}`, v < 0 ? 'neg' : '')}<div class="fc-dbar" aria-hidden="true"><div class="half l">${d.side === 'l' ? k.fill(d.width, 'crit') : ''}</div><div class="half r">${d.side === 'r' ? k.fill(d.width, 'in') : ''}</div></div></div>`; };
-    return k.card(esc(T('f_d_sit')), `${items.map((x) => dv(x)).join('')}<div class="fc-div"></div>${dv([T('f_d_net'), num(pos.netCents)], true)}<p class="fc-nt">${esc(T('f_d_net_hint'))}</p>${k.link('fin-sub', T('f_d_sum_go'), 'debt')}`);
+    const net = num(pos.netCents);
+    return k.card('', `${k.line(esc(T('fg_inv_now')), esc(c.money(num(pos.investedValueCents))))}${k.line(esc(T('f_d_owed')), esc(c.money(num(pos.owedToMeCents))))}${k.line(esc(T('f_d_owe')), esc(`${pos.owedCents > 0 ? '−' : ''}${c.money(num(pos.owedCents))}`), pos.owedCents > 0 ? 'neg' : '')}<div class="fc-div"></div>${k.line(`<strong>${esc(T('f_d_net'))}</strong>`, esc(`${net < 0 ? '−' : ''}${c.money(Math.abs(net))}`), net < 0 ? 'neg' : '')}<p class="fc-nt">${esc(T('f_d_net_hint'))}</p>`);
 }
-
-// ---- 7. Presupuesto: cuánto queda de todo y, por categoría, una barra contra su propio tope ----
-function budgetHero(s, c, o) {
-    if (!(s.budgetTotalCents > 0)) return '';
-    const k = makeKit(c); const { T, esc } = k;
-    const used = s.budgetTotalCents - s.budgetLeftCents; const left = s.budgetLeftCents; const prog = monthProgress(s.month, o && o.today);
-    const marks = k.fill(widthPct(used, s.budgetTotalCents), 'out') + (used > s.budgetTotalCents ? '<i class="fc-cap" aria-hidden="true"></i>' : '') + (prog ? k.tick(prog.pct, 'hoy') : '');
-    const sub = T('fg_bud_of_total', { total: c.money(s.budgetTotalCents), spent: c.money(used) });
-    return k.card(esc(T('f_bud_title')), `${k.hero(T(left >= 0 ? 'fg_bud_left' : 'fg_bud_over_hero'), Math.abs(left), { small: true, sub })}${k.track(marks)}${prog ? `<div class="fc-sb">${k.rich(T('fg_bud_month', { pct: bold(String(Math.round(prog.pct))) }))}</div>` : ''}`, left < 0 ? 'over' : '');
+function goalsCard(goals, c) {
+    if (!goals || !goals.length) return '';
+    const k = makeKit(c);
+    return k.card('', goals.map((g) => goalRow(g, c, '', true)).join(''));
 }
-// Una fila del Presupuesto. `extra` = botones y formulario de siempre (poner o cambiar el tope), que se conservan tal cual.
-function budgetRow(r, c, extra) {
-    const k = makeKit(c); const { T, esc } = k;
-    const st = budgetStatus(r.spentCents, r.capCents); const name = esc(c.catName(r.category));
-    if (st === 'none') return `<div class="fc-rb fin-cat">${k.line(name, esc(c.money(r.spentCents)))}<div class="fc-sb"><span class="fc-mu">${esc(T('f_bud_none', { spent: c.money(r.spentCents) }))}</span></div>${extra || ''}</div>`;
-    const p = Math.round(pctOf(r.spentCents, r.capCents));
-    const bar = k.track(k.fill(widthPct(r.spentCents, r.capCents), 'out') + (st === 'over' ? '<i class="fc-cap" aria-hidden="true"></i>' : ''));
-    const sub = `<span class="fc-mu">${esc(T('fg_bud_row_of', { spent: c.money(r.spentCents), cap: c.money(r.capCents) }))}</span>${st === 'over' ? k.status('bad', T('fg_over', { amount: c.money(r.spentCents - r.capCents) })) : (st === 'near' ? k.status('warn', T('fg_near')) : '')}`;
-    return `<div class="fc-rb fin-cat">${k.line(name, `${p} %`)}${bar}<div class="fc-sb">${sub}</div>${extra || ''}</div>`;
-}
-const budgetLegend = (c) => `<p class="fc-lg"><i class="fc-cp" aria-hidden="true"></i>${c.esc(c.T('fg_bud_cap_legend'))}</p>`;
-
-// ---- 8. Metas: cuánto llevo ahorrado en todas y cada meta con su barra verde-azulada ----
-function goalsHero(goals, c) {
-    const t = goalsTotals(goals);
-    if (t.count < 2) return '';
-    const k = makeKit(c); const { T, esc } = k;
-    return k.card(esc(T('f_goal_title')), `${k.hero(T('fg_goals_saved'), t.savedCents, { small: true, sub: T('fg_goals_of', { total: c.money(t.targetCents), n: t.count }) })}${k.track(k.fill(t.pct, 's3'))}<div class="fc-sb">${esc(T('fg_goals_pct', { pct: t.pct }))}</div>`);
-}
-// Una meta. `extra` = botones y formulario de abono de siempre.
-function goalRow(g, c, extra) {
+// Una meta. `extra` = botones de la pantalla; `short` = en Análisis, con «Meta:» delante
+function goalRow(g, c, extra, short) {
     const k = makeKit(c); const { T, esc } = k;
     const p = Math.round(pctOf(g.savedCents, g.targetCents)); const done = p >= 100;
-    const left = Math.max(0, g.targetCents - g.savedCents);
-    return `<div class="fc-rb fin-cat">${k.line(esc(g.name), done ? k.status('ok', T('f_goal_done')) : `${p} %`)}${k.track(k.fill(widthPct(g.savedCents, g.targetCents), 's3'))}<div class="fc-sb"><span class="fc-mu">${esc(T('fg_goal_of', { saved: c.money(g.savedCents), target: c.money(g.targetCents) }))}</span>${done ? '' : `<span class="fc-mu">${esc(T('fg_goal_left', { amount: c.money(left) }))}</span>`}</div>${extra || ''}</div>`;
-}
-
-// ---- 9. Movimientos: el total de arriba, ingresos contra egresos en la misma escala ----
-function totalsBars(sums, c) {
-    const k = makeKit(c); const { T, esc } = k;
-    const inc = num(sums.incomeCents); const exp = num(sums.expenseCents); const scale = Math.max(inc, exp); const net = inc - exp;
-    return `<div class="fc-two">${k.line(`${k.sw('in')}${esc(T('f_income'))}`, esc(c.money(inc)))}${k.track(k.fill(widthPct(inc, scale), 'in'))}${k.line(`${k.sw('out')}${esc(T('f_expense'))}`, esc(c.money(exp)))}${k.track(k.fill(widthPct(exp, scale), 'out'))}</div>${k.line(`<strong>${esc(T('f_hist_balance'))}</strong>`, esc(c.money(net)), net < 0 ? 'neg' : '')}`;
+    return `<div class="fc-rb fin-cat">${k.line(esc(short ? T('fg_goal_name', { name: g.name }) : g.name), done ? k.status('ok', T('f_goal_done')) : `${p} %`)}${k.track(k.fill(widthPct(g.savedCents, g.targetCents), 's3'))}<div class="fc-sb"><span class="fc-mu">${esc(T('fg_goal_of', { saved: c.money(g.savedCents), target: c.money(g.targetCents) }))}</span></div>${extra || ''}</div>`;
 }
 
 const api = {
-    TOP_CATEGORIES, NEAR_CAP,
-    pctOf, widthPct, splitPercents, pctLabel, niceStep, axisScale, axisLabel, valueLabel, trendGeometry, trendFacts, expenseSplit, budgetStatus, monthProgress, savedRate, available, incomeSegments, goalsTotals, budgetOrder, divergent, splitMoney, cap1,
-    summaryHero, expenseCard, incomeCard, trendCard, accountsCard, situationCard, budgetHero, budgetRow, budgetLegend, goalsHero, goalRow, totalsBars,
+    NEAR_CAP,
+    pctOf, widthPct, splitPercents, pctLabel, niceStep, axisScale, axisLabel, valueLabel, trendGeometry, trendFacts, budgetStatus, monthProgress, savedRate, available, incomeSegments, splitMoney, cap1, capRows,
+    flowBars, keptCard, emptyCard, budgetCard, capCard, incomeCard, trendCard, haveCard, owedCard, goalsCard, goalRow,
 };
 if (typeof module === 'object' && module && module.exports) module.exports = api;
 if (typeof window !== 'undefined') window.MiFinCharts = api;
