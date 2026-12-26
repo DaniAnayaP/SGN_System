@@ -137,6 +137,9 @@ const TABLES = {
     ec_fin_goals: { action: WIPE, group: 'captures' },
     ec_fin_items: { action: WIPE, group: 'captures' },
     ec_fin_item_events: { action: WIPE, group: 'captures' },
+    ec_fin_wants: { action: WIPE, group: 'captures' },
+    ec_fin_buys: { action: WIPE, group: 'captures' },
+    ec_fin_buy_files: { action: WIPE, group: 'captures' },
     // Oportunidades · Invertir (2026-12-12, pieza 1): el perfil de inversionista y los intereses «Me interesa» son datos de la PERSONA y se van con su cuenta. Las ofertas son del catálogo de SGN (como los textos legales): se quedan.
     // El interruptor global «Oportunidades para clientes» vive en system_state (KEEP): un reinicio no lo prende ni lo apaga.
     ec_opp_profiles: { action: WIPE, group: 'captures' },

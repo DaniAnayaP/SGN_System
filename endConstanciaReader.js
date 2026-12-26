@@ -68,6 +68,17 @@ async function read(buf) {
     if (!parsed.ok) return { ok: false, code: parsed.code };
     return { ok: true, data: parsed, kind };
 }
+// El TEXTO de una foto o de un PDF, con el mismo lector local y la misma cola (lo usa «Por comprar» para leer tickets; endTicket.js saca los datos). → { ok:true, text, kind } | { ok:false, code }
+async function text(buf) {
+    const kind = detect(buf);
+    if (!kind) return { ok: false, code: 'CS_FORMAT' };
+    if (buf.length > (kind === 'pdf' ? PDF_MAX_BYTES : IMG_MAX_BYTES)) return { ok: false, code: 'CS_SIZE' };
+    if (kind === 'pdf' ? !pdfAvailable() : !ocrAvailable()) return { ok: false, code: 'CS_UNAVAILABLE' };
+    const r = await (kind === 'pdf' ? pdfWorker : ocrWorker).run({ buffer: buf });
+    if (!r.ok) return { ok: false, code: failCode(r.reason) };
+    return { ok: true, text: kind === 'pdf' ? String(r.text || '') : parser.textFromWords(r.words), kind };
+}
+
 function failCode(reason) {
     switch (reason) {
         case 'BUSY': return 'CS_BUSY';
@@ -101,7 +112,7 @@ function get(personId, readId) {
 const drop = (readId) => { reads.delete(readId); };
 
 module.exports = {
-    read, detect, put, get, drop, sweep, shutdown: async () => { await Promise.all([pdfWorker.shutdown(), ocrWorker.shutdown()]); },
+    read, text, detect, put, get, drop, sweep, shutdown: async () => { await Promise.all([pdfWorker.shutdown(), ocrWorker.shutdown()]); },
     available: () => ({ pdf: pdfAvailable(), photo: ocrAvailable() }), stats: () => ({ reads: reads.size, pdf: pdfWorker.stats(), ocr: ocrWorker.stats() }),
     limits: { PDF_MAX_BYTES, IMG_MAX_BYTES, BODY_MAX_BYTES, READ_TTL_MS, READ_PER_PERSON, READ_GLOBAL, JOB_MS, MAX_QUEUE }, _reads: reads,
 };

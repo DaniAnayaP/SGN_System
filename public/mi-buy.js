@@ -1,0 +1,499 @@
+// ---------------------------------------------------------------------------
+// «POR COMPRAR», paso 1 (Daniel, 2026-12-26), dentro de Finanzas personales en la página /mi (App 2, «Umbral»). Este archivo NO hace nada al cargarse: solo define window.MiBuy y mi-app.js lo arma.
+//   · La LISTA: qué quieres comprar, más o menos cuánto, para cuándo y en qué entra; te dice si te cabe en tu presupuesto y qué de eso ofrecen tus aliados (se compara en el teléfono: el negocio no ve tu lista).
+//   · «YA LO COMPRÉ»: ticket de compra, ticket de pago, factura (PDF), XML y foto. Se puede guardar con lo que se tenga. SGN lee los tickets y la factura en su propio servidor y llena el total, el lugar, la fecha,
+//     la hora y cómo se pagó (de la tarjeta, solo los últimos 4); la persona revisa y confirma. Queda como gasto en «Movimientos».
+// Todo texto que viene del servidor se escapa con esc() antes de pintarse.
+// ---------------------------------------------------------------------------
+(function () {
+'use strict';
+
+const TXT = {
+    es: {
+        by_title: 'Por comprar', by_add: 'Agregar', by_new: '¿Qué quieres comprar?', by_new_h: 'Agregar a mi lista', by_edit_h: 'Editar', by_name_ph: 'Ej. llantas, despensa, lentes', by_amount: '¿Cuánto más o menos?', by_amount_opt: 'Puede ir vacío', by_when: '¿Para cuándo?', by_cat: '¿En qué entra?',
+        by_w_week: 'Esta semana', by_w_month: 'Este mes', by_w_later: 'Después', by_save: 'Guardar en mi lista', by_save_edit: 'Guardar cambios',
+        by_sum_month: 'Este mes piensas gastar', by_sum_left: 'Te quedan {v} de tu presupuesto', by_sum_over: 'Te pasarías por {v} de tu presupuesto', by_sum_already: 'Ya vas {v} arriba de tu presupuesto del mes', by_sum_nobudget: 'Poner mi presupuesto para saber si me cabe', by_sum_noamount: 'Ponle precio a tus compras para sumar',
+        by_g_late: 'Atrasadas', by_g_week: 'Esta semana', by_g_month: 'Este mes', by_g_later: 'Después', by_g_done: 'Ya compradas', by_more: 'Ver todas ({n})', by_less: 'Ver menos',
+        by_offer1: '1 oferta de tus aliados', by_offers: '{n} ofertas de tus aliados', by_svc1: 'Un aliado lo ofrece', by_svcs: '{n} opciones de tus aliados',
+        by_empty_h: 'Tu lista está vacía', by_empty: 'Anota lo que quieres comprar: te digo si te cabe y si tus aliados lo tienen.',
+        by_fit: 'Te cabe: en {cat} te quedan {v}', by_over: 'Te pasas por {v} en {cat}', by_already: 'En {cat} ya vas {v} arriba de tu tope', by_left: 'En {cat} te quedan {v}', by_nocap: 'No tienes tope en {cat}',
+        by_bought: 'Ya lo compré', by_allies: 'De tus aliados', by_allies_none: 'Tus aliados no tienen ofertas de esto por ahora.', by_allies_wait: 'Buscando en tus aliados…', by_private: 'Tus aliados no ven tu lista.', by_ask_svc: 'Pedir cita',
+        by_edit: 'Editar', by_remove: 'Quitar de la lista', by_remove_ask: '¿Quitar «{n}» de tu lista?', by_remove_yes: 'Sí, quitar', by_removed: 'Quitado de tu lista', by_added: 'Guardado en tu lista',
+        by_docs_h: 'Ya lo compré', by_docs_sub: 'Agrega lo que tengas. Puedes guardar aunque falte algo.',
+        by_d_ticket_buy: 'Ticket de compra', by_d_ticket_pay: 'Ticket de pago', by_d_pdf: 'Factura (PDF)', by_d_xml: 'Factura (XML)', by_d_photo: 'Foto de la compra',
+        by_have: 'Listo', by_missing: 'Falta', by_doc_add: 'Agregar {d}', by_doc_rm: 'Quitar {d}', by_read: 'Leer y llenar mi compra', by_manual: 'Llenarlo a mano', by_reading: 'Leyendo tu {d}…',
+        by_read_note: 'Se lee en SGN; no se manda a otros servicios. Si falta la factura, te lo recordamos.', by_docs_off: 'Por ahora no se pueden guardar documentos. Tu compra sí se guarda.',
+        by_rev_h: 'Esto leí. ¿Está bien?', by_rev_h_empty: 'Llena tu compra', by_rev_none: 'No pude leer los datos: escríbelos tú.', by_rev_some: 'Revisa: una foto se puede leer mal.',
+        by_f_total: 'Total', by_f_merchant: '¿Dónde?', by_f_date: 'Fecha', by_f_time: 'Hora', by_f_acc: '¿Cómo pagaste?', by_f_last4: 'Últimos 4 de la tarjeta', by_f_item: '¿Qué compraste?',
+        by_pay_total: 'En tu ticket de pago dice {v}', by_use_it: 'Usar ese', by_cur: 'La factura viene en {c}: escribe el total en pesos.', by_save_buy: 'Guardar compra', by_to_inv: 'Guardarla también en Facturas, para pedir su factura',
+        by_dup_h: '¿Es la misma compra?', by_dup: 'Ya tenías un gasto de {v} en {cat} ese día.', by_dup_same: 'Sí, es ese: ponle estos documentos', by_dup_other: 'No, es otra compra',
+        by_saved: 'Compra guardada', by_saved_inv: 'Compra guardada, también en Facturas', by_inv_rfc: 'Para guardarla en Facturas primero pon tu RFC.', by_inv_fail: 'La compra quedó; no se pudo pasar a Facturas.', by_doc_fail: 'La compra quedó, pero faltó subir: {d}',
+        by_buy_acc: '{a} ····{n}', by_view: 'Ver', by_del_doc: 'Quitar', by_del_doc_ask: '¿Quitar {d}?', by_del_doc_yes: 'Sí, quitar', by_noinv: 'No voy a pedir factura', by_noinv_on: 'Sin factura (no te lo recordamos). Tocar para recordármelo', by_close: 'Cerrar', by_download: 'Descargar', by_open_pdf: 'Abrir PDF',
+        by_pend_h1: 'A una compra le falta la factura', by_pend_h: 'A {n} compras les falta la factura', by_ndocs1: '1 documento', by_ndocs: '{n} documentos', by_nodocs: 'sin documentos', by_offline: 'Sin internet: tu lista se ve, pero para cambiarla necesitas señal.', by_retry: 'Reintentar',
+        m_buy_add: 'Agrega algo a tu lista de por comprar.', m_buy_add_e: 'Anotas «llantas, más o menos 4,800, este mes».',
+        m_buy_item: 'Abre esa compra: si te cabe en tu presupuesto, qué ofrecen tus aliados y «Ya lo compré».', m_buy_item_e: 'Antes de ir a comprar, revisas si hay una oferta.',
+        m_buy_open: 'Abre una compra ya hecha, con sus documentos.', m_buy_open_e: 'Para ver el ticket o subir la factura que te llegó después.',
+        m_buy_when: 'Elige para cuándo lo quieres: así se ordena tu lista.', m_buy_when_e: 'Las llantas: este mes; los lentes: después.',
+        m_buy_cat: 'Elige en qué entra: es la categoría de tu presupuesto.', m_buy_cat_e: 'Las llantas entran en Transporte.',
+        m_buy_bought: 'Úsalo cuando ya lo compraste: agregas tus documentos y queda como gasto.', m_buy_bought_e: 'Al salir de la tienda tomas la foto del ticket.',
+        m_buy_edit: 'Cambia el nombre, el precio, la fecha o la categoría.', m_buy_edit_e: 'Ya sabes el precio real: lo corriges.',
+        m_buy_del: 'Quita eso de tu lista. No borra gastos.', m_buy_del_e: 'Ya no lo vas a comprar.',
+        m_buy_doc_pick: 'Agrega ese documento: foto, PDF o XML según el renglón.', m_buy_doc_pick_e: 'Tomas la foto del ticket de compra.',
+        m_buy_doc_clear: 'Quita ese archivo antes de guardar.', m_buy_doc_clear_e: 'La foto salió borrosa: la quitas y tomas otra.',
+        m_buy_read: 'SGN lee tus tickets y tu factura y llena el total, el lugar, la fecha y cómo pagaste. Tú revisas antes de guardar.', m_buy_read_e: 'En vez de escribir todo, solo confirmas.',
+        m_buy_manual: 'Escribes los datos tú, sin leer los documentos.', m_buy_manual_e: 'No te dieron ticket: lo escribes.',
+        m_buy_acc: 'Di cómo pagaste. De la tarjeta solo se guardan los últimos 4 números.', m_buy_acc_e: 'Pagaste con débito terminación 1234.',
+        m_buy_use_total: 'Usa el total que dice tu ticket de pago (puede incluir propina).', m_buy_use_total_e: 'En el restaurante pagaste más que la cuenta por la propina.',
+        m_buy_same: 'Es el mismo gasto que ya tenías: solo se le ponen los documentos, sin duplicarlo.', m_buy_same_e: 'Lo anotaste rápido al pagar y ahora subes el ticket.',
+        m_buy_other: 'Es otra compra: se guarda como un gasto nuevo.', m_buy_other_e: 'Compraste dos veces lo mismo el mismo día.',
+        m_buy_doc_view: 'Abre ese documento.', m_buy_doc_view_e: 'Para revisar la factura cuando la necesites.',
+        m_buy_doc_add: 'Sube un documento que faltaba a esta compra.', m_buy_doc_add_e: 'Te llegó la factura por correo: la agregas.',
+        m_buy_doc_del: 'Quita ese documento. El gasto se queda.', m_buy_doc_del_e: 'Subiste el archivo equivocado.',
+        m_buy_noinv: 'Para compras donde no vas a pedir factura: ya no te lo recordamos.', m_buy_noinv_e: 'Compraste en un puesto que no factura.',
+        m_buy_more: 'Muestra todas tus compras recientes o solo las últimas.', m_buy_more_e: 'Para buscar una de hace un mes.',
+        e_WANT_NAME: 'Escribe qué quieres comprar (hasta 80 letras).', e_TOO_MANY_WANTS: 'Tu lista ya está muy larga: quita algo antes de agregar.', e_MERCHANT: 'Revisa el nombre del lugar.', e_TIME: 'Revisa la hora.', e_CARD_LAST4: 'Escribe solo los últimos 4 números de la tarjeta.',
+        e_READ_BUSY: 'Hay muchas lecturas en este momento: intenta en un momento.', e_READ_OFF: 'La lectura no está disponible ahora: llénalo a mano.', e_READ_FAIL: 'No pude leer ese archivo.', e_DOC_BAD: 'Ese archivo no se pudo abrir: usa una foto JPG o PNG, o un PDF.', e_DOC_TYPE: 'Ese tipo de archivo no va en ese lugar.', e_DOC_TOO_BIG: 'El archivo pesa demasiado.', e_BUY_DOCS_OFF: 'Por ahora no se pueden guardar documentos.', e_STORAGE_FULL: 'Ya llenaste tu espacio para documentos de compras.',
+        e_XML_BAD: 'Ese XML no se pudo leer.', e_XML_NOT_CFDI: 'Ese XML no es una factura.', e_XML_TOO_BIG: 'El XML pesa demasiado.', e_XML_EMPTY: 'El XML está vacío.',
+    },
+    en: {
+        by_title: 'To buy', by_add: 'Add', by_new: 'What do you want to buy?', by_new_h: 'Add to my list', by_edit_h: 'Edit', by_name_ph: 'E.g. tires, groceries, glasses', by_amount: 'About how much?', by_amount_opt: 'Can be left empty', by_when: 'By when?', by_cat: 'Which category?',
+        by_w_week: 'This week', by_w_month: 'This month', by_w_later: 'Later', by_save: 'Save to my list', by_save_edit: 'Save changes',
+        by_sum_month: 'This month you plan to spend', by_sum_left: 'You have {v} left in your budget', by_sum_over: 'You would go {v} over your budget', by_sum_already: 'You are already {v} over this month’s budget', by_sum_nobudget: 'Set my budget to know if it fits', by_sum_noamount: 'Add prices to your purchases to add them up',
+        by_g_late: 'Overdue', by_g_week: 'This week', by_g_month: 'This month', by_g_later: 'Later', by_g_done: 'Already bought', by_more: 'See all ({n})', by_less: 'See less',
+        by_offer1: '1 offer from your allies', by_offers: '{n} offers from your allies', by_svc1: 'An ally offers it', by_svcs: '{n} options from your allies',
+        by_empty_h: 'Your list is empty', by_empty: 'Write down what you want to buy: I tell you if it fits and if your allies have it.',
+        by_fit: 'It fits: you have {v} left in {cat}', by_over: 'You go {v} over in {cat}', by_already: 'You are already {v} over your limit in {cat}', by_left: 'You have {v} left in {cat}', by_nocap: 'You have no limit in {cat}',
+        by_bought: 'I bought it', by_allies: 'From your allies', by_allies_none: 'Your allies have no offers for this right now.', by_allies_wait: 'Looking among your allies…', by_private: 'Your allies do not see your list.', by_ask_svc: 'Book',
+        by_edit: 'Edit', by_remove: 'Remove from list', by_remove_ask: 'Remove “{n}” from your list?', by_remove_yes: 'Yes, remove', by_removed: 'Removed from your list', by_added: 'Saved to your list',
+        by_docs_h: 'I bought it', by_docs_sub: 'Add what you have. You can save even if something is missing.',
+        by_d_ticket_buy: 'Purchase receipt', by_d_ticket_pay: 'Payment receipt', by_d_pdf: 'Invoice (PDF)', by_d_xml: 'Invoice (XML)', by_d_photo: 'Photo of the purchase',
+        by_have: 'Ready', by_missing: 'Missing', by_doc_add: 'Add {d}', by_doc_rm: 'Remove {d}', by_read: 'Read and fill my purchase', by_manual: 'Fill it by hand', by_reading: 'Reading your {d}…',
+        by_read_note: 'It is read at SGN; nothing is sent to other services. If the invoice is missing, we remind you.', by_docs_off: 'Documents cannot be saved right now. Your purchase is still saved.',
+        by_rev_h: 'This is what I read. Is it right?', by_rev_h_empty: 'Fill your purchase', by_rev_none: 'I could not read the data: type it yourself.', by_rev_some: 'Check it: a photo can be misread.',
+        by_f_total: 'Total', by_f_merchant: 'Where?', by_f_date: 'Date', by_f_time: 'Time', by_f_acc: 'How did you pay?', by_f_last4: 'Last 4 of the card', by_f_item: 'What did you buy?',
+        by_pay_total: 'Your payment receipt says {v}', by_use_it: 'Use it', by_cur: 'The invoice is in {c}: type the total in pesos.', by_save_buy: 'Save purchase', by_to_inv: 'Also save it in Invoices, to ask for its invoice',
+        by_dup_h: 'Is it the same purchase?', by_dup: 'You already had an expense of {v} in {cat} that day.', by_dup_same: 'Yes, it is that one: add these documents', by_dup_other: 'No, it is another purchase',
+        by_saved: 'Purchase saved', by_saved_inv: 'Purchase saved, also in Invoices', by_inv_rfc: 'To save it in Invoices, add your tax ID first.', by_inv_fail: 'The purchase was saved; it could not be passed to Invoices.', by_doc_fail: 'The purchase was saved, but these did not upload: {d}',
+        by_buy_acc: '{a} ····{n}', by_view: 'View', by_del_doc: 'Remove', by_del_doc_ask: 'Remove {d}?', by_del_doc_yes: 'Yes, remove', by_noinv: 'I will not ask for an invoice', by_noinv_on: 'No invoice (we will not remind you). Tap to be reminded', by_close: 'Close', by_download: 'Download', by_open_pdf: 'Open PDF',
+        by_pend_h1: 'A purchase is missing its invoice', by_pend_h: '{n} purchases are missing their invoice', by_ndocs1: '1 document', by_ndocs: '{n} documents', by_nodocs: 'no documents', by_offline: 'No internet: you can see your list, but you need signal to change it.', by_retry: 'Try again',
+        m_buy_add: 'Add something to your to-buy list.', m_buy_add_e: 'You note “tires, about 4,800, this month”.',
+        m_buy_item: 'Opens that item: whether it fits your budget, what your allies offer and “I bought it”.', m_buy_item_e: 'Before going shopping, you check for an offer.',
+        m_buy_open: 'Opens a purchase you made, with its documents.', m_buy_open_e: 'To see the receipt or upload the invoice that arrived later.',
+        m_buy_when: 'Choose when you want it: your list is sorted that way.', m_buy_when_e: 'Tires: this month; glasses: later.',
+        m_buy_cat: 'Choose the category: the one in your budget.', m_buy_cat_e: 'Tires go under Transport.',
+        m_buy_bought: 'Use it when you already bought it: add your documents and it becomes an expense.', m_buy_bought_e: 'Leaving the store you take a photo of the receipt.',
+        m_buy_edit: 'Change the name, price, date or category.', m_buy_edit_e: 'You now know the real price: you fix it.',
+        m_buy_del: 'Removes it from your list. It does not delete expenses.', m_buy_del_e: 'You are not buying it anymore.',
+        m_buy_doc_pick: 'Add that document: photo, PDF or XML depending on the row.', m_buy_doc_pick_e: 'You take a photo of the purchase receipt.',
+        m_buy_doc_clear: 'Removes that file before saving.', m_buy_doc_clear_e: 'The photo came out blurry: remove it and take another.',
+        m_buy_read: 'SGN reads your receipts and invoice and fills the total, place, date and how you paid. You check before saving.', m_buy_read_e: 'Instead of typing everything, you just confirm.',
+        m_buy_manual: 'You type the data yourself, without reading the documents.', m_buy_manual_e: 'You got no receipt: you type it.',
+        m_buy_acc: 'Say how you paid. Only the last 4 numbers of the card are kept.', m_buy_acc_e: 'You paid with debit ending in 1234.',
+        m_buy_use_total: 'Uses the total on your payment receipt (it may include a tip).', m_buy_use_total_e: 'At the restaurant you paid more than the bill because of the tip.',
+        m_buy_same: 'It is the expense you already had: the documents are added to it, without duplicating.', m_buy_same_e: 'You noted it quickly when paying and now upload the receipt.',
+        m_buy_other: 'It is another purchase: saved as a new expense.', m_buy_other_e: 'You bought the same thing twice on the same day.',
+        m_buy_doc_view: 'Opens that document.', m_buy_doc_view_e: 'To check the invoice when you need it.',
+        m_buy_doc_add: 'Uploads a document that was missing for this purchase.', m_buy_doc_add_e: 'The invoice arrived by email: you add it.',
+        m_buy_doc_del: 'Removes that document. The expense stays.', m_buy_doc_del_e: 'You uploaded the wrong file.',
+        m_buy_noinv: 'For purchases you will not ask an invoice for: we stop reminding you.', m_buy_noinv_e: 'You bought at a stand that does not invoice.',
+        m_buy_more: 'Shows all your recent purchases or only the latest.', m_buy_more_e: 'To find one from a month ago.',
+        e_WANT_NAME: 'Write what you want to buy (up to 80 letters).', e_TOO_MANY_WANTS: 'Your list is too long: remove something before adding.', e_MERCHANT: 'Check the name of the place.', e_TIME: 'Check the time.', e_CARD_LAST4: 'Type only the last 4 numbers of the card.',
+        e_READ_BUSY: 'Too many readings right now: try again in a moment.', e_READ_OFF: 'Reading is not available now: fill it by hand.', e_READ_FAIL: 'I could not read that file.', e_DOC_BAD: 'That file could not be opened: use a JPG or PNG photo, or a PDF.', e_DOC_TYPE: 'That kind of file does not go there.', e_DOC_TOO_BIG: 'The file is too large.', e_BUY_DOCS_OFF: 'Documents cannot be saved right now.', e_STORAGE_FULL: 'Your space for purchase documents is full.',
+        e_XML_BAD: 'That XML could not be read.', e_XML_NOT_CFDI: 'That XML is not an invoice.', e_XML_TOO_BIG: 'The XML is too large.', e_XML_EMPTY: 'The XML is empty.',
+    },
+};
+
+const svg = (inner) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
+const IC = {
+    plus: svg('<path d="M12 5v14M5 12h14"/>'),
+    chev: svg('<path d="M9 6l6 6-6 6"/>'),
+    x: svg('<path d="M6 6l12 12M18 6 6 18"/>'),
+    check: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
+    ticket_buy: svg('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>'),
+    ticket_pay: svg('<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 15h4"/>'),
+    pdf: svg('<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M10 14h6M10 17h4"/>'),
+    xml: svg('<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M11 12l-2 2.5L11 17M15 12l2 2.5-2 2.5"/>'),
+    photo: svg('<rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/>'),
+    bag: svg('<path d="M5 8h14l-1 13H6z"/><path d="M9 8a3 3 0 0 1 6 0"/>'),
+};
+const KINDS = ['ticket_buy', 'ticket_pay', 'pdf', 'xml', 'photo'];
+const READABLE = ['xml', 'pdf', 'ticket_buy', 'ticket_pay'];
+const ACCEPT = { ticket_buy: 'image/*,application/pdf', ticket_pay: 'image/*,application/pdf', pdf: 'application/pdf', xml: '.xml,text/xml,application/xml', photo: 'image/*' };
+// de dónde sale cada dato cuando hay varios documentos: la fecha y la hora, del ticket (la factura puede ser de otro día); cómo se pagó, del ticket de pago; el total y el vendedor, de la factura si la hay
+const ORDER = { totalCents: ['xml', 'ticket_pay', 'ticket_buy', 'pdf'], merchant: ['xml', 'ticket_buy', 'pdf', 'ticket_pay'], date: ['ticket_buy', 'ticket_pay', 'xml', 'pdf'], time: ['ticket_buy', 'ticket_pay', 'xml', 'pdf'], account: ['ticket_pay', 'ticket_buy', 'xml', 'pdf'], last4: ['ticket_pay', 'ticket_buy', 'pdf'], category: ['ticket_buy', 'xml', 'pdf', 'ticket_pay'] };
+
+const pad = (n) => String(n).padStart(2, '0');
+const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const today = () => iso(new Date());
+const endOfWeek = () => { const d = new Date(); d.setDate(d.getDate() + ((7 - d.getDay()) % 7)); return iso(d); }; // el domingo de esta semana
+const endOfMonth = () => { const d = new Date(); return iso(new Date(d.getFullYear(), d.getMonth() + 1, 0)); };
+const groupOf = (due) => (!due ? 'later' : due < today() ? 'late' : due <= endOfWeek() ? 'week' : due <= endOfMonth() ? 'month' : 'later');
+const dueFor = (when) => (when === 'week' ? endOfWeek() : when === 'month' ? endOfMonth() : '');
+const whenOf = (due) => { const g = groupOf(due); return g === 'late' ? 'week' : g; };
+
+window.MiBuy = function MiBuy(H) {
+    const { S, T, esc } = H;
+    H.addTexts('es', TXT.es); H.addTexts('en', TXT.en);
+    const fresh = () => ({ page: 'list', data: null, sum: null, loading: false, error: '', seq: 0, run: 0, wantName: '', wantCategory: 'other_exp', wantAmount: null, form: null, wantId: 0, allDone: false, docs: {}, reading: '', review: null, dup: null, saving: false, buyId: 0, buy: null, view: null, stale: true });
+    let B = fresh();
+    const F = () => H.fin();
+    const money = (cents) => F().money(cents);
+    const catName = (c) => F().catName(c);
+    const phoneKey = () => String((H.person() && H.person().phone) || '').replace(/\D/g, '');
+    const cacheKey = () => `buy.${phoneKey()}`;
+    const onScreen = () => S.view === 'fin' && F().navState().sec === 'buy';
+    const paint = () => { if (onScreen() && !S.modal) H.render(); };
+    const offline = () => navigator.onLine === false;
+
+    // ---- datos ----
+    async function load(force) {
+        if (B.loading || (!force && !B.stale && B.data)) return;
+        if (offline()) { if (!B.data) { try { B.data = JSON.parse(H.store.get(cacheKey(), '') || 'null'); } catch { B.data = null; } if (B.data) paint(); } return; }
+        const seq = ++B.seq; B.loading = true; B.error = ''; B.stale = false; // si falla no se vuelve a pedir sola: para eso está «Reintentar»
+        try {
+            const [data, sum] = await Promise.all([H.api('GET', '/fin/buy'), H.api('GET', `/fin/summary?month=${today().slice(0, 7)}`)]);
+            if (seq !== B.seq) return;
+            B.data = data; B.sum = sum;
+            try { H.store.set(cacheKey(), JSON.stringify({ wants: data.wants, buys: [], docsReady: data.docsReady })); } catch { /* sin caché */ }
+        } catch (e) { if (seq !== B.seq) return; if (!H.fail(e, true)) B.error = H.errText(e); } finally { if (seq === B.seq) { B.loading = false; paint(); } }
+        if (seq === B.seq && H.allies()) { const ok = await H.allies().ensure(); if (ok && seq === B.seq && (B.page === 'list' || B.page === 'item')) paint(); }
+    }
+    const stale = () => { B.stale = true; };
+    function enter() { Object.assign(B, { page: 'list', form: null, wantId: 0, docs: {}, review: null, dup: null, buy: null, buyId: 0, reading: '', stale: true, error: '' }); }
+    function reset() { B = fresh(); }
+    function after() { if (onScreen() && B.stale && !B.loading) load(); }
+
+    const wants = () => (B.data && B.data.wants) || [];
+    const want = () => wants().find((w) => w.id === B.wantId) || null;
+    const catOfSum = (c) => (B.sum && B.sum.categories ? B.sum.categories.find((x) => x.category === c) : null);
+    const matchesOf = (name) => (H.allies() ? H.allies().wantMatches(name) : { offers: [], services: [] });
+
+    // ---- piezas ----
+    const head = (title, tool) => `<div class="fin-head"><h1>${esc(title)}</h1>${tool || ''}</div>`;
+    const back = (title) => `<div class="fin-head"><button type="button" class="mi-btn ghost small" data-act="buy-back">‹ ${esc(T('by_title'))}</button>${title ? `<h1>${esc(title)}</h1>` : ''}</div>`;
+    const errLine = (text) => (text ? `<p class="mi-err" role="alert">${esc(text)}</p>` : '');
+    const spin = (label) => `<div class="mi-loading"><div class="mi-spin" role="status" aria-label="${esc(label || T('loading'))}"></div></div>`;
+    function fit(w) {
+        const c = catOfSum(w.category); if (!B.sum) return '';
+        const cat = catName(w.category);
+        if (!c || !c.budgetCents) return `<p class="by-fit none">${esc(T('by_nocap', { cat }))}</p>`;
+        const left = c.budgetCents - c.spentCents;
+        if (left < 0) return `<p class="by-fit bad">${esc(T('by_already', { cat, v: money(-left) }))}</p>`; // ya iba pasado antes de esta compra
+        if (w.amountCents === null) return `<p class="by-fit ${left > 0 ? 'ok' : 'bad'}">${esc(left >= 0 ? T('by_left', { cat, v: money(left) }) : T('by_over', { cat, v: money(-left) }))}</p>`;
+        return w.amountCents <= left ? `<p class="by-fit ok">${esc(T('by_fit', { cat, v: money(left) }))}</p>` : `<p class="by-fit bad">${esc(T('by_over', { cat, v: money(w.amountCents - left) }))}</p>`;
+    }
+    function allyChip(name) {
+        const m = matchesOf(name);
+        if (m.offers.length) return `<em class="by-chip on">${esc(T(m.offers.length === 1 ? 'by_offer1' : 'by_offers', { n: m.offers.length }))}</em>`;
+        if (m.services.length) return `<em class="by-chip">${esc(T(m.services.length === 1 ? 'by_svc1' : 'by_svcs', { n: m.services.length }))}</em>`;
+        return '';
+    }
+    function summaryCard(list) {
+        const month = list.filter((w) => groupOf(w.due) !== 'later');
+        const total = month.reduce((n, w) => n + (w.amountCents || 0), 0);
+        if (!month.length) return '';
+        const budget = B.sum ? B.sum.budgetTotalCents : 0; const left = B.sum ? B.sum.budgetLeftCents : 0;
+        let line = '';
+        if (B.sum && !budget) line = `<button type="button" class="fc-link" data-act="fin-pf" data-value="bud">${esc(T('by_sum_nobudget'))}</button>`;
+        else if (B.sum) line = left < 0 ? `<p class="by-fit bad">${esc(T('by_sum_already', { v: money(-left) }))}</p>` : total > left ? `<p class="by-fit bad">${esc(T('by_sum_over', { v: money(total - left) }))}</p>` : `<p class="by-fit ok">${esc(T('by_sum_left', { v: money(left) }))}</p>`;
+        return `<section class="mi-card by-sum"><span>${esc(T('by_sum_month'))}</span><strong>${total ? esc(money(total)) : '—'}</strong>${total ? line : `<p class="mi-muted">${esc(T('by_sum_noamount'))}</p>`}</section>`;
+    }
+    function pendingDocs(buys) {
+        const from = new Date(); from.setDate(from.getDate() - 30); const since = iso(from);
+        const miss = buys.filter((b) => b.date >= since && !b.noInvoice && !b.docs.some((d) => d.kind === 'pdf' || d.kind === 'xml'));
+        if (!miss.length) return '';
+        return `<section class="mi-card by-pend"><h3>${esc(miss.length === 1 ? T('by_pend_h1') : T('by_pend_h', { n: miss.length }))}</h3>${miss.slice(0, 3).map(buyRow).join('')}</section>`;
+    }
+    const buyRow = (b) => `<button type="button" class="by-row" data-act="buy-open-buy" data-id="${b.movementId}"><span class="by-body"><b>${esc(b.item)}</b><small>${esc([b.merchant, F().dateLabel(b.date), b.docs.length ? T(b.docs.length === 1 ? 'by_ndocs1' : 'by_ndocs', { n: b.docs.length }) : T('by_nodocs')].filter(Boolean).join(' · '))}</small></span><span class="by-amt">${esc(money(b.amountCents))}</span></button>`;
+    const wantRow = (w) => `<button type="button" class="by-row" data-act="buy-open-item" data-id="${w.id}"><span class="by-ic">${F().catIcon(w.category)}</span><span class="by-body"><b>${esc(w.name)}</b><small>${esc(catName(w.category))}</small>${allyChip(w.name)}</span><span class="by-amt">${w.amountCents === null ? '' : esc(money(w.amountCents))}</span></button>`;
+
+    function listView() {
+        const addBtn = `<button type="button" class="mi-btn small by-add" data-act="buy-add">${IC.plus}<span>${esc(T('by_add'))}</span></button>`;
+        if (!B.data) return head(T('by_title'), '') + (B.error ? `${errLine(B.error)}<button type="button" class="mi-btn block" data-act="buy-retry">${esc(T('by_retry'))}</button>` : offline() ? `<p class="mi-note">${esc(T('by_offline'))}</p>` : spin());
+        const list = wants(); const buys = B.data.buys || [];
+        const groups = ['late', 'week', 'month', 'later'].map((g) => { const items = list.filter((w) => groupOf(w.due) === g); return items.length ? `<h2 class="by-group${g === 'late' ? ' late' : ''}">${esc(T(`by_g_${g}`))}</h2><div class="by-list">${items.map(wantRow).join('')}</div>` : ''; }).join('');
+        const empty = list.length ? '' : `<section class="mi-card by-empty"><span class="by-empty-ic">${IC.bag}</span><h2>${esc(T('by_empty_h'))}</h2><p class="mi-muted">${esc(T('by_empty'))}</p></section>`;
+        const done = buys.length ? `<h2 class="by-group">${esc(T('by_g_done'))}</h2><div class="by-list">${(B.allDone ? buys : buys.slice(0, 3)).map(buyRow).join('')}</div>${buys.length > 3 ? `<button type="button" class="fc-link" data-act="buy-more" aria-expanded="${B.allDone}">${esc(B.allDone ? T('by_less') : T('by_more', { n: buys.length }))}</button>` : ''}` : '';
+        return head(T('by_title'), addBtn) + (offline() ? `<p class="mi-note" role="status">${esc(T('by_offline'))}</p>` : '') + errLine(B.error) + pendingDocs(buys) + summaryCard(list) + empty + groups + done;
+    }
+
+    function formView() {
+        const f = B.form;
+        const chips = [['week', 'by_w_week'], ['month', 'by_w_month'], ['later', 'by_w_later']].map(([id, key]) => `<button type="button" data-act="buy-when" data-value="${id}" aria-pressed="${f.when === id}">${esc(T(key))}</button>`).join('');
+        const cats = F().expenseCats().map((c) => `<button type="button" data-act="buy-cat" data-value="${c}" aria-pressed="${f.category === c}"><span class="by-ci">${F().catIcon(c)}</span><span>${esc(catName(c))}</span></button>`).join('');
+        return back('') + `<form class="mi-card by-form" id="mi-buy-form" novalidate><h2>${esc(T(f.id ? 'by_edit_h' : 'by_new_h'))}</h2>
+            <div class="mi-field"><label for="mi-buy-name">${esc(T('by_new'))}</label><input id="mi-buy-name" type="text" data-bf="name" maxlength="80" autocomplete="off" placeholder="${esc(T('by_name_ph'))}" value="${esc(f.name)}"></div>
+            <div class="mi-field"><label for="mi-buy-amount">${esc(T('by_amount'))}</label><input id="mi-buy-amount" type="text" data-bf="amount" inputmode="decimal" autocomplete="off" placeholder="${esc(T('by_amount_opt'))}" value="${esc(f.amount)}"></div>
+            <div class="mi-field"><span class="by-lbl">${esc(T('by_when'))}</span><div class="fin-chiprow" role="group" aria-label="${esc(T('by_when'))}">${chips}</div></div>
+            <div class="mi-field"><span class="by-lbl">${esc(T('by_cat'))}</span><div class="by-cats" role="group" aria-label="${esc(T('by_cat'))}">${cats}</div></div>
+            ${errLine(f.error)}<button type="submit" class="mi-btn block" ${f.busy ? 'disabled' : ''}>${esc(T(f.id ? 'by_save_edit' : 'by_save'))}</button></form>`;
+    }
+
+    function itemView() {
+        const w = want(); if (!w) { B.page = 'list'; return listView(); }
+        const al = H.allies(); const html = al ? al.wantHtml(w.name, T('by_ask_svc')) : '';
+        const waiting = al && !html && B.loading;
+        const info = [w.amountCents === null ? '' : money(w.amountCents), catName(w.category), T(`by_g_${groupOf(w.due)}`)].filter(Boolean).join(' · ');
+        return back('') + `<section class="mi-card by-item"><h2>${esc(w.name)}</h2><p class="mi-muted">${esc(info)}</p>${fit(w)}<button type="button" class="mi-btn block" data-act="buy-bought">${esc(T('by_bought'))}</button></section>
+            <h2 class="by-group">${esc(T('by_allies'))}</h2>${html ? `<div class="al-off-list">${html}</div>` : `<p class="mi-muted">${esc(T(waiting ? 'by_allies_wait' : 'by_allies_none'))}</p>`}<p class="mi-muted by-priv">${esc(T('by_private'))}</p>
+            <div class="by-actions"><button type="button" class="mi-btn small ghost" data-act="buy-edit">${esc(T('by_edit'))}</button><button type="button" class="mi-btn small ghost" data-act="buy-del-ask">${esc(T('by_remove'))}</button></div>`;
+    }
+
+    function docRow(kind, has, thumb, extra) {
+        const name = T(`by_d_${kind}`);
+        return `<div class="by-doc${has ? ' has' : ''}"><span class="by-di">${thumb ? `<img src="${esc(thumb)}" alt="">` : IC[kind]}</span><span class="by-body"><b>${esc(name)}</b><small>${esc(T(has ? 'by_have' : 'by_missing'))}</small></span>${extra}</div>`;
+    }
+    function docsView() {
+        const rows = KINDS.map((kind) => {
+            const d = B.docs[kind];
+            const extra = d ? `<button type="button" class="by-x" data-act="buy-doc-clear" data-value="${kind}" aria-label="${esc(T('by_doc_rm', { d: T(`by_d_${kind}`) }))}">${IC.x}</button>`
+                : `<button type="button" class="mi-btn small ghost" data-act="buy-doc-pick" data-value="${kind}" aria-label="${esc(T('by_doc_add', { d: T(`by_d_${kind}`) }))}" ${B.reading ? 'disabled' : ''}>${esc(T('by_add'))}</button>`;
+            return docRow(kind, !!d, d && d.thumb, extra);
+        }).join('');
+        const canRead = READABLE.some((k) => B.docs[k]) && !offline();
+        const off = B.data && B.data.docsReady === false ? `<p class="mi-note" role="status">${esc(T('by_docs_off'))}</p>` : '';
+        return back('') + `<section class="mi-card by-docs"><h2>${esc(T('by_docs_h'))}</h2><p class="mi-muted">${esc(B.wantName)} · ${esc(T('by_docs_sub'))}</p>${off}${rows}${errLine(B.error)}
+            ${B.reading ? `<div class="by-reading" role="status"><div class="mi-spin"></div><span>${esc(T('by_reading', { d: T(`by_d_${B.reading}`) }))}</span></div>` : `<button type="button" class="mi-btn block" data-act="buy-read" ${canRead ? '' : 'disabled'}>${esc(T('by_read'))}</button><button type="button" class="fc-link" data-act="buy-manual">${esc(T('by_manual'))}</button>`}
+            <p class="mi-muted by-priv">${esc(T('by_read_note'))}</p></section>`;
+    }
+
+    function reviewView() {
+        const r = B.review;
+        const acc = F().accounts().map((a) => `<button type="button" data-act="buy-acc" data-value="${a}" aria-pressed="${r.account === a}">${esc(F().accName(a))}</button>`).join('');
+        const cats = F().expenseCats().map((c) => `<button type="button" data-act="buy-cat" data-value="${c}" aria-pressed="${r.category === c}"><span class="by-ci">${F().catIcon(c)}</span><span>${esc(catName(c))}</span></button>`).join('');
+        const hint = r.read ? (r.found ? T('by_rev_some') : T('by_rev_none')) : '';
+        const other = r.payTotal && r.payTotal !== r.readTotal ? `<p class="mi-note">${esc(T('by_pay_total', { v: money(r.payTotal) }))} <button type="button" class="fc-link" data-act="buy-use-total">${esc(T('by_use_it'))}</button></p>` : '';
+        const cur = r.otherCurrency ? `<p class="mi-note">${esc(T('by_cur', { c: r.otherCurrency }))}</p>` : '';
+        const inv = S.me && S.me.invoices && S.me.invoices.visible && !r.attachTo ? `<label class="mi-switch"><strong>${esc(T('by_to_inv'))}</strong><input type="checkbox" data-bf="toInv" ${r.toInv ? 'checked' : ''}></label>` : '';
+        return back('') + `<form class="mi-card by-form" id="mi-buy-review" novalidate><h2>${esc(T(r.read && r.found ? 'by_rev_h' : 'by_rev_h_empty'))}</h2>${hint ? `<p class="mi-muted">${esc(hint)}</p>` : ''}${cur}
+            <div class="mi-field"><label for="mi-buy-total">${esc(T('by_f_total'))}</label><input id="mi-buy-total" type="text" class="by-total" data-bf="total" inputmode="decimal" autocomplete="off" value="${esc(r.total)}"></div>${other}
+            <div class="mi-field"><label for="mi-buy-item">${esc(T('by_f_item'))}</label><input id="mi-buy-item" type="text" data-bf="item" maxlength="80" autocomplete="off" value="${esc(r.item)}"></div>
+            <div class="mi-field"><label for="mi-buy-merchant">${esc(T('by_f_merchant'))}</label><input id="mi-buy-merchant" type="text" data-bf="merchant" maxlength="60" autocomplete="off" value="${esc(r.merchant)}"></div>
+            <div class="by-two"><div class="mi-field"><label for="mi-buy-date">${esc(T('by_f_date'))}</label><input id="mi-buy-date" type="date" data-bf="date" value="${esc(r.date)}" max="${today()}"></div>
+            <div class="mi-field"><label for="mi-buy-time">${esc(T('by_f_time'))}</label><input id="mi-buy-time" type="time" data-bf="time" value="${esc(r.time)}"></div></div>
+            <div class="mi-field"><span class="by-lbl">${esc(T('by_f_acc'))}</span><div class="fin-chiprow" role="group" aria-label="${esc(T('by_f_acc'))}">${acc}</div></div>
+            ${r.account === 'cash' ? '' : `<div class="mi-field"><label for="mi-buy-last4">${esc(T('by_f_last4'))}</label><input id="mi-buy-last4" type="text" data-bf="last4" inputmode="numeric" maxlength="4" autocomplete="off" value="${esc(r.last4)}"></div>`}
+            <div class="mi-field"><span class="by-lbl">${esc(T('by_cat'))}</span><div class="by-cats" role="group" aria-label="${esc(T('by_cat'))}">${cats}</div></div>
+            ${inv}${errLine(r.error)}<button type="submit" class="mi-btn block" ${B.saving ? 'disabled' : ''}>${esc(T('by_save_buy'))}</button></form>`;
+    }
+
+    function buyView() {
+        const v = B.buy;
+        if (!v) return back('') + (B.error ? errLine(B.error) : spin());
+        const b = v.buy; const m = v.movement;
+        const paid = b.last4 ? T('by_buy_acc', { a: F().accName(m.account), n: b.last4 }) : F().accName(m.account);
+        const info = [b.merchant, [F().dateLabel(m.date), b.time].filter(Boolean).join(' '), paid, catName(m.category)].filter(Boolean).join(' · ');
+        const by = Object.fromEntries(b.docs.map((d) => [d.kind, d]));
+        const rows = KINDS.map((kind) => {
+            const d = by[kind]; const name = T(`by_d_${kind}`);
+            const extra = d ? `<span class="by-acts"><button type="button" class="mi-btn small ghost" data-act="buy-doc-view" data-value="${kind}">${esc(T('by_view'))}</button><button type="button" class="by-x" data-act="buy-doc-del-ask" data-value="${kind}" aria-label="${esc(`${T('by_del_doc')} ${name}`)}">${IC.x}</button></span>`
+                : v.docsReady ? `<button type="button" class="mi-btn small ghost" data-act="buy-doc-add" data-value="${kind}" aria-label="${esc(T('by_doc_add', { d: name }))}">${esc(T('by_add'))}</button>` : '';
+            return docRow(kind, !!d, '', extra);
+        }).join('');
+        const noInvoice = !by.pdf && !by.xml ? `<button type="button" class="fc-link" data-act="buy-noinv" aria-pressed="${b.noInvoice}">${esc(T(b.noInvoice ? 'by_noinv_on' : 'by_noinv'))}</button>` : '';
+        return back('') + `<section class="mi-card by-item"><h2>${esc(b.item)}</h2><p class="by-big">${esc(money(m.amountCents))}</p><p class="mi-muted">${esc(info)}</p></section><section class="mi-card by-docs">${rows}${noInvoice}${errLine(B.error)}</section>`;
+    }
+
+    function view() {
+        if (B.page === 'form' && B.form) return formView();
+        if (B.page === 'item') return itemView();
+        if (B.page === 'docs') return docsView();
+        if (B.page === 'review' && B.review) return reviewView();
+        if (B.page === 'buy') return buyView();
+        return listView();
+    }
+
+    // ---- ventanas ----
+    function modal(m) {
+        const shell = (inner) => `<div class="mi-modal-bg" role="presentation"><div class="mi-modal" role="dialog" aria-modal="true">${inner}</div></div>`;
+        const two = (yesAct, yesText, attrs) => `<div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('cancel'))}</button><button type="button" class="mi-btn danger" data-act="${yesAct}"${attrs || ''}>${esc(yesText)}</button></div>`;
+        if (m.type === 'buy-del') return shell(`<h2>${esc(T('by_remove_ask', { n: m.name }))}</h2>${two('buy-del-do', T('by_remove_yes'))}`);
+        if (m.type === 'buy-docdel') return shell(`<h2>${esc(T('by_del_doc_ask', { d: T(`by_d_${m.kind}`) }))}</h2>${two('buy-doc-del-do', T('by_del_doc_yes'), ` data-value="${m.kind}"`)}`);
+        if (m.type === 'buy-dup') return shell(`<h2>${esc(T('by_dup_h'))}</h2><p class="mi-muted" style="margin:0">${esc(T('by_dup', { v: money(m.existing.amountCents), cat: catName(m.existing.category) }))}</p><button type="button" class="mi-btn block" data-act="buy-same">${esc(T('by_dup_same'))}</button><button type="button" class="mi-btn ghost block" data-act="buy-other">${esc(T('by_dup_other'))}</button>`);
+        if (m.type === 'buy-view') {
+            const name = T(`by_d_${m.kind}`);
+            const body = !m.url ? (m.error ? errLine(m.error) : spin()) : m.mime.startsWith('image/') ? `<div class="fin-ticket"><img src="${esc(m.url)}" alt="${esc(name)}"></div>`
+                : m.mime === 'application/pdf' ? `${navigator.pdfViewerEnabled === true ? `<iframe class="by-pdf" src="${esc(m.url)}#view=FitH" title="${esc(name)}"></iframe>` : `<a class="mi-btn block" href="${esc(m.url)}" target="_blank" rel="noopener">${esc(T('by_open_pdf'))}</a>`}<a class="mi-btn ghost block" href="${esc(m.url)}" download="documento.pdf">${esc(T('by_download'))}</a>`
+                    : `<a class="mi-btn ghost block" href="${esc(m.url)}" download="factura.xml">${esc(T('by_download'))}</a>`;
+            return shell(`<h2>${esc(name)}</h2>${body}<button type="button" class="mi-btn ghost block" data-act="modal-close">${esc(T('by_close'))}</button>`);
+        }
+        return '';
+    }
+
+    // ---- archivos ----
+    function pickFile(kind, done) {
+        const el = document.createElement('input'); el.type = 'file'; el.accept = ACCEPT[kind]; el.hidden = true;
+        el.addEventListener('change', () => { const file = el.files && el.files[0]; el.remove(); if (file) prepare(kind, file).then(done).catch((e) => { H.toast(T(e && e.code ? `e_${e.code}` : 'e_DOC_BAD')); }); });
+        document.body.appendChild(el); el.click();
+    }
+    const asDataUrl = (blob) => new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = no; fr.readAsDataURL(blob); });
+    // una foto se reduce en el teléfono (máx. 1600 px, JPEG); un PDF o un XML van tal cual
+    async function prepare(kind, file) {
+        const name = String(file.name || '').toLowerCase(); const type = String(file.type || '').toLowerCase();
+        if (kind === 'xml') { if (!/\.xml$/.test(name) && !/xml/.test(type)) throw { code: 'DOC_TYPE' }; if (file.size > 1024 * 1024) throw { code: 'XML_TOO_BIG' }; return { blob: file, type: 'application/xml', thumb: '' }; }
+        if (type === 'application/pdf' || /\.pdf$/.test(name)) { if (kind === 'photo') throw { code: 'DOC_TYPE' }; if (file.size > 3 * 1024 * 1024) throw { code: 'DOC_TOO_BIG' }; return { blob: file, type: 'application/pdf', thumb: '' }; }
+        if (kind === 'pdf') throw { code: 'DOC_TYPE' };
+        const url = await asDataUrl(file);
+        const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; }).catch(() => { throw { code: 'DOC_BAD' }; });
+        const draw = (max, q) => { const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight)); const cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(img.naturalWidth * k)); cv.height = Math.max(1, Math.round(img.naturalHeight * k)); const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(img, 0, 0, cv.width, cv.height); return cv; };
+        // un ticket largo se deja más alto para que las letras chicas se sigan leyendo
+        const tall = img.naturalHeight > img.naturalWidth * 1.8;
+        const blob = await new Promise((ok) => draw(tall ? 2600 : 1800, 0.85).toBlob(ok, 'image/jpeg', 0.85));
+        if (!blob) throw { code: 'DOC_BAD' };
+        return { blob, type: 'image/jpeg', thumb: draw(120, 0.7).toDataURL('image/jpeg', 0.7) };
+    }
+
+    // ---- leer ----
+    const blankReview = () => ({ total: '', item: B.wantName, merchant: '', date: today(), time: '', account: 'cash', last4: '', category: B.wantCategory, read: false, found: false, readTotal: 0, payTotal: 0, otherCurrency: '', toInv: false, attachTo: 0, uid: F().newUid(), error: '' });
+    async function readDocs() {
+        const run = ++B.run; const got = {}; B.error = '';
+        for (const kind of READABLE) {
+            const d = B.docs[kind]; if (!d) continue;
+            B.reading = kind; paint();
+            try { const out = await H.api('POST', `/fin/buy/read?kind=${kind}`, d.blob, d.type); got[kind] = out.fields || {}; }
+            catch (e) { if (run !== B.run) return; if (H.fail(e, true)) return; H.toast(`${T(`by_d_${kind}`)}: ${H.errText(e)}`); }
+            if (run !== B.run || B.page !== 'docs') return;
+        }
+        B.reading = '';
+        const pick = (field) => { for (const kind of ORDER[field]) if (got[kind] && got[kind][field] !== undefined) return got[kind][field]; return ''; };
+        const r = blankReview(); r.read = true;
+        const total = pick('totalCents'); const date = pick('date'); const account = pick('account');
+        r.found = !!(total || pick('merchant') || date);
+        if (total) { r.total = F().shortAmount(total); r.readTotal = total; }
+        if (got.ticket_pay && got.ticket_pay.totalCents) r.payTotal = got.ticket_pay.totalCents;
+        r.merchant = pick('merchant') || ''; if (date) r.date = date; r.time = pick('time') || '';
+        if (account) r.account = account; const last4 = pick('last4'); if (last4) { r.last4 = last4; if (!account) r.account = 'debit'; }
+        r.otherCurrency = (got.xml && got.xml.otherCurrency) || '';
+        if (!r.category) r.category = pick('category') || 'other_exp';
+        B.review = r; B.page = 'review'; paint(); window.scrollTo(0, 0);
+    }
+
+    // ---- guardar ----
+    async function submitForm() {
+        const f = B.form; if (!f || f.busy) return;
+        if (!f.name.trim()) { f.error = T('e_WANT_NAME'); paint(); return; }
+        if (f.amount.trim() && F().parseAmount(f.amount) === null) { f.error = T('e_AMOUNT'); paint(); return; }
+        f.busy = true; f.error = ''; paint();
+        const body = { uid: f.uid, name: f.name, amount: f.amount.trim() ? F().normAmount(f.amount) : '', due: f.keepDue && f.when === f.whenWas ? f.due : dueFor(f.when), category: f.category };
+        try {
+            const out = await H.api(f.id ? 'PUT' : 'POST', f.id ? `/fin/buy/wants/${f.id}` : '/fin/buy/wants', body);
+            if (B.data) { B.data.wants = B.data.wants.filter((w) => w.id !== out.want.id).concat(out.want); }
+            B.form = null; B.page = f.id ? 'item' : 'list'; B.wantId = out.want.id; B.stale = true; H.toast(T('by_added')); paint(); window.scrollTo(0, 0); load(true);
+        } catch (e) { if (H.fail(e, true)) return; f.busy = false; f.error = H.errText(e); paint(); }
+    }
+    async function submitBuy(extra) {
+        const r = B.review; if (!r || B.saving) return;
+        if (F().parseAmount(r.total) === null) { r.error = T('e_AMOUNT'); paint(); return; }
+        if (!r.item.trim()) { r.error = T('e_WANT_NAME'); paint(); return; }
+        if (r.account !== 'cash' && r.last4 && !/^\d{4}$/.test(r.last4)) { r.error = T('e_CARD_LAST4'); paint(); return; }
+        B.saving = true; r.error = ''; paint();
+        const body = { uid: r.uid, amount: F().normAmount(r.total), category: r.category, account: r.account, date: r.date, item: r.item, merchant: r.merchant, time: r.time, last4: r.account === 'cash' ? '' : r.last4, wantId: B.wantId, ...(extra || {}) };
+        let out;
+        try { out = await H.api('POST', '/fin/buy/buys', body); }
+        catch (e) {
+            B.saving = false;
+            if (H.fail(e, true)) return;
+            if (e.code === 'DUPLICATE_SUSPECT' && e.existing) { S.modal = { type: 'buy-dup', existing: e.existing }; H.render(); return; }
+            r.error = H.errText(e); paint(); return;
+        }
+        const id = out.movement.id; const failed = [];
+        if (out.docsReady) {
+            for (const kind of KINDS) {
+                const d = B.docs[kind]; if (!d) continue;
+                try { await H.api('PUT', `/fin/buy/buys/${id}/docs/${kind}`, d.blob, d.type); } catch (e) { if (e && e.code === 'UNAUTHENTICATED') { H.fail(e); return; } failed.push(T(`by_d_${kind}`)); }
+            }
+        }
+        const toInv = r.toInv ? await passToInvoices(r, id) : '';
+        F().touched();
+        B.saving = false; B.docs = {}; B.review = null; B.wantId = 0; B.stale = true;
+        H.toast(failed.length ? T('by_doc_fail', { d: failed.join(', ') }) : toInv === 'ok' ? T('by_saved_inv') : toInv === 'rfc' ? T('by_inv_rfc') : toInv === 'fail' ? T('by_inv_fail') : T('by_saved'));
+        openBuy(id); load(true);
+    }
+    // la misma compra en Facturas, para pedir su factura: gasto rápido y sus documentos (el XML se revisa allá). Ahí mismo se recuerda, así que aquí ya no se avisa
+    async function passToInvoices(r, movementId) {
+        try {
+            const out = await H.api('POST', '/inv/expenses/quick', { uid: F().newUid(), merchant: (r.merchant || r.item).slice(0, 60), amount: F().normAmount(r.total), purchasedOn: r.date, payMethod: r.account });
+            const exp = out.expense.id;
+            for (const [kind, num] of [['ticket_buy', '1'], ['ticket_pay', '1'], ['pdf', '1'], ['photo', 'new']]) {
+                const d = B.docs[kind]; if (!d) continue;
+                try { await H.api('PUT', `/inv/expenses/${exp}/docs/${kind}/${num}`, d.blob, d.type); } catch { /* ese documento queda solo en Finanzas */ }
+            }
+            try { await H.api('PUT', `/fin/buy/buys/${movementId}`, { noInvoice: true }); } catch { /* se avisará también desde Finanzas */ }
+            return 'ok';
+        } catch (e) { return e && e.code === 'ENTITY' ? 'rfc' : 'fail'; }
+    }
+    async function openBuy(id) {
+        B.page = 'buy'; B.buyId = id; B.buy = null; B.error = ''; paint(); window.scrollTo(0, 0);
+        try { const out = await H.api('GET', `/fin/buy/buys/${id}`); if (B.buyId !== id) return; B.buy = out; } catch (e) { if (H.fail(e, true)) return; if (B.buyId !== id) return; B.error = H.errText(e); }
+        paint();
+    }
+    async function addSavedDoc(kind) {
+        const id = B.buyId;
+        pickFile(kind, async (d) => {
+            try { const out = await H.api('PUT', `/fin/buy/buys/${id}/docs/${kind}`, d.blob, d.type); if (B.buy && B.buyId === id) { B.buy.buy = out.buy; B.error = ''; } B.stale = true; F().touched(); }
+            catch (e) { if (H.fail(e, true)) return; B.error = H.errText(e); }
+            paint();
+        });
+    }
+    async function viewDoc(kind) {
+        const id = B.buyId; const m = { type: 'buy-view', kind, url: '', mime: '', error: '' }; S.modal = m; H.render();
+        try {
+            const res = await H.rawGet(`/fin/buy/buys/${id}/docs/${kind}`);
+            if (!res.ok) throw { code: 'NO_FILE' };
+            const blob = await res.blob(); m.mime = blob.type || '';
+            m.url = m.mime.startsWith('image/') ? await asDataUrl(blob) : URL.createObjectURL(blob);
+        } catch (e) { m.error = H.errText(e); }
+        if (S.modal === m) H.render();
+    }
+
+    // ---- eventos ----
+    function goList() { Object.assign(B, { page: 'list', form: null, docs: {}, review: null, dup: null, buy: null, buyId: 0, reading: '', error: '', saving: false }); B.run += 1; paint(); window.scrollTo(0, 0); if (B.stale) load(); }
+    async function click(act, el) {
+        const v = el.dataset.value; const id = Number(el.dataset.id) || 0;
+        switch (act) {
+            case 'buy-open': F().open({ sec: 'buy' }); break; // desde la campana
+            case 'buy-open-buy': if (!onScreen()) F().goSec('buy'); openBuy(id); break; // desde «Movimientos» o desde la lista
+            case 'buy-retry': B.error = ''; load(true); paint(); break;
+            case 'buy-more': B.allDone = !B.allDone; paint(); break;
+            case 'buy-add': B.form = { id: 0, uid: F().newUid(), name: '', amount: '', when: 'month', category: 'other_exp', due: '', keepDue: false, error: '', busy: false }; B.page = 'form'; paint(); window.scrollTo(0, 0); { const i = document.getElementById('mi-buy-name'); if (i) i.focus(); } break;
+            case 'buy-open-item': B.wantId = id; B.page = 'item'; paint(); window.scrollTo(0, 0); break;
+            case 'buy-back': if ((B.page === 'docs') && want()) { B.page = 'item'; B.docs = {}; B.error = ''; B.reading = ''; B.run += 1; paint(); } else if (B.page === 'review') { B.page = 'docs'; B.review = null; paint(); } else if (B.page === 'form' && B.form && B.form.id) { B.form = null; B.page = 'item'; paint(); } else goList(); break;
+            case 'buy-edit': { const w = want(); if (!w) break; B.form = { id: w.id, uid: w.uid, name: w.name, amount: w.amountCents === null ? '' : F().shortAmount(w.amountCents), when: whenOf(w.due), whenWas: whenOf(w.due), category: w.category, due: w.due, keepDue: true, error: '', busy: false }; B.page = 'form'; paint(); window.scrollTo(0, 0); break; }
+            case 'buy-when': if (B.form) { B.form.when = v; paint(); } break;
+            case 'buy-cat': if (B.page === 'form' && B.form) B.form.category = v; else if (B.review) B.review.category = v; paint(); break;
+            case 'buy-acc': if (B.review) { B.review.account = v; paint(); } break;
+            case 'buy-del-ask': { const w = want(); if (w) { S.modal = { type: 'buy-del', name: w.name }; H.render(); } break; }
+            case 'buy-del-do': S.modal = null; try { await H.api('DELETE', `/fin/buy/wants/${B.wantId}`); if (B.data) B.data.wants = B.data.wants.filter((w) => w.id !== B.wantId); H.toast(T('by_removed')); F().touched(); goList(); } catch (e) { if (H.fail(e)) return; H.render(); } break;
+            case 'buy-bought': { const w = want(); if (!w) break; B.wantName = w.name; B.wantCategory = w.category; B.wantAmount = w.amountCents; B.docs = {}; B.error = ''; B.page = 'docs'; paint(); window.scrollTo(0, 0); break; }
+            case 'buy-doc-pick': pickFile(v, (d) => { if (B.page !== 'docs') return; B.docs[v] = d; B.error = ''; paint(); }); break;
+            case 'buy-doc-clear': delete B.docs[v]; paint(); break;
+            case 'buy-read': readDocs(); break;
+            case 'buy-manual': { const r = blankReview(); if (B.wantAmount) r.total = F().shortAmount(B.wantAmount); B.review = r; B.page = 'review'; paint(); window.scrollTo(0, 0); break; }
+            case 'buy-use-total': if (B.review) { B.review.total = F().shortAmount(B.review.payTotal); B.review.readTotal = B.review.payTotal; paint(); } break;
+            case 'buy-same': { const m = S.modal; S.modal = null; H.render(); if (m && m.existing) { B.review.attachTo = m.existing.id; submitBuy({ attachTo: m.existing.id }); } break; }
+            case 'buy-other': S.modal = null; H.render(); submitBuy({ force: true }); break;
+            case 'buy-doc-add': addSavedDoc(v); break;
+            case 'buy-doc-view': viewDoc(v); break;
+            case 'buy-doc-del-ask': S.modal = { type: 'buy-docdel', kind: v }; H.render(); break;
+            case 'buy-doc-del-do': S.modal = null; try { const out = await H.api('DELETE', `/fin/buy/buys/${B.buyId}/docs/${v}`); if (B.buy) B.buy.buy = out.buy; B.stale = true; F().touched(); } catch (e) { if (H.fail(e)) return; } H.render(); break;
+            case 'buy-noinv': if (B.buy) { try { const out = await H.api('PUT', `/fin/buy/buys/${B.buyId}`, { noInvoice: !B.buy.buy.noInvoice }); B.buy.buy = out.buy; B.stale = true; } catch (e) { if (H.fail(e)) return; } paint(); } break;
+            default: break;
+        }
+    }
+    function submit(form) { if (form.id === 'mi-buy-form') submitForm(); else if (form.id === 'mi-buy-review') submitBuy(); }
+    // al escribir solo se guarda el dato (sin repintar, así no se pierde el cursor)
+    function input(event) {
+        const el = event.target; const bf = el.dataset && el.dataset.bf; if (!bf) return false;
+        const cash = () => { el.value = el.value.replace(/[^\d.,$\s]/g, '').slice(0, 20); return el.value; };
+        const f = B.form; const r = B.review;
+        if (B.page === 'form' && f) { if (bf === 'name') f.name = el.value; else if (bf === 'amount') f.amount = cash(); }
+        else if (r) {
+            if (bf === 'total') r.total = cash(); else if (bf === 'item') r.item = el.value; else if (bf === 'merchant') r.merchant = el.value; else if (bf === 'date') r.date = el.value; else if (bf === 'time') r.time = el.value;
+            else if (bf === 'last4') { el.value = el.value.replace(/\D+/g, '').slice(0, 4); r.last4 = el.value; } else if (bf === 'toInv') r.toInv = el.checked;
+        }
+        return true;
+    }
+
+    return { view, after, enter, stale, reset, click, submit, input, change: input, modal };
+};
+})();

@@ -11,7 +11,7 @@
 
 const TXT = {
     es: {
-        svn_umbral: 'Umbral', svn_umbral_aria: 'Volver a Umbral, el menú inicial', svn_fin_ana: 'Análisis', svn_fin_add: 'Anotar', svn_fin_mov: 'Movimientos',
+        svn_umbral: 'Umbral', svn_umbral_aria: 'Volver a Umbral, el menú inicial', svn_fin_ana: 'Análisis', svn_fin_add: 'Anotar', svn_fin_buy: 'Compras', svn_fin_mov: 'Movimientos',
         h_s_svn_t: 'Volver a Umbral', h_s_svn_w: 'Este botón te regresa al menú inicial de la app, donde están todos tus servicios. Los demás botones de abajo son las secciones de este servicio.', h_s_svn_e: 'Terminas de revisar tus cosas y vuelves a Inicio.',
         svn_fin: 'Finanzas', svn_inv: 'Facturas', svn_inv_alerts: 'Avisos', svn_inv_ents: 'Negocios', svn_inv_rules: 'Reglas', svn_sp_list: 'Espacios', svn_learn: 'Aprender',
         svn_sp_exp: 'Gastos', svn_sp_bal: 'Cuentas', svn_sp_goals: 'Metas', svn_sp_people: 'Personas', svn_sp_log: 'Historial',
@@ -24,7 +24,7 @@ const TXT = {
         m_learn_back: 'Vuelve a la lista de videos y guías.', m_learn_back_e: 'Para ver todos tus videos.',
     },
     en: {
-        svn_umbral: 'Umbral', svn_umbral_aria: 'Back to Umbral, the main menu', svn_fin_ana: 'Analysis', svn_fin_add: 'Add', svn_fin_mov: 'Entries',
+        svn_umbral: 'Umbral', svn_umbral_aria: 'Back to Umbral, the main menu', svn_fin_ana: 'Analysis', svn_fin_add: 'Add', svn_fin_buy: 'To buy', svn_fin_mov: 'Entries',
         h_s_svn_t: 'Back to Umbral', h_s_svn_w: 'This button takes you back to the main menu of the app, where all your services are. The other buttons below are the sections of this service.', h_s_svn_e: 'You finish checking your things and go back to Home.',
         svn_fin: 'Finances', svn_inv: 'Invoices', svn_inv_alerts: 'Alerts', svn_inv_ents: 'Merchants', svn_inv_rules: 'Rules', svn_sp_list: 'Spaces', svn_learn: 'Learn',
         svn_sp_exp: 'Expenses', svn_sp_bal: 'Balances', svn_sp_goals: 'Goals', svn_sp_people: 'People', svn_sp_log: 'History',
@@ -46,6 +46,7 @@ const IC = {
     wallet: svg('<path d="M3 7a2 2 0 0 1 2-2h13v4"/><path d="M3 7v11a2 2 0 0 0 2 2h14a1 1 0 0 0 1-1v-4"/><path d="M21 9h-5a2 2 0 0 0 0 4h5z"/>'),
     target: svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>'),
     plus: svg('<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>'),
+    bag: svg('<path d="M5 8h14l-1 13H6z"/><path d="M9 8a3 3 0 0 1 6 0"/>'),
     receipt: svg('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>'),
     bell: svg('<path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7"/><path d="M10 20a2 2 0 0 0 4 0"/>'),
     building: svg('<path d="M4 21V5l8-2v18"/><path d="M12 9h8v12"/><path d="M8 8h.01M8 12h.01M8 16h.01M16 13h.01M16 17h.01"/>'),
@@ -79,11 +80,12 @@ window.MiSvcNav = function MiSvcNav(H) {
     function itemsFor(svc) {
         const x = m();
         if (svc === 'fin') {
-            // Análisis · Anotar · Movimientos (Daniel, 2026-12-25): lo que se llena una sola vez vive en Mi perfil, desde el botón de arriba
+            // Análisis · Anotar · Compras («Por comprar», 2026-12-26) · Movimientos (Daniel, 2026-12-25): lo que se llena una sola vez vive en Mi perfil, desde el botón de arriba
             const st = x.fin.navState();
             const sec = (id, key, icon) => ({ act: 'fin-sec', data: { value: id }, label: T(key), icon, current: st.sec === id });
             if (!st.ready) return { name: T('svn_fin'), items: [{ ...sec('ana', 'svn_fin_ana', IC.summary), current: true }] };
-            return { name: T('svn_fin'), items: [sec('ana', 'svn_fin_ana', IC.summary), sec('add', 'svn_fin_add', IC.plus), sec('mov', 'svn_fin_mov', IC.list)] };
+            const items = [sec('ana', 'svn_fin_ana', IC.summary), sec('add', 'svn_fin_add', IC.plus), sec('buy', 'svn_fin_buy', IC.bag), sec('mov', 'svn_fin_mov', IC.list)];
+            return { name: T('svn_fin'), items: x.buy ? items : items.filter((i) => i.data.value !== 'buy') };
         }
         if (svc === 'inv') {
             const st = x.inv.navState();

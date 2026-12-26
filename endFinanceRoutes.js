@@ -269,6 +269,9 @@ module.exports = function registerEndFinanceRoutes(app, deps) {
         res.json({ ok: true });
     });
 
+    // «Por comprar» (2026-12-26): la lista de compras, leer el ticket y «Ya lo compré» (endFinanceBuyRoutes.js), con la misma puerta de Finanzas
+    require('./endFinanceBuyRoutes')(app, { fin, read, gate, mid, midWrite, limiter, bad, idOf, personId, reader: require('./endConstanciaReader') });
+
     // (Ya no hay barrido cada hora: antes borraba a quien llevaba 90 días con el servicio en pausa; sin pausa por negocio nadie pierde sus datos solo.)
 
     return { meSummary, info };

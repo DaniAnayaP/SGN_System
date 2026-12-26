@@ -43,7 +43,7 @@ const TXT = {
         f_consent_legal: '[POR CONFIRMAR con abogado] Aquí irá el aviso de privacidad de Finanzas personales.', f_consent_link: 'Ver el aviso de privacidad de SGN', f_consent_check: 'Leí y acepto', f_consent_btn: 'Aceptar y empezar',
         f_inc_by_cat: 'De dónde entró', f_no_exp: 'No hay gastos en este mes.', f_filter_label: 'Mostrar', f_filter_all: 'Todos', f_filter_inc: 'Ingresos', f_filter_exp: 'Gastos', f_pending_tag: 'Pendiente de enviar',
         f_acc_cash: 'Efectivo', f_acc_debit: 'Débito', f_acc_credit: 'Tarjeta de crédito',
-        f_mov_none: 'No hay movimientos en este periodo.', f_edit: 'Editar', f_del: 'Borrar', f_ticket: 'Ticket', f_with_ticket: 'con ticket', f_download: 'Descargar mis movimientos', f_downloaded: 'Descarga lista.',
+        f_mov_none: 'No hay movimientos en este periodo.', f_edit: 'Editar', f_del: 'Borrar', f_ticket: 'Ticket', f_docs: 'Documentos', f_with_ticket: 'con ticket', f_download: 'Descargar mis movimientos', f_downloaded: 'Descarga lista.',
         f_del_ask: '¿Borrar este movimiento? No se puede deshacer.', f_del_yes: 'Sí, borrar', f_deleted: 'Movimiento borrado.',
         f_edit_title: 'Editar movimiento', f_kind_exp: 'Gasto', f_kind_inc: 'Ingreso', f_kind_pay: 'Abonar', f_kind_label: 'Qué vas a anotar',
         f_amount: 'Monto', f_in_q: '¿En qué?', f_from_q: '¿De qué?', f_paid_with: '¿Con qué pagaste?', f_went_to: '¿A dónde entró?',
@@ -122,7 +122,7 @@ const TXT = {
         f_consent_legal: '[POR CONFIRMAR con abogado] The Personal finances privacy notice will go here.', f_consent_link: 'See the SGN privacy notice', f_consent_check: 'I have read and accept', f_consent_btn: 'Accept and start',
         f_inc_by_cat: 'Where it came from', f_no_exp: 'There are no expenses this month.', f_filter_label: 'Show', f_filter_all: 'All', f_filter_inc: 'Income', f_filter_exp: 'Expenses', f_pending_tag: 'Waiting to send',
         f_acc_cash: 'Cash', f_acc_debit: 'Debit', f_acc_credit: 'Credit card',
-        f_mov_none: 'There are no entries in this period.', f_edit: 'Edit', f_del: 'Delete', f_ticket: 'Receipt', f_with_ticket: 'with receipt', f_download: 'Download my entries', f_downloaded: 'Download ready.',
+        f_mov_none: 'There are no entries in this period.', f_edit: 'Edit', f_del: 'Delete', f_ticket: 'Receipt', f_docs: 'Documents', f_with_ticket: 'with receipt', f_download: 'Download my entries', f_downloaded: 'Download ready.',
         f_del_ask: 'Delete this entry? It cannot be undone.', f_del_yes: 'Yes, delete', f_deleted: 'Entry deleted.',
         f_edit_title: 'Edit entry', f_kind_exp: 'Expense', f_kind_inc: 'Income', f_kind_pay: 'Pay or add', f_kind_label: 'What you are going to note',
         f_amount: 'Amount', f_in_q: 'What on?', f_from_q: 'From what?', f_paid_with: 'How did you pay?', f_went_to: 'Where did it go?',
@@ -192,6 +192,7 @@ const TXT = {
 const svg = (inner) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
 const COIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="24" height="24"><circle cx="12" cy="12" r="8.5"/><path d="M14.6 9.2c-.5-.8-1.5-1.2-2.6-1.2-1.5 0-2.6.8-2.6 1.9 0 2.7 5.3 1.3 5.3 4 0 1.1-1.2 2-2.7 2-1.2 0-2.3-.5-2.8-1.4M12 6.6V8m0 8v1.4"/></svg>';
 const DOTS = '<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>';
+const CLIP_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5 12.2 19.3a5 5 0 0 1-7.1-7.1l8.5-8.5a3.4 3.4 0 0 1 4.8 4.8l-8.5 8.5a1.8 1.8 0 0 1-2.5-2.5l7.8-7.8"/></svg>';
 const CAT_IC = {
     food: svg('<path d="M7 3v8M4 3v5a3 3 0 0 0 6 0V3M7 11v10M17 3c-2 1-3 4-3 8h3v10"/>'),
     eating_out: svg('<path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10h2a2.5 2.5 0 0 1 0 5h-2M8 3v3M12 3v3"/>'),
@@ -374,7 +375,7 @@ window.MiFin = function MiFin(H) {
         if (seq === F.seq && S.view === 'fin' && !S.modal) H.render();
     }
     // Después de guardar o borrar: todo lo cargado quedó viejo (se vuelve a pedir cuando se vea)
-    const invalidate = () => { F.ver += 1; Object.values(F.data).forEach((d) => { d.stale = true; d.err = ''; }); };
+    const invalidate = () => { F.ver += 1; Object.values(F.data).forEach((d) => { d.stale = true; d.err = ''; }); if (H.buy && H.buy()) H.buy().stale(); };
     const changed = () => { invalidate(); if (S.view === 'fin' && !S.modal) H.render(); };
     function waiting(name, key) {
         const d = F.data[name];
@@ -408,7 +409,8 @@ window.MiFin = function MiFin(H) {
             const on = row.querySelector('[aria-pressed="true"]');
             if (on && (on.offsetLeft < row.scrollLeft || on.offsetLeft + on.offsetWidth > row.scrollLeft + row.clientWidth)) { row.scrollLeft = Math.max(0, on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2); keptX[row.dataset.keepx] = row.scrollLeft; }
         });
-        if (S.view === 'fin') load();
+        if (S.view !== 'fin') return;
+        if (F.sec === 'buy') { if (H.buy && H.buy() && F.status && F.status.consent) H.buy().after(); } else load();
     }
 
     // Deja la pantalla como al entrar. opts = { sec, tab } cuando se llega directo (Inicio: «Gasto» o «Ingreso»; Cuenta: «Mi perfil»)
@@ -417,6 +419,7 @@ window.MiFin = function MiFin(H) {
         S.view = 'fin'; Object.assign(F, { sec: o.sec || 'ana', ana: 'gen', part: '', page: 'main', range: 'm', off: 0, catMonth: curMonth(), filter: 'all', openDays: {}, openMonths: {}, pfBack: null, prevSec: 'ana', pfDirect: false, form: null, addTab: o.tab || 'expense', panel: '', item: null, itemForm: null, pay: null, goalNew: null, goalAdd: null, bud: null, error: '' });
         Object.keys(keptX).forEach((k) => delete keptX[k]);
         invalidate(); loadQueue();
+        if (o.sec === 'buy' && H.buy && H.buy()) H.buy().enter();
         const c = cachedStatus();
         if (c && !F.status) F.status = { ...c, offlineCache: true };
         if (F.status) F.currency = F.status.currency || 'MXN';
@@ -535,7 +538,9 @@ window.MiFin = function MiFin(H) {
         const sub = [m.note ? catName(m.category) : '', accName(m.account), m.hasReceipt ? T('f_with_ticket') : ''].filter(Boolean).join(' · ');
         const tag = m.item ? `<em class="fin-tag link">${esc(m.note === m.item.name ? T(`f_d_kind_${m.item.kind}`) : m.item.name)}</em>` : '';
         const act = (name, key, cls) => `<button type="button"${cls ? ` class="${cls}"` : ''} data-act="${name}" data-id="${m.id}">${esc(T(key))}</button>`;
-        const acts = `${paused() || m.item ? '' : act('fin-edit', 'f_edit')}${m.hasReceipt ? act('fin-ticket', 'f_ticket') : ''}${act('fin-del-ask', 'f_del', 'danger')}`;
+        // una compra de «Por comprar»: desde aquí se abren sus documentos
+        const bought = typeof m.buyDocs === 'number' && H.buy ? `<button type="button" class="by-clip" data-act="buy-open-buy" data-id="${m.id}" aria-label="${esc(T('f_docs'))}">${CLIP_IC}${m.buyDocs ? `<span>${m.buyDocs}</span>` : ''}</button>` : ''; // clip + cuántos: cabe junto a Editar y Borrar
+        const acts = `${paused() || m.item ? '' : act('fin-edit', 'f_edit')}${m.hasReceipt ? act('fin-ticket', 'f_ticket') : ''}${bought}${act('fin-del-ask', 'f_del', 'danger')}`;
         return `<div class="fin-li"><div><b>${esc(m.note || catName(m.category))}</b><small>${tag}${esc(sub)}</small><div class="fin-acts">${acts}</div></div><span class="fin-amt ${m.kind === 'income' ? 'in' : ''}">${sign}${esc(money(m.amountCents))}</span></div>`;
     }
     // Un renglón cerrado (un día o, en «Año», un mes): su nombre, una barra contra el más grande y cuánto
@@ -739,7 +744,8 @@ window.MiFin = function MiFin(H) {
         const banner = st.paused ? `<div class="fin-banner" role="status"><b>${esc(T('f_paused_title'))}</b> ${esc(T('f_paused_body', { n: st.daysLeft == null ? KEEP_DAYS : st.daysLeft }))}</div>` : '';
         const off = offline() ? `<p class="mi-note" role="status">${esc(T('f_offline'))}</p>` : '';
         if (!st.consent) return `<main class="mi-main"><h1 class="mi-sr">${esc(T('f_title'))}</h1>${pill}${banner}${off}${consentView()}</main>`;
-        const body = F.sec === 'add' ? addView() : F.sec === 'mov' ? movView() : F.sec === 'prof' ? profView() : anaView();
+        const buy = F.sec === 'buy' && H.buy ? H.buy() : null; // «Por comprar» vive en mi-buy.js
+        const body = buy ? buy.view() : F.sec === 'add' ? addView() : F.sec === 'mov' ? movView() : F.sec === 'prof' ? profView() : anaView();
         return `<main class="mi-main">${pill}${banner}${off}${F.error ? `<p class="mi-err" role="alert">${esc(F.error)}</p>` : ''}${body}</main>`;
     }
 
@@ -1086,6 +1092,7 @@ window.MiFin = function MiFin(H) {
     function goSec(sec) {
         if (F.form && F.form.id) F.form = null; // una edición a medias se deja
         Object.assign(F, { page: 'main', item: null, itemForm: null, pay: null, goalNew: null, goalAdd: null, bud: null, part: '', panel: '', pfDirect: false, sec });
+        if (sec === 'buy' && H.buy && H.buy()) H.buy().enter();
         H.render(); window.scrollTo(0, 0);
     }
     function openPart(part) {
@@ -1213,6 +1220,8 @@ window.MiFin = function MiFin(H) {
     // al volver la señal: si lo que se veía venía de la memoria del aparato, se vuelve a preguntar
     window.addEventListener('online', () => { if (S.token && visible()) { loadQueue(); sync(); if (S.view === 'fin') { if (F.status && F.status.offlineCache) refresh(); else H.render(); } } });
     window.addEventListener('offline', () => { if (S.view === 'fin') H.render(); });
-    return { visible, tile, logo, view, modal, click, submit, after, catName, input: (event) => field(event.target), change: (event) => field(event.target), afterMe, reset, purgeLocal, open, openProfile, quickAdd, quickSave, quickKit, sync, pendingCount, dataCard, navState };
+    // lo que «Por comprar» (mi-buy.js) usa de Finanzas: el mismo dinero, las mismas categorías y cuentas; `touched` = algo cambió (lo cargado se vuelve a pedir)
+    const kit = { money, accName, dateLabel, catIcon: (c) => CAT_IC[c] || '', expenseCats: () => EXPENSE.slice(), accounts: () => ACCOUNTS.slice(), shortAmount: (cents) => shortText(cents), parseAmount, normAmount, newUid: () => newUid(), goSec, touched: invalidate };
+    return { visible, tile, logo, view, modal, click, submit, after, catName, input: (event) => field(event.target), change: (event) => field(event.target), afterMe, reset, purgeLocal, open, openProfile, quickAdd, quickSave, quickKit, sync, pendingCount, dataCard, navState, ...kit };
 };
 })();

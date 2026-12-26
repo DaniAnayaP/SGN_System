@@ -151,7 +151,7 @@ window.MiAllies = function MiAllies(H) {
     const { S, T, esc } = H;
     H.addTexts('es', TXT.es); H.addTexts('en', TXT.en);
     // classes: las clasificaciones propias de la persona (de /allies); cf: el botón de arriba que está prendido («all», «fav» o el número de una clasificación)
-    const fresh = () => ({ data: null, mine: [], classes: [], cf: 'all', vids: [], seq: 0, error: false, q: '', giros: [], open: {}, sel: 0, y: 0, demoMine: 0, onlyOffers: false, sp: -1, spTab: 'promos', hp: 0, hpAnim: '' });
+    const fresh = () => ({ data: null, at: 0, mine: [], classes: [], cf: 'all', vids: [], seq: 0, error: false, q: '', giros: [], open: {}, sel: 0, y: 0, demoMine: 0, onlyOffers: false, sp: -1, spTab: 'promos', hp: 0, hpAnim: '' });
     let A = fresh();
     const visible = () => !!(S.token && S.me && !S.me.mustChange);
     const shown = () => !!document.querySelector('.al-main'); // mi pantalla está en pantalla (así un dato que llega tarde no repinta otra)
@@ -312,13 +312,45 @@ window.MiAllies = function MiAllies(H) {
         let data = null; let mine = []; let classes = [];
         try { const out = await H.api('GET', `/allies?m=${todayKey().slice(0, 7)}&tz=${new Date().getTimezoneOffset()}`); data = out.allies || []; mine = out.mine || []; classes = out.classes || []; } catch (e) { if (H.fail(e, true)) return; A.error = true; }
         if (seq !== A.seq) return; // llegó otra lectura después: esta ya no vale
-        if (data) { A.data = data; A.mine = mine; A.classes = classes; injectDemo(); }
+        if (data) { A.data = data; A.mine = mine; A.classes = classes; A.at = Date.now(); injectDemo(); }
         const L = H.learn();
         if (L && L.visible()) { try { const v = await H.api('GET', '/learn'); if (seq === A.seq) A.vids = v.videos || []; } catch { /* sin videos por ahora: se queda con lo que había */ } } else A.vids = [];
         if (seq !== A.seq) return;
         if (shown()) H.render();
     }
     const enter = (keep) => { if (!keep) { A.sel = 0; A.sp = -1; } load(); };
+
+    // ---- «Por comprar» (mi-buy.js, 2026-12-26): lo que mis aliados (y los de «Descubre») ofrecen y se parece a lo que la persona escribió que quiere comprar ----
+    // Se compara en el teléfono: el negocio NO se entera de la lista. Los negocios de ejemplo no cuentan. «Pedir con esta oferta» y «Pedir cita» usan los mismos botones de siempre de Aliados.
+    const STOP = new Set(['para', 'por', 'con', 'sin', 'del', 'las', 'los', 'una', 'uno', 'unos', 'unas', 'mis', 'nuevo', 'nueva', 'nuevos', 'nuevas', 'comprar', 'compra', 'the', 'for', 'and', 'new', 'buy']);
+    const wordsOf = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/);
+    const keysOf = (t) => wordsOf(t).filter((w) => w.length >= 3 && !STOP.has(w)).map((w) => (w.length > 5 && w.endsWith('es') ? w.slice(0, -2) : w.length > 3 && w.endsWith('s') ? w.slice(0, -1) : w));
+    const hits = (keys, text) => { const words = wordsOf(text); return keys.some((k) => words.some((w) => w.startsWith(k))); };
+    function bizList() {
+        const seen = new Set(); const out = []; const my = mineBy();
+        links().forEach((l) => { if (isDemoId(l.id) || !my[l.id]) return; seen.add(l.id); const st = my[l.id]; out.push({ l, offers: st.offers || [], services: st.services || [], cur: st.currency }); });
+        (A.data || []).forEach((a, i) => { if (a.demo || (a.linkId && seen.has(a.linkId))) return; out.push({ l: a, offers: a.offers || [], services: a.services || [], cur: a.currency, ally: i }); });
+        return out;
+    }
+    function wantMatches(text) {
+        const keys = keysOf(text); const offers = []; const services = [];
+        if (!keys.length || !A.data) return { offers, services };
+        bizList().forEach((b) => {
+            const used = new Set();
+            b.offers.forEach((o) => { if (hits(keys, `${o.title} ${o.description || ''} ${o.serviceName || ''}`)) { offers.push({ o, b }); used.add(o.serviceId); } });
+            b.services.forEach((s) => { if (!used.has(s.id) && hits(keys, s.name)) services.push({ s, b }); });
+        });
+        offers.sort((x, y) => (x.o.price || 0) - (y.o.price || 0));
+        return { offers: offers.slice(0, 8), services: services.slice(0, 8) };
+    }
+    function wantHtml(text, askLabel) {
+        const m = wantMatches(text);
+        return m.offers.map(({ o, b }) => offerCard(o, b.l, b.cur, true, b.ally)).join('')
+            + m.services.map(({ s, b }) => `<article class="al-off by-svc"><div class="al-off-biz" ${brand(b.l)}>${logo(b.l)}<b>${esc(b.l.name)}</b></div><div class="by-svc-row"><div><b>${esc(s.name)}</b><small>${esc(meta(s, b.cur))}</small></div>`
+                + `<button type="button" class="mi-btn small ghost" ${b.ally === undefined ? `data-act="al-svc" data-link="${b.l.id}"` : `data-act="al-ask" data-ally="${b.ally}"`} data-svc="${s.id}">${esc(askLabel)}</button></div></article>`).join('');
+    }
+    // la lista de aliados, si no se ha leído o ya pasó un rato (devuelve true si hay con qué comparar)
+    const ensure = async () => { if (visible() && (!A.data || Date.now() - A.at > 5 * 60 * 1000)) await load(); return !!A.data; };
     // se agregó o se quitó un negocio: si el aliado abierto ya no está, se regresa a la lista, y todo se vuelve a leer
     function afterLinks() { A.sp = -1; if (A.sel && !(S.me.links || []).some((l) => l.id === A.sel)) A.sel = 0; load(); }
 
@@ -906,6 +938,6 @@ window.MiAllies = function MiAllies(H) {
         const t = e.target; if (!(t && t.closest && t.closest('.al-hmv-card'))) return;
         e.preventDefault(); goHome((A.hp || 0) + (e.key === 'ArrowRight' ? 1 : -1), 'key');
     });
-    return { visible, view, enter, afterLinks, modal, focus, click, input, reset, newsDeck, newsOffers, newsEnded, newsDiscover, openDiscover, newsLoad, openFromNews, homeCard };
+    return { visible, view, enter, afterLinks, modal, focus, click, input, reset, newsDeck, newsOffers, newsEnded, newsDiscover, openDiscover, newsLoad, openFromNews, homeCard, wantMatches, wantHtml, ensure };
 };
 })();

@@ -4,7 +4,7 @@
 // No guarda nada: se calcula al pedirlo, con las puertas de cada servicio; lo pendiente desaparece solo al arreglarlo y vuelve a salir como nuevo cada lunes a las 8:00 del teléfono de la persona.
 // Nunca lleva montos, ni el nombre de una deuda o de un comercio. (El Checador tiene sus propios avisos en endChecadorAlerts.js.)
 //   noticesFor → campana y teléfono:
-//     source 'pending' · pay-late / pay-soon (deudas de Finanzas vencidas hasta 30 días, o que vencen en 3) · trn (fecha límite de Capacitación en 3 días) · trial-end / contract-end (termina en 7 días)
+//     source 'pending' · pay-late / pay-soon (deudas de Finanzas vencidas hasta 30 días, o que vencen en 3) · buy-docs (compras de «Por comprar» de los últimos 30 días sin factura) · trn (fecha límite de Capacitación en 3 días) · trial-end / contract-end (termina en 7 días)
 //     source 'invoice' · tickets (por facturar, y cuántos vencen en 7 días) · rfc (usa Facturas y todavía no tiene ningún RFC)
 //   newsFor → SOLO el aviso al teléfono (Novedades no va en la campana: decisión de Daniel, 2026-12-20): noticias de SGN y de SUS aliados de los últimos 7 días, y «ayer hubo N cambios en tus servicios».
 // ---------------------------------------------------------------------------
@@ -15,12 +15,12 @@ const NAMES = {
     spaces: ['Plan Equipo', 'Team plan'], notes: ['Notas', 'Notes'], calendar: ['Calendario', 'Calendar'], tips: ['Consejos', 'Tips'], frases: ['Frases', 'Quotes'], training: ['Capacitación', 'Training'], checador: ['Checador', 'Time clock'], mercadito: ['Mercadito', 'Mercadito'],
     library: ['Mi biblioteca', 'My library'], analysis: ['Análisis', 'Analysis'], storage: ['Espacio propio', 'Your own space'],
 };
-const PAY_BACK = 30; const PAY_AHEAD = 3; const TRN_AHEAD = 3; const END_DAYS = 7; const TICKET_DAYS = 7; const NEWS_DAYS = 7;
+const PAY_BACK = 30; const BUY_BACK = 30; const PAY_AHEAD = 3; const TRN_AHEAD = 3; const END_DAYS = 7; const TICKET_DAYS = 7; const NEWS_DAYS = 7;
 const isoOf = (ms) => new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z');
 const msOf = (v) => Date.parse(String(v || '').replace(' ', 'T').replace(/^(\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d)?)$/, '$1Z')); // las tablas ec_* guardan UTC sin la «Z»
 const daysBetween = (a, b) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86400000);
 
-module.exports = function createPendingAlerts({ access, calendarRoutes, trainRoutes, invoices, news, bizNews, people, ecApi, updates, pushDevices }) {
+module.exports = function createPendingAlerts({ access, calendarRoutes, trainRoutes, finance, invoices, news, bizNews, people, ecApi, updates, pushDevices }) {
     function clock(person, nowMs) {
         const tz = time.deviceTz(pushDevices ? pushDevices(person.id) : []);
         const today = time.localYmd(nowMs, tz);
@@ -55,6 +55,13 @@ module.exports = function createPendingAlerts({ access, calendarRoutes, trainRou
             const soon = due.filter((f) => f.day >= today && f.day <= time.addDays(today, PAY_AHEAD)).map((f) => f.day).sort();
             if (late.length) add('pending', 'pay-late', late.length, time.addDays(late[late.length - 1], 1), { n: late.length });
             if (soon.length) add('pending', 'pay-soon', soon.length, time.addDays(soon[soon.length - 1], -PAY_AHEAD), { n: soon.length });
+        });
+
+        // «Por comprar»: compras sin factura (ni PDF ni XML) y sin «no voy a pedirla»; el aviso nunca dice qué compró ni cuánto
+        safe('por comprar', () => {
+            if (!finance || !finance.buy || !mine.finance || !mine.finance.access) return;
+            const r = finance.buy.missingInvoice(person.id, time.addDays(today, -BUY_BACK));
+            if (r && r.n > 0) add('pending', 'buy-docs', r.n, time.addDays(r.oldest, 1), { n: r.n });
         });
 
         safe('facturas', () => {

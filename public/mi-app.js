@@ -152,7 +152,7 @@ Object.assign(D.es, {
     ac_n_offer: 'Ofertas', ac_n_offer_h: 'Ofertas nuevas de tus aliados', nOffer: 'Oferta nueva en {business}: «{title}»', nOfferGroup: 'Ofertas de tus aliados',
     ac_n_learn: 'Aprender', ac_n_learn_h: 'Videos y guías nuevos de tus negocios', ac_n_news: 'Novedades', ac_n_news_h: 'Frase del día, celebraciones, noticias y cambios en tus servicios (llegan al teléfono)', nPhraseGroup: 'Frase del día', ac_n_invoice: 'Facturas', ac_n_invoice_h: 'Tickets por facturar y si te falta tu RFC',
 ac_n_pending: 'Pendientes', ac_n_pending_h: 'Pagos, fechas de capacitación y pruebas o contratos por terminar',
-n_pd_pay_late1: 'Tienes un pago vencido.', n_pd_pay_late: 'Tienes {n} pagos vencidos.', n_pd_pay_soon1: 'Tienes un pago por vencer.', n_pd_pay_soon: 'Tienes {n} pagos por vencer.', n_pd_trn1: 'Te falta 1 actividad de «{plan}» para el {date}.', n_pd_trn: 'Te faltan {n} actividades de «{plan}» para el {date}.',
+n_pd_buydocs1: 'A una compra le falta la factura.', n_pd_buydocs: 'A {n} compras les falta la factura.', n_pd_pay_late1: 'Tienes un pago vencido.', n_pd_pay_late: 'Tienes {n} pagos vencidos.', n_pd_pay_soon1: 'Tienes un pago por vencer.', n_pd_pay_soon: 'Tienes {n} pagos por vencer.', n_pd_trn1: 'Te falta 1 actividad de «{plan}» para el {date}.', n_pd_trn: 'Te faltan {n} actividades de «{plan}» para el {date}.',
 n_pd_trial1: 'Te queda 1 día de prueba de {svc}.', n_pd_trial: 'Te quedan {n} días de prueba de {svc}.', n_pd_contract: 'Tu contrato de {svc} termina el {date}.', n_pd_tickets1: 'Tienes un ticket por facturar.', n_pd_tickets: 'Tienes {n} tickets por facturar.', n_pd_tk_soon1: '1 vence en 7 días o menos.', n_pd_tk_soon: '{s} vencen en 7 días o menos.', n_pd_rfc: 'Falta tu RFC para pedir tus facturas.',
 n_go_fin: 'Abrir Finanzas', n_go_inv: 'Abrir Facturas', n_go_rfc: 'Poner mi RFC', n_go_trn: 'Abrir Capacitación', n_go_trial: 'Contratar', n_go_jor: 'Ir a mi jornada', n_go_chk: 'Ir a checar',
     ac_n_saved: 'Listo, guardado',
@@ -182,7 +182,7 @@ Object.assign(D.en, {
     ac_n_offer: 'Offers', ac_n_offer_h: 'New offers from your allies', nOffer: 'New offer at {business}: “{title}”', nOfferGroup: 'Offers from your allies',
     ac_n_learn: 'Learn', ac_n_learn_h: 'New videos and guides from your businesses', ac_n_news: 'News', ac_n_news_h: 'Phrase of the day, celebrations, news and changes to your services (sent to your phone)', nPhraseGroup: 'Phrase of the day', ac_n_invoice: 'Invoices', ac_n_invoice_h: 'Receipts to invoice and a missing tax ID',
 ac_n_pending: 'To-dos', ac_n_pending_h: 'Payments, training deadlines and trials or contracts about to end',
-n_pd_pay_late1: 'You have an overdue payment.', n_pd_pay_late: 'You have {n} overdue payments.', n_pd_pay_soon1: 'You have a payment due soon.', n_pd_pay_soon: 'You have {n} payments due soon.', n_pd_trn1: 'You have 1 activity left in “{plan}” by {date}.', n_pd_trn: 'You have {n} activities left in “{plan}” by {date}.',
+n_pd_buydocs1: 'A purchase is missing its invoice.', n_pd_buydocs: '{n} purchases are missing their invoice.', n_pd_pay_late1: 'You have an overdue payment.', n_pd_pay_late: 'You have {n} overdue payments.', n_pd_pay_soon1: 'You have a payment due soon.', n_pd_pay_soon: 'You have {n} payments due soon.', n_pd_trn1: 'You have 1 activity left in “{plan}” by {date}.', n_pd_trn: 'You have {n} activities left in “{plan}” by {date}.',
 n_pd_trial1: '1 day left in your {svc} trial.', n_pd_trial: '{n} days left in your {svc} trial.', n_pd_contract: 'Your {svc} contract ends on {date}.', n_pd_tickets1: 'You have a receipt to invoice.', n_pd_tickets: 'You have {n} receipts to invoice.', n_pd_tk_soon1: '1 expires in 7 days or less.', n_pd_tk_soon: '{s} expire in 7 days or less.', n_pd_rfc: 'Your tax ID is missing to request your invoices.',
 n_go_fin: 'Open Finance', n_go_inv: 'Open Invoices', n_go_rfc: 'Add my tax ID', n_go_trn: 'Open Training', n_go_trial: 'Subscribe', n_go_jor: 'Go to my schedule', n_go_chk: 'Go clock',
     ac_n_saved: 'Done, saved',
@@ -280,6 +280,8 @@ function upload(method, path, blob, type, onProgress) {
     promise.abort = () => xhr.abort();
     return promise;
 }
+// «Por comprar» (mi-buy.js) vive dentro de Finanzas y se arma más abajo (necesita a Aliados); Finanzas lo pide cuando lo va a pintar
+let buy = null;
 // Lo que Finanzas personales (mi-fin.js) necesita de esta página. mi-fin.js no hace nada por su cuenta: aquí se arma y, si el archivo no cargó, la app sigue sin el servicio.
 async function rawGet(path) {
     const headers = {};
@@ -308,6 +310,7 @@ function forgetSession(opts) { // todo lo que la página recordaba de la sesión
     if (cn) { if (opts && opts.purge) cn.purgeLocal(); cn.reset(); } // y lo de Conecta (borradores y conversación abierta)
     if (inv) { if (opts && opts.purge) inv.purgeLocal(); inv.reset(); } // lo que Facturas tenía en pantalla se olvida (y, al cerrar sesión a propósito, lo guardado sin enviar)
     if (pf) pf.reset(); // y lo de Mi perfil (Sobre mí) que se había leído
+    if (buy) buy.reset();
     if (fin) { if (opts && opts.purge) fin.purgeLocal(); fin.reset(); } // lo que Finanzas tenía en pantalla se olvida
     if (sp) sp.reset(); // y lo de Espacios compartidos también
     if (ico) ico.reset(); // y la imagen del ícono que se estaba armando
@@ -351,7 +354,7 @@ function fail(err, quiet) {
     return false;
 }
 const fin = typeof window.MiFin === 'function'
-    ? window.MiFin({ S, T, esc, person, store, locale, api, rawGet, fail, errText, toast, render, lang: () => lang, reloadMe: () => loadMe(true), doLogout: () => logout(true), addTexts: (code, texts) => Object.assign(D[code], texts), spaceEntry: () => (sp ? sp.entry() : ''), openMe: (view) => openMe(view) })
+    ? window.MiFin({ S, T, esc, person, store, locale, api, rawGet, fail, errText, toast, render, lang: () => lang, reloadMe: () => loadMe(true), doLogout: () => logout(true), addTexts: (code, texts) => Object.assign(D[code], texts), spaceEntry: () => (sp ? sp.entry() : ''), openMe: (view) => openMe(view), buy: () => buy })
     : null;
 // Espacios compartidos (pieza 4): vive dentro de Finanzas; mi-space.js tampoco hace nada por su cuenta. Si el archivo no cargó, Finanzas sigue igual y no sale «Mis espacios».
 const sp = typeof window.MiSpace === 'function'
@@ -435,7 +438,7 @@ const cn = typeof window.MiConn === 'function'
 
 // Barra de abajo DENTRO de cada servicio (Daniel, 2026-12-18: «su propia opción y el botón de Umbral»): mi-svcnav.js tampoco hace nada por su cuenta; sin él, la barra de siempre. Notas trae la suya (nt.nav()).
 const sn = typeof window.MiSvcNav === 'function'
-    ? window.MiSvcNav({ S, T, esc, render, goUmbral: () => gotoTab('home'), mods: () => ({ fin, inv, sp, lrn, opp, adv, ln }), addTexts: (code, texts) => Object.assign(D[code], texts) })
+    ? window.MiSvcNav({ S, T, esc, render, goUmbral: () => gotoTab('home'), mods: () => ({ fin, inv, sp, lrn, opp, adv, ln, buy }), addTexts: (code, texts) => Object.assign(D[code], texts) })
     : null;
 
 // Ícono y nombre propios de la pantalla de inicio (con la banda «by Geipsa»): mi-icon.js tampoco hace nada por su cuenta; si el archivo no cargó, la app sigue sin esa tarjeta.
@@ -458,6 +461,8 @@ const al = typeof window.MiAllies === 'function'
     ? window.MiAllies({ S, T, esc, api, fail, errText, toast, render, locale, lang: () => lang, svcLogo: (l) => svcLogo(l), fmtTime, addTexts: (code, texts) => Object.assign(D[code], texts), link: (code) => linkOnly(code), openBiz: (id, svc, staff, offer) => openService(id, svc, staff, offer), goAdd: (code) => goAdd(code),
         addBlock: () => addBlock(), openLearn: (linkId) => openLearnFor(linkId), learn: () => lrn, person: () => person(), learnTile: () => learnTile(), focusAdd: () => focusAdd(), dates: () => dt, gotoTab: (tab, keep) => gotoTab(tab, keep) })
     : null;
+// «Por comprar» (Daniel, 2026-12-26): la lista de compras dentro de Finanzas; mi-buy.js tampoco hace nada por su cuenta (sin él, la barra de Finanzas sale sin «Compras»)
+if (fin && typeof window.MiBuy === 'function') buy = window.MiBuy({ S, T, esc, person, store, api, rawGet, fail, errText, toast, render, fin: () => fin, allies: () => al, addTexts: (code, texts) => Object.assign(D[code], texts) });
 const actv = typeof window.MiActivity === 'function'
     ? window.MiActivity({ S, T, esc, person, store, locale, api, rawGet, fail, errText, toast, render, openMe: (view) => openMe(view), meScreen: (body, act) => meScreen(body, act), lang: () => lang, dates: () => dt, cal: () => cl, reloadMe: () => loadMe(true), doLogout: () => logout(true), addTexts: (code, texts) => Object.assign(D[code], texts) })
     : null;
@@ -805,6 +810,7 @@ const pendingText = (n) => {
     const one = (key, p) => T(Number(n.n) === 1 ? `${key}1` : key, { n: n.n, ...p });
     const svc = lang === 'en' ? n.nameEn : n.nameEs;
     if (n.kind === 'pay-late') return one('n_pd_pay_late');
+    if (n.kind === 'buy-docs') return one('n_pd_buydocs');
     if (n.kind === 'pay-soon') return one('n_pd_pay_soon');
     if (n.kind === 'trn') return one('n_pd_trn', { plan: n.plan, date: fmtDate(n.due) });
     if (n.kind === 'trial-end') return one('n_pd_trial', { svc });
@@ -818,6 +824,7 @@ const noticeGo = (n) => {
     const go = (act, label, data = '') => `<button type="button" class="mi-btn small mi-notice-go" data-act="${act}" data-from="bell"${data}>${esc(T(label))}</button>`;
     if (n.source === 'pending') {
         if (n.kind === 'pay-late' || n.kind === 'pay-soon') return go('fin-open', 'n_go_fin');
+        if (n.kind === 'buy-docs') return go('buy-open', 'n_go_fin');
         if (n.kind === 'trn') return go('tr-open', 'n_go_trn');
         if (n.kind === 'trial-end') return go('um-sub', 'n_go_trial', ` data-svc="${esc(n.service)}"`);
         return ''; // un contrato vigente todavía no se puede volver a pedir: se avisa sin botón
@@ -1279,6 +1286,7 @@ function modalView() {
     if (rpt && /^rpx-/.test(m.type)) return rpt.modal(m);
     if (sp && /^sp-/.test(m.type)) return sp.modal(m);
     if (fin && /^fin-/.test(m.type)) return fin.modal(m);
+    if (buy && /^buy-/.test(m.type)) return buy.modal(m);
     if (opp && /^opp-/.test(m.type)) return opp.modal(m);
     if (adv && /^adv-/.test(m.type)) return adv.modal(m);
     if (ln && /^ln-/.test(m.type)) return ln.modal(m);
@@ -1730,6 +1738,7 @@ root.addEventListener('click', async (event) => {
     if (sn && /^svcnav-/.test(act)) { await sn.click(act, el); return; }
     if (sp && /^sp-/.test(act)) { await sp.click(act, el); return; }
     if (fin && /^fin-/.test(act)) { await fin.click(act, el); return; }
+    if (buy && /^buy-/.test(act)) { await buy.click(act, el); return; }
     if (opp && /^opp-/.test(act)) { await opp.click(act, el); return; }
     if (adv && /^adv-/.test(act)) { if (ln && act === 'adv-section') ln.reset(); await adv.click(act, el); return; }
     if (ln && /^ln-/.test(act)) { if (act === 'ln-section' && adv) adv.reset(); await ln.click(act, el); return; }
@@ -1840,6 +1849,7 @@ root.addEventListener('submit', (event) => {
     else if (event.target.id === 'mi-add-form') addLink(document.getElementById('mi-add-code').value, document.getElementById('mi-add-pin').value);
     else if (sp && /^mi-sp-/.test(event.target.id)) sp.submit(event.target);
     else if (fin && /^mi-fin-/.test(event.target.id)) fin.submit(event.target);
+    else if (buy && /^mi-buy-/.test(event.target.id)) buy.submit(event.target);
     else if (home && /^mi-sh-/.test(event.target.id)) home.submit(event.target); // «Guardar» de la hoja de Inicio
     else if (opp && /^mi-opp-/.test(event.target.id)) opp.submit(event.target);
     else if (adv && /^mi-adv-/.test(event.target.id)) adv.submit(event.target);
@@ -1865,6 +1875,7 @@ root.addEventListener('input', (event) => {
     if (av && av.input(event)) return; // barras y colores propios del constructor de avatar
     if (sp && sp.input(event)) return;
     if (fin && fin.input(event)) return;
+    if (buy && buy.input(event)) return;
     if (opp && opp.input(event)) return;
     if (adv && adv.input(event)) return;
     if (ln && ln.input(event)) return;
@@ -1912,6 +1923,7 @@ root.addEventListener('change', (event) => {
     if (ph && ph.change(event)) return;
     if (sp && sp.change(event)) return;
     if (fin && fin.change(event)) return;
+    if (buy && buy.change(event)) return;
     if (opp && opp.change(event)) return;
     if (adv && adv.change(event)) return;
     if (ln && ln.change(event)) return;
