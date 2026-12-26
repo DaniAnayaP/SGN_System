@@ -1559,6 +1559,18 @@ const SEEDS = [
             en: ["Each thing is recorded in one place.", "The budget for all categories is saved at once.", "You see which category is close to its limit or over it.", "In your history, you open only the day you want."],
         },
     },
+    {
+        key: 'umbral-hoja-dos-vistas-2026-12-26', authorizedAt: '2026-12-26T21:45:00Z', liveAt: '2026-12-26T21:50:00Z', scopes: ['app2'],
+        title: { es: "Umbral: la hoja de cada servicio en Inicio se renueva y anota al momento", en: "Umbral: each service sheet on Home is new, and you can record right there" },
+        what: {
+            es: "Al tocar un servicio en Inicio sale una hoja más ordenada. En Finanzas personales escribes el monto, eliges en qué y con qué, y guardas sin salir de Inicio. Con el icono junto a la × cambias a un tablero con cuánto llevas de tu presupuesto y tus accesos. Checador, Facturas, Calendario, Notas, Plan Equipo y Capacitación también tienen dos vistas. La que elijas se recuerda en tu teléfono.",
+            en: "Tap a service on Home and a tidier sheet opens. In Personal finances you type the amount, pick the category and the account, and save without leaving Home. The icon next to the × switches to a board with how much of your budget you have used, and your shortcuts. Time clock, Invoices, Calendar, Notes, Team plan and Training have two views too. Your choice is remembered on your phone.",
+        },
+        benefits: {
+            es: ["Anotas un gasto o ingreso en pocos toques.", "Si parece repetido, te pregunta antes de guardar.", "Sin internet se guarda y se envía después.", "Eliges entre anotar o ver el tablero."],
+            en: ["Record an expense or income in a few taps.", "If it looks repeated, it asks before saving.", "Offline, it is kept and sent later.", "Choose between recording and the board."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
