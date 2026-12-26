@@ -1595,6 +1595,18 @@ const SEEDS = [
             en: ["Title and notices always in view.", "Applies to every Umbral screen."],
         },
     },
+    {
+        key: 'umbral-por-comprar-historial-2026-12-26', authorizedAt: '2026-12-26T23:07:00Z', liveAt: '2026-12-26T23:12:00Z', scopes: ['app2'],
+        title: { es: "Por comprar: tu historial y un análisis de cada compra", en: "To buy: your history and a review of each purchase" },
+        what: {
+            es: "Al anotar algo ves si te cabe en tu presupuesto, si es necesario o un gusto y cuánto has gastado antes en eso. Cada compra tiene su análisis y «Mi historial» junta tus gastos por mes. En Mi perfil está «Mi reparto» (50-30-10-10 o el tuyo). «Comida» ahora es «Mi súper» y «Comida fuera» es «Comida hecha». Cierra la app y vuelve a abrirla.",
+            en: "When you add something you see whether it fits your budget, whether it is needed or a treat and what you spent on it before. Each purchase has its review and “My history” groups your expenses by month. My profile has “My split” (50-30-10-10 or yours). “Food” is now “Groceries” and “Eating out” is “Ready-made food”. Close the app and open it again.",
+        },
+        benefits: {
+            es: ["Sabes si te cabe antes de comprar.", "Separa lo necesario de los gustos.", "Si no cabe, la guardas como meta."],
+            en: ["You know if it fits before buying.", "Splits needs from treats.", "If it does not fit, save it as a goal."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
