@@ -40,7 +40,7 @@ const TEXT = {
     es: {
         oneTitle: '', oneBody: 'Tienes un aviso nuevo. Ábrela para verlo.', manyTitle: '', one: 'Tienes un aviso nuevo.', many: (n) => `Tienes ${n} avisos nuevos.`, testFullTitle: 'Aviso de prueba', testFullBody: 'Así se ve un aviso completo: qué pasó y de qué negocio.',
         calRemind: { 0: 'Tu evento empieza ahora', 10: 'Tu evento empieza en 10 minutos', 60: 'Tu evento empieza en 1 hora', 1440: 'Tu evento es mañana' },
-        apptConfirmed: 'Tu cita fue confirmada', apptCancelled: 'El negocio canceló tu cita', space: 'Espacios', soonTitle: 'Ya abrió', learn: 'Video nuevo', support: 'Soporte', phrase: 'Frase del día', offer: 'Promoción nueva', celebration: 'Hoy es una celebración', reminder: 'Te lo quería recordar',
+        apptConfirmed: 'Tu cita fue confirmada', apptCancelled: 'El negocio canceló tu cita', shop: 'Tu pedido', shopKinds: { confirmed: 'confirmó tu pedido.', ready: 'tu pedido ya está listo para recoger.', onway: 'va en camino con tu pedido.', delivered: 'marcó tu pedido como entregado.', rejected: 'no puede surtir tu pedido.' }, space: 'Espacios', soonTitle: 'Ya abrió', learn: 'Video nuevo', support: 'Soporte', phrase: 'Frase del día', offer: 'Promoción nueva', celebration: 'Hoy es una celebración', reminder: 'Te lo quería recordar',
         supportKinds: { reply: 'Soporte respondió tu solicitud.', confirm: 'Tu solicitud está por confirmar: ¿ya quedó resuelto?', closed: 'Tu solicitud se cerró.' },
         notes: 'Notas',
         soonOpen: (name) => `«${name}» ya está abierto en tu Umbral.`, // «Avísame cuando esté» de Próximamente: solo el nombre del servicio
@@ -67,7 +67,7 @@ const TEXT = {
     en: {
         oneTitle: '', oneBody: 'You have a new notice. Open the app to see it.', manyTitle: '', one: 'You have a new notice.', many: (n) => `You have ${n} new notices.`, testFullTitle: 'Test notification', testFullBody: 'This is how a full notification looks: what happened and which business.',
         calRemind: { 0: 'Your event starts now', 10: 'Your event starts in 10 minutes', 60: 'Your event starts in 1 hour', 1440: 'Your event is tomorrow' },
-        apptConfirmed: 'Your appointment was confirmed', apptCancelled: 'The business cancelled your appointment', space: 'Spaces', soonTitle: 'Now open', learn: 'New video', support: 'Support', phrase: 'Phrase of the day', offer: 'New promotion', celebration: 'Today is a celebration', reminder: 'A reminder you asked for',
+        apptConfirmed: 'Your appointment was confirmed', apptCancelled: 'The business cancelled your appointment', shop: 'Your order', shopKinds: { confirmed: 'confirmed your order.', ready: 'your order is ready for pickup.', onway: 'is on the way with your order.', delivered: 'marked your order as delivered.', rejected: 'cannot fill your order.' }, space: 'Spaces', soonTitle: 'Now open', learn: 'New video', support: 'Support', phrase: 'Phrase of the day', offer: 'New promotion', celebration: 'Today is a celebration', reminder: 'A reminder you asked for',
         supportKinds: { reply: 'Support answered your request.', confirm: 'Your request is waiting for you: is it solved now?', closed: 'Your request was closed.' },
         notes: 'Notes',
         soonOpen: (name) => `“${name}” is now open in your Umbral.`,
@@ -114,6 +114,7 @@ function fullMessage(n, lang) {
         const parts = [n.businessName, n.serviceName, whenText(lang, n.date, n.time)].filter(Boolean);
         return { title: n.kind === 'cancelled' ? t.apptCancelled : t.apptConfirmed, body: clip(parts.join(' · '), 140) };
     }
+    if (n.source === 'shop') return t.shopKinds[n.kind] ? { title: t.shop, body: clip(`${n.businessName}: ${t.shopKinds[n.kind]}`, 140) } : null; // solo el negocio y en qué va; nunca montos ni productos
     if (n.source === 'space') return t.spaceKinds[n.kind] ? { title: t.space, body: t.spaceKinds[n.kind] } : null;
     if (n.source === 'notes') return t.notesKinds[n.kind] ? { title: t.notes, body: t.notesKinds[n.kind] } : null; // sin nombres, sin título y sin texto de la nota: solo qué pasó
     if (n.source === 'learn') return { title: t.learn, body: clip([n.businessName, n.title].filter(Boolean).join(': '), 140) };
