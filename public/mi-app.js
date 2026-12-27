@@ -154,7 +154,7 @@ Object.assign(D.es, {
 ac_n_pending: 'Pendientes', ac_n_pending_h: 'Pagos, fechas de capacitación y pruebas o contratos por terminar',
 n_pd_buydocs1: 'A una compra le falta la factura.', n_pd_buydocs: 'A {n} compras les falta la factura.', n_pd_pay_late1: 'Tienes un pago vencido.', n_pd_pay_late: 'Tienes {n} pagos vencidos.', n_pd_pay_soon1: 'Tienes un pago por vencer.', n_pd_pay_soon: 'Tienes {n} pagos por vencer.', n_pd_trn1: 'Te falta 1 actividad de «{plan}» para el {date}.', n_pd_trn: 'Te faltan {n} actividades de «{plan}» para el {date}.',
 n_pd_trial1: 'Te queda 1 día de prueba de {svc}.', n_pd_trial: 'Te quedan {n} días de prueba de {svc}.', n_pd_contract: 'Tu contrato de {svc} termina el {date}.', n_pd_tickets1: 'Tienes un ticket por facturar.', n_pd_tickets: 'Tienes {n} tickets por facturar.', n_pd_tk_soon1: '1 vence en 7 días o menos.', n_pd_tk_soon: '{s} vencen en 7 días o menos.', n_pd_rfc: 'Falta tu RFC para pedir tus facturas.',
-n_go_fin: 'Abrir Finanzas', n_go_inv: 'Abrir Facturas', n_go_rfc: 'Poner mi RFC', n_go_trn: 'Abrir Capacitación', n_go_trial: 'Contratar', n_go_jor: 'Ir a mi jornada', n_go_chk: 'Ir a checar',
+n_go_fin: 'Abrir Finanzas', n_go_inv: 'Abrir Facturas', n_go_rfc: 'Poner mi RFC', n_go_trn: 'Abrir Capacitación', n_go_trial: 'Contratar', n_go_jor: 'Ir a mi jornada', n_go_setup: 'Llenar ahora', n_pd_budget: 'Falta tu presupuesto de Finanzas en Mi perfil.', n_pd_investor: 'Falta tu perfil de inversionista en Mi perfil.', setup_h: 'Completa tu perfil', setup_p: 'Tu prueba ya empezó. Esto se llena una sola vez.', setup_later: 'Después', n_go_chk: 'Ir a checar',
     ac_n_saved: 'Listo, guardado',
     ac_inv_title: 'Te invito a mi app', ac_inv_text: 'Te invito a usar esta app: ahí junto mis servicios y mis cuentas en un solo lugar.',
     ac_inv_copied: 'Enlace copiado. Pégalo donde quieras compartirlo.', ac_inv_manual: 'Copia este enlace para compartir la app: {url}',
@@ -184,7 +184,7 @@ Object.assign(D.en, {
 ac_n_pending: 'To-dos', ac_n_pending_h: 'Payments, training deadlines and trials or contracts about to end',
 n_pd_buydocs1: 'A purchase is missing its invoice.', n_pd_buydocs: '{n} purchases are missing their invoice.', n_pd_pay_late1: 'You have an overdue payment.', n_pd_pay_late: 'You have {n} overdue payments.', n_pd_pay_soon1: 'You have a payment due soon.', n_pd_pay_soon: 'You have {n} payments due soon.', n_pd_trn1: 'You have 1 activity left in “{plan}” by {date}.', n_pd_trn: 'You have {n} activities left in “{plan}” by {date}.',
 n_pd_trial1: '1 day left in your {svc} trial.', n_pd_trial: '{n} days left in your {svc} trial.', n_pd_contract: 'Your {svc} contract ends on {date}.', n_pd_tickets1: 'You have a receipt to invoice.', n_pd_tickets: 'You have {n} receipts to invoice.', n_pd_tk_soon1: '1 expires in 7 days or less.', n_pd_tk_soon: '{s} expire in 7 days or less.', n_pd_rfc: 'Your tax ID is missing to request your invoices.',
-n_go_fin: 'Open Finance', n_go_inv: 'Open Invoices', n_go_rfc: 'Add my tax ID', n_go_trn: 'Open Training', n_go_trial: 'Subscribe', n_go_jor: 'Go to my schedule', n_go_chk: 'Go clock',
+n_go_fin: 'Open Finance', n_go_inv: 'Open Invoices', n_go_rfc: 'Add my tax ID', n_go_trn: 'Open Training', n_go_trial: 'Subscribe', n_go_jor: 'Go to my schedule', n_go_setup: 'Fill it in now', n_pd_budget: 'Your Finances budget is missing in My profile.', n_pd_investor: 'Your investor profile is missing in My profile.', setup_h: 'Complete your profile', setup_p: 'Your trial has started. You fill this in just once.', setup_later: 'Later', n_go_chk: 'Go clock',
     ac_n_saved: 'Done, saved',
     ac_inv_title: 'I invite you to my app', ac_inv_text: 'I invite you to use this app: I keep my services and my accounts together in one place.',
     ac_inv_copied: 'Link copied. Paste it wherever you want to share it.', ac_inv_manual: 'Copy this link to share the app: {url}',
@@ -496,7 +496,7 @@ const soon = typeof window.MiSoon === 'function'
     ? window.MiSoon({ S, T, esc, api, fail, render, lang: () => lang, look: (svc) => umLook(svc), addTexts: (code, texts) => Object.assign(D[code], texts) })
     : null;
 const um = typeof window.MiUmbral === 'function'
-    ? window.MiUmbral({ S, T, esc, store, api, fail, toast, render, locale: () => locale(), reloadMe: () => loadMe(true), look: (svc) => umLook(svc), press: (act, data) => press(act, data), hasSoon: () => !!soon, addTexts: (code, texts) => Object.assign(D[code], texts), openPay: typeof window.MiPay === 'function' ? (svc, step) => pay.open(svc, step) : undefined, ribbon: (svc) => (dt ? dt.ribbon(svc) : '') })
+    ? window.MiUmbral({ S, T, esc, store, api, fail, toast, render, locale: () => locale(), reloadMe: () => loadMe(true), look: (svc) => umLook(svc), press: (act, data) => press(act, data), askSetup: (svc) => askSetup(svc), hasSoon: () => !!soon, addTexts: (code, texts) => Object.assign(D[code], texts), openPay: typeof window.MiPay === 'function' ? (svc, step) => pay.open(svc, step) : undefined, ribbon: (svc) => (dt ? dt.ribbon(svc) : '') })
     : null;
 // Pago por transferencia (Daniel, 2026-12-15): después de «Contratar», la cuenta de depósito, el concepto y subir el comprobante de pago. mi-pay.js tampoco hace nada por su cuenta: sin él, «Contratar» termina con el aviso de siempre.
 const pay = typeof window.MiPay === 'function'
@@ -814,6 +814,8 @@ const pendingText = (n) => {
     if (n.kind === 'pay-soon') return one('n_pd_pay_soon');
     if (n.kind === 'trn') return one('n_pd_trn', { plan: n.plan, date: fmtDate(n.due) });
     if (n.kind === 'trial-end') return one('n_pd_trial', { svc });
+    if (n.kind === 'setup-budget') return T('n_pd_budget');
+    if (n.kind === 'setup-invest') return T('n_pd_investor');
     if (n.kind === 'contract-end') return T('n_pd_contract', { svc, date: fmtDate(n.date) });
     if (n.kind === 'tickets') return [one('n_pd_tickets'), n.soon ? T(Number(n.soon) === 1 ? 'n_pd_tk_soon1' : 'n_pd_tk_soon', { s: n.soon }) : ''].filter(Boolean).join(' ');
     if (n.kind === 'rfc') return T('n_pd_rfc');
@@ -827,6 +829,8 @@ const noticeGo = (n) => {
         if (n.kind === 'buy-docs') return go('buy-open', 'n_go_fin');
         if (n.kind === 'trn') return go('tr-open', 'n_go_trn');
         if (n.kind === 'trial-end') return go('um-sub', 'n_go_trial', ` data-svc="${esc(n.service)}"`);
+        if (n.kind === 'setup-budget') return go('fin-setup', 'n_go_setup');
+        if (n.kind === 'setup-invest') return go('pf-open', 'n_go_setup', ' data-part="invest"');
         return ''; // un contrato vigente todavía no se puede volver a pedir: se avisa sin botón
     }
     if (n.source === 'shop') return go('buy-s-open', 'n_go_order', ` data-id="${esc(n.orderId)}"`);
@@ -1090,6 +1094,7 @@ ME_SCREENS['me-updates'] = ['upd_title', () => (upd ? upd.view() : '')]; // Cuen
 ME_SCREENS['me-pf-prio'] = ['pf_prio', () => (prr ? prr.view() : '')]; // Cuenta › Mi perfil › Qué es urgente para mí (mi-prirules.js)
 // Cuenta › Mi perfil › Checador (mi-chk.js): la lista y sus cuatro pantallas de lo que se llena una sola vez
 [['chk', 'chk_pf_title'], ['jor', 'chk_pf_jor'], ['places', 'chk_pf_places'], ['loc', 'chk_pf_loc'], ['emps', 'chk_pf_emps'], ['cname', 'chk_pf_cname'], ['face', 'chk_pf_face']].forEach(([id, key]) => { ME_SCREENS[`me-pf-${id}`] = [key, () => (chk ? meScreen(chk.pfView(id), 'chk-j-back') : '')]; });
+ME_SCREENS['me-pf-fin'] = ['ac_profile', () => (fin ? fin.view() : '')]; // Cuenta › Mi perfil › Finanzas personales (mi-fin.js): lo que se llena una sola vez
 ME_SCREENS['me-pf-rec'] = ['pf_rec', () => (actv && actv.rec ? actv.recView() : '')]; // Cuenta › Mi perfil › Actividad recurrente (mi-actrec.js, armado por mi-act.js)
 const meBack = (act) => `<div class="mi-backbar" style="padding:0 0 .1rem"><button type="button" class="mi-btn ghost small" data-act="${act || 'me-back'}">‹ ${esc(T('back'))}</button></div>`;
 const meScreen = (body, act) => `<main class="mi-main">${meBack(act)}${body}</main>`;
@@ -1279,9 +1284,24 @@ function wizardView() {
     return `<main class="mi-main">${dots}${body}<div class="mi-actions">${step > 1 ? `<button type="button" class="mi-btn ghost" data-act="wiz-back">${esc(T('back'))}</button>` : ''}<button type="button" class="mi-btn" data-act="${step < 3 ? 'wiz-next' : 'wiz-done'}">${esc(T(step < 3 ? 'next' : 'wizFinish'))}</button></div>
         <button type="button" class="mi-btn ghost block" data-act="wiz-skip">${esc(T('skip'))}</button></main>`;
 }
+// «Completa tu perfil» (Daniel, 2026-12-26: «cada vez que se contrate algo, te debe pedir llenar esos datos»): al empezar una prueba, si a ese servicio le falta lo que se llena una sola vez (lo mismo que avisa la campana)
+const SETUP_OF = { finance: ['pending', 'setup-budget'], invoices: ['invoice', 'rfc'], checador: ['checador', 'nojor'], invest: ['pending', 'setup-invest'] };
+async function askSetup(svc) {
+    const want = SETUP_OF[svc]; if (!want) return false;
+    try {
+        const out = await api('GET', '/notices');
+        const n = (out.notices || []).find((x) => x.source === want[0] && x.kind === want[1]);
+        if (!n || S.modal || !S.me) return false;
+        S.me.notices = { unread: Number(out.unread) || 0 };
+        S.modal = { type: 'setup-ask', notice: n }; render();
+        return true;
+    } catch { return false; /* sin señal: la campana lo recordará */ }
+}
+const setupAskView = (n) => `<div class="mi-modal-bg" role="presentation"><div class="mi-modal" role="dialog" aria-modal="true" aria-labelledby="mi-setup-t"><h2 id="mi-setup-t">${esc(T('setup_h'))}</h2><p style="margin:0">${esc(noticeText(n))}</p><p class="mi-muted" style="margin:0">${esc(T('setup_p'))}</p><div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('setup_later'))}</button>${noticeGo(n).replace(' data-from="bell"', '').replace('mi-btn small mi-notice-go', 'mi-btn')}</div></div></div>`;
 function modalView() {
     const m = S.modal;
     if (!m) return '';
+    if (m.type === 'setup-ask') return setupAskView(m.notice);
     if (m.type === 'remove') return `<div class="mi-modal-bg" role="presentation"><div class="mi-modal" role="dialog" aria-modal="true"><h2>${esc(T('removeAsk', { name: m.name }))}</h2><div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('cancel'))}</button><button type="button" class="mi-btn danger" data-act="remove-do" data-id="${m.id}">${esc(T('removeYes'))}</button></div></div></div>`;
     if (m.type === 'delete') return `<div class="mi-modal-bg" role="presentation"><form class="mi-modal" id="mi-del-form" role="dialog" aria-modal="true"><h2>${esc(T('deleteAcct'))}</h2><p class="mi-muted" style="margin:0">${esc(T('deleteAsk'))}</p><div class="mi-field"><label for="mi-del-pin">${esc(T('fPin'))}</label><input id="mi-del-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="current-password" required></div><p class="mi-err" id="mi-del-err" role="alert" hidden></p><div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('no'))}</button><button type="submit" class="mi-btn danger">${esc(T('deleteBtn'))}</button></div></form></div>`;
     if (m.type === 'crop') return `<div class="mi-modal-bg" role="presentation"><div class="mi-modal" role="dialog" aria-modal="true"><h2>${esc(T('cropTitle'))}</h2><div class="mi-crop-box"><canvas class="mi-crop" id="mi-crop" width="260" height="260" aria-label="${esc(T('cropTitle'))}"></canvas><p class="mi-muted" style="margin:0">${esc(T('cropHint'))}</p><label class="mi-muted" for="mi-zoom">${esc(T('cropZoom'))}</label><input id="mi-zoom" type="range" min="1" max="3" step="0.01" value="${S.crop ? S.crop.z : 1}"></div><p class="mi-err" id="mi-crop-err" role="alert" hidden></p><div class="row"><button type="button" class="mi-btn ghost" data-act="crop-cancel">${esc(T('cancel'))}</button><button type="button" class="mi-btn" id="mi-crop-go" data-act="crop-use">${esc(T('cropUse'))}</button></div></div></div>`;
@@ -1361,7 +1381,7 @@ function render() {
         if (S.tab === 'act' && !(actv && actv.visible())) S.tab = 'home'; // Actividad no cargó o se apagó: se vuelve a Inicio sin mostrar nada
         if (S.tab === 'learn' && !(lrn && lrn.visible())) S.tab = 'home'; // Aprender se apagó o la persona ya no tiene un negocio ligado: se vuelve a Inicio sin mostrar nada
         if (S.view === 'space' && !(sp && sp.visible())) S.view = ''; // Espacios se apagó o ya no hay servicio: se vuelve a Inicio sin mostrar nada
-        if (S.view === 'fin' && !(fin && (fin.visible() || (S.me.spaces && S.me.spaces.needsConsent)))) S.view = ''; // (Plan Equipo entra aquí solo a aceptar el aviso de privacidad) // el servicio ya no está disponible (se apagó o se quitó): se vuelve a Inicio sin mostrar nada
+        if ((S.view === 'fin' || S.view === 'me-pf-fin') && !(fin && (fin.visible() || (S.me.spaces && S.me.spaces.needsConsent)))) S.view = ''; // (Plan Equipo entra aquí solo a aceptar el aviso de privacidad) // el servicio ya no está disponible (se apagó o se quitó): se vuelve a Inicio sin mostrar nada
             if (S.view === 'inv' && !(inv && inv.visible())) S.view = ''; // Facturas se apagó o se quitó: se vuelve a Inicio sin mostrar nada
         if (S.view === 'notes' && !(nt && nt.visible())) { S.view = ''; S.tab = 'home'; } // Notas se apagó o se quitó: se vuelve a Inicio sin mostrar nada
         if (S.view === 'tips' && !(tp && tp.visible())) { S.view = ''; S.tab = 'home'; } // Consejos se apagó o se quitó: se vuelve a Inicio sin mostrar nada
@@ -1721,6 +1741,7 @@ function gotoTab(tab, keep) {
     if (ln && tab === 'opp') ln.reset();
     S.tab = tab; S.view = S.view === 'wizard' ? 'wizard' : ''; S.secOpen = false; render();
     if (tab === 'news') window.scrollTo(0, 0); // Novedades siempre se abre arriba, donde está «Hoy» (Daniel, 2026-12-20)
+    if (S.tab === 'me' && pf) pf.enter(); // lo que falta del perfil de cada servicio sale con «Falta» (se lee en voz baja)
     if (S.tab === 'me') loadLegal(); // ¿SGN ya publicó el Aviso de privacidad y los Términos? (el bloque solo sale si sí)
     if (S.tab === 'opp' && opp && opp.visible()) opp.enter(); // (con solo Préstamos abierto, Inversiones no se pide)
     if (S.tab === 'learn' && lrn) lrn.enter();

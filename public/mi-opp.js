@@ -413,7 +413,7 @@ window.MiOpp = function MiOpp(H) {
             if (seq !== pSeq) return;
             O.profile = out.profile || null; O.profileKnown = true; O.error = '';
         } catch (e) { if (seq !== pSeq) return; if (bad(e, true)) return; O.error = e && e.code === 'OFFLINE' ? T('offline') : T('o_loading_err'); }
-        if (S.view === 'me-profile' || S.view === 'me-pf-invest') H.render();
+        if (S.view === 'me-profile' || S.view === 'me-pf-invest' || (!S.view && S.tab === 'me' && !S.modal)) H.render();
     }
     function pfOpen() { O.pf = freshProfile(O.profile, 'pf'); if (!O.profileKnown) profileLoad().then(() => { if (S.view === 'me-pf-invest') { O.pf = freshProfile(O.profile, 'pf'); H.render(); } }); }
     function pfForm() {

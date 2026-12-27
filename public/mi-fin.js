@@ -59,7 +59,7 @@ const TXT = {
         f_c_debt_pay: 'Pago de deuda', f_c_invest: 'Inversión', f_c_loan_back: 'Préstamo cobrado', f_c_invest_out: 'Inversión retirada',
         f_ab_owe: 'Lo que debo', f_ab_owed: 'Me deben', f_ab_goals: 'Mis metas', f_ab_inv: 'Lo que invertí', f_ab_inv_sub: 'Aportar, retirar o poner su valor de hoy', f_ab_back: 'Abonar',
         f_ab_empty: 'Aquí salen lo que debes, lo que te deben, tus metas y lo que invertiste. Primero dalos de alta en Mi perfil.', f_ab_to_profile: 'Ir a Mi perfil',
-        f_pf_title: 'Mi perfil · Finanzas', f_pf_bud: 'Mi presupuesto', f_pf_bud_sub1: '{amount} al mes · 1 categoría', f_pf_bud_sub: '{amount} al mes · {n} categorías', f_pf_bud_none: 'Sin topes todavía',
+        f_pf_title: 'Finanzas personales', f_pf_bud: 'Mi presupuesto', f_pf_bud_sub1: '{amount} al mes · 1 categoría', f_pf_bud_sub: '{amount} al mes · {n} categorías', f_pf_bud_none: 'Sin topes todavía',
         f_pf_met1: '1 meta', f_pf_metn: '{n} metas', f_pf_met0: 'Sin metas todavía', f_pf_rec1: '1 registro', f_pf_recn: '{n} registros', f_pf_rec0: 'Sin registros', f_pf_data_sub: 'Descargar o borrar',
         f_pf_split: 'Mi reparto', f_split_intro: 'De lo que ganas, cuánto va a cada cosa. Los cuatro suman 100.', f_split_need: 'Necesidades', f_split_want: 'Gustos', f_split_save: 'Ahorro', f_split_invest: 'Inversión o deudas', f_split_income: '¿Cuánto ganas al mes?', f_split_income_hint: 'Si lo dejas vacío, uso los ingresos que anotes en el mes.', f_split_sum: 'Suma: {n} de 100', f_split_saved: 'Reparto guardado.', e_SPLIT: 'Los cuatro números deben sumar 100.',
         f_pf_note: 'Aquí das de alta una deuda, una meta o una inversión. Después, los abonos se hacen en Anotar.',
@@ -139,7 +139,7 @@ const TXT = {
         f_c_debt_pay: 'Debt payment', f_c_invest: 'Investment', f_c_loan_back: 'Loan collected', f_c_invest_out: 'Investment withdrawn',
         f_ab_owe: 'What I owe', f_ab_owed: 'Owed to me', f_ab_goals: 'My goals', f_ab_inv: 'What I invested', f_ab_inv_sub: 'Add, withdraw or enter its value today', f_ab_back: 'Pay or add',
         f_ab_empty: 'Here you will see what you owe, what you are owed, your goals and what you invested. Add them in My profile first.', f_ab_to_profile: 'Go to My profile',
-        f_pf_title: 'My profile · Finances', f_pf_bud: 'My budget', f_pf_bud_sub1: '{amount} a month · 1 category', f_pf_bud_sub: '{amount} a month · {n} categories', f_pf_bud_none: 'No caps yet',
+        f_pf_title: 'Personal finances', f_pf_bud: 'My budget', f_pf_bud_sub1: '{amount} a month · 1 category', f_pf_bud_sub: '{amount} a month · {n} categories', f_pf_bud_none: 'No caps yet',
         f_pf_met1: '1 goal', f_pf_metn: '{n} goals', f_pf_met0: 'No goals yet', f_pf_rec1: '1 record', f_pf_recn: '{n} records', f_pf_rec0: 'No records', f_pf_data_sub: 'Download or delete',
         f_pf_split: 'My split', f_split_intro: 'How much of what you earn goes to each thing. The four add up to 100.', f_split_need: 'Needs', f_split_want: 'Treats', f_split_save: 'Savings', f_split_invest: 'Investment or debts', f_split_income: 'How much do you earn a month?', f_split_income_hint: 'If left empty, I use the income you note in the month.', f_split_sum: 'Total: {n} of 100', f_split_saved: 'Split saved.', e_SPLIT: 'The four numbers must add up to 100.',
         f_pf_note: 'Here you add a debt, a goal or an investment. Later, you note payments in Add.',
@@ -275,11 +275,14 @@ const VALIDATION = ['AMOUNT', 'KIND', 'CATEGORY', 'ACCOUNT', 'DATE', 'NOTE', 'CA
 window.MiFin = function MiFin(H) {
     const { S, T, esc } = H;
     H.addTexts('es', TXT.es); H.addTexts('en', TXT.en);
+    const PF_VIEW = 'me-pf-fin'; // «Mi perfil › Finanzas personales»: se pinta como parte de la cuenta
+    const here = () => S.view === 'fin' || S.view === PF_VIEW;
     const F = {
         status: null, loading: false, error: '', currency: 'MXN', consentChecked: false, seq: 0, ver: 0,
         sec: 'ana', ana: 'gen', part: '', page: 'main',     // qué se ve
         range: 'm', off: 0, catMonth: curMonth(), filter: 'all', trendTable: false, openDays: {}, openMonths: {},
-        pfBack: null, prevSec: 'ana', pfDirect: false,      // para saber a dónde regresa Mi perfil
+        setup: null,
+        from: null, direct: false,      // de dónde se entró a Mi perfil y si fue directo a una parte (para «‹ Atrás»)
         data: {}, busy: {},                                // lo pedido al servidor, cada cosa con su llave
         form: null, addTab: 'expense', panel: '', editFrom: 'mov',
         item: null, itemForm: null, pay: null, goalNew: null, goalAdd: null, bud: null, split: null,
@@ -375,11 +378,11 @@ window.MiFin = function MiFin(H) {
             catch (e) { if (seq === F.seq && (optional || !bad(e, true))) F.data[name] = { key, value: dget(name, key), err: e.code === 'OFFLINE' ? T('f_loading_err') : H.errText(e) }; }
             finally { delete busy[tag]; }
         }));
-        if (seq === F.seq && S.view === 'fin' && !S.modal) H.render();
+        if (seq === F.seq && here() && !S.modal) H.render();
     }
     // Después de guardar o borrar: todo lo cargado quedó viejo (se vuelve a pedir cuando se vea)
     const invalidate = () => { F.ver += 1; Object.values(F.data).forEach((d) => { d.stale = true; d.err = ''; }); if (H.buy && H.buy()) H.buy().stale(); };
-    const changed = () => { invalidate(); if (S.view === 'fin' && !S.modal) H.render(); };
+    const changed = () => { invalidate(); if (here() && !S.modal) H.render(); };
     function waiting(name, key) {
         const d = F.data[name];
         if (d && d.key === key && d.err) return `<section class="mi-card"><p class="mi-err" role="alert">${esc(d.err)}</p><button type="button" class="mi-btn small ghost" data-act="fin-data-retry" data-value="${esc(name)}">${esc(T('retry'))}</button></section>`;
@@ -400,7 +403,7 @@ window.MiFin = function MiFin(H) {
         } catch (e) {
             if (seq !== F.seq) return;
             if (!bad(e, true)) F.error = e.code === 'OFFLINE' ? T('f_loading_err') : H.errText(e);
-        } finally { if (seq === F.seq) { F.loading = false; if (S.view === 'fin' && !S.modal) H.render(); } }
+        } finally { if (seq === F.seq) { F.loading = false; if (here() && !S.modal) H.render(); } }
     }
     // Las filas que se deslizan de lado (categorías, fichas) vuelven a donde estaban al volver a pintar
     const keptX = {};
@@ -412,14 +415,17 @@ window.MiFin = function MiFin(H) {
             const on = row.querySelector('[aria-pressed="true"]');
             if (on && (on.offsetLeft < row.scrollLeft || on.offsetLeft + on.offsetWidth > row.scrollLeft + row.clientWidth)) { row.scrollLeft = Math.max(0, on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2); keptX[row.dataset.keepx] = row.scrollLeft; }
         });
-        if (S.view !== 'fin') return;
+        if (!here()) return;
         if (F.sec === 'buy') { if (H.buy && H.buy() && F.status && F.status.consent) H.buy().after(); } else load();
     }
 
-    // Deja la pantalla como al entrar. opts = { sec, tab } cuando se llega directo (Inicio: «Gasto» o «Ingreso»; Cuenta: «Mi perfil»)
+    // Deja la pantalla como al entrar. opts = { sec, tab, part } cuando se llega directo (Inicio: «Gasto» o «Ingreso»; Cuenta: «Mi perfil»).
+    // sec 'prof' no abre el servicio: abre «Mi perfil › Finanzas personales», dentro de la cuenta (Daniel, 2026-12-26: lo del perfil va en el perfil de la app)
     function open(opts) {
         const o = opts || {};
-        S.view = 'fin'; Object.assign(F, { sec: o.sec || 'ana', ana: 'gen', part: '', page: 'main', range: 'm', off: 0, catMonth: curMonth(), filter: 'all', openDays: {}, openMonths: {}, pfBack: null, prevSec: 'ana', pfDirect: false, form: null, addTab: o.tab || 'expense', panel: '', item: null, itemForm: null, pay: null, goalNew: null, goalAdd: null, bud: null, split: null, error: '' });
+        const prof = o.sec === 'prof'; const from = { view: S.view, tab: S.tab, sec: 'ana' };
+        if (prof) Object.assign(S, { view: PF_VIEW, tab: 'me', secOpen: false, modal: null }); else S.view = 'fin';
+        Object.assign(F, { sec: o.sec || 'ana', ana: 'gen', part: (prof && o.part) || '', from: prof ? from : null, direct: !!(prof && o.part), page: 'main', range: 'm', off: 0, catMonth: curMonth(), filter: 'all', openDays: {}, openMonths: {}, form: null, addTab: o.tab || 'expense', panel: '', item: null, itemForm: null, pay: null, goalNew: null, goalAdd: null, bud: null, split: null, error: '' });
         Object.keys(keptX).forEach((k) => delete keptX[k]);
         invalidate(); loadQueue();
         if (o.sec === 'buy' && H.buy && H.buy()) H.buy().enter();
@@ -432,7 +438,18 @@ window.MiFin = function MiFin(H) {
     // El Inicio (Gasto / Ingreso): abre directo en «Anotar»
     const quickAdd = (kind) => { open({ sec: 'add', tab: kind === 'income' ? 'income' : 'expense' }); };
     // Desde Cuenta › Mi perfil: las mismas pantallas de «Mi perfil · Finanzas»; back = '' (Cuenta) o 'me-profile' (la lista de Mi perfil)
-    function openProfile(back) { open({ sec: 'prof' }); F.pfBack = back === 'me-profile' ? 'me-profile' : ''; H.render(); }
+    function openProfile(back) { open({ sec: 'prof' }); F.from = { view: back === 'me-profile' ? 'me-profile' : '', tab: 'me', sec: 'ana' }; }
+
+    // ¿Ya tiene su presupuesto? Para la fila de Mi perfil: 'opt' = el servicio no está contratado ni en prueba · null = leyendo · true / false
+    const paidFin = () => { const u = S.me && S.me.umbral && S.me.umbral.finance; return !!u && (u.state === 'trial' || u.state === 'contracted'); };
+    const setupState = () => (!paidFin() ? 'opt' : F.setup);
+    async function setupLoad() {
+        if (!paidFin()) return;
+        let has = null;
+        try { has = (await H.api('GET', '/fin/budgets')).budgets.length > 0; } catch (e) { if (e.code === 'FIN_CONSENT') has = false; else return; }
+        if (has === F.setup) return;
+        F.setup = has; if ((S.view === 'me-profile' || (!S.view && S.tab === 'me')) && !S.modal) H.render();
+    }
 
     // ---- cola: enviar lo guardado sin internet (el servidor no duplica si el id se repite) ----
     async function sync() {
@@ -454,10 +471,10 @@ window.MiFin = function MiFin(H) {
             }
         } finally { F.syncing = false; }
         if (sent) { H.toast(T('f_sync_done', { n: sent })); changed(); }
-        else if (S.view === 'fin') H.render();
+        else if (here()) H.render();
     }
     function afterMe() { if (visible()) { loadQueue(); if (F.queue.items.length) sync(); } }
-    function reset() { Object.assign(F, { status: null, data: {}, busy: {}, form: null, item: null, itemForm: null, pay: null, goalNew: null, goalAdd: null, bud: null, split: null, sec: 'ana', ana: 'gen', part: '', page: 'main', openDays: {}, openMonths: {}, queue: { items: [], failed: [] }, error: '' }); F.seq += 1; }
+    function reset() { Object.assign(F, { setup: null, from: null, direct: false, status: null, data: {}, busy: {}, form: null, item: null, itemForm: null, pay: null, goalNew: null, goalAdd: null, bud: null, split: null, sec: 'ana', ana: 'gen', part: '', page: 'main', openDays: {}, openMonths: {}, queue: { items: [], failed: [] }, error: '' }); F.seq += 1; }
     function purgeLocal(key) { const k = key || phoneKey(); if (k) { H.store.del(`finq.${k}`); H.store.del(`fin.status.${k}`); } }
     // Cuántos movimientos guardados sin internet siguen sin enviarse (se lee del aparato: sirve aunque Finanzas no se haya abierto en esta sesión). Cerrar sesión los borra, así que antes se avisa.
     function pendingCount() { loadQueue(); return F.queue.items.length; }
@@ -691,7 +708,7 @@ window.MiFin = function MiFin(H) {
     function budView() {
         const sum = dget('now', curMonth());
         if (!F.bud && sum) { const caps = capsOf(sum); F.bud = { vals: Object.fromEntries(EXPENSE.map((c) => [c, caps[c] ? shortText(caps[c]) : ''])), error: '', busy: false }; }
-        const head = backRow('fin-pf-back', F.pfDirect ? T('back') : T('f_profile'), T('f_pf_bud'));
+        const head = backRow('fin-pf-back', T('back'), T('f_pf_bud'));
         if (!F.bud) return head + waiting('now', curMonth());
         const fields = BUDGET_ORDER.map((c) => `<label class="fin-field" for="mi-fin-bud-${c}"><span>${esc(catName(c))}</span><input id="mi-fin-bud-${c}" type="text" inputmode="decimal" data-ff="bud" data-cat="${c}" autocomplete="off" maxlength="20" placeholder="${esc(T('f_bud_nocap'))}" value="${esc(F.bud.vals[c])}" ${paused() ? 'disabled' : ''}></label>`).join('');
         return `${head}<form class="fin-form" id="mi-fin-bud-form" novalidate><section class="mi-card"><div class="fc-hero"><small>${esc(T('f_bud_total'))}</small><div class="fc-big" id="mi-fin-bud-total">${esc(money(budTotal()))}</div></div></section>
@@ -702,7 +719,7 @@ window.MiFin = function MiFin(H) {
     function splitView() {
         const sum = dget('now', curMonth());
         if (!F.split && sum && sum.split) F.split = { vals: Object.fromEntries(SPLIT_KEYS.map((k) => [k, String(sum.split[k])])), income: sum.split.incomeCents ? shortText(sum.split.incomeCents) : '', error: '', busy: false };
-        const head = backRow('fin-pf-back', F.pfDirect ? T('back') : T('f_profile'), T('f_pf_split'));
+        const head = backRow('fin-pf-back', T('back'), T('f_pf_split'));
         if (!F.split) return head + waiting('now', curMonth());
         const fields = SPLIT_KEYS.map((k) => `<label class="fin-field" for="mi-fin-split-${k}"><span>${esc(T(`f_split_${k}`))} %</span><input id="mi-fin-split-${k}" type="text" inputmode="numeric" data-ff="split" data-cat="${k}" autocomplete="off" maxlength="3" value="${esc(F.split.vals[k])}" ${paused() ? 'disabled' : ''}></label>`).join('');
         return `${head}<form class="fin-form" id="mi-fin-split-form" novalidate><p class="mi-muted" style="margin:0">${esc(T('f_split_intro'))}</p><section class="mi-card fin-fields">${fields}</section><p class="mi-muted" style="margin:0" id="mi-fin-split-total">${esc(T('f_split_sum', { n: splitSum() }))}</p>
@@ -719,7 +736,7 @@ window.MiFin = function MiFin(H) {
         } catch (e) { if (bad(e, true)) return; s.busy = false; s.error = H.errText(e); H.render(); }
     }
     function metView() {
-        const goals = dget('goals', 'all'); const head = backRow('fin-pf-back', T('f_profile'), T('f_goal_title'));
+        const goals = dget('goals', 'all'); const head = backRow('fin-pf-back', T('back'), T('f_goal_title'));
         if (!goals || !CH) return head + waiting('goals', 'all');
         const c = chartCtx();
         const list = goals.goals.map((g) => CH.goalRow(g, c, `<div class="fin-acts">${paused() || g.savedCents >= g.targetCents ? '' : `<button type="button" data-act="fin-pay" data-type="goal" data-id="${g.id}">${esc(T('f_goal_go'))}</button>`}<button type="button" class="danger" data-act="fin-goal-del-ask" data-id="${g.id}">${esc(T('f_del'))}</button></div>`)).join('');
@@ -747,7 +764,7 @@ window.MiFin = function MiFin(H) {
     const TITLE_OF = { debt: 'f_d_owe', owed: 'f_d_owed', inv: 'f_ab_inv' };
     const KIND_HEAD = { debt: ['f_d_debts', 'f_d_debts_sub'], loan_in: ['f_d_loan_in', ''], loan_out: ['f_d_loan_out', ''], invest: ['f_ab_inv', 'f_d_invs_sub'] };
     function itemsView(part) {
-        const data = dget('items', 'all'); const head = backRow('fin-pf-back', T('f_profile'), T(TITLE_OF[part]));
+        const data = dget('items', 'all'); const head = backRow('fin-pf-back', T('back'), T(TITLE_OF[part]));
         if (!data) return head + waiting('items', 'all');
         const block = (kind) => {
             const list = data.items.filter((it) => it.kind === kind); const [title, sub] = KIND_HEAD[kind];
@@ -757,7 +774,7 @@ window.MiFin = function MiFin(H) {
     }
     function dataView() {
         const data = dget('items', 'all');
-        return `${backRow('fin-pf-back', T('f_profile'), T('f_mydata_title'))}<section class="mi-card"><p class="mi-muted" style="margin:0">${esc(T('f_data_hint'))}</p><button type="button" class="mi-btn ghost block" data-act="fin-download">${esc(T('f_download'))}</button>${data && data.items.length ? `<button type="button" class="mi-btn ghost block" data-act="fin-download-items">${esc(T('f_d_download'))}</button>` : ''}<button type="button" class="mi-btn danger block" data-act="fin-data-ask">${esc(T('f_del_data'))}</button></section>`;
+        return `${backRow('fin-pf-back', T('back'), T('f_mydata_title'))}<section class="mi-card"><p class="mi-muted" style="margin:0">${esc(T('f_data_hint'))}</p><button type="button" class="mi-btn ghost block" data-act="fin-download">${esc(T('f_download'))}</button>${data && data.items.length ? `<button type="button" class="mi-btn ghost block" data-act="fin-download-items">${esc(T('f_d_download'))}</button>` : ''}<button type="button" class="mi-btn danger block" data-act="fin-data-ask">${esc(T('f_del_data'))}</button></section>`;
     }
     const profView = () => (!F.part ? pfList() : F.part === 'bud' ? budView() : F.part === 'split' ? splitView() : F.part === 'met' ? metView() : F.part === 'data' ? dataView() : itemsView(F.part));
 
@@ -765,10 +782,11 @@ window.MiFin = function MiFin(H) {
         const st = F.status; const prov = st && st.provider ? st.provider.name : '';
         // La barra de arriba ya dice «Finanzas personales» (Daniel, 2026-12-22: no repetir el nombre debajo): aquí cada parte pone su propio título
         const pill = prov ? `<span class="fin-pill">${esc(T('f_offered_by', { name: prov }))}</span>` : '';
-        if (!st) return `<main class="mi-main"><h1 class="mi-sr">${esc(T('f_title'))}</h1>${F.error ? `<p class="mi-err" role="alert">${esc(F.error)}</p><button type="button" class="mi-btn block" data-act="fin-retry">${esc(T('retry'))}</button>` : `<div class="mi-loading"><div class="mi-spin" role="status" aria-label="${esc(T('loading'))}"></div></div>`}</main>`;
+        const up = S.view === PF_VIEW ? backRow('fin-pf-back', T('back')) : '';
+        if (!st) return `<main class="mi-main">${up}<h1 class="mi-sr">${esc(T('f_title'))}</h1>${F.error ? `<p class="mi-err" role="alert">${esc(F.error)}</p><button type="button" class="mi-btn block" data-act="fin-retry">${esc(T('retry'))}</button>` : `<div class="mi-loading"><div class="mi-spin" role="status" aria-label="${esc(T('loading'))}"></div></div>`}</main>`;
         const banner = st.paused ? `<div class="fin-banner" role="status"><b>${esc(T('f_paused_title'))}</b> ${esc(T('f_paused_body', { n: st.daysLeft == null ? KEEP_DAYS : st.daysLeft }))}</div>` : '';
         const off = offline() ? `<p class="mi-note" role="status">${esc(T('f_offline'))}</p>` : '';
-        if (!st.consent) return `<main class="mi-main"><h1 class="mi-sr">${esc(T('f_title'))}</h1>${pill}${banner}${off}${consentView()}</main>`;
+        if (!st.consent) return `<main class="mi-main">${up}<h1 class="mi-sr">${esc(T('f_title'))}</h1>${pill}${banner}${off}${consentView()}</main>`;
         const buy = F.sec === 'buy' && H.buy ? H.buy() : null; // «Por comprar» vive en mi-buy.js
         const body = buy ? buy.view() : F.sec === 'add' ? addView() : F.sec === 'mov' ? movView() : F.sec === 'prof' ? profView() : anaView();
         return `<main class="mi-main">${pill}${banner}${off}${F.error ? `<p class="mi-err" role="alert">${esc(F.error)}</p>` : ''}${body}</main>`;
@@ -789,7 +807,7 @@ window.MiFin = function MiFin(H) {
             if (e.code === 'NOT_FOUND') { F.item = null; F.pay = null; F.page = 'main'; H.toast(T('f_d_gone')); changed(); return; }
             if (!quiet || !F.item.data) F.item.err = H.errText(e);
         }
-        if (S.view === 'fin' && !S.modal) H.render();
+        if (here() && !S.modal) H.render();
     }
     function itemView() {
         const cur = F.item; const d = cur.data;
@@ -847,7 +865,7 @@ window.MiFin = function MiFin(H) {
         try {
             const out = await H.api(f.id ? 'PUT' : 'POST', f.id ? `/fin/items/${encodeURIComponent(f.id)}` : '/fin/items', body);
             F.itemForm = null; H.toast(T(f.id ? 'f_d_updated' : 'f_d_created'));
-            if (f.id && F.item) { F.item.data = out; F.page = 'item'; } else { F.page = 'main'; F.sec = 'prof'; F.part = partOfKind(f.kind); }
+            if (f.id && F.item) { F.item.data = out; F.page = 'item'; } else { enterProfile(); F.page = 'main'; F.sec = 'prof'; F.part = partOfKind(f.kind); }
             changed();
         } catch (e) { if (bad(e, true)) return; f.busy = false; f.error = H.errText(e); H.render(); }
         return undefined;
@@ -903,7 +921,7 @@ window.MiFin = function MiFin(H) {
     async function deleteItem() {
         S.modal = null; const id = F.item && F.item.id; if (!id) { H.render(); return; }
         const kind = F.item.data && F.item.data.item && F.item.data.item.kind;
-        try { await H.api('DELETE', `/fin/items/${encodeURIComponent(id)}`); H.toast(T('f_d_deleted')); F.item = null; F.page = 'main'; F.sec = 'prof'; if (kind) F.part = partOfKind(kind); changed(); } catch (e) { if (bad(e)) return; H.render(); }
+        try { await H.api('DELETE', `/fin/items/${encodeURIComponent(id)}`); H.toast(T('f_d_deleted')); F.item = null; enterProfile(); F.page = 'main'; F.sec = 'prof'; if (kind) F.part = partOfKind(kind); changed(); } catch (e) { if (bad(e)) return; H.render(); }
     }
     async function downloadFile(path, es, en) {
         try {
@@ -1082,7 +1100,7 @@ window.MiFin = function MiFin(H) {
         b.error = ''; b.busy = true; H.render();
         try {
             await H.api('PUT', '/fin/budgets', { budgets });
-            F.bud = null; H.toast(T('f_bud_saved_all')); leavePart(); invalidate(); delete F.data.now; delete F.data.sum; H.render(); window.scrollTo(0, 0);
+            F.setup = Object.values(budgets).some((v) => v !== null); F.bud = null; H.toast(T('f_bud_saved_all')); leavePart(); invalidate(); delete F.data.now; delete F.data.sum; H.render(); window.scrollTo(0, 0);
         } catch (e) { if (bad(e, true)) return; b.busy = false; b.error = H.errText(e); H.render(); }
     }
     async function submitGoal() {
@@ -1101,10 +1119,10 @@ window.MiFin = function MiFin(H) {
         const err = document.getElementById('mi-fin-data-err'); err.hidden = true;
         try {
             await H.api('DELETE', '/fin/data', { pin: document.getElementById('mi-fin-data-pin').value });
-            const inFin = S.view === 'fin'; // se borró desde Finanzas o desde «Yo» (Mis datos de Finanzas)
+            const inFin = S.view === 'fin'; const inPf = S.view === PF_VIEW; // se borró desde Finanzas, desde Mi perfil o desde «Yo»
             S.modal = null; purgeLocal(); reset();
             H.toast(T('f_del_data_done'));
-            if (inFin) open(); else { H.render(); H.reloadMe(); } // desde «Yo» no se abre el servicio: solo se vuelve a leer la cuenta para que «Mis datos de Finanzas» desaparezca
+            if (inFin) open(); else { if (inPf) H.openMe('me-profile'); else H.render(); H.reloadMe(); } // desde «Yo» no se abre el servicio: solo se vuelve a leer la cuenta para que «Mis datos de Finanzas» desaparezca
         } catch (e) { if (bad(e, true)) return; err.textContent = H.errText(e); err.hidden = false; }
     }
 
@@ -1116,21 +1134,36 @@ window.MiFin = function MiFin(H) {
     }
     function goSec(sec) {
         if (F.form && F.form.id) F.form = null; // una edición a medias se deja
-        Object.assign(F, { page: 'main', item: null, itemForm: null, pay: null, goalNew: null, goalAdd: null, bud: null, split: null, part: '', panel: '', pfDirect: false, sec });
+        Object.assign(F, { page: 'main', item: null, itemForm: null, pay: null, goalNew: null, goalAdd: null, bud: null, split: null, part: '', panel: '', direct: false, sec });
         if (sec === 'buy' && H.buy && H.buy()) H.buy().enter();
         H.render(); window.scrollTo(0, 0);
     }
+    // Entra a «Mi perfil › Finanzas personales» desde donde se esté (el servicio, un enlace de Compras…), recordando a dónde regresar
+    function enterProfile() {
+        if (S.view === PF_VIEW) return;
+        F.from = { view: S.view, tab: S.tab, sec: F.sec === 'prof' ? 'ana' : F.sec };
+        Object.assign(S, { view: PF_VIEW, tab: 'me', secOpen: false, modal: null });
+        Object.assign(F, { sec: 'prof', part: '', page: 'main', direct: false });
+    }
     function openPart(part) {
-        if (F.sec !== 'prof') { F.prevSec = F.sec; F.pfDirect = true; F.pfBack = null; }
+        if (S.view !== PF_VIEW) { enterProfile(); F.direct = true; }
         Object.assign(F, { sec: 'prof', part, page: 'main', bud: null, split: null, goalNew: null });
         H.render(); window.scrollTo(0, 0);
     }
-    // «‹ Atrás» dentro de una parte de Mi perfil: a la lista, o a donde se estaba si se llegó directo (un enlace de Análisis)
-    function leavePart() { if (F.pfDirect) { F.sec = F.prevSec; F.pfDirect = false; } F.part = ''; F.goalNew = null; F.bud = null; F.split = null; }
+    // Sale de Mi perfil: a la parte del servicio, a la pestaña o a la lista desde donde se entró
+    function leaveProfile() {
+        const from = F.from || {};
+        Object.assign(F, { from: null, part: '', direct: false, bud: null, split: null, goalNew: null });
+        if (from.view === 'fin') { S.view = 'fin'; S.tab = from.tab; F.sec = from.sec || 'ana'; H.render(); window.scrollTo(0, 0); return; }
+        if (from.tab && from.tab !== 'me') { S.view = from.view || ''; S.tab = from.tab; F.sec = 'ana'; H.render(); window.scrollTo(0, 0); return; }
+        H.openMe(from.view === '' ? '' : 'me-profile'); // '' = la pantalla de Cuenta
+    }
+    // Después de guardar en una parte: si se llegó directo, se regresa a donde se estaba; si no, a la lista
+    function leavePart() { if (F.direct) { leaveProfile(); return; } F.part = ''; F.goalNew = null; F.bud = null; F.split = null; }
+    // «‹ Atrás»: de una parte a la lista; de la lista (o de una parte abierta directo), a donde se estaba
     function profileBack() {
-        if (F.part) { leavePart(); H.render(); window.scrollTo(0, 0); return; }
-        if (F.pfBack !== null && H.openMe) { const to = F.pfBack; F.pfBack = null; S.view = ''; H.openMe(to); return; }
-        F.sec = F.prevSec; H.render(); window.scrollTo(0, 0);
+        if (F.part && !F.direct) { leavePart(); H.render(); window.scrollTo(0, 0); return; }
+        leaveProfile();
     }
 
     // ---- eventos que mi-app.js nos pasa (devuelven true si los atendieron) ----
@@ -1150,7 +1183,8 @@ window.MiFin = function MiFin(H) {
             case 'fin-day': F.openDays[v] = !F.openDays[v]; H.render(); break;
             case 'fin-mopen': F.openMonths[v] = !F.openMonths[v]; H.render(); break;
             case 'fin-trend-table': F.trendTable = !F.trendTable; H.render(); break;
-            case 'fin-prof': F.prevSec = F.sec === 'prof' ? F.prevSec : F.sec; Object.assign(F, { sec: 'prof', part: '', page: 'main', pfDirect: false, pfBack: null }); H.render(); window.scrollTo(0, 0); break;
+            case 'fin-prof': enterProfile(); Object.assign(F, { part: '', direct: false }); H.render(); window.scrollTo(0, 0); break;
+            case 'fin-setup': open({ sec: 'prof', part: 'bud' }); break; // «Llenar ahora» del aviso «te falta tu presupuesto»
             case 'fin-pf': openPart(v); break;
             case 'fin-pf-back': profileBack(); break;
             case 'fin-kind':
@@ -1246,10 +1280,10 @@ window.MiFin = function MiFin(H) {
         return true;
     }
     // al volver la señal: si lo que se veía venía de la memoria del aparato, se vuelve a preguntar
-    window.addEventListener('online', () => { if (S.token && visible()) { loadQueue(); sync(); if (S.view === 'fin') { if (F.status && F.status.offlineCache) refresh(); else H.render(); } } });
-    window.addEventListener('offline', () => { if (S.view === 'fin') H.render(); });
+    window.addEventListener('online', () => { if (S.token && visible()) { loadQueue(); sync(); if (here()) { if (F.status && F.status.offlineCache) refresh(); else H.render(); } } });
+    window.addEventListener('offline', () => { if (here()) H.render(); });
     // lo que «Por comprar» (mi-buy.js) usa de Finanzas: el mismo dinero, las mismas categorías y cuentas; `touched` = algo cambió (lo cargado se vuelve a pedir)
     const kit = { money, accName, dateLabel, dayLabel, monthName, monthShort, catIcon: (c) => CAT_IC[c] || '', expenseCats: () => EXPENSE.slice(), accounts: () => ACCOUNTS.slice(), shortAmount: (cents) => shortText(cents), parseAmount, normAmount, newUid: () => newUid(), goSec, touched: invalidate };
-    return { visible, tile, logo, view, modal, click, submit, after, catName, input: (event) => field(event.target), change: (event) => field(event.target), afterMe, reset, purgeLocal, open, openProfile, quickAdd, quickSave, quickKit, sync, pendingCount, dataCard, navState, ...kit };
+    return { visible, tile, logo, view, modal, click, submit, after, catName, input: (event) => field(event.target), change: (event) => field(event.target), afterMe, reset, purgeLocal, open, openProfile, quickAdd, quickSave, quickKit, sync, pendingCount, dataCard, navState, setupState, setupLoad, ...kit };
 };
 })();

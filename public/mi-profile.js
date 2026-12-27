@@ -160,7 +160,7 @@ window.MiProfile = function MiProfile(H) {
             list.push({ id: 'ents', icon: 'receipt', title: T('pf_ents'), sum: s ? (s.active ? (s.max ? T('pf_ents_sum', { n: s.active, max: s.max }) : T('pf_ents_sum_one', { n: s.active })) : T('pf_ents_none')) : T('pf_ents_none'), uses: T('pf_use_ents'), ok: s ? (s.active > 0 ? true : 'opt') : null, count: false });
         }
         if (m.chk) list.push({ id: 'chk', icon: 'clock', title: T('pf_chk'), sum: T('pf_chk_sum'), uses: '', ok: 'opt', count: false }); // lo del Checador que se llena una sola vez (mi-chk.js)
-        if (m.fin) list.push({ id: 'fin', icon: 'wallet', title: T('pf_fin'), sum: T('pf_fin_sum'), uses: '', ok: 'opt', count: false }); // lo de Finanzas que se llena una sola vez (mi-fin.js)
+        if (m.fin) { const set = m.fin.setupState(); list.push({ id: 'fin', icon: 'wallet', title: T('pf_fin'), sum: T('pf_fin_sum'), uses: '', ok: set, count: set !== 'opt' }); } // lo de Finanzas que se llena una sola vez (mi-fin.js); «Falta» mientras esté contratado o en prueba y sin presupuesto
         if (m.prio) list.push({ id: 'prio', icon: 'warn', title: T('pf_prio'), sum: T('pf_prio_sum'), uses: T('pf_use_prio'), ok: 'opt', count: false }); // Qué es urgente para mí (2026-12-22): opcional, no cuenta para el avance
         if (m.rec) list.push({ id: 'rec', icon: 'repeat', title: T('pf_rec'), sum: T('pf_rec_sum'), uses: T('pf_use_rec'), ok: 'opt', count: false }); // Actividad recurrente (2026-12-22): opcional, no cuenta para el avance
         const v = S.me && S.me.verify;
@@ -173,8 +173,8 @@ window.MiProfile = function MiProfile(H) {
     function groups(acct) {
         const list = parts();
         const SERVICE = { chk: () => [T('chk_title'), T('pf_chk_sum')], fin: () => [T('pf_fin'), T('pf_fin_sum')], rfc: () => [T('i_title'), T('pf_svc_fac')], invest: () => [T('pf_use_invest'), T('pf_invest')], prio: () => [T('pf_use_prio'), T('pf_prio')], rec: () => [T('pf_use_rec'), T('pf_rec')] };
-        // en Cuenta solo se avisa lo que FALTA del perfil principal; en Mi perfil van todas las etiquetas
-        const row = (x, title, sub, main) => `<button type="button" class="mi-wr pf-part" data-act="pf-open" data-part="${x.id}"${acct ? ' data-from="acct"' : ''}><i class="mi-wi" aria-hidden="true">${IC[x.icon]}</i><span class="mi-wt"><b>${esc(title)}</b><small>${esc(sub)}</small>${!acct && main && x.uses ? `<small class="pf-use">${esc(T('pf_uses', { x: x.uses }))}</small>` : ''}</span>${!acct || (main && x.ok === false) ? pill(x.ok) : ''}<i class="mi-chv" aria-hidden="true">${IC.chev}</i></button>`;
+        // en Cuenta solo se avisa lo que FALTA (también lo de cada servicio, 2026-12-26); en Mi perfil van todas las etiquetas
+        const row = (x, title, sub, main) => `<button type="button" class="mi-wr pf-part" data-act="pf-open" data-part="${x.id}"${acct ? ' data-from="acct"' : ''}><i class="mi-wi" aria-hidden="true">${IC[x.icon]}</i><span class="mi-wt"><b>${esc(title)}</b><small>${esc(sub)}</small>${!acct && main && x.uses ? `<small class="pf-use">${esc(T('pf_uses', { x: x.uses }))}</small>` : ''}</span>${!acct || x.ok === false ? pill(x.ok) : ''}<i class="mi-chv" aria-hidden="true">${IC.chev}</i></button>`;
         const block = (key, rows) => (rows.length ? `<h2 class="pf-h">${esc(T(key))}</h2><div class="mi-wl">${rows.join('')}</div>` : '');
         const main = list.filter((x) => MAIN.includes(x.id)).map((x) => row(x, x.title, x.sum, true));
         const each = Object.keys(SERVICE).map((id) => list.find((x) => x.id === id)).filter(Boolean).map((x) => row(x, ...SERVICE[x.id](), false)); // «Mis RFC» se abre desde Facturas (dentro de «Mi RFC»)
@@ -193,6 +193,7 @@ window.MiProfile = function MiProfile(H) {
         const m = mods();
         if (m.opp && m.opp.visible()) m.opp.profileLoad();
         if (m.inv && m.inv.visible()) m.inv.entSummaryLoad();
+        if (m.fin) m.fin.setupLoad();
     }
 
     // ---- ir y volver ----

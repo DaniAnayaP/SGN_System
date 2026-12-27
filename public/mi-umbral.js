@@ -523,8 +523,10 @@ window.MiUmbral = function MiUmbral(H) {
             if (S.me) S.me.umbral = out.umbral;
             if (list) { const i = list.findIndex((x) => x.service === m.svc); if (i >= 0) list[i] = out.service; }
             if (m.mode === 'trial') {
-                S.modal = null; H.render(); H.toast(T('um_trial_done', { n: out.service.daysLeft || out.service.trialDays }));
+                S.modal = null; H.render();
                 H.reloadMe(); // el servicio ya está abierto: la ficha trae «Abrir» y las puertas de /me se vuelven a leer
+                // «Completa tu perfil», si a este servicio le falta algo de lo que se llena una vez; si no falta nada, el aviso corto de siempre
+                if (!(H.askSetup && await H.askSetup(m.svc))) H.toast(T('um_trial_done', { n: out.service.daysLeft || out.service.trialDays }));
             } else {
                 m.busy = false; H.reloadMe();
                 if (payOn) { S.modal = null; H.render(); H.openPay(m.svc, out.service && out.service.proof === 'pending' ? 'sent' : 'how'); return; } // la solicitud ya quedó: ahora se le muestra cómo pagar (la hoja ya marca «Solicitud» como hecha, sin aviso encima)

@@ -5,6 +5,7 @@
 // Nunca lleva montos, ni el nombre de una deuda o de un comercio. (El Checador tiene sus propios avisos en endChecadorAlerts.js.)
 //   noticesFor → campana y teléfono:
 //     source 'pending' · pay-late / pay-soon (deudas de Finanzas vencidas hasta 30 días, o que vencen en 3) · buy-docs (compras de «Por comprar» de los últimos 30 días sin factura) · trn (fecha límite de Capacitación en 3 días) · trial-end / contract-end (termina en 7 días)
+//                         · setup-budget / setup-invest («Completa tu perfil», 2026-12-26: Finanzas sin presupuesto, Inversiones sin perfil de inversionista)
 //     source 'invoice' · tickets (por facturar, y cuántos vencen en 7 días) · rfc (usa Facturas y todavía no tiene ningún RFC)
 //   newsFor → SOLO el aviso al teléfono (Novedades no va en la campana: decisión de Daniel, 2026-12-20): noticias de SGN y de SUS aliados de los últimos 7 días, y «ayer hubo N cambios en tus servicios».
 // ---------------------------------------------------------------------------
@@ -20,7 +21,7 @@ const isoOf = (ms) => new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z');
 const msOf = (v) => Date.parse(String(v || '').replace(' ', 'T').replace(/^(\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d)?)$/, '$1Z')); // las tablas ec_* guardan UTC sin la «Z»
 const daysBetween = (a, b) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86400000);
 
-module.exports = function createPendingAlerts({ access, calendarRoutes, trainRoutes, finance, invoices, news, bizNews, people, ecApi, updates, pushDevices }) {
+module.exports = function createPendingAlerts({ access, calendarRoutes, trainRoutes, finance, invoices, opp, news, bizNews, people, ecApi, updates, pushDevices }) {
     function clock(person, nowMs) {
         const tz = time.deviceTz(pushDevices ? pushDevices(person.id) : []);
         const today = time.localYmd(nowMs, tz);
@@ -82,6 +83,10 @@ module.exports = function createPendingAlerts({ access, calendarRoutes, trainRou
             const up = (trainRoutes.meSummary(person) || {}).upcoming || [];
             for (const u of up) if (u.due && u.due <= time.addDays(today, TRN_AHEAD)) add('pending', 'trn', `${u.planId}-${u.due}`, time.addDays(u.due, -TRN_AHEAD), { plan: u.plan, due: u.due, n: u.n });
         });
+
+        // «Completa tu perfil»: un servicio contratado o en prueba al que le falta lo que se llena una sola vez (Facturas ya avisa su RFC arriba y el Checador su jornada)
+        safe('perfil de finanzas', () => { if (paid('finance') && finance && finance.listBudgets && !finance.listBudgets(person.id).length) add('pending', 'setup-budget', 'self', '', {}); });
+        safe('perfil de inversionista', () => { if (paid('invest') && opp && !opp.getProfile(person.id)) add('pending', 'setup-invest', 'self', '', {}); });
 
         safe('pruebas y contratos', () => {
             for (const s of access.SERVICES) {

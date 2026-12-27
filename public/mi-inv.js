@@ -1581,7 +1581,7 @@ window.MiInv = function MiInv(H) {
     async function entSummaryLoad() {
         if (!visible()) return;
         try { const ents = await H.api('GET', '/inv/entities'); I.entSum = { active: ents.active, max: ents.maxEntities, self: selfSum(ents.entities) }; } catch (e) { if (e && e.code === 'INV_OFF') { bad(e, true); return; } }
-        if (S.view === 'me-profile') H.render();
+        if ((S.view === 'me-profile' || (!S.view && S.tab === 'me')) && !S.modal) H.render();
     }
     // which = 'rfc' abre «Mi RFC» (me-pf-rfc); si no, «Mis RFC» (me-pf-ents)
     function pfOpen(newForm, which) {
