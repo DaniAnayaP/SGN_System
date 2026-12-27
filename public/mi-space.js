@@ -13,7 +13,7 @@
 
 const TXT = {
     es: {
-        sp_title: 'Mis espacios', sp_sub: 'Gastos y metas compartidos con tu familia, tu casa o tu grupo.', sp_entry_body: 'Comparte gastos y metas con otras personas. «Solo yo» sigue siendo solo tuyo.', sp_open: 'Abrir mis espacios',
+        sp_title: 'Mis espacios', sp_entry: 'Compartido', sp_sub: 'Gastos y metas compartidos con tu familia, tu casa o tu grupo.', sp_entry_body: 'Comparte gastos y metas con otras personas. «Solo yo» sigue siendo solo tuyo.', sp_open: 'Abrir mis espacios',
         sp_notice_one: 'Tienes un aviso de Finanzas', sp_back_fin: 'Finanzas', sp_where: 'Estás en', sp_solo_yo: 'Solo yo (Finanzas)', sp_all_opt: 'Todos mis espacios', sp_new_opt: '＋ Crear un espacio', sp_join_opt: 'Tengo un código',
         sp_loading: 'Cargando…', sp_load_err: 'No se pudo cargar. Revisa tu conexión.', sp_retry: 'Reintentar', sp_refresh: 'Actualizar', sp_online: 'Los espacios necesitan internet. «Solo yo» sí guarda sin conexión.',
         sp_paused_title: 'Finanzas está en pausa.', sp_paused_body: 'Puedes ver y descargar lo tuyo, pero no registrar nada hasta que el servicio vuelva.',
@@ -73,7 +73,7 @@ const TXT = {
         sp_legal: 'Los espacios solo llevan la cuenta entre personas; no mueven dinero ni dan asesoría financiera. [POR CONFIRMAR con abogado]',
     },
     en: {
-        sp_title: 'My spaces', sp_sub: 'Expenses and goals shared with your family, your home or your group.', sp_entry_body: 'Share expenses and goals with other people. “Just me” stays only yours.', sp_open: 'Open my spaces',
+        sp_title: 'My spaces', sp_entry: 'Shared', sp_sub: 'Expenses and goals shared with your family, your home or your group.', sp_entry_body: 'Share expenses and goals with other people. “Just me” stays only yours.', sp_open: 'Open my spaces',
         sp_notice_one: 'You have a Finance notice', sp_back_fin: 'Finance', sp_where: 'You are in', sp_solo_yo: 'Just me (Finance)', sp_all_opt: 'All my spaces', sp_new_opt: '＋ Create a space', sp_join_opt: 'I have a code',
         sp_loading: 'Loading…', sp_load_err: 'Could not load. Check your connection.', sp_retry: 'Try again', sp_refresh: 'Refresh', sp_online: 'Spaces need internet. “Just me” still saves offline.',
         sp_paused_title: 'Finance is paused.', sp_paused_body: 'You can view and download yours, but you cannot record anything until the service is back.',
@@ -137,6 +137,31 @@ const CATS = ['food', 'eating_out', 'transport', 'home', 'health', 'fun', 'cloth
 const CAT_ES = { food: 'Mi súper', eating_out: 'Comida hecha', transport: 'Transporte', home: 'Casa y servicios', health: 'Salud', fun: 'Diversión', clothes: 'Ropa y cuidado', education: 'Educación', other_exp: 'Otros gastos' };
 const CAT_EN = { food: 'Groceries', eating_out: 'Ready-made food', transport: 'Transport', home: 'Home and bills', health: 'Health', fun: 'Fun', clothes: 'Clothes and care', education: 'Education', other_exp: 'Other expenses' };
 CATS.forEach((c) => { TXT.es[`sp_c_${c}`] = CAT_ES[c]; TXT.en[`sp_c_${c}`] = CAT_EN[c]; });
+// «Finanzas completas», parte 6 (2026-12-26): por comprar juntos, cuenta compartida y gráficas del espacio
+Object.assign(TXT.es, {
+    sp_tab_buy: 'Por comprar', sp_tab_pot: 'Cuenta compartida', sp_tab_bal: 'Saldos', sp_tab_sum: 'Gráficas', sp_tabs_aria: 'Partes del espacio',
+    sp_want_add: '＋ Agregar algo por comprar', sp_want_empty: 'Anoten aquí lo que quieren comprar juntos.', sp_want_all: 'Entre todos', sp_want_who: 'La compra: {name}', sp_want_fit: '✓ Alcanza con la cuenta', sp_want_short: 'Faltan {v} en la cuenta',
+    sp_want_bought: 'Ya lo compré', sp_want_me: 'Yo la compro', sp_want_done: 'Ya comprado', sp_want_new_t: 'Algo por comprar', sp_want_edit_t: 'Cambiar', sp_want_name: '¿Qué quieren comprar?', sp_want_amount: '¿Cuánto cuesta? (opcional)', sp_want_buyer: '¿Quién la compra?',
+    sp_wantbuy_t: 'Ya compré «{name}»', sp_wantbuy_from: '¿Con qué dinero?', sp_wantbuy_me: 'Lo pagué yo (se reparte entre todos)', sp_wantbuy_pot: 'De la cuenta compartida (hay {v})', sp_wantbuy_do: 'Guardar compra', sp_want_del_ask: '¿Borrar esto de la lista?',
+    sp_pot_h: 'En la cuenta', sp_pot_mine: 'Yo puse', sp_pot_spent: 'Se ha pagado', sp_pot_in: 'Aportar', sp_pot_out: 'Pagar desde la cuenta', sp_pot_who: 'Lo que ha puesto cada quien', sp_pot_moves: 'Movimientos de la cuenta', sp_pot_empty: 'Aún no hay dinero anotado en la cuenta compartida.',
+    sp_pot_by_in: '{name} aportó', sp_pot_by_out: 'Pagó {name}', sp_pot_note: 'La app solo lleva la cuenta: aquí no se mueve dinero. Lo de la cuenta compartida no crea deudas entre ustedes.',
+    sp_pot_in_t: 'Aportar a la cuenta', sp_pot_out_t: 'Pagar desde la cuenta', sp_pot_save: 'Guardar', sp_pot_del_ask: '¿Borrar este movimiento de la cuenta?',
+    sp_sum_total: 'Gastado entre todos', sp_sum_cat: 'En qué se va', sp_sum_who: 'Quién ha puesto', sp_sum_month: 'Por mes', sp_sum_empty: 'Cuando anoten gastos, aquí salen las gráficas.',
+    sp_log_want_added: '{actor} agregó «{name}» por comprar', sp_log_pot_in: '{actor} aportó {amount} a la cuenta compartida', sp_log_pot_out: '{actor} pagó {amount} desde la cuenta compartida', sp_log_pot_deleted: '{actor} borró un movimiento de {amount} de la cuenta',
+    sp_e_POT_SHORT: 'En la cuenta compartida no alcanza para eso.', sp_e_WANT_DONE: 'Eso ya se compró.', sp_e_WANT_NAME: 'Escribe qué quieren comprar (máximo 40 letras).', sp_e_TOO_MANY_WANTS: 'La lista ya está llena.', sp_e_TOO_MANY_POT: 'La cuenta compartida ya tiene el máximo de movimientos.',
+});
+Object.assign(TXT.en, {
+    sp_tab_buy: 'To buy', sp_tab_pot: 'Shared account', sp_tab_bal: 'Balances', sp_tab_sum: 'Charts', sp_tabs_aria: 'Parts of the space',
+    sp_want_add: '＋ Add something to buy', sp_want_empty: 'Write here what you want to buy together.', sp_want_all: 'All together', sp_want_who: 'Buyer: {name}', sp_want_fit: '✓ The account covers it', sp_want_short: '{v} short in the account',
+    sp_want_bought: 'I bought it', sp_want_me: 'I will buy it', sp_want_done: 'Bought', sp_want_new_t: 'Something to buy', sp_want_edit_t: 'Change', sp_want_name: 'What do you want to buy?', sp_want_amount: 'How much is it? (optional)', sp_want_buyer: 'Who buys it?',
+    sp_wantbuy_t: 'I bought “{name}”', sp_wantbuy_from: 'With what money?', sp_wantbuy_me: 'I paid (split among everyone)', sp_wantbuy_pot: 'From the shared account ({v} there)', sp_wantbuy_do: 'Save purchase', sp_want_del_ask: 'Delete this from the list?',
+    sp_pot_h: 'In the account', sp_pot_mine: 'I put in', sp_pot_spent: 'Paid out', sp_pot_in: 'Add money', sp_pot_out: 'Pay from the account', sp_pot_who: 'What each one has put in', sp_pot_moves: 'Account movements', sp_pot_empty: 'No money recorded in the shared account yet.',
+    sp_pot_by_in: '{name} added', sp_pot_by_out: '{name} paid', sp_pot_note: 'The app only keeps the count: no money moves here. The shared account creates no debts between you.',
+    sp_pot_in_t: 'Add to the account', sp_pot_out_t: 'Pay from the account', sp_pot_save: 'Save', sp_pot_del_ask: 'Delete this account movement?',
+    sp_sum_total: 'Spent together', sp_sum_cat: 'Where it goes', sp_sum_who: 'Who has put in', sp_sum_month: 'By month', sp_sum_empty: 'Once you record expenses, the charts show here.',
+    sp_log_want_added: '{actor} added “{name}” to buy', sp_log_pot_in: '{actor} added {amount} to the shared account', sp_log_pot_out: '{actor} paid {amount} from the shared account', sp_log_pot_deleted: '{actor} deleted a {amount} account movement',
+    sp_e_POT_SHORT: 'The shared account does not have enough for that.', sp_e_WANT_DONE: 'That was already bought.', sp_e_WANT_NAME: 'Write what you want to buy (40 letters at most).', sp_e_TOO_MANY_WANTS: 'The list is full.', sp_e_TOO_MANY_POT: 'The shared account has reached its movement limit.',
+});
 
 // ---- números y fechas (todo en el aparato; el servidor vuelve a revisar todo) ----
 const MAX_CENTS = 99999999999;
@@ -345,6 +370,48 @@ window.MiSpace = function MiSpace(H) {
         }).join('') : `<p class="mi-empty">${esc(T('sp_goal_empty'))}</p>`;
         return `${add}${cards}`;
     }
+    // ---- por comprar juntos, cuenta compartida y gráficas (parte 6) ----
+    const potOf = () => (P.d && P.d.pot) || { balanceCents: 0, inCents: 0, outCents: 0, myInCents: 0, byPerson: [], entries: [] };
+    const wantsOf = () => (P.d && P.d.wants) || [];
+    function buyTab() {
+        const d = P.d; const pot = potOf(); const hasPot = pot.entries.length > 0;
+        const add = canWrite() ? `<button type="button" class="mi-btn fin-mid" data-act="sp-want-new">${esc(T('sp_want_add'))}</button>` : '';
+        const open = wantsOf().filter((w) => !w.done); const done = wantsOf().filter((w) => w.done);
+        const rows = open.map((w) => {
+            const fit = !hasPot || w.amountCents === null ? '' : w.amountCents <= pot.balanceCents ? `<em class="fin-tag in">${esc(T('sp_want_fit'))}</em>` : `<em class="fin-tag">${esc(T('sp_want_short', { v: money(w.amountCents - pot.balanceCents) }))}</em>`;
+            const mine = w.createdBy === myId() || isOwner();
+            const acts = canWrite() ? `<div class="fin-mov-actions sp-acts"><button type="button" class="mi-btn small" data-act="sp-want-buy" data-id="${esc(w.id)}">${esc(T('sp_want_bought'))}</button>${w.buyer ? '' : `<button type="button" class="mi-btn small ghost" data-act="sp-want-me" data-id="${esc(w.id)}">${esc(T('sp_want_me'))}</button>`}${mine ? `<button type="button" class="mi-btn small ghost" data-act="sp-want-edit" data-id="${esc(w.id)}">${esc(T('sp_edit'))}</button><button type="button" class="mi-btn small ghost" data-act="sp-want-del" data-id="${esc(w.id)}">${esc(T('sp_delete'))}</button>` : ''}</div>` : '';
+            return `<div class="fin-mov"><div class="fin-row"><div class="fin-row-body"><b>${esc(w.name)}</b><span>${esc(`${catName(w.category)} · ${w.buyer ? T('sp_want_who', { name: memberName(w.buyer) }) : T('sp_want_all')}`)}</span>${fit ? `<span>${fit}</span>` : ''}</div>${w.amountCents === null ? '' : `<span class="fin-amt">${esc(money(w.amountCents))}</span>`}</div>${acts}</div>`;
+        }).join('');
+        const old = done.length ? `<section class="mi-card sp-done"><h3>${esc(T('sp_want_done'))}</h3>${done.map((w) => `<div class="fin-row"><div class="fin-row-body"><b>✓ ${esc(w.name)}</b></div></div>`).join('')}</section>` : '';
+        return `${add}<section class="mi-card">${rows || `<p class="mi-empty">${esc(T('sp_want_empty'))}</p>`}</section>${old}`;
+    }
+    function potTab() {
+        const pot = potOf();
+        const kpi = (key, cents) => `<div><small>${esc(T(key))}</small><b>${esc(money(cents))}</b></div>`;
+        const acts = canWrite() ? `<div class="mi-actions sp-pot-acts"><button type="button" class="mi-btn" data-act="sp-pot-in">${esc(T('sp_pot_in'))}</button><button type="button" class="mi-btn ghost" data-act="sp-pot-out" ${pot.balanceCents > 0 ? '' : 'disabled'}>${esc(T('sp_pot_out'))}</button></div>` : '';
+        const who = pot.byPerson.length ? `<section class="mi-card"><h3>${esc(T('sp_pot_who'))}</h3>${bars(pot.byPerson.map((x) => [memberName(x.personId), x.cents]), 'save')}</section>` : '';
+        const rows = pot.entries.map((e) => {
+            const mine = canWrite() && (e.personId === myId() || isOwner());
+            const title = e.kind === 'in' ? T('sp_pot_by_in', { name: memberName(e.personId) }) : (e.note || catName(e.category));
+            const info = [dayLabel(e.date), e.kind === 'in' ? e.note : T('sp_pot_by_out', { name: memberName(e.personId) })].filter(Boolean).join(' · ');
+            return `<div class="fin-mov"><div class="fin-row"><div class="fin-row-body"><b>${esc(title)}</b><span>${esc(info)}</span></div><span class="fin-amt ${e.kind === 'in' ? 'in' : ''}">${e.kind === 'in' ? '+' : '−'}${esc(money(e.amountCents))}</span></div>${mine ? `<div class="fin-mov-actions sp-one"><button type="button" class="mi-btn small ghost" data-act="sp-pot-del" data-id="${esc(e.id)}">${esc(T('sp_delete'))}</button></div>` : ''}</div>`;
+        }).join('');
+        return `<section class="mi-card"><div class="fcd-kpis">${kpi('sp_pot_h', pot.balanceCents)}${kpi('sp_pot_mine', pot.myInCents)}${kpi('sp_pot_spent', pot.outCents)}</div>${acts}</section>${who}<section class="mi-card"><h3>${esc(T('sp_pot_moves'))}</h3>${rows || `<p class="mi-empty">${esc(T('sp_pot_empty'))}</p>`}</section><p class="mi-muted" style="margin:0">${esc(T('sp_pot_note'))}</p>`;
+    }
+    // barras horizontales: [[nombre, centavos]] contra la más grande; cada una con su cifra escrita
+    function bars(list, cls) {
+        const max = list.reduce((m, x) => Math.max(m, x[1]), 1);
+        return list.map(([name, cents]) => `<div class="frp-row"><div class="frp-top"><b>${esc(name)}</b><span>${esc(money(cents))}</span></div><div class="frp-bar" aria-hidden="true"><i class="${cls}" style="width:${Math.max(2, (cents / max) * 100).toFixed(1)}%"></i></div></div>`).join('');
+    }
+    const monthName = (ym) => { const m = /^(\d{4})-(\d{2})$/.exec(ym || ''); return m ? new Date(Date.UTC(+m[1], +m[2] - 1, 1)).toLocaleDateString(H.locale(), { month: 'long', year: 'numeric', timeZone: 'UTC' }) : ''; };
+    function sumTab() {
+        const s = (P.d && P.d.stats) || { byCategory: [], byMonth: [], byPerson: [], totalCents: 0 };
+        if (!s.totalCents && !s.byPerson.length) return `<section class="mi-card"><p class="mi-empty">${esc(T('sp_sum_empty'))}</p></section>`;
+        const block = (key, list, cls) => (list.length ? `<section class="mi-card"><h3>${esc(T(key))}</h3>${bars(list, cls)}</section>` : '');
+        return `<section class="mi-card"><div class="fc-hero"><small>${esc(T('sp_sum_total'))}</small><div class="fc-big">${esc(money(s.totalCents))}</div></div></section>${block('sp_sum_cat', s.byCategory.map((x) => [catName(x.category), x.cents]), 'want')}${block('sp_sum_who', s.byPerson.map((x) => [memberName(x.personId), x.cents]), 'save')}${block('sp_sum_month', s.byMonth.map((x) => [monthName(x.month), x.cents]), 'need')}`;
+    }
+
     function peopleTab() {
         const d = P.d;
         const rows = d.members.filter((m) => !m.gone).map((m) => {
@@ -367,7 +434,7 @@ window.MiSpace = function MiSpace(H) {
         if (T(key) === key) return '';
         const actor = (r.actor || T('sp_left_person')) + (r.actorId === myId() ? T('sp_you_tag') : '');
         const subject = (r.subject || T('sp_left_person')) + (r.subjectId === myId() ? T('sp_you_tag') : '');
-        return T(key, { actor, subject, amount: r.amountCents ? money(r.amountCents) : '' });
+        return T(key, { actor, subject, amount: r.amountCents ? money(r.amountCents) : '', name: r.name || '' });
     }
     function logTab() {
         if (P.log === null) return spinner();
@@ -377,12 +444,12 @@ window.MiSpace = function MiSpace(H) {
     function detailView() {
         const d = P.d;
         if (!d) return `<main class="mi-main sp">${head('sp-list', T('sp_title'))}${selector()}${P.error ? errBox() : spinner()}</main>`;
-        const tabs = [['exp', 'sp_tab_exp'], ['bal', 'sp_tab_bal'], ['goals', 'sp_tab_goals'], ['people', 'sp_tab_people'], ['log', 'sp_tab_log']].map(([id, key]) => `<button type="button" data-act="sp-sub" data-value="${id}" aria-pressed="${P.sub === id}">${esc(T(key))}</button>`).join('');
+        const tabs = [['exp', 'sp_tab_exp'], ['buy', 'sp_tab_buy'], ['pot', 'sp_tab_pot'], ['bal', 'sp_tab_bal'], ['goals', 'sp_tab_goals'], ['sum', 'sp_tab_sum'], ['people', 'sp_tab_people'], ['log', 'sp_tab_log']].map(([id, key]) => `<button type="button" data-act="sp-sub" data-value="${id}" aria-pressed="${P.sub === id}">${esc(T(key))}</button>`).join('');
         const pendingMine = d.payments.filter((p) => p.canConfirm).length;
-        const body = { exp: expensesTab, bal: balanceTab, goals: goalsTab, people: peopleTab, log: logTab }[P.sub]();
+        const body = { exp: expensesTab, buy: buyTab, pot: potTab, bal: balanceTab, goals: goalsTab, sum: sumTab, people: peopleTab, log: logTab }[P.sub]();
         return `<main class="mi-main sp">${head('sp-list', T('sp_title'))}<div class="mi-card-title"><h1>${esc(d.space.name)}</h1>${pill(roleName(d.me.role))}</div>${selector()}${banner()}${offlineNote()}
             ${pendingMine && P.sub !== 'bal' ? `<div class="fin-warn" role="status"><b>${esc(T('sp_n_payment_pending'))}</b> <button type="button" class="mi-btn small" data-act="sp-sub" data-value="bal">${esc(T('sp_tab_bal'))}</button></div>` : ''}
-            <div class="fin-tabs" role="group">${tabs}</div>${P.error ? errBox() : ''}${body}<p class="mi-muted sp-legal">${esc(T('sp_legal'))}</p></main>`;
+            <div class="fin-chiprow sp-tabs" role="group" aria-label="${esc(T('sp_tabs_aria'))}" data-keepx="sptabs">${tabs}</div>${P.error ? errBox() : ''}${body}<p class="mi-muted sp-legal">${esc(T('sp_legal'))}</p></main>`;
     }
     const view = () => (P.page === 'detail' ? detailView() : listView());
 
@@ -392,7 +459,7 @@ window.MiSpace = function MiSpace(H) {
         const n = Number(sm().notices) || 0;
         // Un botón chico junto al título de Finanzas (Daniel, 2026-12-16): los espacios no se agregan siempre, no piden una tarjeta entera. Si hay un aviso, trae su globito con el número.
         const label = n ? `${T('sp_title')} · ${T('sp_notice_one')}` : T('sp_title');
-        return `<button type="button" class="fin-sp" data-act="sp-open" aria-label="${esc(label)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.5-3.3 2.8-5 5.5-5s5 1.7 5.5 5"/><path d="M16 5.2a3 3 0 0 1 0 5.6M17.5 14.2c1.9.5 3.1 2.1 3.5 4.8"/></svg><span>${esc(T('sp_title'))}</span>${n ? `<em class="fin-sp-n" aria-hidden="true">${n}</em>` : ''}</button>`;
+        return `<button type="button" class="fin-sp" data-act="sp-open" aria-label="${esc(label)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.5-3.3 2.8-5 5.5-5s5 1.7 5.5 5"/><path d="M16 5.2a3 3 0 0 1 0 5.6M17.5 14.2c1.9.5 3.1 2.1 3.5 4.8"/></svg><span>${esc(T('sp_entry'))}</span>${n ? `<em class="fin-sp-n" aria-hidden="true">${n}</em>` : ''}</button>`;
     };
     function dataCard() {
         const s = sm();
@@ -451,6 +518,26 @@ window.MiSpace = function MiSpace(H) {
             ${!others.length ? `<p class="fin-warn" style="margin:0">${esc(T('sp_leave_last', { days: 30 }))}</p>` : ''}<p class="mi-muted" style="margin:0;font-size:.85rem">${esc(T('sp_leave_debt'))}</p>${err()}${rowBtns(T('sp_cancel'), T('sp_leave_do'), 'danger')}`, 'mi-sp-leave-form');
     }
     const confirmModal = (title, body, doAct, doLabel, id, danger, extraAttr) => shell(`<h2>${esc(title)}</h2>${body ? `<p class="mi-muted" style="margin:0">${esc(body)}</p>` : ''}${err()}<div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('sp_cancel'))}</button><button type="button" class="mi-btn ${danger ? 'danger' : ''}" data-act="${doAct}" data-id="${esc(id)}" ${extraAttr || ''} ${P.f && P.f.busy ? 'disabled' : ''}>${esc(doLabel)}</button></div>`);
+    function wantModal() {
+        const f = P.f; const opts = `<option value="0">${esc(T('sp_want_all'))}</option>${activeMembers().map((m) => `<option value="${esc(m.personId)}" ${m.personId === f.buyer ? 'selected' : ''}>${esc(nameOf(m))}</option>`).join('')}`;
+        return shell(`<h2>${esc(T(f.id ? 'sp_want_edit_t' : 'sp_want_new_t'))}</h2>${field('name', T('sp_want_name'), f.name, 'maxlength="40" autocomplete="off" required')}${field('amount', T('sp_want_amount'), f.amount, 'inputmode="decimal" autocomplete="off"')}
+            <div class="mi-field"><label for="mi-sp-category">${esc(T('sp_f_category'))}</label><select id="mi-sp-category" data-spf="category">${catOptions(f.category)}</select></div>
+            <div class="mi-field"><label for="mi-sp-buyer">${esc(T('sp_want_buyer'))}</label><select id="mi-sp-buyer" data-spf="buyer">${opts}</select></div>${err()}${rowBtns(T('sp_cancel'), T('sp_save'))}`, 'mi-sp-want-form');
+    }
+    function wantBuyModal() {
+        const f = P.f; const pot = potOf();
+        const radio = (value, label) => `<label class="sp-check"><input type="radio" name="mi-sp-from" data-spf-radio="from" value="${value}" ${f.from === value ? 'checked' : ''}> ${esc(label)}</label>`;
+        return shell(`<h2>${esc(T('sp_wantbuy_t', { name: f.name }))}</h2>${field('amount', T('sp_f_amount'), f.amount, 'inputmode="decimal" autocomplete="off" required')}
+            <div class="mi-field"><label for="mi-sp-date">${esc(T('sp_f_date'))}</label><input id="mi-sp-date" data-spf="date" type="date" value="${esc(f.date)}" required></div>
+            <fieldset class="mi-field"><legend class="mi-label">${esc(T('sp_wantbuy_from'))}</legend>${radio('me', T('sp_wantbuy_me'))}${pot.balanceCents > 0 ? radio('pot', T('sp_wantbuy_pot', { v: money(pot.balanceCents) })) : ''}</fieldset>${err()}${rowBtns(T('sp_cancel'), T('sp_wantbuy_do'))}`, 'mi-sp-wantbuy-form');
+    }
+    function potModal() {
+        const f = P.f; const out = f.kind === 'out';
+        return shell(`<h2>${esc(T(out ? 'sp_pot_out_t' : 'sp_pot_in_t'))}</h2>${field('amount', T('sp_f_amount'), f.amount, 'inputmode="decimal" autocomplete="off" required')}
+            ${out ? `<div class="mi-field"><label for="mi-sp-category">${esc(T('sp_f_category'))}</label><select id="mi-sp-category" data-spf="category">${catOptions(f.category)}</select></div>` : ''}
+            <div class="mi-field"><label for="mi-sp-date">${esc(T('sp_f_date'))}</label><input id="mi-sp-date" data-spf="date" type="date" value="${esc(f.date)}" required></div>
+            ${field('note', T('sp_f_note'), f.note, 'maxlength="80" autocomplete="off"')}${err()}${rowBtns(T('sp_cancel'), T('sp_pot_save'))}`, 'mi-sp-pot-form');
+    }
     function modal(m) {
         const f = P.f || {};
         switch (m.type) {
@@ -459,6 +546,11 @@ window.MiSpace = function MiSpace(H) {
             case 'sp-join': return shell(`<h2>${esc(T('sp_join_title'))}</h2><p class="mi-muted" style="margin:0">${esc(T('sp_join_hint'))}</p>${field('code', T('sp_join_code'), f.code || '', 'maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" required')}${err()}${rowBtns(T('sp_cancel'), T('sp_join_do'))}`, 'mi-sp-join-form');
             case 'sp-invite': return inviteModal();
             case 'sp-expense': return expenseModal();
+            case 'sp-want': return wantModal();
+            case 'sp-wantbuy': return wantBuyModal();
+            case 'sp-pot': return potModal();
+            case 'sp-wantdel': return confirmModal(T('sp_want_del_ask'), '', 'sp-wantdel-do', T('sp_del_yes'), m.id, true);
+            case 'sp-potdel': return confirmModal(T('sp_pot_del_ask'), '', 'sp-potdel-do', T('sp_del_yes'), m.id, true);
             case 'sp-leave': return leaveModal();
             case 'sp-del': return confirmModal(T(m.goal ? 'sp_goal_del_ask' : 'sp_del_ask'), '', 'sp-del-do', T('sp_del_yes'), m.id, true, m.goal ? 'data-goal="1"' : '');
             case 'sp-remove': return confirmModal(T('sp_remove_ask', { name: m.name }), T('sp_remove_body'), 'sp-remove-do', T('sp_remove_do'), m.id, true);
@@ -542,6 +634,16 @@ window.MiSpace = function MiSpace(H) {
             case 'sp-rename': openModal('sp-rename', { name: spaceName() }); break;
             case 'sp-notices-seen': try { await H.api('POST', '/space/notices/seen', {}); if (S.me && S.me.spaces) S.me.spaces.notices = 0; P.notices = []; H.render(); } catch (e) { if (!bad(e)) H.toast(errMsg(e)); } break;
             case 'sp-exp-new': openModal('sp-expense', blankExpense()); break;
+            case 'sp-want-new': openModal('sp-want', { id: 0, uid: newUid(), name: '', amount: '', category: 'food', buyer: 0 }); break;
+            case 'sp-want-edit': { const w = wantsOf().find((x) => String(x.id) === id); if (w) openModal('sp-want', { id: w.id, name: w.name, amount: w.amountCents === null ? '' : centsText(w.amountCents), category: w.category, buyer: w.buyer }); break; }
+            case 'sp-want-me': await call('PUT', `/space/${P.sid}/wants/${encodeURIComponent(id)}`, { buyer: myId() }, T('sp_toast_saved')); break;
+            case 'sp-want-buy': { const w = wantsOf().find((x) => String(x.id) === id); if (w) openModal('sp-wantbuy', { id: w.id, uid: newUid(), name: w.name, amount: w.amountCents === null ? '' : centsText(w.amountCents), date: localDate(), from: 'me' }); break; }
+            case 'sp-want-del': openModal('sp-wantdel', {}, { id }); break;
+            case 'sp-wantdel-do': await call('DELETE', `/space/${P.sid}/wants/${encodeURIComponent(id)}`, undefined, T('sp_toast_deleted')); break;
+            case 'sp-pot-in': openModal('sp-pot', { kind: 'in', uid: newUid(), amount: '', category: 'food', date: localDate(), note: '' }); break;
+            case 'sp-pot-out': openModal('sp-pot', { kind: 'out', uid: newUid(), amount: '', category: 'food', date: localDate(), note: '' }); break;
+            case 'sp-pot-del': openModal('sp-potdel', {}, { id }); break;
+            case 'sp-potdel-do': await call('DELETE', `/space/${P.sid}/pot/${encodeURIComponent(id)}`, undefined, T('sp_toast_deleted')); break;
             case 'sp-exp-edit': { const e = expenseById(id); if (!e) break; const parts = {}; activeMembers().forEach((m) => { parts[m.personId] = e.parts.some((p) => p.personId === m.personId); }); openModal('sp-expense', { id: e.id, uid: e.uid, amount: centsText(e.amountCents), category: e.category, date: e.date, note: e.note, paidBy: e.paidBy, parts, dup: null }); break; }
             case 'sp-exp-del': openModal('sp-del', {}, { id }); break;
             case 'sp-exp-out': { const e = expenseById(id); const mine = e && e.parts.find((p) => p.personId === myId()); openModal('sp-out', { id, share: mine ? mine.shareCents : 0, account: 'cash' }); break; }
@@ -589,6 +691,22 @@ window.MiSpace = function MiSpace(H) {
         const f = P.f; if (!f || f.busy) return;
         switch (form.id) {
             case 'mi-sp-expense-form': await saveExpense(false); break;
+            case 'mi-sp-want-form': {
+                const amount = f.amount.trim();
+                if (amount && parseAmount(amount) === null) { f.error = errMsg({ code: 'AMOUNT' }); H.render(); break; }
+                const body = { name: f.name, amount: amount ? normAmount(amount) : '', category: f.category, buyer: Number(f.buyer) || 0 };
+                if (!f.id) body.uid = f.uid;
+                await call(f.id ? 'PUT' : 'POST', f.id ? `/space/${P.sid}/wants/${f.id}` : `/space/${P.sid}/wants`, body, T('sp_toast_saved'));
+                break;
+            }
+            case 'mi-sp-wantbuy-form':
+                if (parseAmount(f.amount) === null) { f.error = errMsg({ code: 'AMOUNT' }); H.render(); break; }
+                await call('POST', `/space/${P.sid}/wants/${f.id}/buy`, { uid: f.uid, amount: normAmount(f.amount), date: f.date, from: f.from }, T('sp_toast_saved'));
+                break;
+            case 'mi-sp-pot-form':
+                if (parseAmount(f.amount) === null) { f.error = errMsg({ code: 'AMOUNT' }); H.render(); break; }
+                await call('POST', `/space/${P.sid}/pot`, { uid: f.uid, kind: f.kind, amount: normAmount(f.amount), category: f.category, date: f.date, note: f.note }, T('sp_toast_saved'));
+                break;
             case 'mi-sp-create-form': { const out = await call('POST', '/space', { name: f.name }, T('sp_toast_created')); if (out && out.space) openSpace(out.space.id); break; }
             case 'mi-sp-rename-form': await call('PUT', `/space/${P.sid}`, { name: f.name }, T('sp_toast_saved')); break;
             case 'mi-sp-join-form': { const out = await call('POST', '/space/join', { code: f.code }, T('sp_joined')); if (out && out.spaceId) { H.reloadMe(); openSpace(out.spaceId); } break; }
@@ -641,7 +759,7 @@ window.MiSpace = function MiSpace(H) {
         }
         if (t.dataset.spfPart !== undefined && P.f && P.f.parts) { P.f.parts[t.dataset.spfPart] = t.checked; return true; }
         if (t.dataset.spfRadio !== undefined && P.f) { P.f[t.dataset.spfRadio] = t.value; return true; }
-        if (t.dataset.spf !== undefined && P.f) { P.f[t.dataset.spf] = ['paidBy', 'newOwner'].includes(t.dataset.spf) ? Number(t.value) : t.value; return true; }
+        if (t.dataset.spf !== undefined && P.f) { P.f[t.dataset.spf] = ['paidBy', 'newOwner', 'buyer'].includes(t.dataset.spf) ? Number(t.value) : t.value; return true; }
         return false;
     }
     return { visible, paused, reset, view, modal, entry, dataCard, click, submit, input, change, afterMe, open, icon: COIN, navState: () => ({ page: P.page, sub: P.sub }) }; // navState: para la barra de abajo del servicio (mi-svcnav.js)

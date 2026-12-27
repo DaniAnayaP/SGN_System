@@ -132,6 +132,8 @@ const TABLES = {
     // El interruptor global «Finanzas personales para clientes» vive en system_state (KEEP): un reinicio no lo prende ni lo apaga.
     ec_fin_state: { action: WIPE, group: 'captures' },
     ec_fin_books: { action: WIPE, group: 'captures' },
+    ec_fin_cards: { action: WIPE, group: 'captures' },
+    ec_fin_card_totals: { action: WIPE, group: 'captures' },
     ec_fin_movements: { action: WIPE, group: 'captures' },
     ec_fin_receipts: { action: WIPE, group: 'captures' },
     ec_fin_budgets: { action: WIPE, group: 'captures' },
@@ -265,6 +267,8 @@ const TABLES = {
     ec_space_parts: { action: WIPE, group: 'captures' },
     ec_space_payments: { action: WIPE, group: 'captures' },
     ec_space_goals: { action: WIPE, group: 'captures' },
+    ec_space_wants: { action: WIPE, group: 'captures' },
+    ec_space_pot: { action: WIPE, group: 'captures' },
     ec_space_contribs: { action: WIPE, group: 'captures' },
     ec_space_log: { action: WIPE, group: 'captures' },
     ec_space_notices: { action: WIPE, group: 'captures' },

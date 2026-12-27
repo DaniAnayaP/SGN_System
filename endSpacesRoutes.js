@@ -20,7 +20,7 @@ const ef = require('./endFinance');
 const STATUS_OF = {
     NOT_FOUND: 404, READ_ONLY: 403, OWNER_ONLY: 403, NOT_YOURS: 403, NOT_YOUR_PAYMENT: 403, CANNOT_REMOVE_OWNER: 403,
     INVITE_INVALID: 400, ALREADY_MEMBER: 409, SPACE_FULL: 409, SPACE_LIMIT_PERSON: 409, TOO_MANY_INVITES: 409, DUPLICATE_SUSPECT: 409, UID_TAKEN: 409, PAYMENT_NOT_ALLOWED: 409, PAYMENT_STALE: 409, PAYMENT_CLOSED: 409,
-    OWNER_MUST_TRANSFER: 409, TOO_MANY_EXPENSES: 409, TOO_MANY_GOALS: 409, TOO_MANY_PAYMENTS: 409, NOT_PARTICIPANT: 409, HAS_RECEIPT: 409, PAID_BY: 400, PARTICIPANTS: 400, ROLE: 400, LEAVE_MODE: 400,
+    OWNER_MUST_TRANSFER: 409, TOO_MANY_EXPENSES: 409, TOO_MANY_WANTS: 409, TOO_MANY_POT: 409, POT_SHORT: 409, WANT_DONE: 409, TOO_MANY_GOALS: 409, TOO_MANY_PAYMENTS: 409, NOT_PARTICIPANT: 409, HAS_RECEIPT: 409, PAID_BY: 400, PARTICIPANTS: 400, ROLE: 400, LEAVE_MODE: 400,
 };
 
 module.exports = function registerEndSpacesRoutes(app, deps) {
@@ -194,6 +194,25 @@ module.exports = function registerEndSpacesRoutes(app, deps) {
         } catch (e) { return bad(res, e && e.code === 'TOO_MANY_MOVEMENTS' ? 'TOO_MANY_MOVEMENTS' : 'ERROR', e && e.code ? 409 : 500); }
         return asBody(out, res);
     });
+
+    // ---- «Por comprar juntos» y la «Cuenta compartida» (parte 6 de «Finanzas completas») ----
+    const withBody = (read1, run) => (req, res) => {
+        const parsed = read1(req.body);
+        if (parsed.code) return bad(res, parsed.code, 400);
+        const out = run(req, parsed.fields);
+        return asBody(out, res, out.already ? 200 : 201);
+    };
+    app.post('/api/public/mi/space/:id/wants', ...midWrite(), withBody(es.readWant, (req, f) => spaces.createWant(personId(req), spaceId(req), f)));
+    app.put('/api/public/mi/space/:id/wants/:wid', ...midWrite(), (req, res) => {
+        const parsed = es.readWant(req.body, { partial: true });
+        if (parsed.code) return bad(res, parsed.code, 400);
+        if (!Object.keys(parsed.fields).length) return bad(res, 'NOTHING', 400);
+        return asBody(spaces.updateWant(personId(req), spaceId(req), idOf(req.params.wid), parsed.fields), res);
+    });
+    app.delete('/api/public/mi/space/:id/wants/:wid', ...midWrite(), (req, res) => asBody(spaces.deleteWant(personId(req), spaceId(req), idOf(req.params.wid)), res));
+    app.post('/api/public/mi/space/:id/wants/:wid/buy', ...midWrite(), withBody(es.readWantBuy, (req, f) => spaces.buyWant(personId(req), spaceId(req), idOf(req.params.wid), f)));
+    app.post('/api/public/mi/space/:id/pot', ...midWrite(), withBody(es.readPot, (req, f) => spaces.addPot(personId(req), spaceId(req), f)));
+    app.delete('/api/public/mi/space/:id/pot/:eid', ...midWrite(), (req, res) => asBody(spaces.deletePot(personId(req), spaceId(req), idOf(req.params.eid)), res));
 
     // ---- pagos para quedar a mano ----
     app.post('/api/public/mi/space/:id/payments', ...midWrite(), (req, res) => {

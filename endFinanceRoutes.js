@@ -59,6 +59,7 @@ module.exports = function registerEndFinanceRoutes(app, deps) {
     function statusBody(i, id) {
         return {
             books: id && i.state && i.state.consentAt ? fin.listBooks(id) : [],
+            cards: id && i.state && i.state.consentAt ? fin.cards.list(id) : [],
             enabled: i.enabled, active: i.active, paused: i.paused, pausedSince: i.state ? i.state.pausedSince : '', daysLeft: daysLeft(i.state), consent: !!(i.state && i.state.consentAt), consentAt: i.state ? i.state.consentAt : '',
             currency: (i.state && i.state.currency) || 'MXN', provider: null, // (sin negocio que lo ofrezca: la página ya no pone «Lo ofrece …»)
             categories: { expense: ef.EXPENSE_CATEGORIES, income: ef.INCOME_CATEGORIES }, accounts: ef.ACCOUNTS,
@@ -111,7 +112,7 @@ module.exports = function registerEndFinanceRoutes(app, deps) {
         if (book < 0) return bad(res, 'BOOK');
         const parsed = ef.readMovement(req.body, { biz: book > 0 });
         if (parsed.code) return bad(res, parsed.code);
-        const f = { ...parsed.fields, book };
+        const f = { ...parsed.fields, book, card: idOf((req.body || {}).card) };
         const already = fin.findByUid(personId(req), f.uid);
         if (already) return res.json({ movement: movementJson(already), already: true }); // la misma captura enviada otra vez (sin internet): no se duplica
         if (!fin.hasBook(personId(req), book)) return bad(res, 'BOOK'); // el libro ya no existe
@@ -138,7 +139,7 @@ module.exports = function registerEndFinanceRoutes(app, deps) {
         };
         const parsed = ef.readMovement(merged, { nowMs: Date.now(), biz: book > 0 });
         if (parsed.code) return bad(res, parsed.code);
-        const out = fin.updateMovement(personId(req), cur.id, { ...parsed.fields, book });
+        const out = fin.updateMovement(personId(req), cur.id, { ...parsed.fields, book, card: b.card === undefined ? cur.card : idOf(b.card) });
         if (out.error) return bad(res, out.error, 404);
         res.json({ movement: movementJson(out.movement) });
     });
@@ -335,6 +336,8 @@ module.exports = function registerEndFinanceRoutes(app, deps) {
 
     // «Por comprar» (2026-12-26): la lista de compras, leer el ticket y «Ya lo compré» (endFinanceBuyRoutes.js), con la misma puerta de Finanzas
     require('./endFinanceBuyRoutes')(app, { fin, read, gate, mid, midWrite, limiter, bad, idOf, personId, reader: require('./endConstanciaReader') });
+    // Punto de equilibrio y tarjetas con su cuadre (partes 3 y 5 de «Finanzas completas»; endFinancePlanRoutes.js), con la misma puerta
+    require('./endFinancePlanRoutes')(app, { fin, read, gate, mid, midWrite, writeLimiter, bad, idOf, personId });
     // «Tienda» (2026-12-26): comprar directo a los aliados; lleva la misma puerta de Finanzas (endStorePersonRoutes.js)
     const shopRoutes = endStore ? require('./endStorePersonRoutes')(app, { shop: endStore, fin, persons, endCustomers, ecApi, places, info, mid, midWrite, limiter, bad, idOf, personId }) : null;
 

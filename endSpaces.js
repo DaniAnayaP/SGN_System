@@ -247,6 +247,56 @@ function readInvite(input) {
     return { fields: { phone, role } };
 }
 
+// ---- «Por comprar juntos» y la «Cuenta compartida» (parte 6 de «Finanzas completas»). La app solo lleva la cuenta: nadie mueve dinero aquí. ----
+const MAX_WANTS = 200;
+const MAX_POT = 2000;
+function readWant(input, { partial = false } = {}) {
+    const b = input && typeof input === 'object' ? input : {};
+    const out = {};
+    if (!partial) { if (typeof b.uid !== 'string' || !UID_RE.test(b.uid)) return { code: 'UID' }; out.uid = b.uid; }
+    if (!partial || b.name !== undefined) {
+        if (typeof b.name !== 'string') return { code: 'WANT_NAME' };
+        const name = oneLine(b.name);
+        if (!name || chars(name) > GOAL_NAME_MAX) return { code: 'WANT_NAME' };
+        if (ef.looksLikeCardNumber(b.name)) return { code: 'CARD_NUMBER' };
+        out.name = name;
+    }
+    if (b.amount !== undefined) {
+        if (b.amount === '' || b.amount === null) out.amountCents = null;
+        else { const cents = ef.parseAmount(b.amount); if (cents === null) return { code: 'AMOUNT' }; out.amountCents = cents; }
+    } else if (!partial) out.amountCents = null;
+    if (!partial || b.category !== undefined) { if (typeof b.category !== 'string' || !ef.EXPENSE_CATEGORIES.includes(b.category)) return { code: 'CATEGORY' }; out.category = b.category; }
+    if (b.buyer !== undefined) out.buyer = readId(b.buyer); else if (!partial) out.buyer = 0;
+    return { fields: out };
+}
+// «Ya se compró»: cuánto costó, cuándo y de dónde salió (lo pagué yo = gasto del espacio; o de la cuenta compartida)
+function readWantBuy(input, { nowMs = Date.now() } = {}) {
+    const b = input && typeof input === 'object' ? input : {};
+    if (typeof b.uid !== 'string' || !UID_RE.test(b.uid)) return { code: 'UID' };
+    const cents = ef.parseAmount(b.amount); if (cents === null) return { code: 'AMOUNT' };
+    if (typeof b.date !== 'string' || !ef.dateInRange(b.date, nowMs)) return { code: 'DATE' };
+    if (b.from !== 'me' && b.from !== 'pot') return { code: 'ACCOUNT' };
+    return { fields: { uid: b.uid, amountCents: cents, date: b.date, from: b.from } };
+}
+// Un movimiento de la cuenta compartida: alguien pone dinero ('in') o se paga algo de ahí ('out')
+function readPot(input, { nowMs = Date.now() } = {}) {
+    const b = input && typeof input === 'object' ? input : {};
+    if (typeof b.uid !== 'string' || !UID_RE.test(b.uid)) return { code: 'UID' };
+    if (b.kind !== 'in' && b.kind !== 'out') return { code: 'ACCOUNT' };
+    const cents = ef.parseAmount(b.amount); if (cents === null) return { code: 'AMOUNT' };
+    if (typeof b.date !== 'string' || !ef.dateInRange(b.date, nowMs)) return { code: 'DATE' };
+    let category = '';
+    if (b.kind === 'out') { if (typeof b.category !== 'string' || !ef.EXPENSE_CATEGORIES.includes(b.category)) return { code: 'CATEGORY' }; category = b.category; }
+    let note = '';
+    if (b.note !== undefined) {
+        if (typeof b.note !== 'string') return { code: 'NOTE' };
+        note = oneLine(b.note);
+        if (chars(note) > NOTE_MAX) return { code: 'NOTE' };
+        if (ef.looksLikeCardNumber(b.note)) return { code: 'CARD_NUMBER' };
+    }
+    return { fields: { uid: b.uid, kind: b.kind, amountCents: cents, category, note, date: b.date } };
+}
+
 // ---- CSV para Excel: lo mío de un espacio (una fila por gasto en el que participé o que pagué) ----
 const CSV_HEADERS = {
     es: ['Fecha', 'Descripción', 'Categoría', 'Quién pagó', 'Total', 'Mi parte', 'Yo pagué'],
@@ -269,4 +319,5 @@ module.exports = {
     NAME_MAX, NOTE_MAX, GOAL_NAME_MAX, MAX_SPACES_DEFAULT, MAX_SPACES_CEIL, MAX_MEMBERS_DEFAULT, MAX_MEMBERS_CEIL, MAX_EXPENSES, MAX_GOALS, MAX_PAYMENTS, MAX_OPEN_INVITES, INVITE_HOURS, ARCHIVE_DAYS, DUP_DAYS, PAGE_SIZE,
     ROLES, INVITE_ROLES, LEAVE_MODES, CURRENCIES, UID_RE, CODE_LEN, CODE_ALPHABET, DP_MAX_PARTIES,
     readName, readId, newCode, normalizeCode, hashCode, readExpense, splitShares, balances, settle, paymentAllowed, similarNote, looksLikeDuplicate, readGoal, readContribution, readPayment, readInvite, buildCsv,
+    MAX_WANTS, MAX_POT, readWant, readWantBuy, readPot,
 };

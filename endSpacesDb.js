@@ -115,6 +115,34 @@ module.exports = function createEndSpacesDb(db, { endPersons }) {
             created_at   TEXT NOT NULL,
             UNIQUE (goal_id, uid)
         );
+        CREATE TABLE IF NOT EXISTS ec_space_wants (
+            id           INTEGER PRIMARY KEY AUTOINCREMENT,
+            space_id     INTEGER NOT NULL REFERENCES ec_space_spaces(id) ON DELETE CASCADE,
+            uid          TEXT NOT NULL,
+            name         TEXT NOT NULL,
+            amount_cents INTEGER,
+            category     TEXT NOT NULL,
+            buyer_id     INTEGER NOT NULL DEFAULT 0,
+            created_by   INTEGER NOT NULL,
+            created_at   TEXT NOT NULL,
+            done_at      TEXT,
+            expense_id   INTEGER,
+            pot_id       INTEGER,
+            UNIQUE (space_id, uid)
+        );
+        CREATE TABLE IF NOT EXISTS ec_space_pot (
+            id           INTEGER PRIMARY KEY AUTOINCREMENT,
+            space_id     INTEGER NOT NULL REFERENCES ec_space_spaces(id) ON DELETE CASCADE,
+            uid          TEXT NOT NULL,
+            person_id    INTEGER NOT NULL,
+            kind         TEXT NOT NULL CHECK (kind IN ('in', 'out')),
+            amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),
+            category     TEXT NOT NULL DEFAULT '',
+            note         TEXT NOT NULL DEFAULT '',
+            occurred_on  TEXT NOT NULL,
+            created_at   TEXT NOT NULL,
+            UNIQUE (space_id, uid)
+        );
         CREATE TABLE IF NOT EXISTS ec_space_log (
             id         INTEGER PRIMARY KEY AUTOINCREMENT,
             space_id   INTEGER NOT NULL REFERENCES ec_space_spaces(id) ON DELETE CASCADE,
@@ -444,6 +472,7 @@ module.exports = function createEndSpacesDb(db, { endPersons }) {
         return tx(() => {
             db.prepare('DELETE FROM ec_space_parts WHERE expense_id = ?').run(cur.id);
             db.prepare('DELETE FROM ec_space_expenses WHERE id = ?').run(cur.id);
+            db.prepare('UPDATE ec_space_wants SET done_at = NULL, expense_id = NULL WHERE space_id = ? AND expense_id = ?').run(a.space.id, cur.id); // si venía de «Por comprar juntos», vuelve a estar pendiente
             logRow(a.space.id, personId, 'expense_deleted', null, { expenseId: cur.id, amountCents: cur.amountCents });
             return { ok: true };
         });
@@ -590,6 +619,129 @@ module.exports = function createEndSpacesDb(db, { endPersons }) {
         return { goal: getGoal(a.space.id, row.goal_id) };
     }
 
+    // ---- «Por comprar juntos» y la «Cuenta compartida» (parte 6) ----
+    const mapWant = (r) => ({ id: r.id, name: r.name, amountCents: r.amount_cents, category: r.category, buyer: r.buyer_id, createdBy: r.created_by, done: !!r.done_at });
+    // lo pendiente primero; de lo ya comprado, lo último
+    const listWants = (spaceId) => db.prepare('SELECT * FROM ec_space_wants WHERE space_id = ? AND done_at IS NULL ORDER BY id DESC').all(pid(spaceId))
+        .concat(db.prepare('SELECT * FROM ec_space_wants WHERE space_id = ? AND done_at IS NOT NULL ORDER BY done_at DESC, id DESC LIMIT 8').all(pid(spaceId))).map(mapWant);
+    const potBalance = (spaceId) => db.prepare("SELECT COALESCE(SUM(CASE kind WHEN 'in' THEN amount_cents ELSE -amount_cents END), 0) AS c FROM ec_space_pot WHERE space_id = ?").get(pid(spaceId)).c;
+    function potOf(spaceId, personId) {
+        const sums = db.prepare('SELECT kind, person_id, SUM(amount_cents) AS c FROM ec_space_pot WHERE space_id = ? GROUP BY kind, person_id').all(pid(spaceId));
+        const total = (kind) => sums.filter((r) => r.kind === kind).reduce((n, r) => n + r.c, 0);
+        const entries = db.prepare('SELECT * FROM ec_space_pot WHERE space_id = ? ORDER BY occurred_on DESC, id DESC LIMIT 60').all(pid(spaceId))
+            .map((r) => ({ id: r.id, kind: r.kind, personId: r.person_id, amountCents: r.amount_cents, category: r.category, note: r.note, date: r.occurred_on }));
+        const mine = sums.find((r) => r.kind === 'in' && r.person_id === personId);
+        return { balanceCents: total('in') - total('out'), inCents: total('in'), outCents: total('out'), myInCents: mine ? mine.c : 0, byPerson: sums.filter((r) => r.kind === 'in').map((r) => ({ personId: r.person_id, cents: r.c })).sort((x, y) => y.cents - x.cents), entries };
+    }
+    // Lo gastado entre todos: los gastos del espacio y lo pagado desde la cuenta compartida, por categoría, por mes y por quién lo puso
+    function statsOf(spaceId) {
+        const id = pid(spaceId);
+        const spent = "SELECT category, occurred_on, amount_cents FROM ec_space_expenses WHERE space_id = ? AND status = 'active' UNION ALL SELECT category, occurred_on, amount_cents FROM ec_space_pot WHERE space_id = ? AND kind = 'out'";
+        const byCategory = db.prepare(`SELECT category, SUM(amount_cents) AS cents FROM (${spent}) GROUP BY category ORDER BY cents DESC`).all(id, id);
+        const byMonth = db.prepare(`SELECT substr(occurred_on, 1, 7) AS month, SUM(amount_cents) AS cents FROM (${spent}) GROUP BY month ORDER BY month DESC LIMIT 6`).all(id, id).reverse();
+        const paid = new Map();
+        const add = (person, cents) => paid.set(person, (paid.get(person) || 0) + cents);
+        db.prepare("SELECT paid_by AS person, SUM(amount_cents) AS cents FROM ec_space_expenses WHERE space_id = ? AND status = 'active' GROUP BY paid_by").all(id).forEach((r) => add(r.person, r.cents));
+        db.prepare("SELECT person_id AS person, SUM(amount_cents) AS cents FROM ec_space_pot WHERE space_id = ? AND kind = 'in' GROUP BY person_id").all(id).forEach((r) => add(r.person, r.cents));
+        return { byCategory, byMonth, byPerson: Array.from(paid, ([personId, cents]) => ({ personId, cents })).sort((x, y) => y.cents - x.cents), totalCents: byCategory.reduce((n, r) => n + r.cents, 0) };
+    }
+    // quien escribe en el espacio, o por qué no puede
+    function writer(personId, spaceId) {
+        const a = activeMember(spaceId, personId);
+        if (!a) return { error: 'NOT_FOUND' };
+        return canWrite(a.member) ? { a } : { error: 'READ_ONLY' };
+    }
+    const wantRow = (spaceId, id) => db.prepare('SELECT * FROM ec_space_wants WHERE space_id = ? AND id = ?').get(pid(spaceId), pid(id));
+    const buyerOk = (spaceId, buyer) => !buyer || activeMembers(spaceId).some((m) => m.person_id === buyer);
+    function createWant(personId, spaceId, f) {
+        const w = writer(personId, spaceId);
+        if (w.error) return w;
+        const id = w.a.space.id;
+        if (db.prepare('SELECT id FROM ec_space_wants WHERE space_id = ? AND uid = ?').get(id, f.uid)) return { ok: true, already: true };
+        if (!buyerOk(id, f.buyer)) return { error: 'PAID_BY' };
+        if (db.prepare('SELECT COUNT(*) AS n FROM ec_space_wants WHERE space_id = ?').get(id).n >= es.MAX_WANTS) return { error: 'TOO_MANY_WANTS' };
+        db.prepare('INSERT INTO ec_space_wants (space_id, uid, name, amount_cents, category, buyer_id, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(id, f.uid, f.name, f.amountCents, f.category, f.buyer || 0, pid(personId), stamp());
+        logRow(id, personId, 'want_added', null, { name: f.name });
+        return { ok: true };
+    }
+    function updateWant(personId, spaceId, wantId, f) {
+        const w = writer(personId, spaceId);
+        if (w.error) return w;
+        const cur = wantRow(w.a.space.id, wantId);
+        if (!cur) return { error: 'NOT_FOUND' };
+        if (cur.done_at) return { error: 'WANT_DONE' };
+        // «Yo la compro» lo puede tocar cualquiera que capture; cambiar lo demás, quien la puso o la dueña
+        const onlyBuyer = Object.keys(f).every((k) => k === 'buyer');
+        if (!onlyBuyer && cur.created_by !== pid(personId) && w.a.member.role !== 'owner') return { error: 'NOT_YOURS' };
+        if (f.buyer !== undefined && !buyerOk(w.a.space.id, f.buyer)) return { error: 'PAID_BY' };
+        db.prepare('UPDATE ec_space_wants SET name = ?, amount_cents = ?, category = ?, buyer_id = ? WHERE id = ?')
+            .run(f.name !== undefined ? f.name : cur.name, f.amountCents !== undefined ? f.amountCents : cur.amount_cents, f.category !== undefined ? f.category : cur.category, f.buyer !== undefined ? f.buyer : cur.buyer_id, cur.id);
+        return { ok: true };
+    }
+    function deleteWant(personId, spaceId, wantId) {
+        const w = writer(personId, spaceId);
+        if (w.error) return w;
+        const cur = wantRow(w.a.space.id, wantId);
+        if (!cur) return { error: 'NOT_FOUND' };
+        if (cur.created_by !== pid(personId) && w.a.member.role !== 'owner') return { error: 'NOT_YOURS' };
+        db.prepare('DELETE FROM ec_space_wants WHERE id = ?').run(cur.id);
+        return { ok: true };
+    }
+    // Un movimiento de la cuenta compartida (sin dejarla en negativo)
+    function addPot(personId, spaceId, f) {
+        const w = writer(personId, spaceId);
+        if (w.error) return w;
+        const id = w.a.space.id;
+        return tx(() => {
+            const same = db.prepare('SELECT id, person_id FROM ec_space_pot WHERE space_id = ? AND uid = ?').get(id, f.uid);
+            if (same) return same.person_id === pid(personId) ? { ok: true, already: true, id: same.id } : { error: 'UID_TAKEN' };
+            if (db.prepare('SELECT COUNT(*) AS n FROM ec_space_pot WHERE space_id = ?').get(id).n >= es.MAX_POT) return { error: 'TOO_MANY_POT' };
+            if (f.kind === 'out' && f.amountCents > potBalance(id)) return { error: 'POT_SHORT' };
+            const made = db.prepare('INSERT INTO ec_space_pot (space_id, uid, person_id, kind, amount_cents, category, note, occurred_on, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+                .run(id, f.uid, pid(personId), f.kind, f.amountCents, f.category, f.note, f.date, stamp()).lastInsertRowid;
+            logRow(id, personId, f.kind === 'in' ? 'pot_in' : 'pot_out', null, { amountCents: f.amountCents });
+            return { ok: true, id: Number(made) };
+        });
+    }
+    function deletePot(personId, spaceId, entryId) {
+        const w = writer(personId, spaceId);
+        if (w.error) return w;
+        const id = w.a.space.id;
+        return tx(() => {
+            const cur = db.prepare('SELECT * FROM ec_space_pot WHERE space_id = ? AND id = ?').get(id, pid(entryId));
+            if (!cur) return { error: 'NOT_FOUND' };
+            if (cur.person_id !== pid(personId) && w.a.member.role !== 'owner') return { error: 'NOT_YOURS' };
+            if (cur.kind === 'in' && cur.amount_cents > potBalance(id)) return { error: 'POT_SHORT' };
+            db.prepare('UPDATE ec_space_wants SET done_at = NULL, pot_id = NULL WHERE space_id = ? AND pot_id = ?').run(id, cur.id);
+            db.prepare('DELETE FROM ec_space_pot WHERE id = ?').run(cur.id);
+            logRow(id, personId, 'pot_deleted', null, { amountCents: cur.amount_cents });
+            return { ok: true };
+        });
+    }
+    // «Ya se compró»: lo pagué yo (queda como gasto del espacio, repartido entre todas las personas) o salió de la cuenta compartida
+    function buyWant(personId, spaceId, wantId, f) {
+        const w = writer(personId, spaceId);
+        if (w.error) return w;
+        const id = w.a.space.id;
+        return tx(() => {
+            const cur = wantRow(id, wantId);
+            if (!cur) return { error: 'NOT_FOUND' };
+            if (cur.done_at) return { error: 'WANT_DONE' };
+            let expenseId = null; let potId = null;
+            if (f.from === 'pot') {
+                const out = addPot(personId, id, { uid: f.uid, kind: 'out', amountCents: f.amountCents, category: cur.category, note: cur.name, date: f.date });
+                if (out.error) return out;
+                potId = out.id;
+            } else {
+                const out = createExpense(personId, id, { uid: f.uid, amountCents: f.amountCents, category: cur.category, note: cur.name, date: f.date }, { force: true });
+                if (out.error) return out;
+                expenseId = out.expense.id;
+            }
+            db.prepare('UPDATE ec_space_wants SET done_at = ?, expense_id = ?, pot_id = ? WHERE id = ?').run(stamp(), expenseId, potId, cur.id);
+            return { ok: true };
+        });
+    }
+
     // ---- lo que ve una persona de un espacio ----
     function detail(personId, spaceId, { limit = es.PAGE_SIZE, offset = 0 } = {}) {
         const a = activeMember(spaceId, personId);
@@ -611,6 +763,7 @@ module.exports = function createEndSpacesDb(db, { endPersons }) {
         return {
             space: { ...mapSpace(a.space), myRole: a.member.role, limits: getLimits() }, me: { personId: pid(personId), role: a.member.role },
             members, expenses: { items: expenses, total, limit: lim, offset: off }, suggestions: es.settle(net), payments: payRows, goals: listGoals(a.space.id),
+            wants: listWants(a.space.id), pot: potOf(a.space.id, pid(personId)), stats: statsOf(a.space.id),
             invites: a.member.role === 'owner' ? listInvites(personId, a.space.id) : [],
         };
     }
@@ -715,6 +868,7 @@ module.exports = function createEndSpacesDb(db, { endPersons }) {
 
     return {
         tx, isEnabled, setEnabled, getLimits, setLimits, notice, unseenCount, listNotices, markNoticesSeen, createSpace, renameSpace, listSpaces, createInvite, listInvites, cancelInvite, acceptInvite, setRole, removeMember, transferOwnership, leave, restoreSpace,
+        createWant, updateWant, deleteWant, addPot, deletePot, buyWant,
         createExpense, updateExpense, deleteExpense, moveOut, createPayment, resolvePayment, createGoal, updateGoal, deleteGoal, contribute, removeContribution, detail, listLog, exportRows, memberships, memberCount, hasMembership, myAll, purgePerson, sweep, aggregate, getErasure, requestErase, cancelErase,
         // para las pruebas y para el chat de Conecta (lote 2): quién sigue dentro del espacio y con qué nombre lo ven los demás
         balanceMap, getExpense, getPayment, activeMember, activeMembers, nameOfMember,

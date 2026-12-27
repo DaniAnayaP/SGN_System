@@ -11,8 +11,8 @@
 const num = (n) => (Number.isFinite(n) ? n : 0);
 const BIZ_CLASS = { merch: 'cost', rent: 'oper', payroll: 'oper', utilities: 'oper', shipping: 'oper', ads: 'oper', other_oper: 'oper', accounting: 'admin', office: 'admin', taxes: 'admin', interest: 'fin' };
 // lo que no es ingreso ni gasto: mueve dinero, pero cambia lo que se debe o lo que se tiene
-const NOT_INCOME = ['loan_back', 'invest_out', 'move_in'];
-const NOT_EXPENSE = ['debt_pay', 'invest', 'move_out'];
+const NOT_INCOME = ['loan_back', 'invest_out', 'move_in', 'card_paid'];
+const NOT_EXPENSE = ['debt_pay', 'invest', 'move_out', 'card_pay'];
 // efectivo y banco van juntos («Efectivo y bancos», como en la maqueta): sacar del cajero no se anota, así que por separado el efectivo saldría en negativo
 const MONEY_ACCOUNTS = ['cash', 'debit'];
 const moneyOf = (bag) => MONEY_ACCOUNTS.reduce((n, a) => n + num(bag && bag[a]), 0);
@@ -56,6 +56,7 @@ function balance(data) {
 
 // ---- Flujo de efectivo (efectivo y banco; lo pagado con tarjeta todavía no sale) ----
 function flowKey(f) {
+    if (f.category === 'card_pay' || f.category === 'card_paid') return 'card_pay'; // pagar la tarjeta: sale de efectivo o banco y baja lo que se debe
     if (f.category === 'move_in' || f.category === 'move_out' || f.category === 'debt_pay' || f.category === 'invest' || f.category === 'loan_back' || f.category === 'invest_out') return f.category;
     if (f.kind === 'income') return f.category === 'sales' || f.category === 'salary' ? f.category : 'other_inc';
     return BIZ_CLASS[f.category] || (f.need === 'need' ? 'need' : 'want');
@@ -65,7 +66,8 @@ function cashFlow(data) {
     const inn = groupBy(flows, (f) => money(f) && f.kind === 'income', flowKey);
     const out = groupBy(flows, (f) => money(f) && f.kind === 'expense', flowKey);
     const start = moneyOf(data.open);
-    const cardCents = flows.filter((f) => f.account === 'credit' && f.kind === 'expense').reduce((n, f) => n + num(f.cents), 0);
+    // de lo comprado con tarjeta, lo que aún no sale: cargos menos devoluciones y pagos del periodo
+    const cardCents = Math.max(0, flows.filter((f) => f.account === 'credit').reduce((n, f) => n + (f.kind === 'expense' ? num(f.cents) : -num(f.cents)), 0));
     return { start, inn, out, inCents: total(inn), outCents: total(out), end: start + total(inn) - total(out), cardCents };
 }
 
@@ -196,7 +198,7 @@ function balanceCard(data, c) {
     return card(`${table(rows)}${note(esc(T('fst_as_of', { date: c.dateLabel(data.asOf) })))}${negative}${saved}`);
 }
 
-const FLOW_KEY = { sales: 'f_c_sales', salary: 'f_c_salary', other_inc: 'fst_other_in', loan_back: 'fst_collects', invest_out: 'fst_inv_out', move_in: 'f_c_move_in', move_out: 'f_c_move_out', cost: 'f_class_cost', oper: 'f_class_oper', admin: 'f_class_admin', fin: 'f_class_fin', need: 'fst_needs', want: 'fst_wants', debt_pay: 'fst_debt_pay', invest: 'fst_invest' };
+const FLOW_KEY = { sales: 'f_c_sales', salary: 'f_c_salary', other_inc: 'fst_other_in', loan_back: 'fst_collects', invest_out: 'fst_inv_out', move_in: 'f_c_move_in', move_out: 'f_c_move_out', cost: 'f_class_cost', oper: 'f_class_oper', admin: 'f_class_admin', fin: 'f_class_fin', need: 'fst_needs', want: 'fst_wants', debt_pay: 'fst_debt_pay', invest: 'fst_invest', card_pay: 'fst_card_pay' };
 function flowCard(data, c) {
     const f = cashFlow(data); const { T, esc } = c;
     const rows = []; const money = (v) => esc(signed(c, v));

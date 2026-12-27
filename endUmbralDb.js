@@ -22,7 +22,7 @@ const SERVICES = {
     },
     finance: {
         item: 'saas-db-finance',
-        tables: ['ec_fin_state', 'ec_fin_books', 'ec_fin_movements', 'ec_fin_receipts', 'ec_fin_budgets', 'ec_fin_goals'],
+        tables: ['ec_fin_state', 'ec_fin_books', 'ec_fin_cards', 'ec_fin_card_totals', 'ec_fin_movements', 'ec_fin_receipts', 'ec_fin_budgets', 'ec_fin_goals'],
     },
     invoices: {
         item: 'saas-db-invoices',
@@ -41,7 +41,7 @@ const SERVICES = {
     },
     spaces: {
         item: 'saas-db-spaces',
-        tables: ['ec_space_spaces', 'ec_space_members', 'ec_space_invites', 'ec_space_expenses', 'ec_space_parts', 'ec_space_payments', 'ec_space_goals', 'ec_space_contribs',
+        tables: ['ec_space_spaces', 'ec_space_members', 'ec_space_invites', 'ec_space_expenses', 'ec_space_parts', 'ec_space_payments', 'ec_space_goals', 'ec_space_contribs', 'ec_space_wants', 'ec_space_pot',
             'ec_space_log', 'ec_space_notices', 'ec_space_erasures'],
     },
     notes: {
