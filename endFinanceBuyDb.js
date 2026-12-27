@@ -105,9 +105,12 @@ module.exports = function createEndFinanceBuyDb(db, { crypto: override } = {}) {
             ON CONFLICT(movement_id) DO UPDATE SET item = excluded.item, merchant = COALESCE(NULLIF(excluded.merchant, ''), merchant), bought_time = COALESCE(NULLIF(excluded.bought_time, ''), bought_time), card_last4 = COALESCE(NULLIF(excluded.card_last4, ''), card_last4)`)
             .run(pid(movementId), pid(personId), f.item, f.merchant, f.time, f.last4, nowIso());
         // lo que ya había marcado en la lista (necesario o gusto) pasa al gasto, si sigue en la misma categoría
-        if (f.wantId) db.prepare(`UPDATE ec_fin_movements SET need = COALESCE((SELECT w.need FROM ec_fin_wants w WHERE w.person_id = ? AND w.id = ? AND w.category = ec_fin_movements.category), '') WHERE person_id = ? AND id = ? AND need = ''`)
-            .run(pid(personId), pid(f.wantId), pid(personId), pid(movementId));
-        if (f.wantId) db.prepare('UPDATE ec_fin_wants SET movement_id = ?, updated_at = ? WHERE person_id = ? AND id = ? AND movement_id IS NULL').run(pid(movementId), nowIso(), pid(personId), pid(f.wantId));
+        // una compra puede sacar varios de la lista (un pedido a un aliado trae varios)
+        for (const wantId of new Set([f.wantId, ...(f.wantIds || [])].map(pid).filter(Boolean))) {
+            db.prepare(`UPDATE ec_fin_movements SET need = COALESCE((SELECT w.need FROM ec_fin_wants w WHERE w.person_id = ? AND w.id = ? AND w.category = ec_fin_movements.category), '') WHERE person_id = ? AND id = ? AND need = ''`)
+                .run(pid(personId), wantId, pid(personId), pid(movementId));
+            db.prepare('UPDATE ec_fin_wants SET movement_id = ?, updated_at = ? WHERE person_id = ? AND id = ? AND movement_id IS NULL').run(pid(movementId), nowIso(), pid(personId), wantId);
+        }
         return getBuy(personId, movementId);
     });
     // las compras más recientes, con lo que traen (para ver qué documentos faltan); `since` = desde qué fecha del movimiento

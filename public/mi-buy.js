@@ -17,7 +17,7 @@ const TXT = {
         by_offer1: '1 oferta de tus aliados', by_offers: '{n} ofertas de tus aliados', by_svc1: 'Un aliado lo ofrece', by_svcs: '{n} opciones de tus aliados',
         by_empty_h: 'Tu lista está vacía', by_empty: 'Anota lo que quieres comprar: te digo si te cabe y si tus aliados lo tienen.',
         by_fit: 'Te cabe: en {cat} te quedan {v}', by_over: 'Te pasas por {v} en {cat}', by_already: 'En {cat} ya vas {v} arriba de tu tope', by_left: 'En {cat} te quedan {v}', by_nocap: 'No tienes tope en {cat}',
-        by_bought: 'Ya lo compré', by_allies: 'De tus aliados', by_allies_none: 'Tus aliados no tienen ofertas de esto por ahora.', by_allies_wait: 'Buscando en tus aliados…', by_private: 'Tus aliados no ven tu lista.', by_ask_svc: 'Pedir cita',
+        by_bought: 'Ya lo compré', by_bought_else: 'Lo compré en otro lado', by_allies: 'De tus aliados', by_allies_none: 'Tus aliados no tienen ofertas de esto por ahora.', by_allies_wait: 'Buscando en tus aliados…', by_private: 'Tus aliados no ven tu lista.', by_ask_svc: 'Pedir cita',
         by_edit: 'Editar', by_remove: 'Quitar de la lista', by_remove_ask: '¿Quitar «{n}» de tu lista?', by_remove_yes: 'Sí, quitar', by_removed: 'Quitado de tu lista', by_added: 'Guardado en tu lista',
         by_docs_h: 'Ya lo compré', by_docs_sub: 'Agrega lo que tengas. Puedes guardar aunque falte algo.',
         by_d_ticket_buy: 'Ticket de compra', by_d_ticket_pay: 'Ticket de pago', by_d_pdf: 'Factura (PDF)', by_d_xml: 'Factura (XML)', by_d_photo: 'Foto de la compra',
@@ -64,7 +64,7 @@ const TXT = {
         by_offer1: '1 offer from your allies', by_offers: '{n} offers from your allies', by_svc1: 'An ally offers it', by_svcs: '{n} options from your allies',
         by_empty_h: 'Your list is empty', by_empty: 'Write down what you want to buy: I tell you if it fits and if your allies have it.',
         by_fit: 'It fits: you have {v} left in {cat}', by_over: 'You go {v} over in {cat}', by_already: 'You are already {v} over your limit in {cat}', by_left: 'You have {v} left in {cat}', by_nocap: 'You have no limit in {cat}',
-        by_bought: 'I bought it', by_allies: 'From your allies', by_allies_none: 'Your allies have no offers for this right now.', by_allies_wait: 'Looking among your allies…', by_private: 'Your allies do not see your list.', by_ask_svc: 'Book',
+        by_bought: 'I bought it', by_bought_else: 'I bought it elsewhere', by_allies: 'From your allies', by_allies_none: 'Your allies have no offers for this right now.', by_allies_wait: 'Looking among your allies…', by_private: 'Your allies do not see your list.', by_ask_svc: 'Book',
         by_edit: 'Edit', by_remove: 'Remove from list', by_remove_ask: 'Remove “{n}” from your list?', by_remove_yes: 'Yes, remove', by_removed: 'Removed from your list', by_added: 'Saved to your list',
         by_docs_h: 'I bought it', by_docs_sub: 'Add what you have. You can save even if something is missing.',
         by_d_ticket_buy: 'Purchase receipt', by_d_ticket_pay: 'Payment receipt', by_d_pdf: 'Invoice (PDF)', by_d_xml: 'Invoice (XML)', by_d_photo: 'Photo of the purchase',
@@ -149,7 +149,7 @@ window.MiBuy = function MiBuy(H) {
     const paint = () => { if (!onScreen() || S.modal) return; if (typing()) refreshForm(); else if (SH && SH.typing()) SH.refresh(); else H.render(); };
     const offline = () => navigator.onLine === false;
     // «Tiendas · Carrito · Mi pedido» (mi-shop.js): comprar directo a los aliados. Solo se ve cuando alguno publicó productos.
-    const SH = window.MiShop ? window.MiShop(H, { sum: () => B.sum, catName, today: () => today(), onScreen: () => onScreen() && B.page === 'list', openBuy: (id) => { B.from = 'list'; openBuy(id, true); }, stale: () => { B.stale = true; }, reload: () => load(true) }) : null;
+    const SH = window.MiShop ? window.MiShop(H, { sum: () => B.sum, catName, today: () => today(), onScreen: () => onScreen() && (B.page === 'list' || B.page === 'item'), wants: () => wants(), openBuy: (id) => { B.from = 'list'; openBuy(id, true); }, stale: () => { B.stale = true; }, reload: () => load(true) }) : null;
     const A = window.MiBuyAn(H, { data: () => B.data, sum: () => B.sum, money, catName, today: () => today(), dateLabel: (d) => F().dateLabel(d), dayLabel: (d) => F().dayLabel(d), monthName: (m) => F().monthName(m), monthShort: (m) => F().monthShort(m) });
 
     // ---- datos ----
@@ -212,7 +212,7 @@ window.MiBuy = function MiBuy(H) {
         return `<section class="mi-card by-pend"><h3>${esc(miss.length === 1 ? T('by_pend_h1') : T('by_pend_h', { n: miss.length }))}</h3>${miss.slice(0, 3).map((b) => buyRow(b, ' data-docs="1"')).join('')}</section>`;
     }
     const buyRow = (b, extra) => `<button type="button" class="by-row" data-act="buy-open-buy" data-id="${b.movementId}"${typeof extra === 'string' ? extra : ''}><span class="by-body"><b>${esc(b.item)}</b><small>${esc([b.merchant, F().dateLabel(b.date), b.docs.length ? T(b.docs.length === 1 ? 'by_ndocs1' : 'by_ndocs', { n: b.docs.length }) : T('by_nodocs')].filter(Boolean).join(' · '))}</small></span><span class="by-amt">${esc(money(b.amountCents))}</span></button>`;
-    const wantRow = (w) => `<button type="button" class="by-row" data-act="buy-open-item" data-id="${w.id}"><span class="by-ic">${F().catIcon(w.category)}</span><span class="by-body"><b>${esc(w.name)}</b><small>${esc(catName(w.category))}</small>${allyChip(w.name)}</span><span class="by-amt">${w.amountCents === null ? '' : esc(money(w.amountCents))}</span></button>`;
+    const wantRow = (w) => `<button type="button" class="by-row" data-act="buy-open-item" data-id="${w.id}"><span class="by-ic">${F().catIcon(w.category)}</span><span class="by-body"><b>${esc(w.name)}</b><small>${esc(catName(w.category))}</small>${(SH && SH.chip(w)) || allyChip(w.name)}</span><span class="by-amt">${w.amountCents === null ? '' : esc(money(w.amountCents))}</span></button>`;
 
     function listView() {
         const addBtn = `<button type="button" class="mi-btn small by-add" data-act="buy-add">${IC.plus}<span>${esc(T('by_add'))}</span></button>`;
@@ -274,8 +274,9 @@ window.MiBuy = function MiBuy(H) {
         const waiting = al && !html && B.loading;
         const info = [w.amountCents === null ? '' : money(w.amountCents), catName(w.category), T(`by_g_${groupOf(w.due)}`)].filter(Boolean).join(' · ');
         const need = A.needOf(w.category, w.need);
-        return back('') + `<section class="mi-card by-item"><h2>${esc(w.name)}</h2><p class="mi-muted">${esc(info)}</p><button type="button" class="mi-btn block" data-act="buy-bought">${esc(T('by_bought'))}</button></section>${A.seg(need)}${A.fitCard({ amountCents: w.amountCents, category: w.category, need }).html}${A.onCard(w.name)}
-            <h2 class="by-group">${esc(T('by_allies'))}</h2>${html ? `<div class="al-off-list">${html}</div>` : `<p class="mi-muted">${esc(T(waiting ? 'by_allies_wait' : 'by_allies_none'))}</p>`}<p class="mi-muted by-priv">${esc(T('by_private'))}</p>
+        const shop = SH ? SH.itemBlock(w) : { html: '', found: false };
+        return back('') + `<section class="mi-card by-item"><h2>${esc(w.name)}</h2><p class="mi-muted">${esc(info)}</p><button type="button" class="mi-btn block${shop.ordered ? ' ghost' : ''}" data-act="buy-bought">${esc(T(shop.ordered ? 'by_bought_else' : 'by_bought'))}</button></section>${shop.html}${A.seg(need)}${A.fitCard({ amountCents: w.amountCents, category: w.category, need }).html}${A.onCard(w.name)}
+            ${shop.found && !html ? '' : `<h2 class="by-group">${esc(T('by_allies'))}</h2>${html ? `<div class="al-off-list">${html}</div>` : `<p class="mi-muted">${esc(T(waiting ? 'by_allies_wait' : 'by_allies_none'))}</p>`}`}<p class="mi-muted by-priv">${esc(T('by_private'))}</p>
             <div class="by-actions"><button type="button" class="mi-btn small ghost" data-act="buy-edit">${esc(T('by_edit'))}</button><button type="button" class="mi-btn small ghost" data-act="buy-del-ask">${esc(T('by_remove'))}</button></div>`;
     }
 
@@ -542,7 +543,7 @@ window.MiBuy = function MiBuy(H) {
     async function click(act, el) {
         const v = el.dataset.value; const id = Number(el.dataset.id) || 0;
         if (SH && act === 'buy-s-open') { F().open({ sec: 'buy' }); SH.openOrder(id); return; } // desde la campana
-        if (SH && /^buy-s-/.test(act)) { if (B.page !== 'list') goList(); SH.click(act, el); return; }
+        if (SH && /^buy-s-/.test(act)) { if (B.page !== 'list' && !(B.page === 'item' && (act === 'buy-s-plus' || act === 'buy-s-minus'))) goList(); SH.click(act, el); return; }
         switch (act) {
             case 'buy-open': F().open({ sec: 'buy' }); break; // desde la campana
             case 'buy-open-buy': if (!onScreen()) F().goSec('buy'); B.from = 'list'; openBuy(id, el.dataset.docs === '1'); break; // desde «Movimientos» o desde la lista
@@ -588,7 +589,7 @@ window.MiBuy = function MiBuy(H) {
     // al escribir solo se guarda el dato (sin repintar, así no se pierde el cursor)
     function input(event) {
         const el = event.target; const bf = el.dataset && el.dataset.bf; if (!bf) return false;
-        if (SH && (bf === 'sq' || bf === 'spaid' || bf === 'saddr')) { SH.input(el); return true; }
+        if (SH && (bf === 'sq' || bf === 'spaid' || bf === 'saddr' || bf === 'sclear')) { SH.input(el); return true; }
         const cash = () => { el.value = el.value.replace(/[^\d.,$\s]/g, '').slice(0, 20); return el.value; };
         const f = B.form; const r = B.review;
         if (B.page === 'form' && f) {

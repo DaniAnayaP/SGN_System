@@ -153,6 +153,8 @@ module.exports = function createEndStoreDb(db, { endPersons, crypto: cryptoOverr
     [['mode', "TEXT NOT NULL DEFAULT 'pickup'"], ['slot_date', "TEXT NOT NULL DEFAULT ''"], ['slot_from', "TEXT NOT NULL DEFAULT ''"], ['slot_to', "TEXT NOT NULL DEFAULT ''"],
         ['slot_at', "TEXT NOT NULL DEFAULT ''"], ['address', "TEXT NOT NULL DEFAULT ''"], ['fee_cents', 'INTEGER NOT NULL DEFAULT 0']]
         .forEach(([name, def]) => { if (!orderCols.has(name)) db.exec(`ALTER TABLE ec_orders ADD COLUMN ${name} ${def}`); });
+    // qué deseo de «Mi lista» de la persona pidió cada renglón (0 = ninguno). Es de ella: el negocio nunca lo recibe
+    if (!db.prepare('PRAGMA table_info(ec_order_lines)').all().some((c) => c.name === 'want_id')) db.exec('ALTER TABLE ec_order_lines ADD COLUMN want_id INTEGER NOT NULL DEFAULT 0');
     // rotación de la llave: las direcciones se vuelven a cerrar con la llave de ahora
     if (fc.ready()) {
         db.prepare("SELECT id, address FROM ec_orders WHERE address <> ''").all().forEach((r) => {
@@ -212,8 +214,8 @@ module.exports = function createEndStoreDb(db, { endPersons, crypto: cryptoOverr
         .all(pid(clientId), MAX_PRODUCTS).map((r) => ({ id: r.id, name: r.name, priceCents: r.price_cents, category: r.category }));
 
     // ---- pedidos ----
-    const linesOf = (orderId) => db.prepare('SELECT product_id, name, price_cents, category, qty FROM ec_order_lines WHERE order_id = ? ORDER BY id').all(orderId)
-        .map((l) => ({ productId: l.product_id, name: l.name, priceCents: l.price_cents, category: l.category, qty: l.qty }));
+    const linesOf = (orderId) => db.prepare('SELECT product_id, name, price_cents, category, qty, want_id FROM ec_order_lines WHERE order_id = ? ORDER BY id').all(orderId)
+        .map((l) => ({ productId: l.product_id, name: l.name, priceCents: l.price_cents, category: l.category, qty: l.qty, wantId: l.want_id || 0 }));
     const mapOrder = (r) => (r ? {
         id: r.id, clientId: r.client_id, customerId: r.customer_id, personId: r.person_id, customerName: r.customer_name || '', status: r.status, totalCents: r.total_cents, category: r.category,
         reason: r.reason || '', movementId: r.movement_id || 0, createdAt: r.created_at, confirmedAt: r.confirmed_at || '', readyAt: r.ready_at || '', closedAt: r.closed_at || '', receivedAt: r.received_at || '',
@@ -235,14 +237,17 @@ module.exports = function createEndStoreDb(db, { endPersons, crypto: cryptoOverr
         if (same) return { order: getOrderOfPerson(personId, same.id), already: true };
         const asked = Array.isArray(input.lines) ? input.lines : [];
         if (!asked.length || asked.length > MAX_LINES) return { error: 'LINES' };
-        const seen = new Set(); const lines = [];
+        const seen = new Set(); const lines = []; const taken = new Set();
         for (const l of asked) {
             const id = pid(l && l.productId); const qty = Number(l && l.qty);
             if (!id || seen.has(id) || !Number.isInteger(qty) || qty < 1 || qty > MAX_QTY) return { error: 'LINES' };
             seen.add(id);
             const p = db.prepare('SELECT id, name, price_cents, category FROM ec_products WHERE client_id = ? AND id = ? AND hidden = 0').get(pid(clientId), id);
             if (!p) return { error: 'GONE' };
-            lines.push({ productId: p.id, name: p.name, priceCents: p.price_cents, category: p.category, qty });
+            // solo vale un deseo abierto de ESTA persona (lo dice quien llama) y una vez por pedido
+            const want = pid(l && l.wantId); const wantId = want && !taken.has(want) && input.wantOk && input.wantOk(want) ? want : 0;
+            if (wantId) taken.add(wantId);
+            lines.push({ productId: p.id, name: p.name, priceCents: p.price_cents, category: p.category, qty, wantId });
         }
         if (db.prepare(`SELECT COUNT(*) AS n FROM ec_orders WHERE person_id = ? AND client_id = ? AND status IN (${OPEN.map(() => '?').join(',')})`).get(pid(personId), pid(clientId), ...OPEN).n >= MAX_OPEN_ORDERS) return { error: 'TOO_MANY_OPEN' };
         const how = settingsOf(clientId); const mode = input.mode;
@@ -263,8 +268,8 @@ module.exports = function createEndStoreDb(db, { endPersons, crypto: cryptoOverr
         const at = nowIso();
         const id = db.prepare('INSERT INTO ec_orders (client_id, customer_id, person_id, uid, total_cents, category, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
             .run(pid(clientId), pid(customerId), pid(personId), uid, total, category, at, at).lastInsertRowid;
-        const put = db.prepare('INSERT INTO ec_order_lines (order_id, product_id, name, price_cents, category, qty) VALUES (?, ?, ?, ?, ?, ?)');
-        for (const l of lines) put.run(id, l.productId, l.name, l.priceCents, l.category, l.qty);
+        const put = db.prepare('INSERT INTO ec_order_lines (order_id, product_id, name, price_cents, category, qty, want_id) VALUES (?, ?, ?, ?, ?, ?, ?)');
+        for (const l of lines) put.run(id, l.productId, l.name, l.priceCents, l.category, l.qty, l.wantId);
         db.prepare('UPDATE ec_orders SET mode = ?, slot_date = ?, slot_from = ?, slot_to = ?, slot_at = ?, address = ?, fee_cents = ? WHERE id = ?')
             .run(mode, input.date, slot[0], slot[1], slotAt, address ? fc.seal(address, ADDRESS_AAD(id)) : '', fee, id);
         return { order: getOrderOfPerson(personId, id) };
@@ -309,6 +314,7 @@ module.exports = function createEndStoreDb(db, { endPersons, crypto: cryptoOverr
     const deleteAll = (personId) => {
         const at = nowIso();
         db.prepare("UPDATE ec_orders SET status = 'cancelled', closed_at = ?, updated_at = ? WHERE person_id = ? AND status IN ('sent', 'confirmed', 'ready')").run(at, at, pid(personId));
+        db.prepare('UPDATE ec_order_lines SET want_id = 0 WHERE order_id IN (SELECT id FROM ec_orders WHERE person_id = ?)').run(pid(personId));
         db.prepare("UPDATE ec_orders SET person_id = NULL, movement_id = NULL, address = '' WHERE person_id = ?").run(pid(personId));
         return true;
     };

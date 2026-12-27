@@ -47,6 +47,10 @@ const TXT = {
         m_buy_s_save: 'Guarda la compra en tus gastos.', m_buy_s_save_e: 'Quedan $185 en «Mi súper».',
         m_buy_s_see: 'Abre ese gasto para agregarle ticket, factura o foto.', m_buy_s_see_e: 'Le tomas foto al ticket.',
         m_buy_s_open: 'Abre ese pedido.', m_buy_s_open_e: 'Desde el aviso de «ya está listo».',
+        shop_w_one: '{price} en {store}', shop_w_many: '{n} en tiendas · desde {price}', shop_w_some: '{n} en tiendas', shop_w_cart: 'En tu carrito', shop_w_order: 'Pedido · {st}',
+        shop_w_h: 'En las tiendas de tus aliados', shop_w_ordered: 'Ya lo pediste a {b}', shop_w_see: 'Ver mi pedido',
+        shop_w_from: 'De tu lista: {n}', shop_w_unlink: 'No es {n}: déjalo en tu lista', shop_w_notit: 'No es esto', shop_w_clear: 'Quitar de tu lista: {n}',
+        m_buy_s_unlink: 'Separa este producto de lo que escribiste en tu lista.', m_buy_s_unlink_e: 'La leche es para alguien más: tu «Leche» sigue en la lista.',
     },
     en: {
         shop_tab_list: 'My list', shop_tab_stores: 'Stores', shop_tab_cart: 'Cart', shop_tabs: 'To buy sections', shop_new: 'an order has news',
@@ -84,6 +88,10 @@ const TXT = {
         m_buy_s_save: 'Saves the purchase in your expenses.', m_buy_s_save_e: '$185 lands under “Groceries”.',
         m_buy_s_see: 'Opens that expense to add the receipt, invoice or photo.', m_buy_s_see_e: 'You take a photo of the receipt.',
         m_buy_s_open: 'Opens that order.', m_buy_s_open_e: 'From the “ready” notice.',
+        shop_w_one: '{price} at {store}', shop_w_many: '{n} in stores · from {price}', shop_w_some: '{n} in stores', shop_w_cart: 'In your cart', shop_w_order: 'Order · {st}',
+        shop_w_h: 'In your allies’ stores', shop_w_ordered: 'You already ordered it from {b}', shop_w_see: 'See my order',
+        shop_w_from: 'From your list: {n}', shop_w_unlink: 'This is not {n}: keep it on your list', shop_w_notit: 'Not this', shop_w_clear: 'Take off your list: {n}',
+        m_buy_s_unlink: 'Separates this product from what you wrote in your list.', m_buy_s_unlink_e: 'You buy milk for someone else: your “Milk” stays on the list.',
     },
 };
 
@@ -148,11 +156,56 @@ window.MiShop = function MiShop(H, ctx) {
     }
     const saveCart = () => H.store.set(cartKey(), JSON.stringify(cart()));
     const qtyOf = (linkId, productId) => (cart()[linkId] && cart()[linkId][productId]) || 0;
+    // «Mi lista» y las tiendas (Daniel, 2026-12-26): se compara en el teléfono; a los negocios no se les manda la lista. Qué producto del carrito es cuál deseo también vive en el teléfono
+    const linkKey = () => `shopwant.${String((H.person() && H.person().phone) || '').replace(/\D/g, '')}`;
+    function links() {
+        if (X.links && X.linksOwner === linkKey()) return X.links;
+        let saved = null; try { saved = JSON.parse(H.store.get(linkKey(), '') || 'null'); } catch { saved = null; }
+        X.links = saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {}; X.linksOwner = linkKey();
+        return X.links;
+    }
+    const saveLinks = () => H.store.set(linkKey(), JSON.stringify(links()));
+    const wantById = (id) => (id && ctx.wants().find((w) => w.id === id)) || null;
+    const wantOf = (linkId, productId) => wantById((links()[linkId] || {})[productId]);
+    function setLink(linkId, productId, wantId) {
+        const m = links(); if (!m[linkId]) m[linkId] = {};
+        if (wantId) m[linkId][productId] = wantId; else delete m[linkId][productId];
+        if (!Object.keys(m[linkId]).length) delete m[linkId];
+        delete X.uids[linkId];
+        saveLinks();
+    }
+    const SKIP = new Set(['para', 'por', 'con', 'sin', 'del', 'las', 'los', 'una', 'uno', 'unos', 'unas', 'mis', 'nuevo', 'nueva', 'comprar', 'compra', 'litro', 'litros', 'kilo', 'kilos', 'paquete', 'caja', 'bolsa', 'pieza', 'piezas', 'the', 'for', 'and', 'new', 'buy', 'pack', 'box', 'bag']);
+    const keysOf = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && !SKIP.has(w) && !/^\d/.test(w));
+    // la misma palabra, en singular o plural («pan» no es «pañales»)
+    const stems = (w) => [w, w.length > 3 && w.endsWith('s') ? w.slice(0, -1) : w, w.length > 4 && w.endsWith('es') ? w.slice(0, -2) : w];
+    const sameWord = (a, b) => { const other = stems(b); return stems(a).some((x) => other.includes(x)) || (Math.min(a.length, b.length) >= 6 && (a.startsWith(b) || b.startsWith(a))); };
+    // cuántas palabras del deseo trae el producto; solo cuenta si trae la primera (lo que es) o al menos dos
+    function score(wantName, productName) {
+        const keys = keysOf(wantName); if (!keys.length) return 0;
+        const words = keysOf(productName); const hit = keys.filter((k) => words.some((w) => sameWord(k, w)));
+        const what = keysOf(String(productName).split(/\s(?:para|for)\s/i)[0]); // «Válvula para llanta» no es una llanta
+        return hit.length >= 2 || what.some((w) => sameWord(keys[0], w)) ? hit.length : 0;
+    }
+    const matches = (w) => {
+        const out = [];
+        for (const s of stores()) for (const p of s.products) { const n = score(w.name, p.name); if (n) out.push({ s, p, n }); }
+        return out.sort((a, b) => b.n - a.n || a.p.priceCents - b.p.priceCents);
+    };
+    const orderOfWant = (wantId) => orders().find((o) => pendingOrder(o) && o.lines.some((l) => l.wantId === wantId)) || null;
+    // al agregar desde «Tiendas»: el deseo que más se parece y que no esté ya en el carrito ni en un pedido
+    function autoWant(linkId, productId) {
+        const s = stores().find((x) => x.linkId === linkId); const p = s && s.products.find((x) => x.id === productId); if (!p) return 0;
+        const taken = new Set(groups().flatMap((g) => g.lines.map((l) => (wantOf(g.store.linkId, l.id) || {}).id).filter(Boolean)));
+        let best = null; let top = 0;
+        for (const w of ctx.wants()) { if (taken.has(w.id) || orderOfWant(w.id)) continue; const n = score(w.name, p.name); if (n > top) { best = w; top = n; } }
+        return best ? best.id : 0;
+    }
     function setQty(linkId, productId, qty) {
         const c = cart(); const n = Math.max(0, Math.min(99, qty));
         if (!c[linkId]) c[linkId] = {};
         if (n) c[linkId][productId] = n; else delete c[linkId][productId];
         if (!Object.keys(c[linkId]).length) delete c[linkId];
+        if (!n) setLink(linkId, productId, 0);
         delete X.uids[linkId]; // lo que se manda cambió: es otro pedido
         saveCart();
     }
@@ -196,8 +249,8 @@ window.MiShop = function MiShop(H, ctx) {
         const b = (value, label, extra) => `<button type="button" data-act="buy-s-tab" data-value="${value}" aria-pressed="${(X.tab === 'order' ? 'cart' : X.tab) === value}">${esc(label)}${extra || ''}</button>`;
         return `<div class="shop-tabs" role="group" aria-label="${esc(T('shop_tabs'))}">${b('list', T('shop_tab_list'))}${b('stores', T('shop_tab_stores'))}${b('cart', T('shop_tab_cart'), `${n ? `<i>${n}</i>` : ''}${news ? `<span class="shop-dot"><span class="mi-sr">${esc(T('shop_new'))}</span></span>` : ''}`)}</div>`;
     }
-    const stepper = (linkId, p) => {
-        const q = qtyOf(linkId, p.id); const at = `data-id="${linkId}" data-value="${p.id}"`;
+    const stepper = (linkId, p, wantId) => {
+        const q = qtyOf(linkId, p.id); const at = `data-id="${linkId}" data-value="${p.id}"${wantId ? ` data-want="${wantId}"` : ''}`;
         const plus = `<button type="button" data-act="buy-s-plus" ${at} aria-label="${esc(T(q ? 'shop_plus' : 'shop_add', { n: p.name }))}">＋</button>`;
         return `<span class="shop-step">${q ? `<button type="button" data-act="buy-s-minus" ${at} aria-label="${esc(T('shop_minus', { n: p.name }))}">−</button><b>${q}</b>` : ''}${plus}</span>`;
     };
@@ -261,10 +314,27 @@ window.MiShop = function MiShop(H, ctx) {
         const s = g.store; const busy = X.busy === `send:${s.linkId}`; const o = optOf(s); const fee = feeOf(g);
         const sum = fee ? `<div class="shop-sub"><span>${esc(T('shop_items'))}</span><span>${esc(fmt(g.totalCents, s.currency))}</span></div><div class="shop-sub"><span>${esc(T('shop_fee'))}</span><span>${esc(fmt(fee, s.currency))}</span></div>` : '';
         return `<section class="mi-card shop-group"><h2>${esc(s.name)}</h2>
-            ${g.lines.map((l) => `<div class="shop-line"><span class="by-body"><b>${esc(l.name)}</b><small>${esc(T('shop_each', { p: fmt(l.priceCents, s.currency) }))}</small></span>${stepper(s.linkId, l)}<span class="by-amt">${esc(fmt(l.priceCents * l.qty, s.currency))}</span></div>`).join('')}
+            ${g.lines.map((l) => { const w = wantOf(s.linkId, l.id); return `<div class="shop-line${w ? ' has-from' : ''}"><span class="by-body"><b>${esc(l.name)}</b><small>${esc(T('shop_each', { p: fmt(l.priceCents, s.currency) }))}</small></span>${stepper(s.linkId, l)}<span class="by-amt">${esc(fmt(l.priceCents * l.qty, s.currency))}</span></div>${w ? `<div class="shop-from"><span>${esc(T('shop_w_from', { n: w.name }))}</span><button type="button" data-act="buy-s-unlink" data-id="${s.linkId}" data-value="${l.id}" aria-label="${esc(T('shop_w_unlink', { n: w.name }))}">${esc(T('shop_w_notit'))}</button></div>` : ''}`; }).join('')}
             ${howCard(g)}${sum}<div class="shop-total"><span>${esc(T('shop_total'))}</span><strong>${esc(fmt(g.totalCents + fee, s.currency))}</strong></div>${fits(g)}
             ${o.error ? `<p class="mi-err" role="alert">${esc(o.error)}</p>` : ''}
             <button type="button" class="mi-btn block" data-act="buy-s-send" data-id="${s.linkId}"${X.busy || !o.mode || !o.date ? ' disabled' : ''}>${esc(T(busy ? 'shop_sending' : 'shop_send'))}</button></section>`;
+    }
+    // la etiqueta de un renglón de «Mi lista»: ya pedido, en el carrito o dónde lo venden
+    function chip(w) {
+        const tag = (text, on) => `<em class="by-chip shop-chip${on ? ' on' : ''}">${esc(text)}</em>`;
+        const o = orderOfWant(w.id); if (o) return tag(T('shop_w_order', { st: T(`shop_st_${statusOf(o)}`) }), true);
+        if (groups().some((g) => g.lines.some((l) => (wantOf(g.store.linkId, l.id) || {}).id === w.id))) return tag(T('shop_w_cart'), true);
+        const m = matches(w); if (!m.length) return '';
+        if (m.length === 1) return tag(T('shop_w_one', { price: fmt(m[0].p.priceCents, m[0].s.currency), store: m[0].s.name }), true);
+        if (new Set(m.map((x) => x.s.currency)).size > 1) return tag(T('shop_w_some', { n: m.length }), true);
+        return tag(T('shop_w_many', { n: m.length, price: fmt(Math.min(...m.map((x) => x.p.priceCents)), m[0].s.currency) }), true);
+    }
+    // en la ficha de un deseo: su pedido (si ya lo pidió) y lo que venden sus aliados, para agregarlo ahí mismo
+    function itemBlock(w) {
+        const o = orderOfWant(w.id); const m = matches(w);
+        const ordered = o ? `<section class="mi-card shop-ordered"><b>${esc(T('shop_w_ordered', { b: o.businessName }))}</b><small>${esc([T(`shop_st_${statusOf(o)}`), slotText(o)].filter(Boolean).join(' · '))}</small><button type="button" class="mi-btn block" data-act="buy-s-order" data-id="${o.id}">${esc(T('shop_w_see'))}</button></section>` : '';
+        const list = m.length ? `<h2 class="by-group">${esc(T('shop_w_h'))}</h2><div class="shop-list">${m.slice(0, 5).map(({ s, p }) => `<div class="shop-row"><span class="by-ic">${F().catIcon(p.category)}</span><span class="by-body"><b>${esc(p.name)}</b><small>${esc(s.name)}</small><em>${esc(fmt(p.priceCents, s.currency))}</em></span>${stepper(s.linkId, p, w.id)}</div>`).join('')}</div><div class="shop-foot">${bar()}</div>` : '';
+        return { html: `${X.error && (o || m.length) ? `<p class="mi-err" role="alert">${esc(X.error)}</p>` : ''}${ordered}${list}`, found: !!(o || m.length), ordered: !!o };
     }
     const orderRow = (o) => `<button type="button" class="by-row" data-act="buy-s-order" data-id="${o.id}"><span class="by-ic">${BAG}</span><span class="by-body"><b>${esc(o.businessName)}</b><small>${esc([pendingOrder(o) && o.slotDate ? `${dayName(o.slotDate)} ${o.slotFrom}` : F().dayLabel(localDay(o.createdAt)), count(o.lines.length)].join(' · '))}</small><em class="by-chip${['confirmed', 'ready', 'delivered'].includes(statusOf(o)) ? ' on' : ''}">${esc(T(`shop_st_${statusOf(o)}`))}</em></span><span class="by-amt">${esc(fmt(o.totalCents, o.currency))}</span></button>`;
     function cartView() {
@@ -298,10 +368,12 @@ window.MiShop = function MiShop(H, ctx) {
     }
     function recvForm(o) {
         const r = X.recv;
+        const mine = o.lines.map((l) => wantById(l.wantId)).filter(Boolean);
+        const clear = mine.length ? `<label class="mi-switch"><strong>${esc(T('shop_w_clear', { n: mine.map((w) => w.name).join(', ') }))}</strong><input type="checkbox" data-bf="sclear"${r.clear ? ' checked' : ''}></label>` : '';
         return `<form id="mi-buy-shop-recv" class="shop-recv" novalidate><label class="by-lbl" for="mi-shop-paid">${esc(T('shop_paid'))}</label><input id="mi-shop-paid" data-bf="spaid" inputmode="decimal" value="${esc(r.amount)}" autocomplete="off">
             ${o.currency !== myCurrency() ? `<p class="mi-muted">${esc(T('shop_paid_cur', { c: o.currency }))}</p>` : ''}
             <span class="by-lbl">${esc(T('shop_how'))}</span><div class="fin-chiprow" role="group" aria-label="${esc(T('shop_how'))}">${F().accounts().map((a) => `<button type="button" data-act="buy-s-acc" data-value="${a}" aria-pressed="${r.account === a}">${esc(F().accName(a))}</button>`).join('')}</div>
-            ${r.error ? `<p class="mi-err" role="alert">${esc(r.error)}</p>` : ''}
+            ${clear}${r.error ? `<p class="mi-err" role="alert">${esc(r.error)}</p>` : ''}
             <button type="submit" class="mi-btn block" data-act="buy-s-save"${X.busy ? ' disabled' : ''}>${esc(T('shop_save'))}</button></form>`;
     }
     function view() { return X.tab === 'order' ? orderView() : X.tab === 'stores' ? storesView() : cartView(); }
@@ -322,8 +394,9 @@ window.MiShop = function MiShop(H, ctx) {
         X.busy = `send:${linkId}`; X.error = ''; X.gone = false; H.render();
         try {
             const delivery = o.mode === 'delivery';
-            const out = await H.api('POST', '/shop/orders', { linkId, uid: X.uids[linkId], lines: g.lines.map((l) => ({ productId: l.id, qty: l.qty })), mode: o.mode, date: o.date, from: o.from, address: delivery ? address : '', placeId: delivery ? o.placeId : 0 });
+            const out = await H.api('POST', '/shop/orders', { linkId, uid: X.uids[linkId], lines: g.lines.map((l) => ({ productId: l.id, qty: l.qty, wantId: (wantOf(linkId, l.id) || {}).id || 0 })), mode: o.mode, date: o.date, from: o.from, address: delivery ? address : '', placeId: delivery ? o.placeId : 0 });
             delete cart()[linkId]; delete X.uids[linkId]; delete X.opts[linkId]; saveCart();
+            delete links()[linkId]; saveLinks();
             X.data.orders = [out.order, ...orders().filter((o) => o.id !== out.order.id)];
             X.busy = ''; X.tab = 'order'; X.orderId = out.order.id; X.stale = true; H.toast(T('shop_sent')); paint(); top(); load();
         } catch (e) { X.busy = ''; if (H.fail(e, true)) return; X.error = H.errText(e); X.stale = true; paint(); load(); }
@@ -338,7 +411,7 @@ window.MiShop = function MiShop(H, ctx) {
         if (F().parseAmount(r.amount) === null) { r.error = T('e_AMOUNT'); H.render(); return; }
         X.busy = 'recv'; r.error = ''; H.render();
         try {
-            const out = await H.api('POST', `/shop/orders/${r.id}/received`, { amount: F().normAmount(r.amount), account: r.account, date: ctx.today() });
+            const out = await H.api('POST', `/shop/orders/${r.id}/received`, { amount: F().normAmount(r.amount), account: r.account, date: ctx.today(), keepList: !r.clear });
             X.data.orders = orders().map((o) => (o.id === r.id ? out.order : o));
             X.busy = ''; X.recv = null; F().touched(); ctx.stale(); H.toast(T('shop_saved')); paint(); ctx.reload();
         } catch (e) { X.busy = ''; if (H.fail(e, true)) return; if (X.recv) X.recv.error = H.errText(e); X.stale = true; paint(); load(); }
@@ -348,7 +421,12 @@ window.MiShop = function MiShop(H, ctx) {
         switch (act) {
             case 'buy-s-tab': Object.assign(X, { tab: v, recv: null, error: '', q: v === 'stores' ? X.q : '', stale: true }); H.render(); top(); load(); break;
             case 'buy-s-ally': X.ally = Number(v) || 0; H.render(); break;
-            case 'buy-s-plus': setQty(id, Number(v), qtyOf(id, Number(v)) + 1); X.gone = false; H.render(); break;
+            case 'buy-s-plus': {
+                const product = Number(v); const first = !qtyOf(id, product); setQty(id, product, qtyOf(id, product) + 1);
+                const wanted = Number(el.dataset.want) || 0; if (wanted) setLink(id, product, wanted); else if (first) setLink(id, product, autoWant(id, product));
+                X.gone = false; H.render(); break;
+            }
+            case 'buy-s-unlink': setLink(id, Number(v), 0); H.render(); break;
             case 'buy-s-minus': setQty(id, Number(v), qtyOf(id, Number(v)) - 1); H.render(); break;
             case 'buy-s-send': send(id); break;
             case 'buy-s-mode': case 'buy-s-day': case 'buy-s-time': case 'buy-s-place': {
@@ -361,16 +439,17 @@ window.MiShop = function MiShop(H, ctx) {
             case 'buy-s-more': X.allOrders = !X.allOrders; H.render(); break;
             case 'buy-s-cancel': S.modal = { type: 'buy-s-cancel', id: X.orderId }; H.render(); break;
             case 'buy-s-cancel-do': S.modal = null; cancel(id); break;
-            case 'buy-s-recv': { const o = orders().find((x) => x.id === X.orderId); if (!o) break; X.recv = { id: o.id, amount: o.currency === myCurrency() ? F().shortAmount(o.totalCents) : '', account: 'cash', error: '' }; H.render(); break; }
+            case 'buy-s-recv': { const o = orders().find((x) => x.id === X.orderId); if (!o) break; X.recv = { id: o.id, amount: o.currency === myCurrency() ? F().shortAmount(o.totalCents) : '', account: 'cash', clear: true, error: '' }; H.render(); break; }
             case 'buy-s-acc': if (X.recv) { X.recv.account = v; H.render(); } break;
             case 'buy-s-see': ctx.openBuy(id); break;
             default: break; // «buy-s-save» lo manda el formulario
         }
     }
     function input(el) {
+        if (el.dataset.bf === 'sclear') { if (X.recv) X.recv.clear = el.checked; return; }
         if (el.dataset.bf === 'sq') { X.q = el.value; refresh(); } else if (el.dataset.bf === 'saddr') { const id = Number(el.dataset.id); const o = X.opts[id]; if (o) { o.address = el.value; delete X.uids[id]; } } else if (el.dataset.bf === 'spaid' && X.recv) { el.value = el.value.replace(/[^\d.,$\s]/g, '').slice(0, 20); X.recv.amount = el.value; }
     }
 
-    return { tabs, tab, view, modal, after, enter, reset, click, input, save, openOrder, typing, refresh: () => { if (searching()) refresh(); } };
+    return { tabs, tab, view, modal, after, enter, reset, click, input, save, openOrder, typing, chip, itemBlock, refresh: () => { if (searching()) refresh(); } };
 };
 })();

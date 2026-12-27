@@ -38,7 +38,7 @@ module.exports = function registerEndStorePersonRoutes(app, { shop, fin, persons
         return {
             id: o.id, linkId: a ? a.link.id : 0, businessName: view ? view.name : '', status: o.status, totalCents: o.totalCents, currency: endCustomers.currencyOf(o.clientId), category: o.category,
             reason: o.reason, createdAt: isoOf(o.createdAt), confirmedAt: isoOf(o.confirmedAt), readyAt: isoOf(o.readyAt), closedAt: isoOf(o.closedAt), receivedAt: isoOf(o.receivedAt), movementId: o.movementId,
-            lines: o.lines.map((l) => ({ productId: l.productId, name: l.name, qty: l.qty, priceCents: l.priceCents, category: l.category })),
+            lines: o.lines.map((l) => ({ productId: l.productId, name: l.name, qty: l.qty, priceCents: l.priceCents, category: l.category, wantId: l.wantId })),
             mode: o.mode, slotDate: o.slotDate, slotFrom: o.slotFrom, slotTo: o.slotTo, address: o.address, feeCents: o.feeCents,
         };
     };
@@ -67,7 +67,7 @@ module.exports = function registerEndStorePersonRoutes(app, { shop, fin, persons
         if (!link || !ecApi.viewOfClient(link.clientId)) return failFrom(res, 'NOT_FOUND');
         const out = shop.createOrder(id, {
             clientId: link.clientId, customerId: link.customerId, uid: b.uid, lines: b.lines, mode: b.mode, date: b.date, from: b.from, address: b.address,
-            timeZone: endCustomers.zoneOf(link.clientId), schedule: scheduleOf(link.clientId),
+            timeZone: endCustomers.zoneOf(link.clientId), schedule: scheduleOf(link.clientId), wantOk: (w) => !!fin.buy.getWant(id, w),
         });
         if (out.error) return failFrom(res, out.error);
         // la dirección se captura UNA vez: si escogió un lugar de «Mis lugares» que no la tenía, se le guarda
@@ -84,7 +84,7 @@ module.exports = function registerEndStorePersonRoutes(app, { shop, fin, persons
         res.json({ order: orderJson(out.order, alliesOf(id)) });
     });
 
-    // «Ya lo recibí»: lo que pagó (puede no ser igual al total del pedido), cómo pagó y la fecha
+    // «Ya lo recibí»: lo que pagó (puede no ser igual al total del pedido), cómo pagó y la fecha. Lo de «Mi lista» que venía en el pedido sale de la lista, salvo que diga keepList
     app.post('/api/public/mi/shop/orders/:id/received', ...midWrite(), (req, res) => {
         const id = personId(req);
         const b = req.body && typeof req.body === 'object' ? req.body : {};
@@ -98,7 +98,8 @@ module.exports = function registerEndStorePersonRoutes(app, { shop, fin, persons
             if (parsed.code) return { error: parsed.code };
             const made = fin.createMovement(id, parsed.fields);
             if (made.error) return { error: made.error };
-            fin.buy.saveBuy(id, made.movement.id, { item, merchant, time: '', last4: '', wantId: 0 });
+            const wantIds = b.keepList ? [] : order.lines.map((l) => l.wantId).filter(Boolean);
+            fin.buy.saveBuy(id, made.movement.id, { item, merchant, time: '', last4: '', wantId: 0, wantIds });
             return { movementId: made.movement.id };
         });
         if (out.error) return ['NOT_FOUND', 'STATE'].includes(out.error) ? failFrom(res, out.error) : bad(res, out.error, out.error === 'TOO_MANY_MOVEMENTS' ? 409 : 400);
