@@ -1667,6 +1667,30 @@ const SEEDS = [
             en: ["Home and business no longer get mixed.", "See your business profit without doing the math.", "What you take from the business is not counted twice."],
         },
     },
+    {
+        key: 'finanzas-completas-2026-12-26', authorizedAt: '2026-12-27T05:33:00Z', liveAt: '2026-12-27T05:33:00Z', scopes: ['app2'],
+        title: { es: "Tus finanzas completas: estados, equilibrio, reparto y tarjetas", en: "Your full finances: statements, break-even, split and cards" },
+        what: {
+            es: "En Umbral, Finanzas › Análisis ahora trae estados financieros, cuentas T y gráficas de control; tu punto de equilibrio (lo mínimo que necesitas al mes, o lo que debe vender tu negocio); tu reparto (50-30-10-10, 50-30-20 o la tuya) con lo que tienes por comprar; y tus tarjetas por banco: anotas lo que dice tu estado de cuenta, palomeas cargos, ves la diferencia y registras el pago. La app no se conecta a tu banco ni guarda números completos. Cierra la app y vuelve a abrirla.",
+            en: "In Umbral, Finances › Analysis now has financial statements, T accounts and control charts; your break-even point (the least you need each month, or what your business must sell); your split (50-30-10-10, 50-30-20 or your own) next to what you plan to buy; and your cards by bank: type what your statement says, tick charges, see the difference and record the payment. The app does not connect to your bank or keep full numbers. Close the app and open it again.",
+        },
+        benefits: {
+            es: ["Ves tu dinero como lo vería una empresa.", "Sabes cuánto necesitas o cuánto debes vender.", "Cuadras tu tarjeta contra el estado de cuenta.", "Pagar la tarjeta no se cuenta como gasto dos veces."],
+            en: ["See your money the way a company would.", "Know how much you need or must sell.", "Match your card against the statement.", "Paying the card is not counted as a second expense."],
+        },
+    },
+    {
+        key: 'compartido-compras-cuenta-2026-12-26', authorizedAt: '2026-12-27T05:33:00Z', liveAt: '2026-12-27T05:33:00Z', scopes: ['app2'],
+        title: { es: "Compartido: compras juntos y una cuenta entre todos", en: "Shared: buy together and keep one common account" },
+        what: {
+            es: "En Umbral, el botón «Compartido» de Finanzas abre tus espacios, que ahora traen «Por comprar» (quién compra qué y si alcanza), «Cuenta compartida» (cuánto ha puesto cada quien y en qué se gastó) y «Gráficas» (en qué se va, quién ha puesto y mes por mes). La pestaña «Cuentas» ahora se llama «Saldos». La app solo lleva la cuenta: el dinero no se mueve aquí. Cierra la app y vuelve a abrirla.",
+            en: "In Umbral, the “Shared” button in Finances opens your spaces, which now have “To buy” (who buys what and whether there is enough), “Shared account” (what each one put in and what it paid for) and “Charts” (where it goes, who put in and month by month). Who owes whom stays under “Balances”. The app only keeps the count: no money moves here. Close the app and open it again.",
+        },
+        benefits: {
+            es: ["Una sola lista de compras para la casa o el grupo.", "Todos ven cuánto queda en la cuenta compartida.", "Lo comprado se anota solo en el espacio."],
+            en: ["One shopping list for the home or the group.", "Everyone sees what is left in the shared account.", "What gets bought is recorded in the space by itself."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
