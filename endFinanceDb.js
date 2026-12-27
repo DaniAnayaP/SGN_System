@@ -14,6 +14,7 @@
 // El interruptor GLOBAL «Finanzas personales para clientes» vive en system_state (apagado por omisión). Reglas puras y validación: endFinance.js.
 // ---------------------------------------------------------------------------
 const ef = require('./endFinance');
+const ec = require('./endCustomers');
 
 const SWITCH_KEY = 'mi_finance_enabled';
 
@@ -123,10 +124,15 @@ module.exports = function createEndFinanceDb(db, { endPersons }) {
     // parte 5 (tarjetas): de qué tarjeta es un movimiento y si ya se palomeó contra el estado de cuenta
     if (!columnsOf('ec_fin_movements').includes('card_id')) db.exec('ALTER TABLE ec_fin_movements ADD COLUMN card_id INTEGER NOT NULL DEFAULT 0');
     if (!columnsOf('ec_fin_movements').includes('card_ok')) db.exec('ALTER TABLE ec_fin_movements ADD COLUMN card_ok INTEGER NOT NULL DEFAULT 0');
+    // 2026-12-27: el movimiento con que un préstamo o una inversión entró o salió de sus cuentas al registrarlo (0 = no movió nada)
+    if (!columnsOf('ec_fin_items').includes('open_movement_id')) db.exec('ALTER TABLE ec_fin_items ADD COLUMN open_movement_id INTEGER NOT NULL DEFAULT 0');
+    // y cuándo dijo «Con cuánto empiezo» (vacío = todavía no; con eso la campana deja de recordárselo)
+    if (!columnsOf('ec_fin_state').includes('start_at')) db.exec("ALTER TABLE ec_fin_state ADD COLUMN start_at TEXT NOT NULL DEFAULT ''");
 
     const nowIso = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
-    // «Pagar la tarjeta» mueve dinero entre cuentas, pero no es ingreso ni gasto: fuera de todos los totales (sí cuenta en los saldos)
-    const NO_CARD = " AND category NOT IN ('card_pay', 'card_paid')";
+    // El pago de una tarjeta, el saldo inicial y el dinero de un préstamo mueven las cuentas, pero no son ingreso ni gasto: fuera de todos los totales (sí cuentan en los saldos)
+    const NOT_FLOW = ef.NOT_FLOW_CATEGORIES.map((c) => `'${c}'`).join(', ');
+    const NO_CARD = ` AND category NOT IN (${NOT_FLOW})`;
 
     // Qué movimientos se ven: un libro (con lo que le pasaron o sacó) o todo junto, donde pasar dinero entre libros propios no es ingreso ni gasto
     const bookScope = (book) => (book === 'all' || book === undefined ? { sql: " AND pair_id = ''", args: [] } : { sql: ' AND book_id = ?', args: [Number(book) || 0] });
@@ -175,6 +181,7 @@ module.exports = function createEndFinanceDb(db, { endPersons }) {
         const ids = items.map((m) => m.id);
         const rows = db.prepare(`SELECT e.movement_id, i.id, i.name, i.kind FROM ec_fin_item_events e JOIN ec_fin_items i ON i.id = e.item_id WHERE e.movement_id IN (${ids.map(() => '?').join(',')})`).all(...ids);
         const by = new Map(rows.map((r) => [r.movement_id, { id: r.id, name: r.name, kind: r.kind }]));
+        db.prepare(`SELECT open_movement_id AS movement_id, id, name, kind FROM ec_fin_items WHERE open_movement_id IN (${ids.map(() => '?').join(',')})`).all(...ids).forEach((r) => by.set(r.movement_id, { id: r.id, name: r.name, kind: r.kind }));
         for (const m of items) m.item = by.get(m.id) || null;
         // de qué tarjeta es (si es de alguna)
         for (const m of items) {
@@ -220,6 +227,7 @@ module.exports = function createEndFinanceDb(db, { endPersons }) {
     function dropOne(personId, id) {
         db.prepare('DELETE FROM ec_fin_receipts WHERE movement_id = ? AND person_id = ?').run(id, personId);
         db.prepare('DELETE FROM ec_fin_item_events WHERE movement_id = ? AND person_id = ?').run(id, personId);
+        db.prepare('UPDATE ec_fin_items SET open_movement_id = 0 WHERE open_movement_id = ? AND person_id = ?').run(id, personId);
         buy.dropMovement(personId, id);
         db.prepare('DELETE FROM ec_fin_movements WHERE id = ? AND person_id = ?').run(id, personId);
     }
@@ -338,8 +346,9 @@ module.exports = function createEndFinanceDb(db, { endPersons }) {
             else { day.expenseCents += r.cents; day.expenseCount += r.n; totals.expenseCents += r.cents; spent[r.category] = (spent[r.category] || 0) + r.cents; }
         }
         // un día en que solo se movió dinero (entre libros, o el pago de una tarjeta) también se ve en el historial
-        const movedSql = book === 'all' ? " AND pair_id <> ''" : " AND category = 'card_pay' AND book_id = ?";
-        db.prepare(`SELECT occurred_on AS date, SUM(amount_cents) AS cents FROM ec_fin_movements WHERE person_id = ? AND space_id IS NULL AND occurred_on >= ? AND occurred_on <= ?${movedSql} AND kind = 'expense' GROUP BY occurred_on`).all(Number(personId) || 0, from, to, ...(book === 'all' ? [] : [Number(book) || 0])).forEach((r) => {
+        const fixed = ef.FIXED_CATEGORIES.map((c) => `'${c}'`).join(', ');   // saldo inicial y préstamos: pueden ser de entrada o de salida
+        const movedSql = book === 'all' ? ` AND ((pair_id <> '' AND kind = 'expense') OR category IN (${fixed}))` : ` AND ((category = 'card_pay' AND kind = 'expense') OR category IN (${fixed})) AND book_id = ?`;
+        db.prepare(`SELECT occurred_on AS date, ABS(SUM(CASE WHEN category = '${ef.START_CATEGORY}' AND kind = 'expense' THEN -amount_cents ELSE amount_cents END)) AS cents FROM ec_fin_movements WHERE person_id = ? AND space_id IS NULL AND occurred_on >= ? AND occurred_on <= ?${movedSql} GROUP BY occurred_on`).all(Number(personId) || 0, from, to, ...(book === 'all' ? [] : [Number(book) || 0])).forEach((r) => {
             if (!days.has(r.date)) days.set(r.date, { date: r.date, incomeCents: 0, expenseCents: 0, incomeCount: 0, expenseCount: 0 });
             days.get(r.date).movedCents = r.cents;
         });
@@ -418,9 +427,9 @@ module.exports = function createEndFinanceDb(db, { endPersons }) {
         const accRows = db.prepare(`SELECT account, kind, SUM(amount_cents) AS cents FROM ec_fin_movements WHERE person_id = ? AND space_id IS NULL${book === 'all' ? '' : only.sql} GROUP BY account, kind`).all(personId, ...(book === 'all' ? [] : only.args));
         const accounts = Object.fromEntries(ef.ACCOUNTS.map((a) => [a, 0]));
         for (const r of accRows) accounts[r.account] = (accounts[r.account] || 0) + (r.kind === 'income' ? r.cents : -r.cents);
-        const months = db.prepare("SELECT COUNT(DISTINCT substr(occurred_on, 1, 7)) AS n FROM ec_fin_movements WHERE person_id = ? AND space_id IS NULL AND kind = 'income' AND book_id = 0 AND category <> 'card_paid'").get(personId).n;
+        const months = db.prepare(`SELECT COUNT(DISTINCT substr(occurred_on, 1, 7)) AS n FROM ec_fin_movements WHERE person_id = ? AND space_id IS NULL AND kind = 'income' AND book_id = 0${NO_CARD}`).get(personId).n;
         // lo que entró a SU libro Personal (con lo que sacó de sus negocios): con esto se calcula «Mi reparto»
-        const mine = db.prepare("SELECT SUM(amount_cents) AS cents FROM ec_fin_movements WHERE person_id = ? AND space_id IS NULL AND substr(occurred_on, 1, 7) = ? AND kind = 'income' AND book_id = 0 AND category <> 'card_paid'").get(personId, month).cents || 0;
+        const mine = db.prepare(`SELECT SUM(amount_cents) AS cents FROM ec_fin_movements WHERE person_id = ? AND space_id IS NULL AND substr(occurred_on, 1, 7) = ? AND kind = 'income' AND book_id = 0${NO_CARD}`).get(personId, month).cents || 0;
         return { month, book, myIncomeCents: mine, split: getSplit(personId), incomeCents: income, expenseCents: expense, balanceCents: income - expense, categories, earned, budgetTotalCents: budgetTotal, budgetLeftCents: budgetTotal - budgetSpent, accounts, monthsWithIncome: months, movementCount: countMovements(personId), position: itemsTotals(listItems(personId)),
             // para la hoja de Inicio de Umbral: cuántos movimientos van este mes y cuántas metas faltan por completar (solo conteos)
             monthCount: db.prepare("SELECT COUNT(*) AS n FROM ec_fin_movements WHERE person_id = ? AND space_id IS NULL AND substr(occurred_on, 1, 7) = ?").get(personId, month).n,
@@ -450,14 +459,14 @@ module.exports = function createEndFinanceDb(db, { endPersons }) {
     function statements(personId, { from, to }, book = 'all', today = '') {
         const scope = book === 'all' ? { sql: '', args: [] } : { sql: ' AND book_id = ?', args: [Number(book) || 0] };
         const paired = book === 'all' ? " AND category NOT IN ('move_in', 'move_out')" : '';   // en «Todo junto» lo pasado entre libros sale y entra: no se cuenta (el pago de una tarjeta sí: mueve el efectivo y la deuda)
-        const money = (cond, date) => {
+        const money = (where, ...dates) => {
             const out = Object.fromEntries(ef.ACCOUNTS.map((a) => [a, 0]));
-            db.prepare(`SELECT account, kind, SUM(amount_cents) AS cents FROM ec_fin_movements WHERE person_id = ? AND space_id IS NULL AND occurred_on ${cond} ?${scope.sql} GROUP BY account, kind`)
-                .all(personId, date, ...scope.args).forEach((r) => { out[r.account] = (out[r.account] || 0) + (r.kind === 'income' ? r.cents : -r.cents); });
+            db.prepare(`SELECT account, kind, SUM(amount_cents) AS cents FROM ec_fin_movements WHERE person_id = ? AND space_id IS NULL AND (${where})${scope.sql} GROUP BY account, kind`)
+                .all(personId, ...dates, ...scope.args).forEach((r) => { out[r.account] = (out[r.account] || 0) + (r.kind === 'income' ? r.cents : -r.cents); });
             return out;
         };
         const flows = new Map();
-        db.prepare(`SELECT account, kind, category, need, SUM(amount_cents) AS cents FROM ec_fin_movements WHERE person_id = ? AND space_id IS NULL AND occurred_on >= ? AND occurred_on <= ?${scope.sql}${paired} GROUP BY account, kind, category, need`)
+        db.prepare(`SELECT account, kind, category, need, SUM(amount_cents) AS cents FROM ec_fin_movements WHERE person_id = ? AND space_id IS NULL AND occurred_on >= ? AND occurred_on <= ? AND category <> '${ef.START_CATEGORY}'${scope.sql}${paired} GROUP BY account, kind, category, need`)
             .all(personId, from, to, ...scope.args).forEach((r) => {
                 const need = r.kind === 'expense' ? ef.needOf(r.category, r.need) : '';
                 const key = `${r.account}|${r.kind}|${r.category}|${need}`;
@@ -486,14 +495,14 @@ module.exports = function createEndFinanceDb(db, { endPersons }) {
         }
         // cuánto gasta en un mes (libro Personal): promedio de los últimos 3 meses con gastos, sin contar el que corre; si no hay, el que corre
         const nowMonth = (today || to).slice(0, 7);
-        const spendRows = db.prepare("SELECT substr(occurred_on, 1, 7) AS month, SUM(amount_cents) AS cents FROM ec_fin_movements WHERE person_id = ? AND space_id IS NULL AND kind = 'expense' AND book_id = 0 AND pair_id = '' AND category <> 'invest' AND occurred_on >= ? AND occurred_on < ? GROUP BY month")
+        const spendRows = db.prepare(`SELECT substr(occurred_on, 1, 7) AS month, SUM(amount_cents) AS cents FROM ec_fin_movements WHERE person_id = ? AND space_id IS NULL AND kind = 'expense' AND book_id = 0 AND pair_id = '' AND category <> 'invest'${NO_CARD} AND occurred_on >= ? AND occurred_on < ? GROUP BY month`)
             .all(personId, `${ef.monthShift(nowMonth, -3)}-01`, `${ef.monthShift(nowMonth, 1)}-01`);
         const past = spendRows.filter((r) => r.month < nowMonth);
         const used = past.length ? past : spendRows;
         const goalsSavedCents = listGoals(personId).reduce((n, g) => n + g.savedCents, 0);
         return {
             from, to, asOf, live, book,
-            open: money('<', from), close: money('<=', to), flows: Array.from(flows.values()), items,
+            open: money(`occurred_on < ? OR (category = '${ef.START_CATEGORY}' AND occurred_on <= ?)`, from, to), close: money('occurred_on <= ?', to), flows: Array.from(flows.values()), items,
             goalsSavedCents, avgSpendCents: used.length ? Math.round(used.reduce((n, r) => n + r.cents, 0) / used.length) : 0,
             movementCount: countMovements(personId),
         };
@@ -519,11 +528,31 @@ module.exports = function createEndFinanceDb(db, { endPersons }) {
         const remainingCents = Math.max(0, r.amount_cents - settledCents);
         return { ...base, settledCents, remainingCents, closed: remainingCents === 0 };
     }
+    // Por qué cuenta entró o salió el dinero al registrarlo: 'cash' | 'debit' | 'none'
+    const openRow = (personId, r) => (r.open_movement_id ? db.prepare('SELECT * FROM ec_fin_movements WHERE person_id = ? AND id = ?').get(personId, r.open_movement_id) : null);
+    const moveOf = (personId, r) => { const m = openRow(personId, r); return m ? m.account : 'none'; };
+    // Deja el movimiento de apertura como diga el registro (monto, fecha, libro y nombre); `move` = 'cash' | 'debit' | 'none' | undefined (como estaba)
+    function syncOpen(personId, id, move) {
+        const r = itemRow(personId, id);
+        const spec = ef.ITEM_OPEN[r.kind];
+        const cur = openRow(personId, r);
+        const want = !spec ? 'none' : move !== undefined ? move : cur ? cur.account : 'none';
+        if (want === 'none') { if (cur) dropOne(personId, cur.id); return {}; }
+        if (cur) {
+            db.prepare('UPDATE ec_fin_movements SET amount_cents = ?, account = ?, note = ?, occurred_on = ?, book_id = ?, updated_at = ? WHERE person_id = ? AND id = ?')
+                .run(r.amount_cents, want, r.name, r.start_on, r.book_id || 0, nowIso(), personId, cur.id);
+            return {};
+        }
+        const made = createMovement(personId, { uid: `item-${r.id}-open`, kind: spec.kind, amountCents: r.amount_cents, category: spec.category, account: want, note: r.name, date: r.start_on, book: r.book_id || 0 });
+        if (made.error) return { error: made.error };
+        db.prepare('UPDATE ec_fin_items SET open_movement_id = ? WHERE id = ? AND person_id = ?').run(made.movement.id, r.id, personId);
+        return {};
+    }
     function listItems(personId) {
         const id = Number(personId) || 0;
         const byItem = new Map();
         for (const e of eventRowsOf(id)) { if (!byItem.has(e.item_id)) byItem.set(e.item_id, []); byItem.get(e.item_id).push(e); }
-        return db.prepare('SELECT * FROM ec_fin_items WHERE person_id = ? ORDER BY id').all(id).map((r) => computeItem(r, byItem.get(r.id) || []))
+        return db.prepare('SELECT * FROM ec_fin_items WHERE person_id = ? ORDER BY id').all(id).map((r) => ({ ...computeItem(r, byItem.get(r.id) || []), move: moveOf(id, r) }))
             .sort((a, b) => (a.closed - b.closed) || String(a.due || '9999').localeCompare(String(b.due || '9999')) || b.id - a.id);
     }
     // Lo que se suma en el Resumen: solo lo que sigue abierto
@@ -544,18 +573,21 @@ module.exports = function createEndFinanceDb(db, { endPersons }) {
         const r = itemRow(personId, id);
         if (!r) return null;
         const evs = eventRowsOf(personId, r.id);
-        return { item: computeItem(r, evs), events: evs.slice().reverse().map((e) => ({ id: e.id, role: e.role, movementId: e.movement_id, amountCents: e.cents, date: e.date, account: e.account, note: e.note })) };
+        return { item: { ...computeItem(r, evs), move: moveOf(Number(personId) || 0, r) }, events: evs.slice().reverse().map((e) => ({ id: e.id, role: e.role, movementId: e.movement_id, amountCents: e.cents, date: e.date, account: e.account, note: e.note })) };
     }
-    function createItem(personId, f) {
+    const createItem = db.transaction((personId, f) => {
         if (db.prepare('SELECT COUNT(*) AS n FROM ec_fin_items WHERE person_id = ?').get(personId).n >= ef.MAX_ITEMS) return { error: 'TOO_MANY_ITEMS' };
+        if (ef.ITEM_OPEN[f.kind] && (f.move === 'cash' || f.move === 'debit') && countMovements(personId) >= ef.MAX_MOVEMENTS) return { error: 'TOO_MANY_MOVEMENTS' };
         const value = f.kind === 'invest' && f.valueCents !== undefined ? f.valueCents : null;
         const id = db.prepare('INSERT INTO ec_fin_items (person_id, kind, name, who, amount_cents, value_cents, value_mark, start_on, due_on, note, created_at, book_id) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?)')
             .run(personId, f.kind, f.name, f.who || '', f.amountCents, value, f.start, f.kind === 'invest' ? null : (f.due || null), f.note || '', nowIso(), f.book || 0).lastInsertRowid;
+        syncOpen(personId, id, f.move);
         return getItem(personId, id);
-    }
-    function updateItem(personId, id, f) {
+    });
+    const updateItem = db.transaction((personId, id, f) => {
         const r = itemRow(personId, id);
         if (!r) return { error: 'NOT_FOUND' };
+        if (ef.ITEM_OPEN[r.kind] && (f.move === 'cash' || f.move === 'debit') && !openRow(personId, r) && countMovements(personId) >= ef.MAX_MOVEMENTS) return { error: 'TOO_MANY_MOVEMENTS' };
         let value = r.value_cents; let mark = r.value_mark;
         if (r.kind === 'invest' && f.valueCents !== undefined) {
             value = f.valueCents;
@@ -569,12 +601,16 @@ module.exports = function createEndFinanceDb(db, { endPersons }) {
             db.prepare('UPDATE ec_fin_items SET book_id = ? WHERE id = ? AND person_id = ?').run(f.book, r.id, personId);
             db.prepare('UPDATE ec_fin_movements SET book_id = ? WHERE person_id = ? AND id IN (SELECT movement_id FROM ec_fin_item_events WHERE item_id = ? AND person_id = ?)').run(f.book, personId, r.id, personId);
         }
+        syncOpen(personId, r.id, f.move);
         return getItem(personId, r.id);
-    }
-    // Borrar un registro NO borra sus movimientos: son dinero que ya se anotó y se quedan en el historial (solo pierden la liga)
+    });
+    // Borrar un registro NO borra sus abonos y cobros: son dinero que ya se anotó y se quedan en el historial (solo pierden la liga).
+    // Si no tiene ninguno (se registró mal o por probar), también se quita el dinero que movió al crearlo.
     const deleteItem = db.transaction((personId, id) => {
         const r = itemRow(personId, id);
         if (!r) return { error: 'NOT_FOUND' };
+        const open = openRow(personId, r);
+        if (open && !db.prepare('SELECT 1 FROM ec_fin_item_events WHERE item_id = ? AND person_id = ? LIMIT 1').get(r.id, personId)) dropOne(personId, open.id);
         db.prepare('DELETE FROM ec_fin_item_events WHERE item_id = ? AND person_id = ?').run(r.id, personId);
         db.prepare('DELETE FROM ec_fin_items WHERE id = ? AND person_id = ?').run(r.id, personId);
         return { ok: true };
@@ -605,6 +641,39 @@ module.exports = function createEndFinanceDb(db, { endPersons }) {
         return out.error ? out : getItem(personId, itemId);
     }
     const allItems = (personId) => listItems(personId);
+
+    // ---- «Con cuánto empiezo»: la persona escribe lo que tiene HOY y aquí se calcula con cuánto empezó (un movimiento 'opening' por libro y cuenta) ----
+    const START_ACCOUNTS = ['cash', 'debit'];
+    const startRows = (personId, book, account) => db.prepare('SELECT * FROM ec_fin_movements WHERE person_id = ? AND space_id IS NULL AND category = ? AND book_id = ? AND account = ? ORDER BY id').all(personId, ef.START_CATEGORY, book, account);
+    const restOf = (personId, book, account) => db.prepare("SELECT COALESCE(SUM(CASE kind WHEN 'income' THEN amount_cents ELSE -amount_cents END), 0) AS c FROM ec_fin_movements WHERE person_id = ? AND space_id IS NULL AND category <> ? AND book_id = ? AND account = ?").get(personId, ef.START_CATEGORY, book, account).c;
+    function getStart(personId, book = 0) {
+        const id = Number(personId) || 0; const b = Number(book) || 0;
+        const out = { book: b, set: hasStart(id) };
+        for (const account of START_ACCOUNTS) {
+            const rows = startRows(id, b, account);
+            const openingCents = rows.reduce((n, r) => n + (r.kind === 'income' ? r.amount_cents : -r.amount_cents), 0);
+            out[account] = { openingCents, balanceCents: restOf(id, b, account) + openingCents };
+        }
+        return out;
+    }
+    const hasStart = (personId) => { const r = db.prepare('SELECT start_at FROM ec_fin_state WHERE person_id = ?').get(Number(personId) || 0); return !!(r && r.start_at); };
+    const setStart = db.transaction((personId, book, have, today) => {
+        const id = Number(personId) || 0; const b = Number(book) || 0;
+        if (!hasBook(id, b)) return { error: 'BOOK' };
+        // el día anterior a lo primero que anotó en ese libro: así «con lo que empecé» queda antes de todo
+        const first = db.prepare('SELECT MIN(occurred_on) AS d FROM ec_fin_movements WHERE person_id = ? AND space_id IS NULL AND category <> ? AND book_id = ?').get(id, ef.START_CATEGORY, b).d;
+        const date = first && first <= today ? ec.addDays(first, -1) : today;
+        for (const account of START_ACCOUNTS) {
+            if (have[account] === undefined) continue;
+            const diff = have[account] - restOf(id, b, account);
+            for (const r of startRows(id, b, account)) dropOne(id, r.id);
+            if (!diff) continue;   // lo anotado ya cuadra solo: no hace falta movimiento
+            if (countMovements(id) >= ef.MAX_MOVEMENTS) return { error: 'TOO_MANY_MOVEMENTS' };
+            createMovement(id, { uid: `opening-${id}-${b}-${account}`, kind: diff > 0 ? 'income' : 'expense', amountCents: Math.abs(diff), category: ef.START_CATEGORY, account, note: '', date, book: b });
+        }
+        db.prepare('UPDATE ec_fin_state SET start_at = ?, updated_at = ? WHERE person_id = ?').run(nowIso(), nowIso(), id);
+        return getStart(id, b);
+    });
 
     // ---- topes ----
     const listBudgets = (personId) => db.prepare('SELECT category, amount_cents FROM ec_fin_budgets WHERE person_id = ? AND space_id IS NULL ORDER BY category').all(personId).map((r) => ({ category: r.category, amountCents: r.amount_cents }));
@@ -676,7 +745,7 @@ module.exports = function createEndFinanceDb(db, { endPersons }) {
     if (endPersons && typeof endPersons.onDeletePerson === 'function') endPersons.onDeletePerson(deleteAll);
 
     // Oportunidades · Préstamos (pieza 3): SOLO los ingresos de la persona (su espacio personal) sumados por mes «AAAA-MM», de un mes en adelante. Nada de categorías, notas, cuentas ni fotos: lo lee endLoanDb.js para el resumen que la persona decide compartir.
-    const incomeByMonth = (personId, fromMonth) => db.prepare("SELECT substr(occurred_on, 1, 7) AS month, SUM(amount_cents) AS cents FROM ec_fin_movements WHERE person_id = ? AND space_id IS NULL AND kind = 'income' AND book_id = 0 AND category <> 'card_paid' AND substr(occurred_on, 1, 7) >= ? AND id NOT IN (SELECT movement_id FROM ec_fin_item_events) GROUP BY month ORDER BY month")
+    const incomeByMonth = (personId, fromMonth) => db.prepare(`SELECT substr(occurred_on, 1, 7) AS month, SUM(amount_cents) AS cents FROM ec_fin_movements WHERE person_id = ? AND space_id IS NULL AND kind = 'income' AND book_id = 0${NO_CARD} AND substr(occurred_on, 1, 7) >= ? AND id NOT IN (SELECT movement_id FROM ec_fin_item_events) GROUP BY month ORDER BY month`)
         .all(Number(personId) || 0, String(fromMonth || '')).map((r) => ({ month: r.month, cents: r.cents }));
 
     // El agregado ANÓNIMO para el equipo de SGN (pantalla «Finanzas personales»): solo CUENTAS por mes «AAAA-MM» (personas que empezaron, movimientos, tickets con foto y metas del espacio «Solo yo»); jamás quién, qué monto,
@@ -701,7 +770,7 @@ module.exports = function createEndFinanceDb(db, { endPersons }) {
     const cards = require('./endFinanceCardsDb')(db, { ef, nowIso, createMovement, findByUid, countMovements, hasBook });
 
     return {
-        listBooks, hasBook, createBook, updateBook, deleteBook, createTransfer, statements, breakEven, cards,
+        listBooks, hasBook, createBook, updateBook, deleteBook, createTransfer, statements, breakEven, cards, getStart, setStart, hasStart,
         setNeed, spendHistory, getSplit, setSplit, incomeByMonth, aggregate, isEnabled, setEnabled, getState, acceptConsent, syncPause, pauseExpired, listStates, getMovement, findByUid, findSuspect, createMovement, updateMovement, deleteMovement, listMovements, allMovements, countMovements,
         buy, saveReceipt, removeReceipt, getReceipt, summary, trend, listItems, itemsTotals, getItem, createItem, updateItem, deleteItem, addItemEvent, deleteItemEvent, allItems, listBudgets, setBudget, setBudgets, periodTotals, listGoals, getGoal, createGoal, updateGoal, deleteGoal, deleteAll, dataCounts,
     };

@@ -41,6 +41,7 @@ const ALLOW = [
     rule(['POST'], '/fin/(?:consent|movements|goals|items)', 'aviso de privacidad, movimientos, metas y cuentas propias'),
     rule(['PUT', 'DELETE'], `/fin/(?:movements|goals|items)/${ID}`, 'editar o borrar un movimiento, meta o cuenta propia'),
     rule(['PUT'], '/fin/budgets', 'sus presupuestos'),
+    rule(['PUT'], '/fin/opening', 'con cuánto empieza'),
     rule(['POST'], `/fin/items/${ID}/events`, 'abonos de una cuenta propia'),
     rule(['DELETE'], `/fin/items/${ID}/events/${ID}`, 'borrar un abono propio'),
     // Consejos

@@ -55,6 +55,16 @@ module.exports = function endFinanceCardsDb(db, deps) {
         });
     }
 
+    // Las tarjetas que tienen algo por pagar del último corte, con su fecha de pago (para la campana). «Por pagar» = lo anotado hasta el corte menos todos los pagos
+    function dueList(personId, today) {
+        const upTo = db.prepare("SELECT COALESCE(SUM(CASE WHEN category = 'card_paid' THEN -amount_cents WHEN occurred_on > ? THEN 0 WHEN kind = 'expense' THEN amount_cents ELSE -amount_cents END), 0) AS c FROM ec_fin_movements WHERE person_id = ? AND card_id = ? AND account = 'credit' AND space_id IS NULL");
+        return rows(personId).map((r) => {
+            const last = ef.shiftCut(r.cut_day, ef.nextCut(r.cut_day, today), -1);
+            const cycle = ef.cardCycle(r.cut_day, r.pay_day, last);
+            return { id: r.id, payOn: cycle.payOn, pendingCents: upTo.get(cycle.to, pid(personId), r.id).c };
+        }).filter((x) => x.pendingCents > 0);
+    }
+
     function detail(personId, id, cut, today) {
         const r = rowOf(personId, id);
         if (!r) return null;
@@ -136,5 +146,5 @@ module.exports = function endFinanceCardsDb(db, deps) {
     }
     const count = (personId) => db.prepare('SELECT COUNT(*) AS n FROM ec_fin_cards WHERE person_id = ?').get(pid(personId)).n;
 
-    return { list, owns, overview, detail, create, update, remove, check, setTotal, pay, deleteAll, count };
+    return { list, owns, overview, dueList, detail, create, update, remove, check, setTotal, pay, deleteAll, count };
 };

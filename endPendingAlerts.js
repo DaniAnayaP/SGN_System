@@ -4,8 +4,8 @@
 // No guarda nada: se calcula al pedirlo, con las puertas de cada servicio; lo pendiente desaparece solo al arreglarlo y vuelve a salir como nuevo cada lunes a las 8:00 del teléfono de la persona.
 // Nunca lleva montos, ni el nombre de una deuda o de un comercio. (El Checador tiene sus propios avisos en endChecadorAlerts.js.)
 //   noticesFor → campana y teléfono:
-//     source 'pending' · pay-late / pay-soon (deudas de Finanzas vencidas hasta 30 días, o que vencen en 3) · buy-docs (compras de «Por comprar» de los últimos 30 días sin factura) · trn (fecha límite de Capacitación en 3 días) · trial-end / contract-end (termina en 7 días)
-//                         · setup-budget / setup-invest («Completa tu perfil», 2026-12-26: Finanzas sin presupuesto, Inversiones sin perfil de inversionista)
+//     source 'pending' · pay-late / pay-soon (deudas de Finanzas vencidas hasta 30 días, o que vencen en 3) · card-late / card-soon (tarjetas de crédito con algo por pagar del último corte) · buy-docs (compras de «Por comprar» de los últimos 30 días sin factura) · trn (fecha límite de Capacitación en 3 días) · trial-end / contract-end (termina en 7 días)
+//                         · setup-budget / setup-start / setup-invest («Completa tu perfil»: Finanzas sin presupuesto o sin «Con cuánto empiezo», Inversiones sin perfil de inversionista)
 //     source 'invoice' · tickets (por facturar, y cuántos vencen en 7 días) · rfc (usa Facturas y todavía no tiene ningún RFC)
 //   newsFor → SOLO el aviso al teléfono (Novedades no va en la campana: decisión de Daniel, 2026-12-20): noticias de SGN y de SUS aliados de los últimos 7 días, y «ayer hubo N cambios en tus servicios».
 // ---------------------------------------------------------------------------
@@ -43,7 +43,7 @@ module.exports = function createPendingAlerts({ access, calendarRoutes, trainRou
     function noticesFor(person, nowMs = Date.now()) {
         if (!access) return [];
         const c = clock(person, nowMs); const today = c.today; const out = [];
-        const add = (source, kind, ref, since, extra) => { const at = c.stamp(since); out.push({ key: `${source}:${kind === 'pay-late' ? 'z-' : ''}${kind}:${ref}:${at.slice(0, 10)}`, source, kind, at, ...extra }); }; // con la misma hora, lo vencido sale antes que lo que está por vencer
+        const add = (source, kind, ref, since, extra) => { const at = c.stamp(since); out.push({ key: `${source}:${kind === 'pay-late' || kind === 'card-late' ? 'z-' : ''}${kind}:${ref}:${at.slice(0, 10)}`, source, kind, at, ...extra }); }; // con la misma hora, lo vencido sale antes que lo que está por vencer
         const mine = {}; // servicio → su estado de hoy
         safe('servicios', () => { for (const s of access.SERVICES) mine[s] = access.accessFor(person.id, s, nowMs); });
         const paid = (s) => !!mine[s] && (mine[s].state === 'trial' || mine[s].state === 'contracted'); // «lo que tiene contratado o en prueba»
@@ -56,6 +56,16 @@ module.exports = function createPendingAlerts({ access, calendarRoutes, trainRou
             const soon = due.filter((f) => f.day >= today && f.day <= time.addDays(today, PAY_AHEAD)).map((f) => f.day).sort();
             if (late.length) add('pending', 'pay-late', late.length, time.addDays(late[late.length - 1], 1), { n: late.length });
             if (soon.length) add('pending', 'pay-soon', soon.length, time.addDays(soon[soon.length - 1], -PAY_AHEAD), { n: soon.length });
+        });
+
+        // tarjetas de crédito: avisa 3 días antes de su fecha de pago, y después si sigue sin anotarse el pago; el aviso nunca dice de qué tarjeta ni cuánto
+        safe('tarjetas', () => {
+            if (!finance || !finance.cards || !finance.cards.dueList || !mine.finance || !mine.finance.access) return;
+            const due = finance.cards.dueList(person.id, today).map((x) => x.payOn).sort();
+            const late = due.filter((d) => d < today);
+            const soon = due.filter((d) => d >= today && d <= time.addDays(today, PAY_AHEAD));
+            if (late.length) add('pending', 'card-late', late.length, time.addDays(late[late.length - 1], 1), { n: late.length });
+            if (soon.length) add('pending', 'card-soon', soon.length, time.addDays(soon[soon.length - 1], -PAY_AHEAD), { n: soon.length });
         });
 
         // «Por comprar»: compras sin factura (ni PDF ni XML) y sin «no voy a pedirla»; el aviso nunca dice qué compró ni cuánto
@@ -86,6 +96,7 @@ module.exports = function createPendingAlerts({ access, calendarRoutes, trainRou
 
         // «Completa tu perfil»: un servicio contratado o en prueba al que le falta lo que se llena una sola vez (Facturas ya avisa su RFC arriba y el Checador su jornada)
         safe('perfil de finanzas', () => { if (paid('finance') && finance && finance.listBudgets && !finance.listBudgets(person.id).length) add('pending', 'setup-budget', 'self', '', {}); });
+        safe('con cuánto empiezo', () => { if (paid('finance') && finance && finance.hasStart && !finance.hasStart(person.id)) add('pending', 'setup-start', 'self', '', {}); });
         safe('perfil de inversionista', () => { if (paid('invest') && opp && !opp.getProfile(person.id)) add('pending', 'setup-invest', 'self', '', {}); });
 
         safe('pruebas y contratos', () => {

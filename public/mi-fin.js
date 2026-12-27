@@ -24,7 +24,7 @@ const ITEM_NAME_MAX = 40;
 const NOTE_MAX = 120; const GOAL_NAME_MAX = 40; const MAX_CENTS = 9999999999; const KEEP_DAYS = 90;
 const BACK = { q: 119, m: 59, y: 4 };   // cuánto se puede ir atrás (la captura acepta hasta 5 años)
 const DAY_MAX = 200;                    // movimientos de un día que se piden al abrirlo
-const PARTS = ['books', 'bud', 'split', 'cards', 'met', 'debt', 'owed', 'inv', 'data'];
+const PARTS = ['books', 'start', 'bud', 'split', 'cards', 'met', 'debt', 'owed', 'inv', 'data'];
 const SPLIT_KEYS = ['need', 'want', 'save', 'invest'];
 // «Mis libros» (Daniel, 2026-12-26): en un libro de negocio cada «¿En qué?» ya trae su clase (costo, operación, administración o financiero); igual que endFinance.js
 const BIZ_CLASS = { merch: 'cost', rent: 'oper', payroll: 'oper', utilities: 'oper', shipping: 'oper', ads: 'oper', other_oper: 'oper', accounting: 'admin', office: 'admin', taxes: 'admin', interest: 'fin' };
@@ -70,6 +70,9 @@ const TXT = {
         f_bk_trade: 'Oficio', f_bk_commerce: 'Comercio', f_bk_venture: 'Emprendimiento', f_bk_company: 'Empresa', f_bk_job: 'Empleo',
         f_b_del_ask: '¿Borrar el libro «{name}»?', f_b_del_body: 'También se borran sus movimientos ({n}). Lo que pasaste a otro libro se queda ahí. No se puede deshacer.', f_b_del_items: 'También se borran sus deudas, préstamos e inversiones ({n}).', f_b_del_empty: 'No tiene movimientos.',
         f_c_sales: 'Ventas', f_c_merch: 'Mercancía', f_c_rent: 'Renta', f_c_payroll: 'Sueldos', f_c_utilities: 'Luz y agua', f_c_shipping: 'Envíos', f_c_ads: 'Publicidad', f_c_other_oper: 'Otros', f_c_accounting: 'Contador', f_c_office: 'Papelería', f_c_taxes: 'Impuestos', f_c_interest: 'Intereses', f_c_move_out: 'Pasa a otro libro', f_c_move_in: 'Viene de otro libro',
+        f_c_opening: 'Con lo que empecé', f_c_opening_adj: 'Ajuste para cuadrar', f_c_loan_new: 'Préstamo que recibí', f_c_loan_give: 'Dinero que presté',
+        f_pf_start: 'Con cuánto empiezo', f_pf_start_none: 'Falta: escribe lo que tienes hoy', f_pf_start_sub: 'Efectivo {cash} · Débito {debit}', f_start_intro: 'Escribe lo que tienes hoy. La app calcula con cuánto empezaste para que tus saldos queden iguales.', f_start_cash: 'En efectivo, hoy', f_start_debit: 'En tu tarjeta de débito o banco, hoy', f_start_have: 'Según lo anotado: {amount}', f_start_again: 'Si algún día no cuadra, vuelve aquí y escribe lo que tienes. Deja vacío lo que no quieras cambiar.', f_start_need: 'Escribe al menos uno de los dos.', f_start_saved: 'Listo: tus saldos quedaron cuadrados.',
+        f_d_move_in: '¿A dónde entró el dinero?', f_d_move_out: '¿De dónde salió el dinero?', f_d_move_none: 'No mover', f_d_move_hint: 'Si ya lo tenías contado antes de empezar a anotar, escoge «No mover».', f_d_move_ask: 'Elige si el dinero entró o salió de tus cuentas.', f_d_move_lbl: 'Movió la cuenta',
         f_class_cost: 'Costo de lo vendido', f_class_oper: 'Gasto de operación', f_class_admin: 'Gasto administrativo', f_class_fin: 'Gasto financiero', f_class_line: 'Se anota como {c}.', f_by_class: 'En qué se fue',
         f_profit_m: 'Utilidad del mes', f_profit_q: 'Utilidad de la quincena', f_profit_y: 'Utilidad del año', f_profit_past: 'Utilidad', f_loss: 'Pérdida',
         f_kind_move: 'Pasar', f_mv_from: 'De', f_mv_to: 'A', f_mv_how: '¿Cómo pasó?', f_mv_hint: 'Sale de un libro y entra en el otro. En «Todo junto» no cuenta como ingreso ni gasto.', f_mv_save: 'Pasar dinero', f_mv_saved: 'Listo: el dinero pasó de libro.',
@@ -81,7 +84,7 @@ const TXT = {
         fst_all_have: 'Todo lo que tengo', fst_all_owe: 'Todo lo que debo', fst_net: 'Lo mío de verdad', fst_as_of: 'Así queda al {date}.', fst_result: 'Resultado', fst_clients: 'Clientes que me deben', fst_equipment: 'Equipo e inversiones',
         fst_goals_note: 'De tu dinero, {amount} es ahorro de tus metas.', fst_money: 'Efectivo y bancos', fst_negative: 'Si tu dinero sale en negativo, falta anotar lo que ya tenías o lo que entró.',
         fst_start: 'Con lo que empecé', fst_ins: 'Entradas', fst_outs: 'Salidas', fst_end: 'Con lo que termino', fst_other_in: 'Otros ingresos', fst_collects: 'Cobros de lo que me deben', fst_inv_out: 'Retiros de inversiones', fst_debt_pay: 'Abonos a deudas', fst_invest: 'Inversiones',
-        fst_card_note: 'De lo comprado con tarjeta, {amount} todavía no sale de tu dinero.', fst_card_pay: 'Pago de tarjetas', fst_flow_note: 'Solo efectivo y banco, con lo que has anotado.',
+        fst_card_note: 'De lo comprado con tarjeta, {amount} todavía no sale de tu dinero.', fst_card_pay: 'Pago de tarjetas', fst_loan_new: 'Préstamos que recibí', fst_loan_give: 'Dinero que presté', fst_flow_note: 'Solo efectivo y banco, con lo que has anotado.',
         fst_t_aria: 'Qué cuenta quieres ver', fst_t_owe: 'Lo que debo', fst_debe: 'Debe (entra)', fst_haber: 'Haber (sale)', fst_debe_owe: 'Debe (pagas)', fst_haber_owe: 'Haber (debes más)', fst_total: 'Total',
         fst_t_note: 'Tú no haces cargos ni abonos: la app acomoda lo que anotas.',
         fst_l_paid: 'Abonos', fst_l_new_debt: 'Deudas nuevas', fst_l_new_loan: 'Préstamos nuevos', fst_l_lent: 'Presté', fst_l_collected: 'Me pagaron', fst_l_put: 'Puse', fst_l_gain: 'Subió de valor', fst_l_taken: 'Retiré', fst_l_drop: 'Bajó de valor',
@@ -121,8 +124,8 @@ const TXT = {
         f_d_form_debt: 'Agregar deuda', f_d_form_invest: 'Agregar inversión', f_d_form_loan_in: 'Agregar préstamo que me hicieron', f_d_form_loan_out: 'Agregar préstamo que hice', f_d_form_edit: 'Editar registro',
         f_d_name: 'Nombre', f_d_name_hint: 'Ej. Tarjeta de la tienda, CETES, Préstamo a Luis.', f_d_who_l_debt: '¿A quién le debes? (opcional)', f_d_who_l_loan_in: '¿Quién te prestó? (opcional)', f_d_who_l_loan_out: '¿A quién le prestaste? (opcional)', f_d_who_l_invest: '¿Dónde la tienes? (opcional)',
         f_d_start_l: 'Fecha de inicio', f_d_due_l: 'Fecha límite (opcional)', f_d_value_l: 'Valor actual (opcional)', f_d_value_form_hint: 'Si no lo pones, se usa lo invertido.', f_d_note_l: 'Nota (opcional)', f_d_nocard: 'No escribas números de tarjeta ni de cuenta.',
-        f_d_form_hint: 'Esto solo anota el registro. Lo que abones, cobres, aportes o retires se anotará también en Mis movimientos.', f_d_save: 'Guardar',
-        f_d_created: 'Registro guardado.', f_d_updated: 'Registro actualizado.', f_d_deleted: 'Registro borrado.', f_d_del_ask: '¿Borrar este registro? Los movimientos que ya anotaste se quedan en tu historial. No se puede deshacer.', f_d_del_yes: 'Sí, borrar',
+        f_d_form_hint: 'Lo que abones, cobres, aportes o retires también se anotará en Mis movimientos.', f_d_save: 'Guardar',
+        f_d_created: 'Registro guardado.', f_d_updated: 'Registro actualizado.', f_d_deleted: 'Registro borrado.', f_d_del_ask: '¿Borrar este registro? Si ya tiene abonos o cobros, lo anotado se queda en tu historial. Si no tiene, también se quita el dinero que movió al crearlo. No se puede deshacer.', f_d_del_yes: 'Sí, borrar',
         f_d_offline: 'Para esto necesitas conexión.', f_d_download: 'Descargar mis deudas e inversiones', f_d_gone: 'Ese registro ya no existe.',
         e_ITEM_KIND: 'Elige qué quieres agregar.', e_ITEM_NAME: 'Escribe un nombre (hasta 40 letras, sin números de tarjeta).', e_ITEM_WHO: 'Ese dato puede tener hasta 40 letras.', e_ITEM_DATE: 'Elige una fecha de inicio válida (hasta mañana).', e_ITEM_DUE: 'Elige una fecha límite válida.',
         e_ROLE: 'Esa acción no corresponde a este registro.', e_OVER_REMAINING: 'Ese monto es más de lo que falta. Revisa la cantidad.', e_OVER_VALUE: 'Ese monto es más que el valor actual de la inversión.', e_TOO_MANY_ITEMS: 'Llegaste al máximo de registros.',
@@ -179,6 +182,9 @@ const TXT = {
         f_bk_trade: 'Trade', f_bk_commerce: 'Shop', f_bk_venture: 'Venture', f_bk_company: 'Company', f_bk_job: 'Job',
         f_b_del_ask: 'Delete the book “{name}”?', f_b_del_body: 'Its entries are deleted too ({n}). What you moved to another book stays there. It cannot be undone.', f_b_del_items: 'Its debts, loans and investments are deleted too ({n}).', f_b_del_empty: 'It has no entries.',
         f_c_sales: 'Sales', f_c_merch: 'Merchandise', f_c_rent: 'Rent', f_c_payroll: 'Payroll', f_c_utilities: 'Power and water', f_c_shipping: 'Shipping', f_c_ads: 'Advertising', f_c_other_oper: 'Other', f_c_accounting: 'Accountant', f_c_office: 'Office', f_c_taxes: 'Taxes', f_c_interest: 'Interest', f_c_move_out: 'Moved to another book', f_c_move_in: 'Came from another book',
+        f_c_opening: 'What I started with', f_c_opening_adj: 'Balance adjustment', f_c_loan_new: 'Loan I received', f_c_loan_give: 'Money I lent',
+        f_pf_start: 'What I start with', f_pf_start_none: 'Missing: write what you have today', f_pf_start_sub: 'Cash {cash} · Debit {debit}', f_start_intro: 'Write what you have today. The app works out what you started with so your balances match.', f_start_cash: 'In cash, today', f_start_debit: 'In your debit card or bank, today', f_start_have: 'From what you noted: {amount}', f_start_again: 'If one day it does not match, come back here and write what you have. Leave empty what you do not want to change.', f_start_need: 'Write at least one of the two.', f_start_saved: 'Done: your balances now match.',
+        f_d_move_in: 'Where did the money go?', f_d_move_out: 'Where did the money come from?', f_d_move_none: 'Do not move', f_d_move_hint: 'If you had already counted it before you started noting, choose “Do not move”.', f_d_move_ask: 'Choose whether the money moved your accounts.', f_d_move_lbl: 'Account moved',
         f_class_cost: 'Cost of goods sold', f_class_oper: 'Operating expense', f_class_admin: 'Administrative expense', f_class_fin: 'Financial expense', f_class_line: 'Recorded as {c}.', f_by_class: 'Where it went',
         f_profit_m: 'Profit this month', f_profit_q: 'Profit this half month', f_profit_y: 'Profit this year', f_profit_past: 'Profit', f_loss: 'Loss',
         f_kind_move: 'Move', f_mv_from: 'From', f_mv_to: 'To', f_mv_how: 'How did it move?', f_mv_hint: 'It leaves one book and enters the other. In “All together” it is neither income nor expense.', f_mv_save: 'Move money', f_mv_saved: 'Done: the money changed books.',
@@ -190,7 +196,7 @@ const TXT = {
         fst_all_have: 'Everything I have', fst_all_owe: 'Everything I owe', fst_net: 'Truly mine', fst_as_of: 'This is how it stands on {date}.', fst_result: 'Result', fst_clients: 'Customers who owe me', fst_equipment: 'Equipment and investments',
         fst_goals_note: 'Of your money, {amount} is saved for your goals.', fst_money: 'Cash and bank', fst_negative: 'If your money shows a negative figure, what you already had or received is missing.',
         fst_start: 'Started with', fst_ins: 'Money in', fst_outs: 'Money out', fst_end: 'Ends with', fst_other_in: 'Other income', fst_collects: 'Collected from others', fst_inv_out: 'Investment withdrawals', fst_debt_pay: 'Debt payments', fst_invest: 'Investments',
-        fst_card_note: 'Of what you bought by card, {amount} has not left your money yet.', fst_card_pay: 'Card payments', fst_flow_note: 'Cash and bank only, from what you noted.',
+        fst_card_note: 'Of what you bought by card, {amount} has not left your money yet.', fst_card_pay: 'Card payments', fst_loan_new: 'Loans I received', fst_loan_give: 'Money I lent', fst_flow_note: 'Cash and bank only, from what you noted.',
         fst_t_aria: 'Which account', fst_t_owe: 'What I owe', fst_debe: 'Debit (in)', fst_haber: 'Credit (out)', fst_debe_owe: 'Debit (you pay)', fst_haber_owe: 'Credit (you owe more)', fst_total: 'Total',
         fst_t_note: 'You never post debits or credits: the app sorts what you note.',
         fst_l_paid: 'Payments', fst_l_new_debt: 'New debts', fst_l_new_loan: 'New loans', fst_l_lent: 'Lent', fst_l_collected: 'Paid back to me', fst_l_put: 'Put in', fst_l_gain: 'Gained value', fst_l_taken: 'Withdrawn', fst_l_drop: 'Lost value',
@@ -230,8 +236,8 @@ const TXT = {
         f_d_form_debt: 'Add a debt', f_d_form_invest: 'Add an investment', f_d_form_loan_in: 'Add a loan they gave me', f_d_form_loan_out: 'Add a loan I gave', f_d_form_edit: 'Edit record',
         f_d_name: 'Name', f_d_name_hint: 'E.g. Store card, Treasury bills, Loan to Luis.', f_d_who_l_debt: 'Who do you owe? (optional)', f_d_who_l_loan_in: 'Who lent you the money? (optional)', f_d_who_l_loan_out: 'Who did you lend to? (optional)', f_d_who_l_invest: 'Where do you keep it? (optional)',
         f_d_start_l: 'Start date', f_d_due_l: 'Due date (optional)', f_d_value_l: 'Current value (optional)', f_d_value_form_hint: 'If you leave it empty, the invested amount is used.', f_d_note_l: 'Note (optional)', f_d_nocard: 'Do not write card or account numbers.',
-        f_d_form_hint: 'This only notes the record. What you pay, collect, add or withdraw will also be noted in My entries.', f_d_save: 'Save',
-        f_d_created: 'Record saved.', f_d_updated: 'Record updated.', f_d_deleted: 'Record deleted.', f_d_del_ask: 'Delete this record? The entries you already noted stay in your history. It cannot be undone.', f_d_del_yes: 'Yes, delete',
+        f_d_form_hint: 'What you pay, collect, add or withdraw will also be noted in My entries.', f_d_save: 'Save',
+        f_d_created: 'Record saved.', f_d_updated: 'Record updated.', f_d_deleted: 'Record deleted.', f_d_del_ask: 'Delete this record? If it has payments or collections, what you noted stays in your history. If it has none, the money it moved when you created it is removed too. It cannot be undone.', f_d_del_yes: 'Yes, delete',
         f_d_offline: 'You need a connection for this.', f_d_download: 'Download my debts and investments', f_d_gone: 'That record no longer exists.',
         e_ITEM_KIND: 'Choose what you want to add.', e_ITEM_NAME: 'Enter a name (up to 40 letters, no card numbers).', e_ITEM_WHO: 'That detail can have up to 40 letters.', e_ITEM_DATE: 'Choose a valid start date (up to tomorrow).', e_ITEM_DUE: 'Choose a valid due date.',
         e_ROLE: 'That action does not belong to this record.', e_OVER_REMAINING: 'That amount is more than what is left. Check the amount.', e_OVER_VALUE: 'That amount is more than the current value of the investment.', e_TOO_MANY_ITEMS: 'You reached the maximum number of records.',
@@ -304,9 +310,10 @@ const IC = {
     in: svg('<path d="M12 5v14M6 13l6 6 6-6"/>'),
     trend: svg('<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>'),
     data: svg('<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>'),
+    start: svg('<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>'),
     book: svg('<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11M9 8h6"/>'),
 };
-const PF_ICON = { books: IC.book, bud: IC.wallet, cards: IC.card, split: IC.data, met: IC.target, debt: IC.out, owed: IC.in, inv: IC.trend, data: IC.data };
+const PF_ICON = { books: IC.book, start: IC.start, bud: IC.wallet, cards: IC.card, split: IC.data, met: IC.target, debt: IC.out, owed: IC.in, inv: IC.trend, data: IC.data };
 
 // ---- reglas de captura que el servidor vuelve a revisar (aquí solo ayudan a avisar antes) ----
 // COMA DECIMAL (Pulido de Mi cartera): «12,50» vale 12.50 (UNA coma, 1 o 2 dígitos al final y sin punto). «1,250» sigue siendo mil doscientos cincuenta; «1.250,50» y «1,2,3» se rechazan. Igual que endFinance.js parseAmount.
@@ -480,9 +487,10 @@ window.MiFin = function MiFin(H) {
             per();
             Object.keys(F.openDays).filter((d) => F.openDays[d] && d >= p.from && d <= p.to).forEach((d) => list.push([`day:${d}`, F.filter + bk(), dayUrl(d)]));
         } else if (F.sec === 'add') { if (F.addTab === 'pay' && !(F.form && F.form.id)) { items(); goals(); } }
-        else if (!F.part) { items(); goals(); sum('now', now); }
+        else if (!F.part) { items(); goals(); sum('now', now); list.push(['start', '0', '/fin/opening?book=0', true]); }
         else if (F.part === 'bud' || F.part === 'split') sum('now', now);
         else if (F.part === 'met') goals();
+        else if (F.part === 'start') list.push(['start', String(startBookNow()), `/fin/opening?book=${startBookNow()}`]);
         else if (F.part === 'cards') list.push(['cards', localDate(), `/fin/cards?today=${localDate()}`]);
         else if (F.part === 'books') list.push(['books', 'all', '/fin/status']);
         else items();
@@ -548,7 +556,7 @@ window.MiFin = function MiFin(H) {
         const o = opts || {};
         const prof = o.sec === 'prof'; const from = { view: S.view, tab: S.tab, sec: 'ana' };
         if (prof) Object.assign(S, { view: PF_VIEW, tab: 'me', secOpen: false, modal: null }); else S.view = 'fin';
-        Object.assign(F, { cardId: 0, cardCut: '', cardForm: null, cardUi: blankCardUi(), sec: o.sec || 'ana', ana: 'gen', part: (prof && o.part) || '', from: prof ? from : null, direct: !!(prof && o.part), page: 'main', range: 'm', off: 0, catMonth: curMonth(), filter: 'all', openDays: {}, openMonths: {}, form: null, addTab: o.tab || 'expense', panel: '', item: null, itemForm: null, pay: null, goalNew: null, goalAdd: null, bud: null, split: null, error: '', book: 'all', bookForm: null, bookAfter: '', mv: null });
+        Object.assign(F, { cardId: 0, cardCut: '', cardForm: null, cardUi: blankCardUi(), sec: o.sec || 'ana', ana: 'gen', part: (prof && o.part) || '', from: prof ? from : null, direct: !!(prof && o.part), page: 'main', range: 'm', off: 0, catMonth: curMonth(), filter: 'all', openDays: {}, openMonths: {}, form: null, addTab: o.tab || 'expense', panel: '', item: null, itemForm: null, pay: null, goalNew: null, goalAdd: null, bud: null, split: null, start: null, startBook: 0, error: '', book: 'all', bookForm: null, bookAfter: '', mv: null });
         Object.keys(keptX).forEach((k) => delete keptX[k]);
         invalidate(); loadQueue();
         if (o.sec === 'buy' && H.buy && H.buy()) H.buy().enter();
@@ -569,7 +577,7 @@ window.MiFin = function MiFin(H) {
     async function setupLoad() {
         if (!paidFin()) return;
         let has = null;
-        try { has = (await H.api('GET', '/fin/budgets')).budgets.length > 0; } catch (e) { if (e.code === 'FIN_CONSENT') has = false; else return; }
+        try { has = (await H.api('GET', '/fin/budgets')).budgets.length > 0 && (await H.api('GET', '/fin/opening?book=0')).set; } catch (e) { if (e.code === 'FIN_CONSENT') has = false; else return; }
         if (has === F.setup) return;
         F.setup = has; if ((S.view === 'me-profile' || (!S.view && S.tab === 'me')) && !S.modal) H.render();
     }
@@ -838,13 +846,14 @@ window.MiFin = function MiFin(H) {
     function movItem(m) {
         if (m.pair) return moveItem(m);
         const sign = m.kind === 'income' ? '+' : '−';
-        const sub = [m.note ? catName(m.category) : '', m.cardName ? `${accName(m.account)} ${m.cardName}` : accName(m.account), m.hasReceipt ? T('f_with_ticket') : ''].filter(Boolean).join(' · ');
+        const label = m.category === 'opening' && m.kind === 'expense' ? T('f_c_opening_adj') : catName(m.category);
+        const sub = [m.note ? label : '', m.cardName ? `${accName(m.account)} ${m.cardName}` : accName(m.account), m.hasReceipt ? T('f_with_ticket') : ''].filter(Boolean).join(' · ');
         const tag = (m.book && viewBook() === 'all' ? `<em class="fin-tag">${esc(bookName(m.book))}</em>` : '') + (m.item ? `<em class="fin-tag link">${esc(m.note === m.item.name ? T(`f_d_kind_${m.item.kind}`) : m.item.name)}</em>` : '');
         const act = (name, key, cls) => `<button type="button"${cls ? ` class="${cls}"` : ''} data-act="${name}" data-id="${m.id}">${esc(T(key))}</button>`;
         // una compra de «Por comprar»: desde aquí se abren sus documentos
         const bought = typeof m.buyDocs === 'number' && H.buy ? `<button type="button" class="by-clip" data-act="buy-open-buy" data-id="${m.id}" aria-label="${esc(T('f_docs'))}">${CLIP_IC}${m.buyDocs ? `<span>${m.buyDocs}</span>` : ''}</button>` : ''; // clip + cuántos: cabe junto a Editar y Borrar
-        const acts = `${paused() || m.item ? '' : act('fin-edit', 'f_edit')}${m.hasReceipt ? act('fin-ticket', 'f_ticket') : ''}${bought}${act('fin-del-ask', 'f_del', 'danger')}`;
-        return `<div class="fin-li"><div><b>${esc(m.note || catName(m.category))}</b><small>${tag}${esc(sub)}</small><div class="fin-acts">${acts}</div></div><span class="fin-amt ${m.kind === 'income' ? 'in' : ''}">${sign}${esc(money(m.amountCents))}</span></div>`;
+        const acts = `${paused() || m.item || m.category === 'opening' ? '' : act('fin-edit', 'f_edit')}${m.hasReceipt ? act('fin-ticket', 'f_ticket') : ''}${bought}${act('fin-del-ask', 'f_del', 'danger')}`;
+        return `<div class="fin-li"><div><b>${esc(m.note || label)}</b><small>${tag}${esc(sub)}</small><div class="fin-acts">${acts}</div></div><span class="fin-amt ${m.kind === 'income' ? 'in' : ''}">${sign}${esc(money(m.amountCents))}</span></div>`;
     }
     // Un renglón cerrado (un día o, en «Año», un mes): su nombre, una barra contra el más grande y cuánto
     function foldRow(act, value, name, inc, exp, max, open, moved) {
@@ -1007,10 +1016,11 @@ window.MiFin = function MiFin(H) {
     const capsOf = (sum) => Object.fromEntries((sum.categories || []).filter((x) => x.budgetCents > 0).map((x) => [x.category, x.budgetCents]));
     const countSub = (n, one, many, none) => (n === 0 ? T(none) : n === 1 ? T(one) : T(many, { n }));
     function pfList() {
-        const sum = dget('now', curMonth()); const goals = dget('goals', 'all'); const items = dget('items', 'all');
+        const sum = dget('now', curMonth()); const goals = dget('goals', 'all'); const items = dget('items', 'all'); const mine = dget('start', '0');
         const caps = sum ? Object.values(capsOf(sum)) : [];
         const count = (part) => (items ? countSub(items.items.filter((it) => PART_KINDS[part].includes(it.kind)).length, 'f_pf_rec1', 'f_pf_recn', 'f_pf_rec0') : '…');
         const subs = {
+            start: !mine ? '…' : mine.set ? T('f_pf_start_sub', { cash: money(mine.cash.balanceCents), debit: money(mine.debit.balanceCents) }) : T('f_pf_start_none'),   // los saldos de su libro Personal
             bud: !sum ? '…' : caps.length ? T(caps.length === 1 ? 'f_pf_bud_sub1' : 'f_pf_bud_sub', { amount: money(sum.budgetTotalCents), n: caps.length }) : T('f_pf_bud_none'),
             met: goals ? countSub(goals.goals.length, 'f_pf_met1', 'f_pf_metn', 'f_pf_met0') : '…',
             debt: count('debt'), owed: count('owed'), inv: count('inv'), data: T('f_pf_data_sub'),
@@ -1018,9 +1028,38 @@ window.MiFin = function MiFin(H) {
             cards: !cards().length ? T('fcd_pf_sub0') : cards().length === 1 ? T('fcd_pf_sub1') : T('fcd_pf_sub', { n: cards().length }),
             books: books().length ? T('f_pf_books_sub', { n: books().length }) : T('f_pf_books_sub0'),
         };
-        const titles = { books: T('f_pf_books'), bud: T('f_pf_bud'), split: T('f_pf_split'), cards: T('fcd_mine'), met: T('f_goal_title'), debt: T('f_d_owe'), owed: T('f_d_owed'), inv: T('f_ab_inv'), data: T('f_mydata_title') };
+        const titles = { books: T('f_pf_books'), start: T('f_pf_start'), bud: T('f_pf_bud'), split: T('f_pf_split'), cards: T('fcd_mine'), met: T('f_goal_title'), debt: T('f_d_owe'), owed: T('f_d_owed'), inv: T('f_ab_inv'), data: T('f_mydata_title') };
         const rows = PARTS.map((id) => `<button type="button" class="mi-wr" data-act="fin-pf" data-value="${id}"><i class="mi-wi" aria-hidden="true">${PF_ICON[id]}</i><span class="mi-wt"><b>${esc(titles[id])}</b><small>${esc(subs[id])}</small></span><i class="mi-chv" aria-hidden="true">${IC.chev}</i></button>`).join('');
         return `${backRow('fin-pf-back', T('back'))}<h1 class="fin-h">${esc(T('f_pf_title'))}</h1><div class="mi-wl">${rows}</div><p class="mi-muted" style="margin:0">${esc(T('f_pf_note'))}</p>`;
+    }
+    // «Con cuánto empiezo» (2026-12-27): escribe lo que tiene HOY en efectivo y débito; el servidor calcula con cuánto empezó, así los saldos cuadran
+    const startBookNow = () => (hasBook(F.startBook) ? F.startBook : 0);
+    function startView() {
+        const book = startBookNow(); const d = dget('start', String(book));
+        const head = `${backRow('fin-pf-back', T('back'), T('f_pf_start'))}<p class="mi-muted" style="margin:0">${esc(T('f_start_intro'))}</p>${books().length ? bookSelect('stBook', book, { add: false, label: 'f_d_book' }) : ''}`;
+        if (!d) return head + waiting('start', String(book));
+        if (!F.start) F.start = { cash: '', debit: '', error: '', busy: false };
+        const field = (account) => `<div class="mi-field"><label for="mi-fin-start-${account}">${esc(T(`f_start_${account}`))}</label><input id="mi-fin-start-${account}" type="text" inputmode="decimal" data-ff="start" data-cat="${account}" placeholder="$0" autocomplete="off" maxlength="20" value="${esc(F.start[account])}" ${paused() ? 'disabled' : ''}><span class="mi-muted">${esc(T('f_start_have', { amount: money(d[account].balanceCents) }))}</span></div>`;
+        return `${head}<form class="fin-form" id="mi-fin-start-form" novalidate><section class="mi-card">${field('cash')}${field('debit')}</section><p class="mi-muted" style="margin:0">${esc(T('f_start_again'))}</p>${F.start.error ? `<p class="mi-err" role="alert">${esc(F.start.error)}</p>` : ''}${paused() ? '' : `<button type="submit" class="mi-btn block" ${F.start.busy ? 'disabled' : ''}>${esc(T(F.start.busy ? 'f_saving' : 'f_save'))}</button>`}</form>`;
+    }
+    async function submitStart() {
+        const s = F.start; if (!s || s.busy) return;
+        const fail = (key) => { s.error = T(key); H.render(); };
+        if (offline()) return fail('f_d_offline');
+        const zero = (t) => /^\$?\s*0+([.,]0{1,2})?$/.test(t);
+        const body = { book: startBookNow(), today: localDate() };
+        for (const account of ['cash', 'debit']) {
+            const text = s[account].trim(); if (!text) continue;
+            if (!zero(text) && parseAmount(text) === null) return fail('e_AMOUNT');
+            body[account] = zero(text) ? '0' : normAmount(text);
+        }
+        if (body.cash === undefined && body.debit === undefined) return fail('f_start_need');
+        s.error = ''; s.busy = true; H.render();
+        try {
+            await H.api('PUT', '/fin/opening', body);
+            F.start = null; F.setup = null; H.toast(T('f_start_saved')); leavePart(); invalidate(); delete F.data.now; delete F.data.sum; delete F.data.start; H.render(); window.scrollTo(0, 0);
+        } catch (e) { if (bad(e, true)) return; s.busy = false; s.error = H.errText(e); H.render(); }
+        return undefined;
     }
     const budTotal = () => EXPENSE.reduce((a, c) => a + (parseAmount(F.bud && F.bud.vals[c]) || 0), 0);
     function budView() {
@@ -1141,7 +1180,7 @@ window.MiFin = function MiFin(H) {
         } catch (e) { if (bad(e)) return; }
         changed();
     }
-    const profView = () => (!F.part ? pfList() : F.part === 'books' ? booksView() : F.part === 'bud' ? budView() : F.part === 'split' ? splitView() : F.part === 'cards' ? cardsPart() : F.part === 'met' ? metView() : F.part === 'data' ? dataView() : itemsView(F.part));
+    const profView = () => (!F.part ? pfList() : F.part === 'books' ? booksView() : F.part === 'start' ? startView() : F.part === 'bud' ? budView() : F.part === 'split' ? splitView() : F.part === 'cards' ? cardsPart() : F.part === 'met' ? metView() : F.part === 'data' ? dataView() : itemsView(F.part));
 
     function mainView() {
         const st = F.status; const prov = st && st.provider ? st.provider.name : '';
@@ -1189,13 +1228,14 @@ window.MiFin = function MiFin(H) {
         }
         const goKey = inv ? 'f_d_go_inv' : it.kind === 'loan_out' ? 'f_d_go_collect' : 'f_d_go_pay';
         const actions = `<div class="fin-mov-actions">${it.closed && !inv ? '' : `<button type="button" class="mi-btn small" data-act="fin-pay" data-type="item" data-id="${it.id}">${esc(T(goKey))}</button>`}<button type="button" class="mi-btn small ghost" data-act="fin-item-edit">${esc(T('f_d_edit'))}</button></div>`;
-        const summary = `<section class="mi-card">${numbers}${detail(T(`f_d_who_${it.kind}`), it.who)}${detail(T('f_d_start'), dateLabel(it.start))}${detail(T('f_d_due_lbl'), it.due ? dateLabel(it.due) : '')}${detail(T('f_d_note_lbl'), it.note)}${open ? actions : ''}</section>`;
+        const summary = `<section class="mi-card">${numbers}${detail(T(`f_d_who_${it.kind}`), it.who)}${detail(T('f_d_start'), dateLabel(it.start))}${detail(T('f_d_move_lbl'), it.move && it.move !== 'none' ? accName(it.move) : '')}${detail(T('f_d_due_lbl'), it.due ? dateLabel(it.due) : '')}${detail(T('f_d_note_lbl'), it.note)}${open ? actions : ''}</section>`;
         const hist = d.events.length ? d.events.map((e) => { const out = outRole(e.role); return `<article class="fin-mov"><div class="fin-row"><div class="fin-row-body"><b>${esc(e.note || T(`f_d_ev_${e.role}`))}</b><span><em class="fin-tag ${out ? '' : 'in'}">${esc(T(`f_d_ev_${e.role}`))}</em>${esc(dayLabel(e.date))} · ${esc(accName(e.account))}</span></div><span class="fin-amt ${out ? '' : 'in'}">${out ? '−' : '+'}${esc(money(e.amountCents))}</span></div><div class="fin-mov-actions"><button type="button" class="mi-btn small danger" data-act="fin-ev-del-ask" data-id="${e.id}">${esc(T('f_d_ev_del'))}</button></div></article>`; }).join('') : `<p class="mi-muted" style="margin:0">${esc(T('f_d_hist_empty'))}</p>`;
         return `<main class="mi-main">${back(it)}<h1>${esc(it.name)}</h1>${summary}<section class="mi-card"><h2>${esc(T('f_d_hist'))}</h2>${hist}</section><button type="button" class="mi-btn danger block" data-act="fin-item-del-ask">${esc(T('f_d_delete'))}</button></main>`;
     }
-    const blankItemForm = (kind) => ({ id: null, kind, book: viewBook() === 'all' ? 0 : viewBook(), name: '', who: '', amount: '', start: localDate(), due: '', value: '', note: '', error: '', busy: false });
+    const blankItemForm = (kind) => ({ id: null, kind, book: viewBook() === 'all' ? 0 : viewBook(), name: '', who: '', amount: '', start: localDate(), due: '', value: '', note: '', move: '', error: '', busy: false });
+    const MOVE_Q = { loan_in: 'f_d_move_in', loan_out: 'f_d_move_out', invest: 'f_d_move_out' };   // una deuda no mueve dinero
     function startItemEdit(it) {
-        F.itemForm = { id: it.id, kind: it.kind, book: it.book || 0, name: it.name, who: it.who, amount: centsText(it.amountCents), start: it.start, due: it.due || '', value: it.kind === 'invest' && it.valueSet ? centsText(it.valueCents) : '', note: it.note, error: '', busy: false };
+        F.itemForm = { id: it.id, kind: it.kind, book: it.book || 0, name: it.name, who: it.who, amount: centsText(it.amountCents), start: it.start, due: it.due || '', value: it.kind === 'invest' && it.valueSet ? centsText(it.valueCents) : '', note: it.note, move: it.move || 'none', error: '', busy: false };
         F.page = 'itemform'; H.render(); window.scrollTo(0, 0);
     }
     function itemFormView() {
@@ -1206,6 +1246,7 @@ window.MiFin = function MiFin(H) {
                 <div class="mi-field"><label for="mi-fin-i-name">${esc(T('f_d_name'))}</label><input id="mi-fin-i-name" type="text" data-ff="iName" maxlength="${ITEM_NAME_MAX}" autocomplete="off" value="${esc(f.name)}"><span class="mi-muted">${esc(T('f_d_name_hint'))}</span></div>
                 <div class="mi-field"><label for="mi-fin-i-who">${esc(T(`f_d_who_l_${kind}`))}</label><input id="mi-fin-i-who" type="text" data-ff="iWho" maxlength="${ITEM_NAME_MAX}" autocomplete="off" value="${esc(f.who)}"></div>
                 <div class="mi-field"><label for="mi-fin-i-amount">${esc(T(`f_d_amount_${kind}`))}</label><input id="mi-fin-i-amount" class="fin-big" type="text" inputmode="decimal" data-ff="iAmount" placeholder="$0" autocomplete="off" maxlength="20" value="${esc(f.amount)}"></div>
+                ${MOVE_Q[kind] ? `<p class="fin-lbl">${esc(T(MOVE_Q[kind]))}</p>${chipRow('fin-imove', [['cash', accName('cash')], ['debit', accName('debit')], ['none', T('f_d_move_none')]], f.move, T(MOVE_Q[kind]), 'imove')}<p class="mi-muted" style="margin:0">${esc(T('f_d_move_hint'))}</p>` : ''}
                 <div class="mi-field"><label for="mi-fin-i-start">${esc(T('f_d_start_l'))}</label><input id="mi-fin-i-start" type="date" data-ff="iStart" min="1990-01-01" max="${dayShift(1)}" value="${esc(f.start)}"></div>
                 ${inv ? `<div class="mi-field"><label for="mi-fin-i-value">${esc(T('f_d_value_l'))}</label><input id="mi-fin-i-value" type="text" inputmode="decimal" data-ff="iValue" placeholder="$0" autocomplete="off" maxlength="20" value="${esc(f.value)}"><span class="mi-muted">${esc(T('f_d_value_form_hint'))}</span></div>` : `<div class="mi-field"><label for="mi-fin-i-due">${esc(T('f_d_due_l'))}</label><input id="mi-fin-i-due" type="date" data-ff="iDue" min="1990-01-01" max="2100-12-31" value="${esc(f.due)}"></div>`}
                 <div class="mi-field"><label for="mi-fin-i-note">${esc(T('f_d_note_l'))}</label><input id="mi-fin-i-note" type="text" data-ff="iNote" maxlength="${NOTE_MAX}" autocomplete="off" value="${esc(f.note)}"><span class="mi-muted">${esc(T('f_d_nocard'))}</span></div>
@@ -1221,11 +1262,12 @@ window.MiFin = function MiFin(H) {
         if (Array.from(who).length > ITEM_NAME_MAX) return fail('e_ITEM_WHO');
         if (looksLikeCard(name) || looksLikeCard(who) || looksLikeCard(note)) return fail('e_CARD_NUMBER');
         if (parseAmount(f.amount) === null) return fail('e_AMOUNT');
+        if (MOVE_Q[f.kind] && !f.move) return fail('f_d_move_ask');
         if (!rangeDateOk(f.start, dayShift(1))) return fail('e_ITEM_DATE');
         if (f.kind !== 'invest' && f.due && !rangeDateOk(f.due, '2100-12-31')) return fail('e_ITEM_DUE');
         if (f.kind === 'invest' && f.value.trim() && parseAmount(f.value) === null) return fail('e_AMOUNT');
         if (Array.from(note).length > NOTE_MAX) return fail('e_NOTE');
-        const body = { name, who, book: hasBook(f.book) ? f.book : 0, amount: normAmount(f.amount), start: f.start, note, ...(f.kind === 'invest' ? { value: f.value.trim() ? normAmount(f.value) : '' } : { due: f.due || '' }) };
+        const body = { name, who, book: hasBook(f.book) ? f.book : 0, amount: normAmount(f.amount), start: f.start, note, ...(MOVE_Q[f.kind] ? { move: f.move } : {}), ...(f.kind === 'invest' ? { value: f.value.trim() ? normAmount(f.value) : '' } : { due: f.due || '' }) };
         if (!f.id) body.kind = f.kind;
         f.error = ''; f.busy = true; H.render();
         try {
@@ -1504,7 +1546,7 @@ window.MiFin = function MiFin(H) {
     }
     function goSec(sec) {
         if (F.form && (F.form.id || !F.form.amount)) F.form = null; // una edición a medias o una captura sin monto se deja (así «Anotar» toma el libro que está mirando)
-        Object.assign(F, { page: 'main', item: null, itemForm: null, pay: null, goalNew: null, goalAdd: null, bud: null, split: null, part: '', panel: '', direct: false, bookForm: null, bookAfter: '', cardForm: null, cardId: 0, cardCut: '', sec });
+        Object.assign(F, { page: 'main', item: null, itemForm: null, pay: null, goalNew: null, goalAdd: null, bud: null, split: null, start: null, part: '', panel: '', direct: false, bookForm: null, bookAfter: '', cardForm: null, cardId: 0, cardCut: '', sec });
         if (sec === 'buy' && H.buy && H.buy()) H.buy().enter();
         H.render(); window.scrollTo(0, 0);
     }
@@ -1517,19 +1559,19 @@ window.MiFin = function MiFin(H) {
     }
     function openPart(part) {
         if (S.view !== PF_VIEW) { enterProfile(); F.direct = true; }
-        Object.assign(F, { sec: 'prof', part, page: 'main', bud: null, split: null, goalNew: null, cardForm: null });
+        Object.assign(F, { sec: 'prof', part, page: 'main', bud: null, split: null, start: null, goalNew: null, cardForm: null });
         H.render(); window.scrollTo(0, 0);
     }
     // Sale de Mi perfil: a la parte del servicio, a la pestaña o a la lista desde donde se entró
     function leaveProfile() {
         const from = F.from || {};
-        Object.assign(F, { from: null, part: '', direct: false, bud: null, split: null, goalNew: null, bookForm: null, bookAfter: '', cardForm: null });
+        Object.assign(F, { from: null, part: '', direct: false, bud: null, split: null, start: null, goalNew: null, bookForm: null, bookAfter: '', cardForm: null });
         if (from.view === 'fin') { S.view = 'fin'; S.tab = from.tab; F.sec = from.sec || 'ana'; H.render(); window.scrollTo(0, 0); return; }
         if (from.tab && from.tab !== 'me') { S.view = from.view || ''; S.tab = from.tab; F.sec = 'ana'; H.render(); window.scrollTo(0, 0); return; }
         H.openMe(from.view === '' ? '' : 'me-profile'); // '' = la pantalla de Cuenta
     }
     // Después de guardar en una parte: si se llegó directo, se regresa a donde se estaba; si no, a la lista
-    function leavePart() { if (F.direct) { leaveProfile(); return; } F.part = ''; F.goalNew = null; F.bud = null; F.split = null; F.bookForm = null; F.cardForm = null; }
+    function leavePart() { if (F.direct) { leaveProfile(); return; } F.part = ''; F.goalNew = null; F.bud = null; F.split = null; F.start = null; F.bookForm = null; F.cardForm = null; }
     // «‹ Atrás»: de una parte a la lista; de la lista (o de una parte abierta directo), a donde se estaba
     function profileBack() {
         if (F.part && !F.direct) { leavePart(); H.render(); window.scrollTo(0, 0); return; }
@@ -1572,6 +1614,9 @@ window.MiFin = function MiFin(H) {
             case 'fin-trend-table': F.trendTable = !F.trendTable; H.render(); break;
             case 'fin-prof': enterProfile(); Object.assign(F, { part: '', direct: false }); H.render(); window.scrollTo(0, 0); break;
             case 'fin-setup': open({ sec: 'prof', part: 'bud' }); break; // «Llenar ahora» del aviso «te falta tu presupuesto»
+            case 'fin-start': open({ sec: 'prof', part: 'start' }); break; // «Llenar ahora» del aviso «Con cuánto empiezo»
+            case 'fin-cards-go': open(); F.ana = 'card'; H.render(); break; // «Abrir Finanzas» del aviso del pago de la tarjeta
+            case 'fin-imove': if (F.itemForm) { Object.assign(F.itemForm, { move: v, error: '' }); H.render(); } break;
             case 'fin-pf': openPart(v); break;
             case 'fin-pf-back': profileBack(); break;
             case 'fin-kind':
@@ -1642,6 +1687,7 @@ window.MiFin = function MiFin(H) {
         else if (form.id === 'mi-fin-consent-form') submitConsent();
         else if (form.id === 'mi-fin-bud-form') submitBudget();
         else if (form.id === 'mi-fin-split-form') submitSplit();
+        else if (form.id === 'mi-fin-start-form') submitStart();
         else if (form.id === 'mi-fin-card-form') submitCard();
         else if (form.id === 'mi-fin-cardtotal-form') submitCardTotal();
         else if (form.id === 'mi-fin-cardpay-form') submitCardPay();
@@ -1664,6 +1710,8 @@ window.MiFin = function MiFin(H) {
             Object.assign(F.form, { book: Number(v), category: firstCat(F.form.kind, Number(v)), dup: null, error: '' });
         } else if (ff === 'cdPayBook' && F.cardUi.pay) {
             F.cardUi.pay.book = Number(v);
+        } else if (ff === 'stBook') {
+            F.startBook = Number(v); F.start = null;
         } else if (ff === 'iBook' && F.itemForm) {
             F.itemForm.book = Number(v);
         } else if (F.mv && (ff === 'mvFrom' || ff === 'mvTo')) {
@@ -1687,6 +1735,7 @@ window.MiFin = function MiFin(H) {
         else if (ff === 'bud' && F.bud) { F.bud.vals[el.dataset.cat] = cash(); const total = document.getElementById('mi-fin-bud-total'); if (total) total.textContent = money(budTotal()); }
         else if (ff === 'split' && F.split) { el.value = el.value.replace(/\D+/g, '').slice(0, 3); F.split.vals[el.dataset.cat] = el.value; const total = document.getElementById('mi-fin-split-total'); if (total) total.textContent = T('f_split_sum', { n: splitSum() }); }
         else if (ff === 'splitIncome' && F.split) F.split.income = cash();
+        else if (ff === 'start' && F.start) F.start[el.dataset.cat] = cash();
         else if (F.cardForm && ['cdName', 'cdBank', 'cdLast4', 'cdCut', 'cdPay'].includes(ff)) { const g = F.cardForm; const digits = (n) => { el.value = el.value.replace(/\D+/g, '').slice(0, n); return el.value; }; if (ff === 'cdName') g.name = el.value; else if (ff === 'cdBank') g.bank = el.value; else if (ff === 'cdLast4') g.last4 = digits(4); else if (ff === 'cdCut') g.cutDay = digits(2); else g.payDay = digits(2); }
         else if (ff === 'cdTotal') F.cardUi.total = cash();
         else if (ff === 'cdPayAmount' && F.cardUi.pay) F.cardUi.pay.amount = cash();

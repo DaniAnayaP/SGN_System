@@ -296,6 +296,14 @@ const ITEM_ROLES = { debt: ['pay'], loan_in: ['pay'], loan_out: ['collect'], inv
 const ROLE_MOVEMENT = { pay: { kind: 'expense', category: 'debt_pay' }, collect: { kind: 'income', category: 'loan_back' }, add: { kind: 'expense', category: 'invest' }, withdraw: { kind: 'income', category: 'invest_out' } };
 const LINKED_EXPENSE = ['debt_pay', 'invest'];      // categorías que SOLO crea un registro de deuda, préstamo o inversión (no están en la lista manual)
 const LINKED_INCOME = ['loan_back', 'invest_out'];
+// «Con cuánto empiezo» y lo que mueve un préstamo al registrarlo (2026-12-27): entra o sale dinero de sus cuentas, pero NO es ingreso ni gasto; solo los crea el servidor
+const START_CATEGORY = 'opening';
+const ITEM_OPEN = Object.freeze({ loan_in: { kind: 'income', category: 'loan_new' }, loan_out: { kind: 'expense', category: 'loan_give' }, invest: { kind: 'expense', category: 'invest' } }); // una deuda (lo que quedó a deber) no mueve dinero
+const ITEM_MOVES = ['cash', 'debit', 'none'];
+// lo que no cuenta como ingreso ni gasto en ningún total (sí en los saldos): el pago de la tarjeta, el saldo inicial y el dinero de un préstamo
+const NOT_FLOW_CATEGORIES = Object.freeze(['card_pay', 'card_paid', START_CATEGORY, 'loan_new', 'loan_give']);
+// los que crea el servidor y no se editan como un movimiento normal
+const FIXED_CATEGORIES = Object.freeze([START_CATEGORY, 'loan_new', 'loan_give']);
 const ITEM_NAME_MAX = 40;
 const ITEM_WHO_MAX = 40;
 const MAX_ITEMS = 200;                             // por persona
@@ -343,7 +351,23 @@ function readItem(input, { partial = false } = {}) {
         else if (b.value === 0 || b.value === '0') out.valueCents = 0;
         else { const cents = parseAmount(b.value); if (cents === null) return { code: 'AMOUNT' }; out.valueCents = cents; }
     }
+    // ¿el dinero entró o salió de sus cuentas al registrarlo? Si no viene, no se toca
+    if (b.move !== undefined) { if (!ITEM_MOVES.includes(b.move)) return { code: 'ACCOUNT' }; out.move = b.move; }
     return { fields: out };
+}
+// «Con cuánto empiezo»: cuánto tiene HOY en efectivo y en débito. Vacío = esa cuenta no se toca; 0 sí vale. → { fields } o { code }
+function readStart(input) {
+    const b = input && typeof input === 'object' ? input : {};
+    const out = {};
+    for (const account of ['cash', 'debit']) {
+        const v = b[account];
+        if (v === undefined || v === null || v === '') continue;
+        if (v === 0 || (typeof v === 'string' && /^0+([.,]0{1,2})?$/.test(v.trim()))) { out[account] = 0; continue; }
+        const cents = parseAmount(v);
+        if (cents === null) return { code: 'AMOUNT' };
+        out[account] = cents;
+    }
+    return Object.keys(out).length ? { fields: out } : { code: 'NOTHING' };
 }
 // Un abono / cobro / aporte / retiro de un registro: uid del aparato, monto, fecha, cuenta (solo el tipo) y nota. El rol sale del tipo (en una inversión lo elige la persona). → { fields } o { code }
 function readItemEvent(input, kind, { nowMs = Date.now() } = {}) {
@@ -381,12 +405,12 @@ const CSV_WORDS = {
     es: { debt_pay: 'Pago de deuda', invest: 'Inversión', loan_back: 'Préstamo cobrado', invest_out: 'Inversión retirada', debt: 'Deuda', loan_in: 'Préstamo adquirido', loan_out: 'Préstamo ofrecido', expense: 'Egreso', income: 'Ingreso', yes: 'Sí', no: 'No', cash: 'Efectivo', debit: 'Débito', credit: 'Crédito',
         food: 'Mi súper', eating_out: 'Comida hecha', transport: 'Transporte', home: 'Casa y servicios', health: 'Salud', fun: 'Diversión', clothes: 'Ropa y cuidado', education: 'Educación', other_exp: 'Otros egresos',
         salary: 'Sueldo o quincena', extra: 'Ingreso extra', other_inc: 'Otros ingresos',
-        sales: 'Ventas o trabajos', merch: 'Mercancía y material', rent: 'Renta', payroll: 'Sueldos', utilities: 'Luz, agua e internet', shipping: 'Transporte y envíos', ads: 'Publicidad', other_oper: 'Otros de operación', accounting: 'Contador y trámites', office: 'Papelería y oficina', taxes: 'Impuestos', interest: 'Intereses y comisiones', move_out: 'Pasa a otro libro', move_in: 'Viene de otro libro', card_pay: 'Pago de tarjeta', card_paid: 'Pago recibido en la tarjeta',
+        sales: 'Ventas o trabajos', merch: 'Mercancía y material', rent: 'Renta', payroll: 'Sueldos', utilities: 'Luz, agua e internet', shipping: 'Transporte y envíos', ads: 'Publicidad', other_oper: 'Otros de operación', accounting: 'Contador y trámites', office: 'Papelería y oficina', taxes: 'Impuestos', interest: 'Intereses y comisiones', move_out: 'Pasa a otro libro', move_in: 'Viene de otro libro', card_pay: 'Pago de tarjeta', card_paid: 'Pago recibido en la tarjeta', opening: 'Saldo inicial', loan_new: 'Préstamo recibido', loan_give: 'Dinero prestado',
         me: 'Personal', cost: 'Costo de lo vendido', oper: 'Gasto de operación', admin: 'Gasto administrativo', fin: 'Financiero', need: 'Necesario', want: 'Gusto' },
     en: { debt_pay: 'Debt payment', invest: 'Investment', loan_back: 'Loan collected', invest_out: 'Investment withdrawn', debt: 'Debt', loan_in: 'Loan taken', loan_out: 'Loan given', expense: 'Expense', income: 'Income', yes: 'Yes', no: 'No', cash: 'Cash', debit: 'Debit', credit: 'Credit',
         food: 'Groceries', eating_out: 'Ready-made food', transport: 'Transport', home: 'Home and bills', health: 'Health', fun: 'Fun', clothes: 'Clothes and care', education: 'Education', other_exp: 'Other expenses',
         salary: 'Salary or paycheck', extra: 'Extra income', other_inc: 'Other income',
-        sales: 'Sales or jobs', merch: 'Merchandise and supplies', rent: 'Rent', payroll: 'Payroll', utilities: 'Power, water and internet', shipping: 'Transport and shipping', ads: 'Advertising', other_oper: 'Other operating', accounting: 'Accountant and paperwork', office: 'Office supplies', taxes: 'Taxes', interest: 'Interest and fees', move_out: 'Moved to another book', move_in: 'Came from another book', card_pay: 'Card payment', card_paid: 'Payment received on the card',
+        sales: 'Sales or jobs', merch: 'Merchandise and supplies', rent: 'Rent', payroll: 'Payroll', utilities: 'Power, water and internet', shipping: 'Transport and shipping', ads: 'Advertising', other_oper: 'Other operating', accounting: 'Accountant and paperwork', office: 'Office supplies', taxes: 'Taxes', interest: 'Interest and fees', move_out: 'Moved to another book', move_in: 'Came from another book', card_pay: 'Card payment', card_paid: 'Payment received on the card', opening: 'Starting balance', loan_new: 'Loan received', loan_give: 'Money lent',
         me: 'Personal', cost: 'Cost of goods sold', oper: 'Operating expense', admin: 'Administrative expense', fin: 'Financial', need: 'Need', want: 'Treat' },
 };
 const CSV_ITEM_HEADERS = {
@@ -421,5 +445,6 @@ module.exports = {
     BOOK_KINDS, BOOK_NAME_MAX, MAX_BOOKS, BIZ_CLASS, BIZ_EXPENSE, BIZ_INCOME, MOVE_CATEGORIES, readBookId, readBookView, readBook, readTransfer,
     NEEDS, NEED_CATEGORIES, needOf, SPLIT_DEFAULT, SPLIT_PRESETS, readSplit, UID_RE, oneLine, chars, categoriesOf, looksLikeCardNumber, parseAmount, todayUtc, dateInRange, readMovement, readBudget, readBudgets, readRange, RANGE_MAX_DAYS, readGoal, readMonth,readMonthOrAll, readKindFilter, TREND_MIN, TREND_MAX, TREND_DEFAULT, readTrendMonths, readTrendTo, monthShift, trendMonths, parseReceipt, csvCell, centsText, buildCsv,
     MAX_CARDS, CARD_NAME_MAX, CARD_CATEGORIES, dayIn, shiftCut, nextCut, payOnAfter, cardCycle, readCard, readCardPay, readCardTotal,
+    START_CATEGORY, ITEM_OPEN, ITEM_MOVES, NOT_FLOW_CATEGORIES, FIXED_CATEGORIES, readStart,
     CSV_WORDS, ITEM_KINDS, ITEM_ROLES, ROLE_MOVEMENT, LINKED_EXPENSE, LINKED_INCOME, ITEM_NAME_MAX, ITEM_WHO_MAX, MAX_ITEMS, readItem, readItemEvent, buildItemsCsv,
 };

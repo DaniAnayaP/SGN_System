@@ -152,7 +152,7 @@ Object.assign(D.es, {
     ac_n_offer: 'Ofertas', ac_n_offer_h: 'Ofertas nuevas de tus aliados', nOffer: 'Oferta nueva en {business}: «{title}»', nOfferGroup: 'Ofertas de tus aliados',
     ac_n_learn: 'Aprender', ac_n_learn_h: 'Videos y guías nuevos de tus negocios', ac_n_news: 'Novedades', ac_n_news_h: 'Frase del día, celebraciones, noticias y cambios en tus servicios (llegan al teléfono)', nPhraseGroup: 'Frase del día', ac_n_invoice: 'Facturas', ac_n_invoice_h: 'Tickets por facturar y si te falta tu RFC',
 ac_n_pending: 'Pendientes', ac_n_pending_h: 'Pagos, fechas de capacitación y pruebas o contratos por terminar',
-n_pd_buydocs1: 'A una compra le falta la factura.', n_pd_buydocs: 'A {n} compras les falta la factura.', n_pd_pay_late1: 'Tienes un pago vencido.', n_pd_pay_late: 'Tienes {n} pagos vencidos.', n_pd_pay_soon1: 'Tienes un pago por vencer.', n_pd_pay_soon: 'Tienes {n} pagos por vencer.', n_pd_trn1: 'Te falta 1 actividad de «{plan}» para el {date}.', n_pd_trn: 'Te faltan {n} actividades de «{plan}» para el {date}.',
+n_pd_buydocs1: 'A una compra le falta la factura.', n_pd_buydocs: 'A {n} compras les falta la factura.', n_pd_pay_late1: 'Tienes un pago vencido.', n_pd_pay_late: 'Tienes {n} pagos vencidos.', n_pd_pay_soon1: 'Tienes un pago por vencer.', n_pd_pay_soon: 'Tienes {n} pagos por vencer.', n_pd_card_late1: 'Ya pasó la fecha de pago de una tarjeta. Si ya la pagaste, anótalo.', n_pd_card_late: 'Ya pasó la fecha de pago de {n} tarjetas. Si ya las pagaste, anótalo.', n_pd_card_soon1: 'Se acerca la fecha de pago de una tarjeta.', n_pd_card_soon: 'Se acerca la fecha de pago de {n} tarjetas.', n_pd_start: 'Falta «Con cuánto empiezo» de Finanzas en Mi perfil.', n_pd_trn1: 'Te falta 1 actividad de «{plan}» para el {date}.', n_pd_trn: 'Te faltan {n} actividades de «{plan}» para el {date}.',
 n_pd_trial1: 'Te queda 1 día de prueba de {svc}.', n_pd_trial: 'Te quedan {n} días de prueba de {svc}.', n_pd_contract: 'Tu contrato de {svc} termina el {date}.', n_pd_tickets1: 'Tienes un ticket por facturar.', n_pd_tickets: 'Tienes {n} tickets por facturar.', n_pd_tk_soon1: '1 vence en 7 días o menos.', n_pd_tk_soon: '{s} vencen en 7 días o menos.', n_pd_rfc: 'Falta tu RFC para pedir tus facturas.',
 n_go_fin: 'Abrir Finanzas', n_go_inv: 'Abrir Facturas', n_go_rfc: 'Poner mi RFC', n_go_trn: 'Abrir Capacitación', n_go_trial: 'Contratar', n_go_jor: 'Ir a mi jornada', n_go_setup: 'Llenar ahora', n_pd_budget: 'Falta tu presupuesto de Finanzas en Mi perfil.', n_pd_investor: 'Falta tu perfil de inversionista en Mi perfil.', setup_h: 'Completa tu perfil', setup_p: 'Tu prueba ya empezó. Esto se llena una sola vez.', setup_later: 'Después', n_go_chk: 'Ir a checar',
     ac_n_saved: 'Listo, guardado',
@@ -182,7 +182,7 @@ Object.assign(D.en, {
     ac_n_offer: 'Offers', ac_n_offer_h: 'New offers from your allies', nOffer: 'New offer at {business}: “{title}”', nOfferGroup: 'Offers from your allies',
     ac_n_learn: 'Learn', ac_n_learn_h: 'New videos and guides from your businesses', ac_n_news: 'News', ac_n_news_h: 'Phrase of the day, celebrations, news and changes to your services (sent to your phone)', nPhraseGroup: 'Phrase of the day', ac_n_invoice: 'Invoices', ac_n_invoice_h: 'Receipts to invoice and a missing tax ID',
 ac_n_pending: 'To-dos', ac_n_pending_h: 'Payments, training deadlines and trials or contracts about to end',
-n_pd_buydocs1: 'A purchase is missing its invoice.', n_pd_buydocs: '{n} purchases are missing their invoice.', n_pd_pay_late1: 'You have an overdue payment.', n_pd_pay_late: 'You have {n} overdue payments.', n_pd_pay_soon1: 'You have a payment due soon.', n_pd_pay_soon: 'You have {n} payments due soon.', n_pd_trn1: 'You have 1 activity left in “{plan}” by {date}.', n_pd_trn: 'You have {n} activities left in “{plan}” by {date}.',
+n_pd_buydocs1: 'A purchase is missing its invoice.', n_pd_buydocs: '{n} purchases are missing their invoice.', n_pd_pay_late1: 'You have an overdue payment.', n_pd_pay_late: 'You have {n} overdue payments.', n_pd_card_late1: 'A card payment date has passed. If you already paid it, note it.', n_pd_card_late: 'The payment date of {n} cards has passed. If you already paid them, note it.', n_pd_card_soon1: 'A card payment date is coming.', n_pd_card_soon: '{n} card payment dates are coming.', n_pd_start: '“What I start with” is missing in My profile, under Finances.', n_pd_pay_soon1: 'You have a payment due soon.', n_pd_pay_soon: 'You have {n} payments due soon.', n_pd_trn1: 'You have 1 activity left in “{plan}” by {date}.', n_pd_trn: 'You have {n} activities left in “{plan}” by {date}.',
 n_pd_trial1: '1 day left in your {svc} trial.', n_pd_trial: '{n} days left in your {svc} trial.', n_pd_contract: 'Your {svc} contract ends on {date}.', n_pd_tickets1: 'You have a receipt to invoice.', n_pd_tickets: 'You have {n} receipts to invoice.', n_pd_tk_soon1: '1 expires in 7 days or less.', n_pd_tk_soon: '{s} expire in 7 days or less.', n_pd_rfc: 'Your tax ID is missing to request your invoices.',
 n_go_fin: 'Open Finance', n_go_inv: 'Open Invoices', n_go_rfc: 'Add my tax ID', n_go_trn: 'Open Training', n_go_trial: 'Subscribe', n_go_jor: 'Go to my schedule', n_go_setup: 'Fill it in now', n_pd_budget: 'Your Finances budget is missing in My profile.', n_pd_investor: 'Your investor profile is missing in My profile.', setup_h: 'Complete your profile', setup_p: 'Your trial has started. You fill this in just once.', setup_later: 'Later', n_go_chk: 'Go clock',
     ac_n_saved: 'Done, saved',
@@ -812,6 +812,9 @@ const pendingText = (n) => {
     if (n.kind === 'pay-late') return one('n_pd_pay_late');
     if (n.kind === 'buy-docs') return one('n_pd_buydocs');
     if (n.kind === 'pay-soon') return one('n_pd_pay_soon');
+    if (n.kind === 'card-late') return one('n_pd_card_late');
+    if (n.kind === 'card-soon') return one('n_pd_card_soon');
+    if (n.kind === 'setup-start') return T('n_pd_start');
     if (n.kind === 'trn') return one('n_pd_trn', { plan: n.plan, date: fmtDate(n.due) });
     if (n.kind === 'trial-end') return one('n_pd_trial', { svc });
     if (n.kind === 'setup-budget') return T('n_pd_budget');
@@ -830,6 +833,8 @@ const noticeGo = (n) => {
         if (n.kind === 'trn') return go('tr-open', 'n_go_trn');
         if (n.kind === 'trial-end') return go('um-sub', 'n_go_trial', ` data-svc="${esc(n.service)}"`);
         if (n.kind === 'setup-budget') return go('fin-setup', 'n_go_setup');
+        if (n.kind === 'setup-start') return go('fin-start', 'n_go_setup');
+        if (n.kind === 'card-late' || n.kind === 'card-soon') return go('fin-cards-go', 'n_go_fin');
         if (n.kind === 'setup-invest') return go('pf-open', 'n_go_setup', ' data-part="invest"');
         return ''; // un contrato vigente todavía no se puede volver a pedir: se avisa sin botón
     }

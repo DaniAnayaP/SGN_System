@@ -129,6 +129,7 @@ module.exports = function registerEndFinanceRoutes(app, deps) {
         if (!cur) return bad(res, 'NOT_FOUND', 404);
         if (cur.item) return bad(res, 'LINKED', 409);
         if (cur.pair) return bad(res, 'PAIR', 409);
+        if (ef.FIXED_CATEGORIES.includes(cur.category)) return bad(res, 'LINKED', 409); // el saldo inicial y el dinero de un préstamo se cambian donde se anotaron
         const b = req.body && typeof req.body === 'object' ? req.body : {};
         const book = b.book === undefined ? cur.book : ef.readBookId(b.book);
         if (book < 0 || !fin.hasBook(personId(req), book)) return bad(res, 'BOOK');
@@ -232,6 +233,23 @@ module.exports = function registerEndFinanceRoutes(app, deps) {
         res.json({ budgets: fin.setBudget(personId(req), parsed.category, parsed.cents) });
     });
 
+    // ---- «Con cuánto empiezo»: lo que tiene hoy en efectivo y en débito; el servidor calcula con cuánto empezó ----
+    app.get('/api/public/mi/fin/opening', ...mid(), (req, res) => {
+        const book = ef.readBookId(req.query.book);
+        if (book < 0 || !fin.hasBook(personId(req), book)) return bad(res, 'BOOK');
+        res.json(fin.getStart(personId(req), book));
+    });
+    app.put('/api/public/mi/fin/opening', ...midWrite(), (req, res) => {
+        const book = ef.readBookId((req.body || {}).book);
+        if (book < 0) return bad(res, 'BOOK');
+        const parsed = ef.readStart(req.body);
+        if (parsed.code) return bad(res, parsed.code);
+        const today = String((req.body || {}).today || '');
+        const out = fin.setStart(personId(req), book, parsed.fields, ef.dateInRange(today, Date.now()) ? today : ef.todayUtc());
+        if (out.error) return bad(res, out.error, 409);
+        res.json(out);
+    });
+
     // ---- metas ----
     app.get('/api/public/mi/fin/goals', ...mid(), (req, res) => res.json({ goals: fin.listGoals(personId(req)) }));
     app.post('/api/public/mi/fin/goals', ...midWrite(), (req, res) => {
@@ -281,7 +299,7 @@ module.exports = function registerEndFinanceRoutes(app, deps) {
         }
         if (!Object.keys(parsed.fields).length) return bad(res, 'NOTHING');
         const out = fin.updateItem(personId(req), idOf(req.params.id), parsed.fields);
-        if (out.error) return bad(res, out.error, 404);
+        if (out.error) return bad(res, out.error, out.error === 'NOT_FOUND' ? 404 : 409);
         res.json(out);
     });
     // Borrar es decisión de la persona: se permite siempre con sesión (los movimientos que ya se anotaron se quedan en el historial)
