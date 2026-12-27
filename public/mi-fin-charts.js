@@ -199,7 +199,7 @@ function capCard(s, c) {
         else inner = k.fill(widthPct(r.spentCents, cap > 0 ? cap : most), cap > 0 ? 'out' : 'mu');
         const sub = st === 'over' ? k.status('bad', T('fg_over', { amount: c.money(r.spentCents - cap) }))
             : st === 'near' ? k.status('warn', T('fg_near_cap', { amount: c.money(cap) }))
-                : `<span class="fc-mu">${esc(cap > 0 ? T('fg_cap', { amount: c.money(cap) }) : T('fg_no_cap'))}</span>`;
+                : cap > 0 || !c.noCap ? `<span class="fc-mu">${esc(cap > 0 ? T('fg_cap', { amount: c.money(cap) }) : T('fg_no_cap'))}</span>` : ''; // en un libro de negocio no hay topes
         return k.row(esc(c.catName(r.category)), esc(c.money(r.spentCents)), k.track(inner), sub);
     }).join(''));
 }

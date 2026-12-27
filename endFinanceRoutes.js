@@ -56,54 +56,58 @@ module.exports = function registerEndFinanceRoutes(app, deps) {
     const idOf = (raw) => (/^\d{1,12}$/.test(String(raw)) ? Number(raw) : 0);
     const movementJson = (m) => m;
 
-    function statusBody(i) {
+    function statusBody(i, id) {
         return {
+            books: id && i.state && i.state.consentAt ? fin.listBooks(id) : [],
             enabled: i.enabled, active: i.active, paused: i.paused, pausedSince: i.state ? i.state.pausedSince : '', daysLeft: daysLeft(i.state), consent: !!(i.state && i.state.consentAt), consentAt: i.state ? i.state.consentAt : '',
             currency: (i.state && i.state.currency) || 'MXN', provider: null, // (sin negocio que lo ofrezca: la página ya no pone «Lo ofrece …»)
             categories: { expense: ef.EXPENSE_CATEGORIES, income: ef.INCOME_CATEGORIES }, accounts: ef.ACCOUNTS,
             limits: { note: ef.NOTE_MAX, goalName: ef.GOAL_NAME_MAX, goals: ef.MAX_GOALS, items: ef.MAX_ITEMS, itemName: ef.ITEM_NAME_MAX, receipts: ef.MAX_RECEIPTS, movements: ef.MAX_MOVEMENTS, receiptBytes: ef.RECEIPT_MAX_BYTES, keepDays: ef.PAUSE_KEEP_DAYS },
         };
     }
-    app.get('/api/public/mi/fin/status', ...mid({ consent: false }), (req, res) => res.json(statusBody(req.fin)));
+    app.get('/api/public/mi/fin/status', ...mid({ consent: false }), (req, res) => res.json(statusBody(req.fin, personId(req))));
     // Aceptar el aviso (el texto lo publica Daniel después de revisarlo con su abogado): se guarda cuándo, qué versión y la moneda (MXN: es un servicio de SGN, sin plan de negocio de por medio)
     app.post('/api/public/mi/fin/consent', ...midWrite({ consent: false }), (req, res) => {
         if (!req.body || req.body.accept !== true) return bad(res, 'CONSENT');
         const state = req.fin.state && req.fin.state.consentAt ? req.fin.state : fin.acceptConsent(personId(req), 'MXN');
-        res.json(statusBody({ ...req.fin, state }));
+        res.json(statusBody({ ...req.fin, state }, personId(req)));
     });
 
     // ---- resumen del mes ----
     app.get('/api/public/mi/fin/summary', ...mid(), (req, res) => {
         const month = ef.readMonth(req.query.month);
-        res.json({ ...fin.summary(personId(req), month), currency: req.fin.state.currency });
+        res.json({ ...fin.summary(personId(req), month, ef.readBookView(req.query.book)), currency: req.fin.state.currency });
     });
 
     // ---- últimos meses para el gráfico del Resumen (solo lectura; misma puerta y mismo límite que el resumen) ----
     app.get('/api/public/mi/fin/trend', ...mid(), (req, res) => {
         const to = ef.readTrendTo(req.query.to);
         const count = ef.readTrendMonths(req.query.months);
-        res.json({ ...fin.trend(personId(req), to, count), currency: req.fin.state.currency });
+        res.json({ ...fin.trend(personId(req), to, count, ef.readBookView(req.query.book)), currency: req.fin.state.currency });
     });
 
     // ---- movimientos ----
     app.get('/api/public/mi/fin/movements', ...mid(), (req, res) => {
         const month = ef.readMonthOrAll(req.query.month);
         const range = ef.readRange(req.query.from, req.query.to); // «from» y «to» (un día o un periodo) mandan sobre «month»
-        res.json({ month: range ? '' : month, ...fin.listMovements(personId(req), month, { limit: req.query.limit, offset: req.query.offset, kind: ef.readKindFilter(req.query.kind), range }) });
+        res.json({ month: range ? '' : month, ...fin.listMovements(personId(req), month, { limit: req.query.limit, offset: req.query.offset, kind: ef.readKindFilter(req.query.kind), range, book: ef.readBookView(req.query.book) }) });
     });
 
     // ---- un periodo por días (quincena, mes o año) para Análisis y Mis movimientos ----
     app.get('/api/public/mi/fin/days', ...mid(), (req, res) => {
         const range = ef.readRange(req.query.from, req.query.to);
         if (!range) return bad(res, 'DATE');
-        res.json({ ...fin.periodTotals(personId(req), range), currency: req.fin.state.currency });
+        res.json({ ...fin.periodTotals(personId(req), range, ef.readBookView(req.query.book)), currency: req.fin.state.currency });
     });
     app.post('/api/public/mi/fin/movements', ...midWrite(), (req, res) => {
-        const parsed = ef.readMovement(req.body);
+        const book = ef.readBookId((req.body || {}).book);
+        if (book < 0) return bad(res, 'BOOK');
+        const parsed = ef.readMovement(req.body, { biz: book > 0 });
         if (parsed.code) return bad(res, parsed.code);
-        const f = parsed.fields;
+        const f = { ...parsed.fields, book };
         const already = fin.findByUid(personId(req), f.uid);
         if (already) return res.json({ movement: movementJson(already), already: true }); // la misma captura enviada otra vez (sin internet): no se duplica
+        if (!fin.hasBook(personId(req), book)) return bad(res, 'BOOK'); // el libro ya no existe
         if (!(req.body || {}).force) {
             const suspect = fin.findSuspect(personId(req), f);
             if (suspect) return bad(res, 'DUPLICATE_SUSPECT', 409, { existing: movementJson(suspect) });
@@ -116,15 +120,18 @@ module.exports = function registerEndFinanceRoutes(app, deps) {
         const cur = fin.getMovement(personId(req), idOf(req.params.id));
         if (!cur) return bad(res, 'NOT_FOUND', 404);
         if (cur.item) return bad(res, 'LINKED', 409);
+        if (cur.pair) return bad(res, 'PAIR', 409);
         const b = req.body && typeof req.body === 'object' ? req.body : {};
+        const book = b.book === undefined ? cur.book : ef.readBookId(b.book);
+        if (book < 0 || !fin.hasBook(personId(req), book)) return bad(res, 'BOOK');
         // lo que no viene se queda como estaba; todo se vuelve a revisar completo
         const merged = {
             uid: cur.uid, kind: b.kind !== undefined ? b.kind : cur.kind, amount: b.amount !== undefined ? b.amount : ef.centsText(cur.amountCents), category: b.category !== undefined ? b.category : cur.category,
             account: b.account !== undefined ? b.account : cur.account, date: b.date !== undefined ? b.date : cur.date, note: b.note !== undefined ? b.note : cur.note,
         };
-        const parsed = ef.readMovement(merged, { nowMs: Date.now() });
+        const parsed = ef.readMovement(merged, { nowMs: Date.now(), biz: book > 0 });
         if (parsed.code) return bad(res, parsed.code);
-        const out = fin.updateMovement(personId(req), cur.id, parsed.fields);
+        const out = fin.updateMovement(personId(req), cur.id, { ...parsed.fields, book });
         if (out.error) return bad(res, out.error, 404);
         res.json({ movement: movementJson(out.movement) });
     });
@@ -133,6 +140,35 @@ module.exports = function registerEndFinanceRoutes(app, deps) {
         const out = fin.deleteMovement(personId(req), idOf(req.params.id));
         if (out.error) return bad(res, out.error, 404);
         res.json({ ok: true });
+    });
+
+    // ---- «Mis libros» y «Pasar entre libros» (2026-12-26) ----
+    app.post('/api/public/mi/fin/books', ...midWrite(), (req, res) => {
+        const parsed = ef.readBook(req.body);
+        if (parsed.code) return bad(res, parsed.code);
+        const out = fin.createBook(personId(req), parsed.fields);
+        if (out.error) return bad(res, out.error, 409);
+        res.status(201).json(out);
+    });
+    app.put('/api/public/mi/fin/books/:id', ...midWrite(), (req, res) => {
+        const parsed = ef.readBook(req.body, { partial: true });
+        if (parsed.code) return bad(res, parsed.code);
+        if (!Object.keys(parsed.fields).length) return bad(res, 'NOTHING');
+        const out = fin.updateBook(personId(req), idOf(req.params.id), parsed.fields);
+        if (out.error) return bad(res, out.error, out.error === 'NOT_FOUND' ? 404 : 409);
+        res.json(out);
+    });
+    app.delete('/api/public/mi/fin/books/:id', ...read, writeLimiter, gate(), (req, res) => {
+        const out = fin.deleteBook(personId(req), idOf(req.params.id));
+        if (out.error) return bad(res, out.error, 404);
+        res.json(out);
+    });
+    app.post('/api/public/mi/fin/transfers', ...midWrite(), (req, res) => {
+        const parsed = ef.readTransfer(req.body);
+        if (parsed.code) return bad(res, parsed.code);
+        const out = fin.createTransfer(personId(req), parsed.fields);
+        if (out.error) return bad(res, out.error, 409);
+        res.status(out.already ? 200 : 201).json({ ok: true, already: !!out.already });
     });
 
     // ---- «necesario o gusto» de un gasto y «Mi reparto» (2026-12-26) ----
@@ -265,7 +301,7 @@ module.exports = function registerEndFinanceRoutes(app, deps) {
     app.get('/api/public/mi/fin/export', ...read, exportLimiter, (req, res) => {
         const lang = String(req.query.lang || '').toLowerCase().startsWith('en') ? 'en' : 'es';
         res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="${lang === 'en' ? 'my-movements' : 'mis-movimientos'}.csv"`, 'X-Content-Type-Options': 'nosniff' });
-        res.send(ef.buildCsv(fin.allMovements(personId(req)), lang));
+        res.send(ef.buildCsv(fin.allMovements(personId(req)), lang, fin.listBooks(personId(req))));
     });
 
     // ---- borrar TODOS mis datos de Finanzas (movimientos, tickets, presupuesto, metas y el aviso aceptado). Pide el PIN. Se permite SIEMPRE con sesión: con el servicio en pausa, con el interruptor global apagado y sin negocio que lo ofrezca (Pulido de Mi cartera). ----

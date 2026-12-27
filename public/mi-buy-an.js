@@ -86,7 +86,7 @@ window.MiBuyAn = function MiBuyAn(H, K) {
     // los topes de necesario y de gustos salen de «Mi reparto»: sobre lo que dijo que gana o, si no, los ingresos anotados en el mes
     function caps() {
         const s = K.sum(); if (!s || !s.split) return null;
-        const base = s.split.incomeCents || s.incomeCents; if (!base) return null;
+        const base = s.split.incomeCents || (s.myIncomeCents === undefined ? s.incomeCents : s.myIncomeCents); // lo de su libro Personal: las ventas de un negocio no son lo que gana if (!base) return null;
         return { need: Math.round((base * s.split.need) / 100), want: Math.round((base * s.split.want) / 100) };
     }
     // «llantas» encuentra «Balanceo de llantas»: manda la primera palabra que cuenta

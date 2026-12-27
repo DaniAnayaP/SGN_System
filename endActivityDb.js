@@ -138,7 +138,7 @@ module.exports = function createEndActivityDb(db) {
     const evSource = (id, type, svc, cat, evCat, gate, pred, target) => ({ id, type, svc, cat, fmt: 'A', gate: gate || undefined, from: 'ec_person_events', base: `person_id = ? AND kind IN (${eventIn(evCat, pred)})`, baseArgs: (p) => [p], ts: 'created_at', key: "('ev:' || id)",
         select: 'id, kind, params', map: (r) => ({ kind: r.kind, attn: false, target: { service: target || svc || cat }, params: parseJson(r.params) }) });
     const SOURCES = [
-        { id: 'fin_mov', type: 'sv', svc: 'fin', cat: 'fin', fmt: 'A', from: 'ec_fin_movements', base: 'person_id = ? AND space_id IS NULL', baseArgs: (p) => [p], ts: 'created_at', key: "('fin:' || id)",
+        { id: 'fin_mov', type: 'sv', svc: 'fin', cat: 'fin', fmt: 'A', from: 'ec_fin_movements', base: "person_id = ? AND space_id IS NULL AND pair_id = ''", baseArgs: (p) => [p], ts: 'created_at', key: "('fin:' || id)",
             select: 'id, kind, amount_cents, category, account, note, occurred_on, has_receipt',
             map: (r) => ({ kind: r.kind === 'income' ? 'fin_income' : 'fin_expense', amountCents: r.amount_cents, attn: false, target: { service: 'fin' }, params: { category: r.category, account: r.account, note: r.note || '', date: r.occurred_on, receipt: !!r.has_receipt } }) },
         { id: 'fin_goal', type: 'sv', svc: 'fin', cat: 'fin', fmt: 'A', from: 'ec_fin_goals', base: 'person_id = ? AND space_id IS NULL', baseArgs: (p) => [p], ts: 'created_at', key: "('fing:' || id)",

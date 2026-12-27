@@ -509,7 +509,7 @@ window.MiSpace = function MiSpace(H) {
     async function loadMovable() {
         try {
             const all = [];
-            for (const mo of [monthOf(0), monthOf(-1)]) { const out = await H.api('GET', `/fin/movements?month=${mo}&limit=100`); (out.movements || []).forEach((x) => { if (x.kind === 'expense' && !x.hasReceipt) all.push(x); }); }
+            for (const mo of [monthOf(0), monthOf(-1)]) { const out = await H.api('GET', `/fin/movements?month=${mo}&limit=100`); (out.movements || []).forEach((x) => { if (x.kind === 'expense' && !x.hasReceipt && !x.pair && !x.book) all.push(x); }); }
             if (P.f && S.modal && S.modal.type === 'sp-movein') { P.f.items = all.sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 40); H.render(); }
         } catch (e) { if (!bad(e) && P.f) { P.f.items = []; P.f.error = errMsg(e); H.render(); } }
     }

@@ -22,7 +22,7 @@ const SERVICES = {
     },
     finance: {
         item: 'saas-db-finance',
-        tables: ['ec_fin_state', 'ec_fin_movements', 'ec_fin_receipts', 'ec_fin_budgets', 'ec_fin_goals'],
+        tables: ['ec_fin_state', 'ec_fin_books', 'ec_fin_movements', 'ec_fin_receipts', 'ec_fin_budgets', 'ec_fin_goals'],
     },
     invoices: {
         item: 'saas-db-invoices',

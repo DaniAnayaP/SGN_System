@@ -29,7 +29,20 @@ const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 const oneLine = (raw) => String(raw == null ? '' : raw).replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim();
 const chars = (text) => Array.from(text).length;
-const categoriesOf = (kind) => (kind === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES);
+// «Mis libros» (Daniel, 2026-12-26): «Personal» es el libro 0 y no tiene fila. Cada libro aparte (oficio, comercio, emprendimiento, empresa o empleo) usa SUS categorías, y con ellas cada gasto queda clasificado solo:
+// costo de lo vendido, gasto de operación, gasto administrativo o financiero. «Pasar entre libros» crea dos movimientos ligados (move_out / move_in) que no cuentan como ingreso ni gasto en «Todo junto».
+const BOOK_KINDS = ['trade', 'commerce', 'venture', 'company', 'job'];
+const BOOK_NAME_MAX = 24;
+const MAX_BOOKS = 10;
+const BIZ_CLASS = Object.freeze({ merch: 'cost', rent: 'oper', payroll: 'oper', utilities: 'oper', shipping: 'oper', ads: 'oper', other_oper: 'oper', accounting: 'admin', office: 'admin', taxes: 'admin', interest: 'fin' });
+const BIZ_EXPENSE = Object.keys(BIZ_CLASS);
+const BIZ_INCOME = ['sales', 'salary', 'extra', 'other_inc'];
+const MOVE_CATEGORIES = { expense: 'move_out', income: 'move_in' };   // solo las crea el servidor, de dos en dos
+const categoriesOf = (kind, biz) => (kind === 'income' ? (biz ? BIZ_INCOME : INCOME_CATEGORIES) : (biz ? BIZ_EXPENSE : EXPENSE_CATEGORIES));
+// El libro que pide la pantalla: vacío = Personal (0); algo raro = -1
+const readBookId = (raw) => (raw === undefined || raw === null || raw === '' ? 0 : /^\d{1,12}$/.test(String(raw)) ? Number(raw) : -1);
+// El libro que se quiere VER: 'all' (todo junto) o su número
+const readBookView = (raw) => (/^\d{1,12}$/.test(String(raw)) ? Number(raw) : 'all');
 
 // ¿Parece un número de tarjeta o de cuenta? 13 o más dígitos seguidos (tarjetas 13-19, CLABE 18), aunque vengan con espacios o guiones entre grupos. Se rechaza el texto entero, sin importar si cuadra el dígito de control.
 function looksLikeCardNumber(text) {
@@ -69,7 +82,7 @@ function dateInRange(date, nowMs = Date.now()) {
 }
 
 // Lo que se guarda de un movimiento. input = lo que mandó la pantalla; partial = en una edición solo se revisa lo que venía. → { fields } o { code }
-function readMovement(input, { partial = false, nowMs = Date.now() } = {}) {
+function readMovement(input, { partial = false, nowMs = Date.now(), biz = false } = {}) {
     const b = input && typeof input === 'object' ? input : {};
     const out = {};
     const need = (key) => !partial || b[key] !== undefined;
@@ -81,8 +94,8 @@ function readMovement(input, { partial = false, nowMs = Date.now() } = {}) {
     if (need('amount')) { const cents = parseAmount(b.amount); if (cents === null) return { code: 'AMOUNT' }; out.amountCents = cents; }
     if (need('category')) {
         const kind = out.kind || b.kind;
-        if (typeof b.category !== 'string' || (kind && !categoriesOf(kind).includes(b.category))) return { code: 'CATEGORY' };
-        if (!kind && !EXPENSE_CATEGORIES.includes(b.category) && !INCOME_CATEGORIES.includes(b.category)) return { code: 'CATEGORY' };
+        if (typeof b.category !== 'string' || (kind && !categoriesOf(kind, biz).includes(b.category))) return { code: 'CATEGORY' };
+        if (!kind && !categoriesOf('expense', biz).includes(b.category) && !categoriesOf('income', biz).includes(b.category)) return { code: 'CATEGORY' };
         out.category = b.category;
     }
     if (need('account')) { if (!ACCOUNTS.includes(b.account)) return { code: 'ACCOUNT' }; out.account = b.account; }
@@ -95,6 +108,40 @@ function readMovement(input, { partial = false, nowMs = Date.now() } = {}) {
         out.note = note;
     } else if (!partial) out.note = '';
     return { fields: out };
+}
+
+// Un libro aparte: su nombre y de qué es. → { fields } o { code }
+function readBook(input, { partial = false } = {}) {
+    const b = input && typeof input === 'object' ? input : {};
+    const out = {};
+    if (!partial || b.name !== undefined) {
+        if (typeof b.name !== 'string') return { code: 'BOOK_NAME' };
+        const name = oneLine(b.name);
+        if (!name || chars(name) > BOOK_NAME_MAX) return { code: 'BOOK_NAME' };
+        if (looksLikeCardNumber(b.name)) return { code: 'CARD_NUMBER' };
+        out.name = name;
+    }
+    if (!partial || b.kind !== undefined) { if (!BOOK_KINDS.includes(b.kind)) return { code: 'BOOK_KIND' }; out.kind = b.kind; }
+    return { fields: out };
+}
+// «Pasar entre libros»: cuánto, de cuál a cuál (distintos), cómo pasó (efectivo o débito) y cuándo. → { fields } o { code }
+function readTransfer(input, { nowMs = Date.now() } = {}) {
+    const b = input && typeof input === 'object' ? input : {};
+    if (typeof b.uid !== 'string' || !UID_RE.test(b.uid)) return { code: 'UID' };
+    const from = readBookId(b.from); const to = readBookId(b.to);
+    if (from < 0 || to < 0) return { code: 'BOOK' };
+    if (from === to) return { code: 'BOOK_SAME' };
+    const cents = parseAmount(b.amount); if (cents === null) return { code: 'AMOUNT' };
+    if (!['cash', 'debit'].includes(b.account)) return { code: 'ACCOUNT' };
+    if (typeof b.date !== 'string' || !dateInRange(b.date, nowMs)) return { code: 'DATE' };
+    let note = '';
+    if (b.note !== undefined) {
+        if (typeof b.note !== 'string') return { code: 'NOTE' };
+        note = oneLine(b.note);
+        if (chars(note) > NOTE_MAX) return { code: 'NOTE' };
+        if (looksLikeCardNumber(b.note)) return { code: 'CARD_NUMBER' };
+    }
+    return { fields: { uid: b.uid, from, to, amountCents: cents, account: b.account, date: b.date, note } };
 }
 
 // El tope de un mes para una categoría de GASTO. amount vacío o cero = quitar el tope. → { category, cents|null } o { code }
@@ -266,16 +313,20 @@ function csvCell(value) {
 }
 const centsText = (cents) => `${Math.floor(cents / 100)}.${String(cents % 100).padStart(2, '0')}`;
 const CSV_HEADERS = {
-    es: ['Fecha', 'Tipo', 'Monto', 'Categoría', 'Cuenta', 'Nota', 'Con ticket'],
-    en: ['Date', 'Type', 'Amount', 'Category', 'Account', 'Note', 'With receipt'],
+    es: ['Fecha', 'Tipo', 'Monto', 'Categoría', 'Cuenta', 'Nota', 'Con ticket', 'Libro', 'Clase'],
+    en: ['Date', 'Type', 'Amount', 'Category', 'Account', 'Note', 'With receipt', 'Book', 'Class'],
 };
 const CSV_WORDS = {
     es: { debt_pay: 'Pago de deuda', invest: 'Inversión', loan_back: 'Préstamo cobrado', invest_out: 'Inversión retirada', debt: 'Deuda', loan_in: 'Préstamo adquirido', loan_out: 'Préstamo ofrecido', expense: 'Egreso', income: 'Ingreso', yes: 'Sí', no: 'No', cash: 'Efectivo', debit: 'Débito', credit: 'Crédito',
         food: 'Mi súper', eating_out: 'Comida hecha', transport: 'Transporte', home: 'Casa y servicios', health: 'Salud', fun: 'Diversión', clothes: 'Ropa y cuidado', education: 'Educación', other_exp: 'Otros egresos',
-        salary: 'Sueldo o quincena', extra: 'Ingreso extra', other_inc: 'Otros ingresos' },
+        salary: 'Sueldo o quincena', extra: 'Ingreso extra', other_inc: 'Otros ingresos',
+        sales: 'Ventas o trabajos', merch: 'Mercancía y material', rent: 'Renta', payroll: 'Sueldos', utilities: 'Luz, agua e internet', shipping: 'Transporte y envíos', ads: 'Publicidad', other_oper: 'Otros de operación', accounting: 'Contador y trámites', office: 'Papelería y oficina', taxes: 'Impuestos', interest: 'Intereses y comisiones', move_out: 'Pasa a otro libro', move_in: 'Viene de otro libro',
+        me: 'Personal', cost: 'Costo de lo vendido', oper: 'Gasto de operación', admin: 'Gasto administrativo', fin: 'Financiero', need: 'Necesario', want: 'Gusto' },
     en: { debt_pay: 'Debt payment', invest: 'Investment', loan_back: 'Loan collected', invest_out: 'Investment withdrawn', debt: 'Debt', loan_in: 'Loan taken', loan_out: 'Loan given', expense: 'Expense', income: 'Income', yes: 'Yes', no: 'No', cash: 'Cash', debit: 'Debit', credit: 'Credit',
         food: 'Groceries', eating_out: 'Ready-made food', transport: 'Transport', home: 'Home and bills', health: 'Health', fun: 'Fun', clothes: 'Clothes and care', education: 'Education', other_exp: 'Other expenses',
-        salary: 'Salary or paycheck', extra: 'Extra income', other_inc: 'Other income' },
+        salary: 'Salary or paycheck', extra: 'Extra income', other_inc: 'Other income',
+        sales: 'Sales or jobs', merch: 'Merchandise and supplies', rent: 'Rent', payroll: 'Payroll', utilities: 'Power, water and internet', shipping: 'Transport and shipping', ads: 'Advertising', other_oper: 'Other operating', accounting: 'Accountant and paperwork', office: 'Office supplies', taxes: 'Taxes', interest: 'Interest and fees', move_out: 'Moved to another book', move_in: 'Came from another book',
+        me: 'Personal', cost: 'Cost of goods sold', oper: 'Operating expense', admin: 'Administrative expense', fin: 'Financial', need: 'Need', want: 'Treat' },
 };
 const CSV_ITEM_HEADERS = {
     es: ['Tipo', 'Nombre', 'Con quién', 'Monto original', 'Pagado, cobrado o retirado', 'Pendiente', 'Valor actual', 'Fecha de inicio', 'Vence', 'Nota'],
@@ -292,18 +343,21 @@ function buildItemsCsv(items, lang) {
     }
     return `\uFEFF${lines.join('\r\n')}\r\n`;
 }
-function buildCsv(rows, lang) {
+function buildCsv(rows, lang, books = []) {
     const L = lang === 'en' ? 'en' : 'es';
     const w = CSV_WORDS[L];
     const lines = [CSV_HEADERS[L].map(csvCell).join(',')];
+    const names = new Map(books.map((b) => [b.id, b.name]));
     for (const r of rows) {
-        lines.push([r.date, w[r.kind], centsText(r.amountCents), w[r.category] || r.category, w[r.account] || r.account, r.note, r.hasReceipt ? w.yes : w.no].map(csvCell).join(','));
+        const cls = BIZ_CLASS[r.category] || r.need || '';
+        lines.push([r.date, w[r.kind], centsText(r.amountCents), w[r.category] || r.category, w[r.account] || r.account, r.note, r.hasReceipt ? w.yes : w.no, r.book ? names.get(r.book) || '' : w.me, cls ? w[cls] : ''].map(csvCell).join(','));
     }
     return `﻿${lines.join('\r\n')}\r\n`;
 }
 
 module.exports = {
     EXPENSE_CATEGORIES, INCOME_CATEGORIES, ACCOUNTS, KINDS, NOTE_MAX, GOAL_NAME_MAX, MAX_MOVEMENTS, MAX_RECEIPTS, MAX_GOALS, AMOUNT_MAX_CENTS, RECEIPT_MAX_BYTES, RECEIPT_SIDE, PAUSE_KEEP_DAYS, PAGE_SIZE_MAX, CONSENT_VERSION,
+    BOOK_KINDS, BOOK_NAME_MAX, MAX_BOOKS, BIZ_CLASS, BIZ_EXPENSE, BIZ_INCOME, MOVE_CATEGORIES, readBookId, readBookView, readBook, readTransfer,
     NEEDS, NEED_CATEGORIES, needOf, SPLIT_DEFAULT, readSplit, UID_RE, oneLine, chars, categoriesOf, looksLikeCardNumber, parseAmount, todayUtc, dateInRange, readMovement, readBudget, readBudgets, readRange, RANGE_MAX_DAYS, readGoal, readMonth,readMonthOrAll, readKindFilter, TREND_MIN, TREND_MAX, TREND_DEFAULT, readTrendMonths, readTrendTo, monthShift, trendMonths, parseReceipt, csvCell, centsText, buildCsv,
     CSV_WORDS, ITEM_KINDS, ITEM_ROLES, ROLE_MOVEMENT, LINKED_EXPENSE, LINKED_INCOME, ITEM_NAME_MAX, ITEM_WHO_MAX, MAX_ITEMS, readItem, readItemEvent, buildItemsCsv,
 };

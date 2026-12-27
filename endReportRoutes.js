@@ -41,9 +41,12 @@ const BUILD = {
     finance({ endFinance }, pid, { L, words }) {
         if (!endFinance) return null;
         const f = ef.CSV_WORDS[L];
-        return { rows: endFinance.allMovements(pid).map((m) => row({ d: day(m.date) }, m.kind, {
+        const names = new Map(endFinance.listBooks(pid).map((b) => [b.id, b.name]));
+        const all = endFinance.allMovements(pid).filter((m) => !(m.pair && m.kind === 'income')); // lo pasado entre libros sale una sola vez, y no suma como ingreso ni gasto
+        return { rows: all.map((m) => row({ d: day(m.date) }, m.kind, {
             kind: f[m.kind] || m.kind, category: f[m.category] || m.category, account: f[m.account] || m.account, note: clip(m.note),
-            in: m.kind === 'income' ? m.amountCents : null, out: m.kind === 'expense' ? m.amountCents : null, receipt: m.hasReceipt ? words.yes : words.no,
+            in: !m.pair && m.kind === 'income' ? m.amountCents : null, out: !m.pair && m.kind === 'expense' ? m.amountCents : null, receipt: m.hasReceipt ? words.yes : words.no,
+            book: m.book ? names.get(m.book) || '' : f.me, moved: m.pair ? m.amountCents : null,
         }, { receipt: !!m.hasReceipt })), kinds: [{ id: 'income', label: words.income }, { id: 'expense', label: words.expense }] };
     },
     invoices({ endInvoices }, pid, { L, today }) {
