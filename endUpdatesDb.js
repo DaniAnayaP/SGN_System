@@ -1631,6 +1631,18 @@ const SEEDS = [
             en: ["You choose when and where you get it.", "The address is saved once, in My places.", "The business learns about new orders in its bell."],
         },
     },
+    {
+        key: 'perfil-finanzas-2026-12-26', authorizedAt: '2026-12-27T00:32:40Z', liveAt: '2026-12-27T00:38:40Z', scopes: ['app2'],
+        title: { es: "Finanzas: lo que llenas una vez ya está en tu cuenta, con recordatorio", en: "Finances: what you fill in once now lives in your account, with a reminder" },
+        what: {
+            es: "En Umbral, lo que se llena una sola vez de Finanzas ahora es parte de tu cuenta: entres por donde entres, se ve en Mi perfil y «Atrás» te regresa a donde estabas. Al empezar una prueba, si a ese servicio le faltan datos, sale «Completa tu perfil». En tu cuenta dice «Falta» y la campana te lo recuerda cada lunes, como tu presupuesto. Cierra la app y vuelve a abrirla.",
+            en: "In Umbral, what you fill in once for Finances is now part of your account: however you get there, it shows under My profile and “Back” returns you to where you were. When a trial starts and that service is missing details, you see “Complete your profile”. Your account says “Missing” and the bell reminds you every Monday, for example about your budget. Close the app and open it again.",
+        },
+        benefits: {
+            es: ["Todo tu perfil en un solo lugar.", "En tu cuenta se ve a qué servicio le falta algo.", "La campana te lo recuerda hasta que lo llenes."],
+            en: ["Your whole profile in one place.", "Your account shows which service is missing something.", "The bell reminds you until you fill it in."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
