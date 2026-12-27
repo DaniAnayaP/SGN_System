@@ -99,6 +99,13 @@ module.exports = function registerEndFinanceRoutes(app, deps) {
         if (!range) return bad(res, 'DATE');
         res.json({ ...fin.periodTotals(personId(req), range, ef.readBookView(req.query.book)), currency: req.fin.state.currency });
     });
+    // ---- estados financieros, cuentas T e indicadores de un periodo (parte 2) ----
+    app.get('/api/public/mi/fin/statements', ...mid(), (req, res) => {
+        const range = ef.readRange(req.query.from, req.query.to);
+        if (!range) return bad(res, 'DATE');
+        const today = ef.readRange(req.query.today, req.query.today) ? req.query.today : '';
+        res.json({ ...fin.statements(personId(req), range, ef.readBookView(req.query.book), today), currency: req.fin.state.currency });
+    });
     app.post('/api/public/mi/fin/movements', ...midWrite(), (req, res) => {
         const book = ef.readBookId((req.body || {}).book);
         if (book < 0) return bad(res, 'BOOK');
@@ -252,7 +259,9 @@ module.exports = function registerEndFinanceRoutes(app, deps) {
     app.post('/api/public/mi/fin/items', ...midWrite(), (req, res) => {
         const parsed = ef.readItem(req.body);
         if (parsed.code) return bad(res, parsed.code);
-        const out = fin.createItem(personId(req), parsed.fields);
+        const book = ef.readBookId((req.body || {}).book);
+        if (book < 0 || !fin.hasBook(personId(req), book)) return bad(res, 'BOOK');
+        const out = fin.createItem(personId(req), { ...parsed.fields, book });
         if (out.error) return bad(res, out.error, 409);
         res.status(201).json(out);
     });
@@ -264,6 +273,11 @@ module.exports = function registerEndFinanceRoutes(app, deps) {
     app.put('/api/public/mi/fin/items/:id', ...midWrite(), (req, res) => {
         const parsed = ef.readItem(req.body, { partial: true });
         if (parsed.code) return bad(res, parsed.code);
+        if ((req.body || {}).book !== undefined) {
+            const book = ef.readBookId(req.body.book);
+            if (book < 0 || !fin.hasBook(personId(req), book)) return bad(res, 'BOOK');
+            parsed.fields.book = book;
+        }
         if (!Object.keys(parsed.fields).length) return bad(res, 'NOTHING');
         const out = fin.updateItem(personId(req), idOf(req.params.id), parsed.fields);
         if (out.error) return bad(res, out.error, 404);

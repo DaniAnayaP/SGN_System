@@ -489,6 +489,35 @@ button.mi-pill { cursor: pointer; }
 .fc-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media (max-width: 22rem) { .fc-big { font-size: 2.15rem; } .fc-hero.s .fc-big { font-size: 1.8rem; } .fc-rl { font-size: .88rem; } }
 @media (prefers-reduced-motion: no-preference) { .fc-fl { transition: width .25s ease; } }
+/* ---- Estados financieros, cuentas T e indicadores (Finanzas, parte 2) ---- */
+.fst-tb { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.fst-tb th { text-align: left; font-weight: 600; padding: .34rem .5rem .34rem 0; border-top: 1px solid var(--mi-line); overflow-wrap: anywhere; }
+.fst-tb td { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 700; padding: .34rem 0; border-top: 1px solid var(--mi-line); }
+.fst-tb tr:first-child th, .fst-tb tr:first-child td { border-top: 0; }
+.fst-tb tr.sub th { padding-left: .8rem; font-weight: 500; color: var(--mi-muted); border-top: 0; }
+.fst-tb tr.sub td { font-weight: 500; color: var(--mi-muted); border-top: 0; }
+.fst-tb tr.sum th, .fst-tb tr.sum td { font-weight: 800; }
+.fst-tb tr.end th, .fst-tb tr.end td { border-top: 2px solid var(--mi-text); font-size: 1rem; }
+.fst-tt { margin: 0; text-align: center; font-weight: 800; padding-bottom: .3rem; border-bottom: 2px solid var(--mi-text); }
+.fst-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.fst-col { display: flex; flex-direction: column; gap: .3rem; padding: .4rem .55rem 0 0; min-width: 0; }
+.fst-col + .fst-col { border-left: 2px solid var(--mi-text); padding: .4rem 0 0 .55rem; }
+.fst-col h4 { margin: 0; font-size: .76rem; font-weight: 700; color: var(--mi-muted); }
+.fst-col p { margin: 0; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0 .4rem; font-size: .84rem; }
+.fst-col p span { min-width: 0; overflow-wrap: anywhere; }
+.fst-col p b { font-variant-numeric: tabular-nums; white-space: nowrap; margin-left: auto; }
+.fst-col .fst-sum { margin-top: auto; padding-top: .3rem; border-top: 1px solid var(--mi-line); font-weight: 800; }
+.fst-light { display: grid; grid-template-columns: .75rem minmax(0, 1fr) auto; gap: .2rem .6rem; align-items: center; padding: .45rem 0; border-top: 1px solid var(--mi-line); font-size: .92rem; font-weight: 700; }
+.fst-light:first-of-type { border-top: 0; }
+.fst-light i { width: .75rem; height: .75rem; border-radius: 50%; background: var(--fc-mu); }
+.fst-light.good i { background: var(--mi-ok); }
+.fst-light.warn i { background: var(--mi-warn); }
+.fst-light.bad i { background: var(--mi-bad); }
+.fst-light small { display: block; font-size: .76rem; font-weight: 500; color: var(--mi-muted); }
+.fst-light b { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 1rem; }
+.fst-light b em { display: block; font-style: normal; font-size: .72rem; font-weight: 700; color: var(--mi-muted); }
+.fst-aside { display: block; }
+@media (max-width: 22rem) { .fst-tb { font-size: .86rem; } .fst-col p { font-size: .8rem; } .fst-light { font-size: .86rem; } }
 
 /* «Acepto» (Privacidad y términos, Pieza 2): la pantalla «Antes de continuar» (casillas vacías, un botón principal) */
 .mi-legal-gate { display: grid; gap: .65rem; }
