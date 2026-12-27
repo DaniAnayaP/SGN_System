@@ -1643,6 +1643,18 @@ const SEEDS = [
             en: ["Your whole profile in one place.", "Your account shows which service is missing something.", "The bell reminds you until you fill it in."],
         },
     },
+    {
+        key: 'lista-tiendas-2026-12-26', authorizedAt: '2026-12-27T01:18:26Z', liveAt: '2026-12-27T01:41:26Z', scopes: ['app2'],
+        title: { es: "Tu lista te dice dónde comprarlo, y tu pedido avisa al teléfono", en: "Your list tells you where to buy it, and your order notifies your phone" },
+        what: {
+            es: "En Umbral, «Por comprar» ahora junta tu lista con las tiendas de tus aliados: cada cosa dice quién la vende y en cuánto, la agregas al carrito desde ahí y, si ya la pediste, te lo dice. Al marcar «Ya lo recibí» sale de tu lista. Los avisos de tu pedido (confirmado, listo, en camino) también pueden llegar a tu teléfono; escoge cuánto se ve en Cuenta › Notificaciones. Cierra la app y vuelve a abrirla.",
+            en: "In Umbral, “To buy” now joins your list with your allies’ stores: each item shows who sells it and for how much, you add it to the cart right there and, if you already ordered it, it tells you. When you tap “I got it” it leaves your list. Notices about your order (confirmed, ready, on the way) can also reach your phone; choose how much they show in Account › Notifications. Close the app and open it again.",
+        },
+        benefits: {
+            es: ["Ves dónde comprar cada cosa de tu lista.", "No la anotas dos veces.", "Te enteras cuando tu pedido está listo."],
+            en: ["See where to buy each item on your list.", "No need to note it twice.", "Know when your order is ready."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
