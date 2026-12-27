@@ -1691,6 +1691,18 @@ const SEEDS = [
             en: ["One shopping list for the home or the group.", "Everyone sees what is left in the shared account.", "What gets bought is recorded in the space by itself."],
         },
     },
+    {
+        key: 'finanzas-cuadre-2026-12-27', authorizedAt: '2026-12-27T22:36:00Z', liveAt: '2026-12-27T22:36:00Z', scopes: ['app2'],
+        title: { es: "Cuadra tu dinero: con cuánto empiezas, préstamos y aviso de tarjeta", en: "Match your money: what you start with, loans and card reminder" },
+        what: {
+            es: "En Umbral, Mi perfil › Finanzas trae «Con cuánto empiezo»: escribes lo que tienes hoy en efectivo y débito y tus saldos quedan iguales. Al registrar un préstamo, dinero que prestaste o una inversión, eliges si movió tu efectivo, tu débito o nada; un préstamo no cuenta como ingreso ni como gasto. Y la campana te avisa cuando se acerca la fecha de pago de una tarjeta, sin mostrar montos. Cierra la app y vuelve a abrirla.",
+            en: "In Umbral, My profile › Finances now has “What I start with”: write what you have today in cash and debit and your balances match. When you record a loan, money you lent or an investment, you choose whether it moved your cash, your debit or neither; a loan does not count as income or expense. And the bell warns you when a card payment date is coming, with no amounts. Close the app and open it again.",
+        },
+        benefits: {
+            es: ["Tus saldos cuadran con lo que de verdad tienes.", "Un préstamo mueve tu saldo sin hacerse pasar por sueldo ni por gasto.", "No se te pasa la fecha de pago de tu tarjeta."],
+            en: ["Your balances match what you really have.", "A loan moves your balance without posing as salary or expense.", "You do not miss your card payment date."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
