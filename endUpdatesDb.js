@@ -1655,6 +1655,18 @@ const SEEDS = [
             en: ["See where to buy each item on your list.", "No need to note it twice.", "Know when your order is ready."],
         },
     },
+    {
+        key: 'finanzas-libros-2026-12-26', authorizedAt: '2026-12-27T04:28:41Z', liveAt: '2026-12-27T04:28:41Z', scopes: ['app2'],
+        title: { es: "Separa tu dinero del de tu negocio: Finanzas ahora tiene libros", en: "Keep your money apart from your business: Finances now has books" },
+        what: {
+            es: "En Umbral, Finanzas ahora tiene libros: «Personal» y uno por cada oficio, comercio, emprendimiento, empresa o empleo. En el libro de tu negocio cada gasto se acomoda solo (costo, operación, administrativo o financiero) y ves tu utilidad. Con «Pasar» mueves dinero entre libros sin contarlo dos veces. Elige en la lista «Libro»; ahí mismo está «＋ Agregar libro», y también en Mi perfil › Finanzas. Cierra la app y vuelve a abrirla.",
+            en: "In Umbral, Finances now has books: “Personal” and one for each trade, shop, venture, company or job. In your business book every expense sorts itself (cost, operating, administrative or financial) and you see your profit. “Move” takes money between books without counting it twice. Pick from the “Book” list; “＋ Add a book” is right there, and also in My profile › Finances. Close the app and open it again.",
+        },
+        benefits: {
+            es: ["Tu casa y tu negocio ya no se revuelven.", "Ves la utilidad de tu negocio sin hacer cuentas.", "Lo que te llevas del negocio no se cuenta dos veces."],
+            en: ["Home and business no longer get mixed.", "See your business profit without doing the math.", "What you take from the business is not counted twice."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
