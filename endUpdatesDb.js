@@ -1856,6 +1856,18 @@ const SEEDS = [
             en: ["You see your budget before spending.", "You know what you would have left if you buy it.", "Compare your partners and outside stores in one step."],
         },
     },
+    {
+        key: 'umbral-compra-motivo-servicios-2026-12-28', authorizedAt: '2026-12-28T16:23:37Z', liveAt: '2026-12-28T16:38:33Z', scopes: ['app2'],
+        title: { es: "Compras: para qué es, y servicios y artículos en una sola compra", en: "Shopping: what it is for, and services and items in one purchase" },
+        what: {
+            es: "En Umbral, Finanzas personales › Compras › «Quiero comprar»: primero dices para qué es (se descompuso, se acabó, regalo…). Luego anotas cada servicio y cada artículo con su precio, escoges dónde (todo junto o cada cosa aparte) y ves con cuánto te quedas. Cuenta como una sola compra y se guarda el detalle. Cierra la app y vuelve a abrirla.",
+            en: "In Umbral, Personal finances › Shopping › “I want to buy”: first say what it is for (it broke, ran out, a gift…). Then add each service and item with its price, choose where (all together or each separately) and see what you would have left. It counts as one purchase and the detail is kept. Close the app and open it again.",
+        },
+        benefits: {
+            es: ["Sabes cuánto fue en servicios y cuánto en artículos.", "Un solo total contra tu presupuesto.", "Queda anotado por qué compraste."],
+            en: ["See how much went to services and how much to items.", "One total against your budget.", "The reason for buying stays on record."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
