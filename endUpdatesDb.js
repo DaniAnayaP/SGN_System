@@ -1868,6 +1868,18 @@ const SEEDS = [
             en: ["See how much went to services and how much to items.", "One total against your budget.", "The reason for buying stays on record."],
         },
     },
+    {
+        key: 'umbral-finanzas-resumen-2026-12-28', authorizedAt: '2026-12-28T17:31:11Z', liveAt: '2026-12-28T19:24:00Z', scopes: ['app2'],
+        title: { es: "Finanzas: de un vistazo cómo estás hoy y cómo llegas a fin de mes", en: "Finances: at a glance, where you are today and how you reach month end" },
+        what: {
+            es: "En Umbral, la tarjeta de Finanzas personales en Inicio y la pestaña «Resumen» de Análisis (antes «General») te dicen cuánto te quedará al cierre del mes o si no te alcanza, con lo que tienes hoy, lo que falta recibir, lo que falta pagar y lo que queda de tu presupuesto. Escoges verlo en «Línea» o en «Barra» y se queda como lo dejes. La primera vez te pide solo lo que falta. Cierra la app y vuelve a abrirla.",
+            en: "In Umbral, the Personal finances card on Home and the “Summary” tab of Analysis (formerly “Overview”) tell you how much you will have at month end, or whether it will not be enough, from what you have today, what is still to come in, what is still to pay and what is left of your budget. Choose “Line” or “Bar” and it stays the way you leave it. The first time it asks only for what is missing. Close the app and open it again.",
+        },
+        benefits: {
+            es: ["Ves a tiempo qué días te va a faltar dinero.", "No capturas nada dos veces.", "El ojito sigue tapando tus montos."],
+            en: ["See in time which days you will run short.", "Nothing is written down twice.", "The eye button still hides your amounts."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
