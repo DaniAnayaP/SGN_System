@@ -1703,6 +1703,18 @@ const SEEDS = [
             en: ["Your balances match what you really have.", "A loan moves your balance without posing as salary or expense.", "You do not miss your card payment date."],
         },
     },
+    {
+        key: 'finanzas-completas-2026-12-27', authorizedAt: '2026-12-28T00:09:00Z', liveAt: '2026-12-28T00:12:00Z', scopes: ['app2'],
+        title: { es: "Finanzas completas: análisis del grupo, mercancía, fiado y tarjetas", en: "Complete finances: group analysis, merchandise, credit sales and cards" },
+        what: {
+            es: "En Umbral, Compartido trae «Análisis»: lo que hay en la cuenta compartida, lo que pusiste, lo que te deben, resultados, balance, flujo, cuentas T y lo mínimo del mes del grupo. En tu negocio, el balance suma tu mercancía, y las ventas y compras fiadas cuentan al cobrarlas o pagarlas. Además: tus propios nombres en Mi reparto, lo que ya debías en cada tarjeta, «✓ Cuadrado» en Movimientos y atajos en Anotar.",
+            en: "In Umbral, Shared now has “Analysis”: what is in the shared account, what you put in, what you are owed, results, balance sheet, cash flow, T accounts and the group’s monthly minimum. In your business, the balance sheet adds your merchandise, and sales and purchases on credit count when collected or paid. Also: your own names in My split, what you already owed on each card, “✓ Checked” in Entries and shortcuts in Add.",
+        },
+        benefits: {
+            es: ["Ves el dinero del grupo igual de claro que el tuyo.", "El balance de tu negocio incluye lo que tienes para vender.", "Lo que vendes fiado cuenta como venta cuando te pagan.", "Tu reparto habla con tus palabras.", "Tus reportes ya no cuentan préstamos ni saldo inicial como ingreso o gasto."],
+            en: ["You see the group’s money as clearly as your own.", "Your business balance sheet includes what you have to sell.", "What you sell on credit counts as a sale when you are paid.", "Your split speaks in your own words.", "Your reports no longer count loans or starting balances as income or expense."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
