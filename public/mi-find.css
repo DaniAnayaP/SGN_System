@@ -196,3 +196,52 @@ button.fd-main { cursor: pointer; }
 .fd-keep svg { width: 1.15rem; height: 1.15rem; flex: 0 0 auto; }
 .fd-three button:focus-visible, .fd-store:focus-visible, .fd-fab:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
 .fd-photo .fc-link { justify-self: start; width: auto; }
+/* cuatro pasos: el motivo, y cada servicio o artículo con su precio */
+.fd-field { padding: 0 .9rem; }
+.fd-sub { margin: .1rem 0 -.35rem; font-size: .8rem; font-weight: 800; color: var(--mi-muted); }
+.fd-why { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+.fd-why button { display: grid; justify-items: center; align-content: center; gap: .35rem; min-width: 0; min-height: 4.8rem; padding: .55rem .2rem; border: 1px solid var(--mi-line); border-radius: 15px; background: var(--mi-card); color: var(--mi-text); font: inherit; font-size: .76rem; line-height: 1.2; font-weight: 800; text-align: center; overflow-wrap: anywhere; cursor: pointer; }
+.fd-why svg { width: 1.4rem; height: 1.4rem; color: var(--fin-on); }
+@media (max-width: 360px) { .fd-why { gap: .35rem; } .fd-why button { padding-inline: .05rem; font-size: .68rem; letter-spacing: -.01em; } }
+.fd-why button[aria-pressed="true"] { border-color: var(--fin-on); box-shadow: inset 0 0 0 1px var(--fin-on); background: color-mix(in srgb, var(--mi-primary) 10%, var(--mi-card)); }
+.fd-counts { margin: 0; font-size: .82rem; font-weight: 700; color: var(--mi-muted); text-align: center; }
+.fd-counts .fc-link { display: inline; width: auto; min-height: 0; margin: 0; padding: .25rem .1rem; font-size: .82rem; vertical-align: baseline; }
+.fd-reason { display: inline-flex; align-items: center; gap: .4rem; justify-self: start; max-width: 100%; min-width: 0; margin: 0; padding: .35rem .75rem; border-radius: 99px; background: color-mix(in srgb, var(--mi-primary) 12%, var(--mi-card)); color: var(--fin-on); font-size: .82rem; font-weight: 800; }
+.fd-reason svg { flex: 0 0 auto; width: 1rem; height: 1rem; }
+.fd-reason span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fd-edit { display: grid; grid-template-columns: minmax(0, 1fr); gap: .6rem; min-width: 0; }
+.fd-item { display: flex; align-items: center; gap: .3rem; min-width: 0; padding: 0 .5rem 0 0; border: 1px solid var(--mi-line); border-radius: 15px; background: var(--mi-card); }
+.fd-item-main { display: flex; align-items: center; gap: .7rem; flex: 1 1 auto; min-width: 0; padding: .6rem .3rem .6rem .7rem; border: 0; background: none; color: var(--mi-text); font: inherit; text-align: left; cursor: pointer; }
+button.fd-item { width: 100%; padding: .6rem .8rem .6rem .7rem; gap: .7rem; }
+.fd-item-main > i, .fd-item > i { display: grid; place-items: center; flex: 0 0 auto; width: 2.3rem; height: 2.3rem; overflow: hidden; border-radius: 11px; background: var(--mi-soft); color: var(--fin-on); font-style: normal; }
+.fd-item i svg { width: 1.15rem; height: 1.15rem; }
+.fd-item i img { width: 100%; height: 100%; object-fit: cover; }
+.fd-item span { display: grid; flex: 1 1 auto; min-width: 0; }
+.fd-item span b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; line-height: 1.25; }
+.fd-item span small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fd-item span small { color: var(--mi-muted); font-size: .76rem; font-weight: 700; }
+.fd-item em { flex: 0 0 auto; font-style: normal; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fd-item em.fd-chg { color: var(--fin-on); font-size: .8rem; }
+.fd-add { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+.fd-add button { display: flex; align-items: center; justify-content: center; gap: .35rem; min-width: 0; min-height: 2.7rem; border: 1.5px dashed var(--fin-on); border-radius: 13px; background: none; color: var(--fin-on); font: inherit; font-size: .85rem; font-weight: 800; cursor: pointer; }
+.fd-add svg { width: 1rem; height: 1rem; }
+.fd-tot { display: flex; align-items: center; justify-content: space-between; gap: .7rem; min-width: 0; margin: 0; }
+.fd-tot > span { display: grid; min-width: 0; }
+.fd-tot small { color: var(--mi-muted); font-size: .76rem; font-weight: 700; }
+.fd-tot em { flex: 0 0 auto; font-style: normal; font-size: 1.4rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.fd-lines { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; margin: 0; padding-block: .2rem; }
+.fd-lines > .fd-lbl { padding-top: .45rem; }
+.fd-lines > .fd-mline { margin: 0; padding: .5rem 0; border-top: 1px solid var(--mi-line); }
+.fd-ln { display: flex; align-items: center; justify-content: space-between; gap: .7rem; min-width: 0; min-height: 3rem; border-top: 1px solid var(--mi-line); }
+.fd-ln:first-child, .fd-lines > .fd-lbl + .fd-ln { border-top: 0; }
+.fd-ln > img { flex: 0 0 auto; width: 2.3rem; height: 2.3rem; border-radius: 10px; object-fit: cover; }
+.fd-ln > span { display: grid; flex: 1 1 auto; min-width: 0; }
+.fd-ln > span b { overflow-wrap: anywhere; font-weight: 700; }
+.fd-ln > span small { overflow: hidden; color: var(--mi-muted); font-size: .76rem; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.fd-ln em { flex: 0 0 auto; font-style: normal; font-weight: 800; font-variant-numeric: tabular-nums; }
+.fd-ln > input { flex: 0 0 auto; width: 7.2rem; min-height: 2.5rem; padding: 0 .6rem; border: 1px solid var(--mi-line); border-radius: 11px; background: var(--mi-bg); color: var(--mi-text); font: inherit; font-size: 1rem; text-align: right; }
+.fd-ln.tot em { font-size: 1.25rem; }
+.fd-why button:focus-visible, .fd-item-main:focus-visible, .fd-add button:focus-visible, .fd-ln > input:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+
+/* El texto gris de ejemplo va del tamaño de lo demás (Daniel, 2026-12-28: «el tamaño de letra no va acorde al diseño»; quien quiera todo más grande usa A+). La caja sigue en 16 px: con menos, el iPhone hace zoom solo al tocarla. */
+input[id^="mi-find-"]::placeholder { font-size: .84rem; font-weight: 500; }

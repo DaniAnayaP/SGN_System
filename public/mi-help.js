@@ -536,6 +536,8 @@ Object.assign(BY_ACT, { 'sp-ana': 'sp_ana', 'sp-range': 'sp_range', 'sp-step': '
 // «Compras» (2026-12-27): el buscador, las categorías y antes de decidir (sus textos m_buy_f_* están en mi-find.js)
 ['buy-f-new', 'buy-f-cat', 'buy-f-tab', 'buy-f-next', 'buy-f-catopen', 'buy-f-pick', 'buy-f-src', 'buy-f-own', 'buy-f-when', 'buy-f-now', 'buy-f-save', 'buy-f-qminus', 'buy-f-qplus', 'buy-f-web', 'buy-f-got', 'buy-f-del', 'buy-f-seenweb'].forEach((a) => { BY_ACT[a] = a.replace(/-/g, '_'); });
 BY_ACT['buy-s-now'] = 'buy_s_send';
+['buy-f-why', 'buy-f-needflip', 'buy-f-add', 'buy-f-edit', 'buy-f-rm', 'buy-f-kind', 'buy-f-mode', 'buy-f-line', 'buy-f-whenopen'].forEach((a) => { BY_ACT[a] = a.replace(/-/g, '_'); }); // el motivo y cada servicio o artículo (mi-find.js)
+['buy-f-needflip', 'buy-f-add', 'buy-f-edit', 'buy-f-kind', 'buy-f-mode', 'buy-f-line', 'buy-f-whenopen'].forEach((a) => NAV.add(a));
 ['buy-f-photo', 'buy-f-image', 'buy-f-photo-clear', 'buy-f-again', 'buy-f-link', 'buy-f-paste', 'buy-f-nolink', 'buy-f-allies', 'buy-now', 'buy-to-cart', 'buy-open-cart'].forEach((a) => { BY_ACT[a] = a.replace(/-/g, '_'); }); // foto, compras pasadas y el enlace de los pasos (mi-find.js)
 ['buy-todo-open', 'buy-todo-more', 'buy-todo-back', 'buy-todo-add', 'buy-todo-view', 'buy-todo-no', 'buy-todo-undo', 'buy-todo-place', 'buy-todo-save', 'buy-todo-none', 'buy-todo-reopen'].forEach((a) => { BY_ACT[a] = a.replace(/-/g, '_'); }); // «Por completar» (mi-buy.js)
 ['buy-todo-open', 'buy-todo-more', 'buy-todo-back'].forEach((a) => NAV.add(a));

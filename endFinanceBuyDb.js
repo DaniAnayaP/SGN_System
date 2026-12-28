@@ -69,6 +69,10 @@ module.exports = function createEndFinanceBuyDb(db, { crypto: override } = {}) {
     if (!hasCol('ec_fin_wants', 'photo')) db.exec("ALTER TABLE ec_fin_wants ADD COLUMN photo TEXT NOT NULL DEFAULT ''");
     // dónde piensa comprarlo (Daniel, 2026-12-28: «¿ya sabes dónde comprar?»)
     if (!hasCol('ec_fin_wants', 'store')) db.exec("ALTER TABLE ec_fin_wants ADD COLUMN store TEXT NOT NULL DEFAULT ''");
+    // lo que va dentro de una compra: para qué es y cada servicio o artículo (Daniel, 2026-12-28). Es UNA compra con un total; esto es el detalle
+    if (!hasCol('ec_fin_wants', 'detail')) db.exec("ALTER TABLE ec_fin_wants ADD COLUMN detail TEXT NOT NULL DEFAULT ''");
+    if (!hasCol('ec_fin_buys', 'detail')) db.exec("ALTER TABLE ec_fin_buys ADD COLUMN detail TEXT NOT NULL DEFAULT ''");
+    const detailOf = (text) => { if (!text) return null; try { const d = JSON.parse(text); return d && Array.isArray(d.lines) && d.lines.length ? d : null; } catch { return null; } };
     const fc = override || fromEnv('INVOICES_ENC_KEY');
     const aad = (kind, movementId) => `${FILES}|${kind}|${movementId}`;
     const nowIso = () => new Date().toISOString().replace('T', ' ').slice(0, 19);
@@ -86,21 +90,22 @@ module.exports = function createEndFinanceBuyDb(db, { crypto: override } = {}) {
     }
 
     // ---- la lista ----
-    const mapWant = (r) => (r ? { id: r.id, uid: r.uid, name: r.name, amountCents: r.amount_cents, due: r.due_on || '', category: r.category, need: ef.needOf(r.category, r.need), url: r.url || '', photo: r.photo || '', store: r.store || '', createdAt: r.created_at } : null);
+    const mapWant = (r) => (r ? { id: r.id, uid: r.uid, name: r.name, amountCents: r.amount_cents, due: r.due_on || '', category: r.category, need: ef.needOf(r.category, r.need), url: r.url || '', photo: r.photo || '', store: r.store || '', detail: detailOf(r.detail), createdAt: r.created_at } : null);
     const listWants = (personId) => db.prepare("SELECT * FROM ec_fin_wants WHERE person_id = ? AND movement_id IS NULL ORDER BY CASE WHEN due_on = '' THEN 1 ELSE 0 END, due_on, id").all(pid(personId)).map(mapWant);
     const getWant = (personId, id) => mapWant(db.prepare('SELECT * FROM ec_fin_wants WHERE person_id = ? AND id = ? AND movement_id IS NULL').get(pid(personId), pid(id)));
     function createWant(personId, f) {
         const same = db.prepare('SELECT * FROM ec_fin_wants WHERE person_id = ? AND uid = ?').get(pid(personId), f.uid);
         if (same) return { want: mapWant(same), already: true };
         if (db.prepare('SELECT COUNT(*) AS n FROM ec_fin_wants WHERE person_id = ? AND movement_id IS NULL').get(pid(personId)).n >= MAX_OPEN_WANTS) return { error: 'TOO_MANY_WANTS' };
-        const id = db.prepare('INSERT INTO ec_fin_wants (person_id, uid, name, amount_cents, due_on, category, need, url, photo, store, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').run(pid(personId), f.uid, f.name, f.amountCents, f.due, f.category, f.need || '', f.url || '', f.photo || '', f.store || '', nowIso()).lastInsertRowid;
+        const id = db.prepare('INSERT INTO ec_fin_wants (person_id, uid, name, amount_cents, due_on, category, need, url, photo, store, detail, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').run(pid(personId), f.uid, f.name, f.amountCents, f.due, f.category, f.need || '', f.url || '', f.photo || '', f.store || '', f.detail || '', nowIso()).lastInsertRowid;
         return { want: getWant(personId, id) };
     }
     function updateWant(personId, id, f) {
         const cur = getWant(personId, id);
         if (!cur) return { error: 'NOT_FOUND' };
-        // el enlace, la foto y el lugar se quedan como estaban si no se mandan (editar el nombre o el precio no los borra)
-        db.prepare('UPDATE ec_fin_wants SET name = ?, amount_cents = ?, due_on = ?, category = ?, need = ?, url = ?, photo = ?, store = ?, updated_at = ? WHERE person_id = ? AND id = ?').run(f.name, f.amountCents, f.due, f.category, f.need || '', f.url === undefined ? cur.url : f.url, f.photo === undefined ? cur.photo : f.photo, f.store === undefined ? cur.store : f.store, nowIso(), pid(personId), cur.id);
+        // el enlace, la foto, el lugar y el detalle se quedan como estaban si no se mandan (editar el nombre o el precio no los borra)
+        const kept = cur.detail ? JSON.stringify(cur.detail) : '';
+        db.prepare('UPDATE ec_fin_wants SET name = ?, amount_cents = ?, due_on = ?, category = ?, need = ?, url = ?, photo = ?, store = ?, detail = ?, updated_at = ? WHERE person_id = ? AND id = ?').run(f.name, f.amountCents, f.due, f.category, f.need || '', f.url === undefined ? cur.url : f.url, f.photo === undefined ? cur.photo : f.photo, f.store === undefined ? cur.store : f.store, f.detail === undefined ? kept : f.detail, nowIso(), pid(personId), cur.id);
         return { want: getWant(personId, cur.id) };
     }
     function deleteWant(personId, id) {
@@ -111,19 +116,22 @@ module.exports = function createEndFinanceBuyDb(db, { crypto: override } = {}) {
     // ---- las compras ----
     const docsOf = (personId, movementId) => db.prepare(`SELECT kind, mime, size FROM ${FILES} WHERE person_id = ? AND movement_id = ?`).all(pid(personId), pid(movementId))
         .sort((a, b) => KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind)).map((r) => ({ kind: r.kind, mime: r.mime, size: r.size }));
-    const mapBuy = (personId, r) => ({ movementId: r.movement_id, item: r.item, merchant: r.merchant, time: r.bought_time, last4: r.card_last4, noInvoice: !!r.no_invoice, docs: docsOf(personId, r.movement_id) });
+    const mapBuy = (personId, r) => ({ movementId: r.movement_id, item: r.item, merchant: r.merchant, time: r.bought_time, last4: r.card_last4, noInvoice: !!r.no_invoice, detail: detailOf(r.detail), docs: docsOf(personId, r.movement_id) });
     function getBuy(personId, movementId) {
         const r = db.prepare('SELECT * FROM ec_fin_buys WHERE person_id = ? AND movement_id = ?').get(pid(personId), pid(movementId));
         return r ? mapBuy(personId, r) : null;
     }
     // guarda lo de la compra y saca de la lista lo que se compró (todo junto)
     const saveBuy = db.transaction((personId, movementId, f) => {
-        db.prepare(`INSERT INTO ec_fin_buys (movement_id, person_id, item, merchant, bought_time, card_last4, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT(movement_id) DO UPDATE SET item = excluded.item, merchant = COALESCE(NULLIF(excluded.merchant, ''), merchant), bought_time = COALESCE(NULLIF(excluded.bought_time, ''), bought_time), card_last4 = COALESCE(NULLIF(excluded.card_last4, ''), card_last4)`)
-            .run(pid(movementId), pid(personId), f.item, f.merchant, f.time, f.last4, nowIso());
+        db.prepare(`INSERT INTO ec_fin_buys (movement_id, person_id, item, merchant, bought_time, card_last4, detail, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(movement_id) DO UPDATE SET item = excluded.item, merchant = COALESCE(NULLIF(excluded.merchant, ''), merchant), bought_time = COALESCE(NULLIF(excluded.bought_time, ''), bought_time), card_last4 = COALESCE(NULLIF(excluded.card_last4, ''), card_last4), detail = COALESCE(NULLIF(excluded.detail, ''), detail)`)
+            .run(pid(movementId), pid(personId), f.item, f.merchant, f.time, f.last4, f.detail || '', nowIso());
         // lo que ya había marcado en la lista (necesario o gusto) pasa al gasto, si sigue en la misma categoría
         // una compra puede sacar varios de la lista (un pedido a un aliado trae varios)
         for (const wantId of new Set([f.wantId, ...(f.wantIds || [])].map(pid).filter(Boolean))) {
+            // si se compra algo de la lista, su detalle se va con la compra
+            db.prepare(`UPDATE ec_fin_buys SET detail = COALESCE((SELECT w.detail FROM ec_fin_wants w WHERE w.person_id = ? AND w.id = ?), '') WHERE person_id = ? AND movement_id = ? AND detail = ''`)
+                .run(pid(personId), wantId, pid(personId), pid(movementId));
             db.prepare(`UPDATE ec_fin_movements SET need = COALESCE((SELECT w.need FROM ec_fin_wants w WHERE w.person_id = ? AND w.id = ? AND w.category = ec_fin_movements.category), '') WHERE person_id = ? AND id = ? AND need = ''`)
                 .run(pid(personId), wantId, pid(personId), pid(movementId));
             db.prepare('UPDATE ec_fin_wants SET movement_id = ?, updated_at = ? WHERE person_id = ? AND id = ? AND movement_id IS NULL').run(pid(movementId), nowIso(), pid(personId), wantId);

@@ -19,6 +19,8 @@ const READ_KINDS = ['ticket_buy', 'ticket_pay', 'pdf', 'xml'];
 const DUE_AHEAD_DAYS = 800;
 const URL_MAX = 600;
 const PHOTO_MAX = 40000; // la foto chica del artículo, como texto
+const LINES_MAX = 12; // servicios y artículos dentro de una compra
+const WHY = ['fix', 'out', 'care', 'gift', 'treat', 'other']; // para qué es la compra
 
 module.exports = function registerEndFinanceBuyRoutes(app, { fin, read, gate, mid, midWrite, limiter, bad, idOf, personId, reader }) {
     const buy = fin.buy;
@@ -29,6 +31,28 @@ module.exports = function registerEndFinanceBuyRoutes(app, { fin, read, gate, mi
     const textOf = (v, max) => { if (v === undefined || v === null || v === '') return ''; if (typeof v !== 'string') return null; const s = v.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim(); return Array.from(s).length > max || ef.looksLikeCardNumber(v) ? null : s; };
     const todayUtc = () => new Date().toISOString().slice(0, 10);
     const daysAgo = (n) => ec.addDays(todayUtc(), -n);
+
+    const badText = (v, code) => (typeof v === 'string' && ef.looksLikeCardNumber(v) ? 'CARD_NUMBER' : code);
+    // lo que va dentro de una compra. value: undefined = no se mandó (se deja como estaba) · '' = sin detalle · texto = lo que se guarda
+    function readDetail(v) {
+        if (v === undefined) return { value: undefined };
+        if (v === null || v === '') return { value: '' };
+        if (typeof v !== 'object' || Array.isArray(v) || !Array.isArray(v.lines) || v.lines.length < 1 || v.lines.length > LINES_MAX) return { code: 'BUY_DETAIL' };
+        const reason = textOf(v.reason, NAME_MAX);
+        if (reason === null) return { code: badText(v.reason, 'BUY_DETAIL') };
+        const lines = [];
+        for (const l of v.lines) {
+            if (!l || typeof l !== 'object') return { code: 'BUY_DETAIL' };
+            const name = textOf(l.name, NAME_MAX);
+            if (name === null || !name) return { code: badText(l.name, 'WANT_NAME') };
+            const store = textOf(l.store, STORE_MAX);
+            if (store === null) return { code: badText(l.store, 'MERCHANT') };
+            let amountCents = null;
+            if (l.amount !== undefined && l.amount !== null && String(l.amount).trim() !== '') { amountCents = ef.parseAmount(l.amount); if (amountCents === null) return { code: 'AMOUNT' }; }
+            lines.push({ kind: l.kind === 'service' ? 'service' : 'article', name, amountCents, store });
+        }
+        return { value: JSON.stringify({ why: WHY.includes(v.why) ? v.why : '', reason, lines }) };
+    }
 
     function readWant(input) {
         const b = input && typeof input === 'object' ? input : {};
@@ -45,7 +69,8 @@ module.exports = function registerEndFinanceBuyRoutes(app, { fin, read, gate, mi
         // dónde piensa comprarlo: puede ir vacío y nunca un número de tarjeta. undefined = no se mandó (se deja como estaba)
         const store = b.store === undefined ? undefined : textOf(b.store, STORE_MAX);
         if (store === null) return { code: typeof b.store === 'string' && ef.looksLikeCardNumber(b.store) ? 'CARD_NUMBER' : 'MERCHANT' };
-        return { fields: { name, amountCents, due, category: b.category, need: ef.NEEDS.includes(b.need) ? b.need : '', url, photo, store } };
+        const detail = readDetail(b.detail); if (detail.code) return { code: detail.code };
+        return { fields: { name, amountCents, due, category: b.category, need: ef.NEEDS.includes(b.need) ? b.need : '', url, photo, store, detail: detail.value } };
     }
     // el enlace: solo http/https, sin usuario ni contraseña. undefined = no se mandó (se deja como estaba); null = no sirve
     function linkOf(v) {
@@ -126,6 +151,7 @@ module.exports = function registerEndFinanceBuyRoutes(app, { fin, read, gate, mi
         const parsed = ef.readMovement({ uid: b.uid, kind: 'expense', amount: b.amount, category: b.category, account: b.account, date: b.date, note });
         if (parsed.code) return bad(res, parsed.code);
         const f = parsed.fields;
+        const detail = readDetail(b.detail); if (detail.code) return bad(res, detail.code);
         const wantId = idOf(b.wantId) || 0;
         let movement = fin.findByUid(id, f.uid);
         // «Sí, es ese»: la persona ya lo había anotado; lo de la compra y sus documentos se le ponen a ese gasto (uno suyo y de gasto, aunque ya tuviera datos de compra)
@@ -142,7 +168,7 @@ module.exports = function registerEndFinanceBuyRoutes(app, { fin, read, gate, mi
             if (made.error) return bad(res, made.error, 409);
             movement = made.movement; already = !!made.already;
         }
-        const saved = buy.saveBuy(id, movement.id, { item, merchant, time, last4: f.account === 'cash' ? '' : last4, wantId });
+        const saved = buy.saveBuy(id, movement.id, { item, merchant, time, last4: f.account === 'cash' ? '' : last4, wantId, detail: detail.value || '' });
         buy.todoAdd(id, movement.id); // lo que falte de sus evidencias se queda en «Por completar»
         res.status(already ? 200 : 201).json({ movement, buy: saved, docsReady: buy.docsReady() });
     });
