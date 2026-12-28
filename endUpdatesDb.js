@@ -1727,6 +1727,18 @@ const SEEDS = [
             en: ["You search in one place; commas search several things.", "You know if it fits before buying.", "Buy it right away or leave it in your cart.", "Online prices also count against your budget.", "A business that sets a subcategory is easier to find."],
         },
     },
+    {
+        key: 'umbral-ir-registro-rapido-2026-12-28', authorizedAt: '2026-12-28T06:30:00Z', liveAt: '2026-12-28T07:08:00Z', scopes: ['app2'],
+        title: { es: "Umbral: «Ir» y «Registro rápido» en cada servicio", en: "Umbral: “Go” and “Quick add” on each service" },
+        what: {
+            es: "En Inicio, la tarjeta de cada servicio ya no dice «Abrir»: tiene dos botones. «Ir» entra directo al servicio y «Registro rápido» anota sin entrar (un gasto, una checada, un evento, una nota, un archivo). Los servicios donde no hay nada que anotar solo tienen «Ir». Cierra la app y vuelve a abrirla.",
+            en: "On Home, each service card no longer says “Open”: it has two buttons. “Go” goes straight into the service and “Quick add” records without going in (an expense, a punch, an event, a note, a file). Services with nothing to record only have “Go”. Close the app and open it again.",
+        },
+        benefits: {
+            es: ["Entras a cualquier servicio con un solo toque.", "Anotas sin buscar dónde.", "La hoja quedó limpia: solo lo que vas a anotar.", "En Finanzas eliges gasto, ingreso o abonar ahí mismo."],
+            en: ["One tap takes you into any service.", "Record things without looking for where.", "The sheet is clean: only what you are adding.", "In Finance you choose expense, income or payment right there."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
