@@ -22,7 +22,7 @@ const TXT = {
         hm_mid1: '1 activo', hm_mid: '{n} activos', hm_mid_of: 'de {t} servicios', hm_mid_0: '0 de {t}', hm_mid_0s: 'servicios',
         hm_chip_s: 'activo de {t}', hm_chip_p: 'activos de {t}', hm_cap_lines: 'Toca una línea para ver cómo va.', hm_strip_prev: 'Ver íconos anteriores', hm_strip_next: 'Ver íconos siguientes',
         // Las vistas de la tarjeta del anillo: el anillo y, a la derecha, UNA por cada servicio que ya tienes (Daniel, 2026-12-16)
-        hm_k_open: 'Abrir {svc}', hm_k_noopen: 'Muy pronto podrás abrirlo aquí.', hm_k_mkt_run: 'Tu prueba ya corre. Toma una foto y publica tu primera cosa.', hm_mk_none: 'Aún nada', hm_lb_none: 'Nada aún', hm_lb_unit: 'compartidos', hm_lb_unit1: 'compartido', hm_an_none: 'Sin reportes', hm_an_unit: 'reportes', hm_an_unit1: 'reporte', hm_mk_unit1: 'publicación', hm_mk_unit: 'publicaciones', hm_k_trial_run: 'Tu prueba ya corre. Aquí verás tu resumen en cuanto empieces a usarlo.', hm_k_back_aria: 'Volver al anillo', hm_k_next_aria: 'Ver {svc}', hm_k_pager: 'Vista de la tarjeta', hm_k_ring: 'Anillo',
+        hm_k_go: 'Ir', hm_k_go_aria: 'Ir a {svc}', hm_k_quick: 'Registro rápido', hm_k_quick_aria: 'Registro rápido en {svc}', hm_k_noopen: 'Muy pronto podrás abrirlo aquí.', hm_k_mkt_run: 'Tu prueba ya corre. Toma una foto y publica tu primera cosa.', hm_mk_none: 'Aún nada', hm_lb_none: 'Nada aún', hm_lb_unit: 'compartidos', hm_lb_unit1: 'compartido', hm_an_none: 'Sin reportes', hm_an_unit: 'reportes', hm_an_unit1: 'reporte', hm_mk_unit1: 'publicación', hm_mk_unit: 'publicaciones', hm_k_trial_run: 'Tu prueba ya corre. Aquí verás tu resumen en cuanto empieces a usarlo.', hm_k_back_aria: 'Volver al anillo', hm_k_next_aria: 'Ver {svc}', hm_k_pager: 'Vista de la tarjeta', hm_k_ring: 'Anillo',
         hm_k_trial: 'Prueba: quedan {n} días de {t}', hm_k_trial1: 'Prueba: queda {n} día de {t}',
         // El gráfico de cada servicio (Daniel, 2026-12-16)
         hm_g_spend: 'Gastos', hm_g_other: 'Otros', hm_g_where: 'En qué gastas este mes', hm_g_nospend: 'Aún no anotas gastos este mes.', hm_g_budget: 'Presupuesto: {p}% usado', hm_g_left: 'Te quedan {amt}', hm_g_over: 'Te pasaste {amt}',
@@ -45,7 +45,7 @@ const TXT = {
         hm_n_unit: 'notas', hm_n_unit1: 'nota', hm_n_none: 'Aún sin notas', hm_n_cats1: '1 categoría', hm_n_cats: '{n} categorías', hm_c_unit: 'eventos', hm_c_unit1: 'evento', hm_c_none: 'Aún sin eventos', hm_c_sub: 'Tus fechas y lo que pasó.', hm_tp_unit: 'guardados', hm_tp_unit1: 'guardado', hm_tp_none: 'Aún sin guardados', hm_tp_sub: 'Un consejo corto cada día.', hm_fr_none: 'Aún sin guardadas', hm_fr_unit: 'guardadas', hm_fr_unit1: 'guardada', hm_fr_sub: 'Frases y poemas para leer.', hm_ck_none: 'Aún sin checadas', hm_ck_unit: 'checadas', hm_ck_unit1: 'checada', hm_ck_sub: 'Tu jornada y tu tiempo extra.', hm_tr_none: 'Aún sin planes', hm_tr_unit: 'planes', hm_tr_unit1: 'plan', hm_tr_inv: 'invitaciones', hm_tr_inv1: 'invitación', hm_tr_sub: 'Tus capacitaciones, paso a paso.', hm_tr_goal: 'MI OBJETIVO', hm_tr_line: '{done} de {total} actividades', hm_tr_gr: 'Calificación {g}', hm_tr_nogr: 'Aún sin calificación', hm_tr_all: 'Todas', hm_tr_pend: 'Pendientes', hm_tr_fin: 'Terminadas', hm_tr_r_gr: 'Mi calificación', hm_tr_r_co: 'Mis capacitaciones', hm_tr_of100: 'de 100', hm_tr_nonote: 'sin nota', hm_tr_empty: 'Aún no tienes un objetivo. Arma un plan o acepta uno y aquí verás tu avance.', hm_tr_aria: 'Tu objetivo: {pct} por ciento',
         hm_s_unit: 'espacios', hm_s_unit1: 'espacio', hm_s_none: 'Aún sin espacios', hm_s_notices1: '1 aviso nuevo.', hm_s_notices: '{n} avisos nuevos.', hm_s_quiet: 'Sin avisos nuevos.', hm_s_consent: 'Acepta el aviso de privacidad para empezar.',
         hm_l_sub: 'Pide o sigue tu préstamo con un prestamista aliado.', hm_o_sub: 'Mira las oportunidades y avisa cuál te interesa.', hm_req_sub: 'El equipo de SGN la está revisando.',
-        hm_sheet_open: 'Abrir', hm_sheet_info: 'Qué es este servicio', hm_sheet_close: 'Cerrar', hm_cks_week: '{t} esta semana', hm_cks_week0: 'Tus gráficas', hm_cks_n: '{n} checadas', hm_cks_n1: '1 checada',
+        hm_sheet_info: 'Qué es este servicio', hm_sheet_close: 'Cerrar', hm_cks_week: '{t} esta semana', hm_cks_week0: 'Tus gráficas', hm_cks_n: '{n} checadas', hm_cks_n1: '1 checada',
         hm_st2: 'Elegir tu primer servicio', hm_st2b: '{n} días gratis, sin tarjeta', hm_code: 'Tengo el código de un negocio', hm_first_cta: 'Elegir mi primer servicio',
         // Inicio por grupos (Daniel, 2026-12-21: «me gustó por grupo, pero con el warning de Necesita tu atención»)
         hm_attn_t: 'Necesita tu atención', hm_tag_new: 'Nuevo', hm_t_trn1: '1 invitación de capacitación', hm_t_trn: '{n} invitaciones de capacitación', hm_t_trn_s: 'Revísala en Capacitación',
@@ -67,7 +67,7 @@ const TXT = {
         hm_mid1: '1 active', hm_mid: '{n} active', hm_mid_of: 'of {t} services', hm_mid_0: '0 of {t}', hm_mid_0s: 'services',
         hm_chip_s: 'active of {t}', hm_chip_p: 'active of {t}', hm_cap_lines: 'Tap a line to see how it is going.', hm_strip_prev: 'Show previous icons', hm_strip_next: 'Show next icons',
         // The views of the ring card: the ring and, to the right, ONE for each service you already have (2026-12-16)
-        hm_k_open: 'Open {svc}', hm_k_noopen: 'Soon you will be able to open it here.', hm_k_mkt_run: 'Your trial is running. Take a photo and post your first thing.', hm_mk_none: 'Nothing yet', hm_lb_none: 'Nothing yet', hm_lb_unit: 'shared items', hm_lb_unit1: 'shared item', hm_an_none: 'No reports', hm_an_unit: 'reports', hm_an_unit1: 'report', hm_mk_unit1: 'post', hm_mk_unit: 'posts', hm_k_trial_run: 'Your trial is already running. You will see your summary here as soon as you start using it.', hm_k_back_aria: 'Back to the ring', hm_k_next_aria: 'See {svc}', hm_k_pager: 'Card view', hm_k_ring: 'Ring',
+        hm_k_go: 'Go', hm_k_go_aria: 'Go to {svc}', hm_k_quick: 'Quick add', hm_k_quick_aria: 'Quick add in {svc}', hm_k_noopen: 'Soon you will be able to open it here.', hm_k_mkt_run: 'Your trial is running. Take a photo and post your first thing.', hm_mk_none: 'Nothing yet', hm_lb_none: 'Nothing yet', hm_lb_unit: 'shared items', hm_lb_unit1: 'shared item', hm_an_none: 'No reports', hm_an_unit: 'reports', hm_an_unit1: 'report', hm_mk_unit1: 'post', hm_mk_unit: 'posts', hm_k_trial_run: 'Your trial is already running. You will see your summary here as soon as you start using it.', hm_k_back_aria: 'Back to the ring', hm_k_next_aria: 'See {svc}', hm_k_pager: 'Card view', hm_k_ring: 'Ring',
         hm_k_trial: 'Trial: {n} of {t} days left', hm_k_trial1: 'Trial: {n} of {t} day left',
         // Each service's chart (2026-12-16)
         hm_g_spend: 'Spent', hm_g_other: 'Other', hm_g_where: 'Where you spend this month', hm_g_nospend: 'You have not noted any expenses this month.', hm_g_budget: 'Budget: {p}% used', hm_g_left: '{amt} left', hm_g_over: 'Over by {amt}',
@@ -90,7 +90,7 @@ const TXT = {
         hm_n_unit: 'notes', hm_n_unit1: 'note', hm_n_none: 'No notes yet', hm_n_cats1: '1 category', hm_n_cats: '{n} categories', hm_c_unit: 'events', hm_c_unit1: 'event', hm_c_none: 'No events yet', hm_c_sub: 'Your dates and what happened.', hm_tp_unit: 'saved', hm_tp_unit1: 'saved', hm_tp_none: 'Nothing saved yet', hm_tp_sub: 'A short tip every day.', hm_fr_none: 'Nothing saved yet', hm_fr_unit: 'saved', hm_fr_unit1: 'saved', hm_fr_sub: 'Phrases and poems to read.', hm_ck_none: 'No punches yet', hm_ck_unit: 'punches', hm_ck_unit1: 'punch', hm_ck_sub: 'Your schedule and your overtime.', hm_tr_none: 'No plans yet', hm_tr_unit: 'plans', hm_tr_unit1: 'plan', hm_tr_inv: 'invitations', hm_tr_inv1: 'invitation', hm_tr_sub: 'Your trainings, step by step.', hm_tr_goal: 'MY GOAL', hm_tr_line: '{done} of {total} activities', hm_tr_gr: 'Grade {g}', hm_tr_nogr: 'No grade yet', hm_tr_all: 'All', hm_tr_pend: 'Pending', hm_tr_fin: 'Finished', hm_tr_r_gr: 'My grade', hm_tr_r_co: 'My trainings', hm_tr_of100: 'out of 100', hm_tr_nonote: 'no grade', hm_tr_empty: 'You have no goal yet. Make a plan or accept one and your progress will show here.', hm_tr_aria: 'Your goal: {pct} percent',
         hm_s_unit: 'spaces', hm_s_unit1: 'space', hm_s_none: 'No spaces yet', hm_s_notices1: '1 new notice.', hm_s_notices: '{n} new notices.', hm_s_quiet: 'No new notices.', hm_s_consent: 'Accept the privacy notice to start.',
         hm_l_sub: 'Ask for or follow your loan with an allied lender.', hm_o_sub: 'See the opportunities and say which one interests you.', hm_req_sub: 'The SGN team is reviewing it.',
-        hm_sheet_open: 'Open', hm_sheet_info: 'What this service is', hm_sheet_close: 'Close', hm_cks_week: '{t} this week', hm_cks_week0: 'Your charts', hm_cks_n: '{n} punches', hm_cks_n1: '1 punch',
+        hm_sheet_info: 'What this service is', hm_sheet_close: 'Close', hm_cks_week: '{t} this week', hm_cks_week0: 'Your charts', hm_cks_n: '{n} punches', hm_cks_n1: '1 punch',
         hm_st2: 'Pick your first service', hm_st2b: '{n} days free, no card', hm_code: 'I have a business code', hm_first_cta: 'Pick my first service',
         // Home by groups (2026-12-21)
         hm_attn_t: 'Needs your attention', hm_tag_new: 'New', hm_t_trn1: '1 training invitation', hm_t_trn: '{n} training invitations', hm_t_trn_s: 'Take a look in Training',
@@ -778,11 +778,32 @@ window.MiHome = function MiHome(H) {
             } else body = plain ? `<span class="hm-kg">${plain}</span>` : (d.openAttrs ? '' : `<span class="hm-kg"><span class="hm-sub">${esc(T('hm_k_noopen'))}</span></span>`);
         }
         const st = `--svc:${COLOR[svc]}`;
-        // Checador con varios registros: el filtro va fuera del botón grande (un botón no puede llevar botones dentro)
-        const flt = svc === 'checador' && d.openAttrs ? ckChips() : '';
-        if (flt) return `<div class="hm-tile hm-kc hm-ck-mix" style="${st}">${flt}<button type="button" class="hm-ck-go" data-act="home-seg" data-svc="${svc}">${body}${bar}<span class="hm-kopen">${esc(T('hm_k_open', { svc: d.title }))}${ICON.chev}</span></button></div>`;
-        if (d.openAttrs) return `<button type="button" class="hm-tile hm-kc" style="${st}" data-act="home-seg" data-svc="${svc}">${body}${bar}<span class="hm-kopen">${esc(T('hm_k_open', { svc: d.title }))}${ICON.chev}</span></button>`;
-        return `<div class="hm-tile hm-kc hm-kc-d" style="${st}">${body}${bar}<button type="button" class="hm-kopen hm-kinfo" data-act="um-info" data-svc="${svc}">${esc(T('hm_sheet_info'))}${ICON.chev}</button></div>`;
+        if (!d.openAttrs) return `<div class="hm-tile hm-kc hm-kc-d" style="${st}">${body}${bar}<button type="button" class="hm-kopen hm-kinfo" data-act="um-info" data-svc="${svc}">${esc(T('hm_sheet_info'))}${ICON.chev}</button></div>`;
+        // Daniel, 2026-12-28: en lugar de «Abrir …» (que abría la hoja), DOS botones: «Ir» entra directo al servicio y «Registro rápido» anota sin entrar. El gráfico también entra directo.
+        // Checador con varios registros: el filtro va fuera (un botón no puede llevar botones dentro)
+        const flt = svc === 'checador' ? ckChips() : '';
+        const go = `data-act="home-ir" data-svc="${svc}"`;
+        const quick = quickOf(svc) ? `<button type="button" class="hm-kq" data-act="home-quick" data-svc="${svc}" aria-label="${esc(T('hm_k_quick_aria', { svc: d.title }))}">${ICON.plus}<span>${esc(T('hm_k_quick'))}</span></button>` : '';
+        return `<div class="hm-tile hm-kc hm-kc-go${flt ? ' hm-ck-mix' : ''}" style="${st}">${flt}<button type="button" class="hm-kbody" ${go}>${body}${bar}</button><div class="hm-kbtns"><button type="button" class="hm-kir" ${go} aria-label="${esc(T('hm_k_go_aria', { svc: d.title }))}"><span>${esc(T('hm_k_go'))}</span>${ICON.chev}</button>${quick}</div></div>`;
+    }
+    // «Registro rápido»: lo que cada servicio sabe anotar (null = no hay qué anotar y solo sale «Ir»). Finanzas y Checador lo hacen en su hoja; los demás abren de una vez su formulario de siempre.
+    function quickOf(svc) {
+        const sheet = () => { S.modal = { type: 'home-svc', svc, amount: svc === 'finance' }; H.render(); if (!HM.at || Date.now() - HM.at > 10000) load(true); };
+        const two = (open, add) => () => { H.press(open); H.press(add); };
+        switch (svc) {
+            case 'finance': return H.fin && HM.fin && HM.fin.ok && !(S.me.finance && S.me.finance.paused) ? sheet : null;
+            case 'checador': return ckQuick() ? sheet : null;
+            case 'invoices': return H.inv && H.inv.visible() ? () => H.inv.quickAdd() : null;
+            case 'calendar': return has(svc) ? two('cal-open', 'cal-new') : null;
+            case 'notes': return has(svc) ? two('nt-open', 'nt-new') : null;
+            case 'spaces': return has(svc) && !(S.me.spaces && S.me.spaces.needsConsent) ? two('sp-open', 'sp-new') : null;
+            case 'training': return S.me.training && S.me.training.open ? two('tr-open', 'tr-new') : null;
+            case 'mercadito': return has(svc) ? two('mkt-open', 'mk-new') : null;
+            case 'connect': return has(svc) ? two('conn-open', 'conn-new') : null;
+            case 'library': return has(svc) && H.lib && H.lib() ? () => H.lib().pick('file') : null;
+            case 'analysis': return has(svc) && H.lib && H.lib() ? () => H.lib().pick('sheet') : null;
+            default: return null;
+        }
     }
     function numbersCard(defs, kSvcs, page, eye, anim) {
         const d = defs.find((x) => x.id === kSvcs[page - 1]); const u = me(d.id);
@@ -1149,7 +1170,6 @@ window.MiHome = function MiHome(H) {
         SH = window.MiSheet({
             H, S, T, esc, HM, amt, money, hidden, monthName, shortDate, metricOf, pillCls, pillText, goAct, goSvc, has, hmWords, ckQuick,
             color: (svc) => COLOR[svc],
-            chart: (svc) => (svc === 'invoices' ? invKpi() : svc === 'spaces' ? spacesKpi(me(svc)) : svc === 'training' ? trainKpi(me(svc)) : svc === 'notes' ? notesKpi() : svc === 'calendar' ? calKpi() : svc === 'checador' ? ckKpi() : ''),
             reload: () => { HM.at = 0; HM.again = HM.busy; load(true).catch(() => { /* se queda con lo que tenía */ }); },
         });
         return SH;
@@ -1252,6 +1272,8 @@ window.MiHome = function MiHome(H) {
             case 'home-view': S.modal = { type: 'home-view' }; H.render(); break;
             case 'home-view-set': { const v = el.dataset.v; if (VIEWS.includes(v)) { HM.view = v; H.store.set('homeView', v); } S.modal = null; H.render(); backToViewBtn(); break; }
             case 'home-close': closeSheet(); break;
+            case 'home-ir': { const d = H.defs().find((x) => x.id === el.dataset.svc); if (!d || !d.openAttrs) break; const gs = goSvc(d.openAttrs); S.modal = null; H.press(goAct(d.openAttrs), gs ? { svc: gs } : {}); break; }
+            case 'home-quick': { const q = quickOf(el.dataset.svc); if (q) q(); break; }
             case 'home-ck-f': { HM.ckF = el.dataset.v; H.store.set('homeCkF', HM.ckF); H.render(); const b = document.querySelector(`.hm-ck-flt [data-v="${HM.ckF}"]`); if (b) b.focus({ preventScroll: true }); break; }
             case 'home-ck': { const q = ckQuick(); const tab = el.dataset.tab === 'log' ? 'log' : 'sum'; S.modal = null; if (q) await q.open(tab); break; }
             case 'home-go': { const go = el.dataset.go; const gs = el.dataset.gsvc; S.modal = null; H.press(go, gs ? { svc: gs } : {}); break; }

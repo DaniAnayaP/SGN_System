@@ -513,6 +513,18 @@ window.MiLib = function MiLib(H) {
         } catch (e) { if (bad(e)) { K.up = null; return; } H.toast(say(e)); }
         K.up = null; await load();
     }
+    // «Registro rápido» desde Inicio: el archivo se elige en el mismo toque (el iPhone no deja abrir el selector después de esperar) y luego se abre la pantalla donde se sube.
+    // El campo va fuera de la pantalla que se vuelve a pintar, para que no se pierda mientras la persona busca su archivo.
+    function pick(kind) {
+        const old = document.getElementById('mi-lb-quick'); if (old) old.remove();
+        const input = document.createElement('input'); input.type = 'file'; input.id = 'mi-lb-quick'; input.className = 'mi-sr'; input.tabIndex = -1; input.setAttribute('aria-hidden', 'true');
+        if (kind === 'sheet') input.accept = '.xlsx,.csv';
+        input.addEventListener('change', () => {
+            const file = input.files && input.files[0]; input.remove(); if (!file) return;
+            if (kind === 'sheet') { open('analysis'); newReport(file); } else { open('library', 'mine'); upload(file); }
+        });
+        document.body.appendChild(input); input.click();
+    }
     async function openUrl(path, mode) {
         if (offline()) { H.toast(H.T('offline')); return; }
         // la pestaña se abre en el mismo toque (el iPhone bloquea las que se abren después de esperar la respuesta)
@@ -653,7 +665,7 @@ window.MiLib = function MiLib(H) {
     }
 
     return {
-        visible, owns, open, view, nav, modal, focus, click, submit, input, change, dataCard, receiveCard, afterMe, reset, purgeLocal: () => {},
+        pick, visible, owns, open, view, nav, modal, focus, click, submit, input, change, dataCard, receiveCard, afterMe, reset, purgeLocal: () => {},
         logo: cartLogo('#8A5A2B', ICON_LIB), analysisLogo: cartLogo('#31479E', ICON_AN), spaceLogo: cartLogo('#8A5A2B', ICON_UP),
     };
 };

@@ -218,7 +218,7 @@
 .hm-dn-c small { font-size: .62rem; color: var(--mi-muted); font-weight: 700; }
 .hm-dn-c b { font-size: .68rem; font-weight: 800; letter-spacing: -.02em; }
 .hm-tr-ring .hm-dn-c b { font-size: 1.3rem; }
-.hm-kc > .hm-kdn, .hm-kc > .hm-kf { margin-block: auto; }
+.hm-kbody > .hm-kdn, .hm-kbody > .hm-kf, .hm-kc > .hm-kdn, .hm-kc > .hm-kf { margin-block: auto; }
 .hm-lg { display: grid; gap: .2rem; flex: 1 1 auto; min-width: 0; }
 .hm-lg-r { display: grid; grid-template-columns: .6rem minmax(0, 1fr) auto 2.3rem; align-items: center; gap: .4rem; font-size: .72rem; }
 .hm-lg-r i, .hm-slg i { display: block; width: .6rem; height: .6rem; border-radius: 3px; }
@@ -258,7 +258,7 @@
 .hm-dn-l { width: 7rem; height: 7rem; }
 .hm-dn-l .hm-dn-c b { font-size: 1.9rem; }
 .hm-kbig { gap: 1rem; }
-.hm-kc > .hm-kbig { margin-block: 0; flex: 1 1 auto; } /* el anillo de la prueba llena el espacio y queda al centro (el «Abrir» de abajo ya no se lleva un tercio del hueco) */
+.hm-kbody > .hm-kbig, .hm-kc > .hm-kbig { margin-block: 0; flex: 1 1 auto; } /* el anillo de la prueba llena el espacio y queda al centro (el «Abrir» de abajo ya no se lleva un tercio del hueco) */
 .hm-kg { flex: 1 1 auto; display: grid; align-content: center; gap: .5rem; min-width: 0; } /* el grupo de gráfico y cifras, centrado en el espacio que queda */
 .hm-kg > .hm-kdn { margin-block: 0; }
 /* Calendario: «Tu semana de un vistazo» (Daniel, 2026-12-22): siete columnas de «Día por día» y cuatro cifras con ícono Y palabra; lo por atender lleva rayas, ícono de aviso y palabra (nunca solo color). Sin datos: las mismas, grises y de rayitas */
@@ -292,6 +292,15 @@
 .hm-ck-k4 b { white-space: nowrap; }
 /* Checador con varios registros (2026-12-24): arriba el filtro (los mismos botones de «Análisis») y cada registro con su color (chk-home.css) */
 .hm-kc.hm-ck-mix { cursor: default; }
+/* «Ir» y «Registro rápido» (2026-12-28): el gráfico también entra directo; los dos botones quedan al pie de la tarjeta */
+.hm-kc.hm-kc-go { cursor: default; }
+.hm-kbody { display: flex; flex-direction: column; align-items: stretch; gap: .45rem; flex: 1 1 auto; min-width: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: start; cursor: pointer; }
+.hm-kbtns { display: flex; gap: .5rem; margin-top: auto; padding-top: .7rem; border-top: 1px solid var(--mi-line); }
+.hm-kbtns button { display: flex; align-items: center; justify-content: center; gap: .3rem; min-width: 0; min-height: 2.9rem; padding: 0 .6rem; border: 1.5px solid var(--mi-primary); border-radius: 14px; font: inherit; font-size: .9rem; font-weight: 800; white-space: nowrap; cursor: pointer; }
+.hm-kbtns svg { flex: 0 0 auto; width: 1.1rem; height: 1.1rem; }
+.hm-kbtns .hm-kir { flex: 1 1 0; background: transparent; color: var(--hm-acc); }
+.hm-kbtns .hm-kir:only-child { flex: 0 1 12rem; margin-inline: auto; }
+.hm-kbtns .hm-kq { flex: 2 1 0; background: var(--mi-primary); color: var(--mi-ink); }
 .hm-ck-flt { display: flex; align-items: center; gap: .4rem; }
 .hm-ck-flt > b { display: grid; min-width: 0; font-size: .92rem; line-height: 1.15; }
 .hm-ck-flt > b small { font-size: .68rem; font-weight: 700; color: var(--mi-muted); white-space: nowrap; }
@@ -301,7 +310,6 @@
 .hm-ck-lg.hm-ck-per small { display: inline-flex; align-items: center; gap: .25rem; font-size: .68rem; white-space: nowrap; }
 .hm-ck-lg.hm-ck-per b { font-size: .9rem; }
 @media (max-width: 22.5rem) { .hm-ck-lg.hm-ck-per { gap: .15rem; } .hm-ck-lg.hm-ck-per small { gap: .15rem; font-size: .61rem; } .hm-ck-lg.hm-ck-per small i { width: .45rem; height: .45rem; } }
-.hm-ck-go { display: flex; flex-direction: column; align-items: stretch; gap: .45rem; flex: 1 1 auto; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: start; cursor: pointer; }
 .hm-ck-mix .hm-ck .hm-wcb i.b-personal, .hm-ck-mix .hm-ck-lg i.b-personal { background: var(--t-personal); }
 .hm-ck-mix .hm-ck .hm-wcb i.b-team, .hm-ck-mix .hm-ck-lg i.b-team { background: var(--t-team); }
 .hm-ck-mix .hm-ck .hm-wcb i.b-biz, .hm-ck-mix .hm-ck-lg i.b-biz { background: var(--t-biz); }
