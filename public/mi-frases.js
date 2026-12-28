@@ -305,13 +305,13 @@ window.MiFrases = function MiFrases(H) {
         return lines.join('\n');
     }
     const currentText = () => {
-        if (K.reader && !K.reader.loading && !K.reader.error) return { text: shareText(K.reader), title: byOf(K.reader), quote: String(K.reader.text || ''), work: K.reader.work ? String(K.reader.work) : '' };
+        if (K.reader && !K.reader.loading && !K.reader.error) return { text: shareText(K.reader), title: byOf(K.reader), quote: String(K.reader.text || ''), theme: (K.reader.themes && K.reader.themes[0] && K.reader.themes[0].key) || '', themeName: (K.reader.themes && K.reader.themes[0] && K.reader.themes[0].name) || '', work: K.reader.work ? String(K.reader.work) : '' };
         const p = K.home && K.home.phrase; if (!p) return null;
-        return { text: `«${p.text}»\n\n— ${p.author || T('fr_by_sgn')}`, title: p.author || T('fr_by_sgn'), quote: String(p.text) };
+        return { text: `«${p.text}»\n\n— ${p.author || T('fr_by_sgn')}`, title: p.author || T('fr_by_sgn'), quote: String(p.text), theme: p.theme || '', themeName: p.themeName || '' };
     };
     async function share(copyOnly) {
         const c = currentText(); if (!c) return;
-        if (!copyOnly && window.MiQuote && c.quote && c.quote.length <= 220) { window.MiQuote.open({ text: c.quote, by: c.title || T('fr_by_sgn'), work: c.work, lang: H.lang(), onText: () => sendText(c, false) }); return; } // las frases cortas, como imagen; los textos largos, como texto
+        if (!copyOnly && window.MiQuote && c.quote && c.quote.length <= 220) { window.MiQuote.open({ text: c.quote, by: c.title || T('fr_by_sgn'), work: c.work, theme: c.theme, themeName: c.themeName, lang: H.lang(), onText: () => sendText(c, false) }); return; } // las frases cortas, como imagen; los textos largos, como texto
         await sendText(c, copyOnly);
     }
     async function sendText(c, copyOnly) {
@@ -365,7 +365,7 @@ window.MiFrases = function MiFrases(H) {
         const p = h.phrase;
         const flag = p && p.entryId ? flagOf(p.entryId, !!p.saved) : false;
         const hero = p
-            ? `<article class="fr-hero" aria-label="${esc(T('fr_today_label'))}"><span class="fr-hero-top"><span class="fr-hero-ico" aria-hidden="true">${ICON}</span><span class="fr-hero-lab">${esc(T('fr_today_label'))}</span></span>
+            ? `<article class="fr-hero" aria-label="${esc(T('fr_today_label'))}"><span class="fr-hero-top"><span class="fr-hero-ico" aria-hidden="true">${ICON}</span><span class="fr-hero-lab">${esc(T('fr_today_label'))}${p.themeName ? ` · ${esc(p.themeName)}` : ''}</span></span>
                 <p class="fr-hero-t">${esc(p.text)}</p><p class="fr-hero-by">${esc(p.author || T('fr_by_sgn'))}</p>
                 <div class="fr-acts fr-acts-hero" role="group" aria-label="${esc(T('fr_actions_aria'))}">${p.entryId ? `<button type="button" class="fr-act" data-act="fr-save" data-id="${p.entryId}" aria-pressed="${flag}">${ICON_SAVED}<span>${esc(T(flag ? 'fr_saved' : 'fr_save'))}</span></button>` : ''}<button type="button" class="fr-act" data-act="fr-share">${ICON_SHARE}<span>${esc(T('fr_share'))}</span></button><button type="button" class="fr-act" data-act="fr-copy">${ICON_COPY}<span>${esc(T('fr_copy'))}</span></button></div></article>`
             : `<p class="mi-empty">${esc(T('fr_no_phrase'))}</p>`;

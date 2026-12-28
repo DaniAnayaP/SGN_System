@@ -30,7 +30,7 @@ const LEGALS = ['public', 'quote', 'permission', 'review', 'sgn'];
 const SEEN = ['public', 'quote', 'permission', 'sgn']; // lo que puede ver la gente (jamás «review»)
 const STATUSES = ['draft', 'published'];
 const LANGS = ['es', 'en'];
-const THEMES = ['love', 'life', 'friendship', 'hope', 'work', 'family', 'homeland', 'humor', 'peace', 'nature', 'faith', 'time', 'society', 'courage', 'wisdom', 'poetry'];
+const { THEMES, THEME_NAMES } = factory; // las categorías son las mismas que las de la frase del día
 const OCCASIONS = ['birthday', 'christmas', 'newyear', 'wedding', 'graduation', 'deadday', 'mothers', 'fathers', 'anniversary'];
 const EPOCHS = ['ancient', 'medieval', 'goldenage', 'enlightenment', 'romanticism', 'modernism', 'xx', 'contemporary'];
 const LENGTHS = ['line', 'short', 'long'];
@@ -39,10 +39,7 @@ const N = (es, en) => ({ es, en });
 const NAMES = {
     kinds: { frase: N('Frase', 'Quote'), poema: N('Poema', 'Poem'), poesia: N('Poesía', 'Poetry'), refran: N('Refrán', 'Saying'), proverbio: N('Proverbio', 'Proverb') },
     legals: { public: N('Dominio público', 'Public domain'), quote: N('Cita breve con fuente', 'Short quote with source'), permission: N('Con permiso del titular', 'With permission'), review: N('Por revisar', 'To review'), sgn: N('Propia de SGN', 'By SGN') },
-    themes: {
-        love: N('Amor', 'Love'), life: N('Vida', 'Life'), friendship: N('Amistad', 'Friendship'), hope: N('Esperanza', 'Hope'), work: N('Trabajo', 'Work'), family: N('Familia', 'Family'), homeland: N('Patria', 'Homeland'), humor: N('Humor', 'Humor'),
-        peace: N('Paz', 'Peace'), nature: N('Naturaleza', 'Nature'), faith: N('Fe', 'Faith'), time: N('Tiempo', 'Time'), society: N('Sociedad', 'Society'), courage: N('Valentía', 'Courage'), wisdom: N('Sabiduría', 'Wisdom'), poetry: N('Poesía', 'Poetry'),
-    },
+    themes: THEME_NAMES,
     occasions: {
         birthday: N('Cumpleaños', 'Birthday'), christmas: N('Navidad', 'Christmas'), newyear: N('Año Nuevo', 'New Year'), wedding: N('Boda', 'Wedding'), graduation: N('Graduación', 'Graduation'), deadday: N('Día de Muertos', 'Day of the Dead'),
         mothers: N('Día de las Madres', 'Mother’s Day'), fathers: N('Día del Padre', 'Father’s Day'), anniversary: N('Aniversario', 'Anniversary'),
@@ -573,9 +570,9 @@ module.exports = function createEndFrasesDb(db, deps = {}) {
     // ---------------- la frase del día (lo que este módulo le presta a endPhrasesDb.js) ----------------
     const sgnAuthorId = () => { const r = db.prepare('SELECT id FROM umbral_fr_authors WHERE is_system = 1').get(); return r ? r.id : 0; };
     function dailyRows() { // las entradas del catálogo que entran a la rotación (al FINAL de la de siempre)
-        return db.prepare(`SELECT e.id, e.text, e.text_en, e.author_id, a.name AS author_name, a.is_system AS author_system ${BASE} AND e.in_daily = 1 AND e.lang = 'es' AND e.legacy_key = '' AND e.lines <= 1 ORDER BY e.id`).all()
+        return db.prepare(`SELECT e.id, e.text, e.text_en, e.author_id, a.name AS author_name, a.is_system AS author_system, (SELECT t.value FROM umbral_fr_tags t WHERE t.entry_id = e.id AND t.facet = 'theme' ORDER BY t.rowid LIMIT 1) AS theme ${BASE} AND e.in_daily = 1 AND e.lang = 'es' AND e.legacy_key = '' AND e.lines <= 1 ORDER BY e.id`).all()
             .filter((r) => chars(r.text) <= LIMITS.daily)
-            .map((r) => ({ id: `c${r.id}`, catalog: true, entryId: r.id, level: 'platform', target: '', mode: 'daily', startDate: '', endDate: '', status: 'published', texts: { es: r.text, en: r.text_en && chars(r.text_en) <= LIMITS.daily ? r.text_en : '' } }));
+            .map((r) => ({ id: `c${r.id}`, catalog: true, entryId: r.id, level: 'platform', target: '', mode: 'daily', startDate: '', endDate: '', status: 'published', theme: r.theme || '', texts: { es: r.text, en: r.text_en && chars(r.text_en) <= LIMITS.daily ? r.text_en : '' } }));
     }
     function metaOf(entryId) { // el autor que se enseña junto a la frase del día ('' = ninguno, como en las propias de SGN)
         const r = db.prepare(`SELECT e.author_note, a.name AS author_name, a.is_system AS author_system FROM umbral_fr_entries e LEFT JOIN umbral_fr_authors a ON a.id = e.author_id WHERE e.id = ? AND e.status = 'published' AND e.legal IN (${SEEN_SQL})`).get(entryId);
@@ -601,6 +598,13 @@ module.exports = function createEndFrasesDb(db, deps = {}) {
                 } else if (have.text !== p.es || have.text_en !== p.en || have.status !== status) {
                     db.prepare('UPDATE umbral_fr_entries SET text = ?, text_en = ?, first_line = ?, status = ?, updated_at = ? WHERE id = ?').run(p.es, p.en, p.es.slice(0, 80), status, now, have.id);
                     refold(have.id);
+                }
+                // su categoría (las frases de fábrica no se editan en el catálogo: la manda endPhrasesFactory.js)
+                const entry = db.prepare('SELECT id FROM umbral_fr_entries WHERE legacy_key = ?').get(p.key);
+                const tagged = entry ? db.prepare("SELECT value FROM umbral_fr_tags WHERE entry_id = ? AND facet = 'theme'").all(entry.id).map((r) => r.value) : null;
+                if (tagged && (tagged.length !== 1 || tagged[0] !== p.theme)) {
+                    db.prepare("DELETE FROM umbral_fr_tags WHERE entry_id = ? AND facet = 'theme'").run(entry.id);
+                    db.prepare("INSERT OR IGNORE INTO umbral_fr_tags (entry_id, facet, value) VALUES (?, 'theme', ?)").run(entry.id, p.theme);
                 }
             }
         })();

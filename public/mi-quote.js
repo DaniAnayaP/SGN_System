@@ -1,13 +1,20 @@
 // «La frase como imagen» de Umbral (Daniel, 2026-12-28: «que tenga algo que identifique a UMBRAL-SGN, y no solo la frase sino una imagen que haga juego»). Los dibujos son propios y se pintan
-// en el mismo teléfono (canvas): sin servicios de fuera ni costo. Se ve primero y la persona decide: compartir la imagen, cambiar el dibujo o mandar solo el texto. No lleva nada de la persona.
+// en el mismo teléfono (canvas): sin servicios de fuera ni costo. Se ve primero y la persona decide: compartir la imagen, cambiar de versión o mandar solo el texto. No lleva nada de la persona.
+// La MISMA frase en varios estilos (Daniel, 2026-12-28: «una elegante, otra cómica, otra con el autor, otra risa pero serio»): Ilustrada · Elegante · Cómica · Del autor · Seria (o casi). Se recuerda el último elegido.
+// Todos los personajes son propios; del autor va su nombre y sus iniciales, nunca su cara.
 (function () {
     const TXT = {
-        es: { h: 'Tu frase', send: 'Compartir imagen', save: 'Guardar imagen', other: 'Otro dibujo', text: 'Solo el texto', close: 'Cerrar', making: 'Dibujando…', alt: 'Imagen de la frase', fail: 'No se pudo armar la imagen.' },
-        en: { h: 'Your quote', send: 'Share image', save: 'Save image', other: 'Another drawing', text: 'Text only', close: 'Close', making: 'Drawing…', alt: 'Quote image', fail: 'The image could not be made.' },
+        es: { h: 'Tu frase', send: 'Compartir imagen', save: 'Guardar imagen', other: 'Otra versión', text: 'Solo el texto', close: 'Cerrar', making: 'Dibujando…', alt: 'Imagen de la frase', fail: 'No se pudo armar la imagen.', styles: 'Estilo',
+            st: { art: 'Ilustrada', elegant: 'Elegante', comic: 'Cómica', author: 'Del autor', serious: 'Seria (o casi)' },
+            by: 'Una frase de', memo: 'COMUNICADO MUY SERIO', subject: 'Asunto', regards: 'Atentamente', foot: '* Aprobado por el Comité de Cosas Muy Serias. El comité es un gato.', stamps: ['APROBADO', 'EN SERIO', 'URGENTE'], bursts: ['¡ESO!', '¡ÁNIMO!', '¡VA!'], general: 'General' },
+        en: { h: 'Your quote', send: 'Share image', save: 'Save image', other: 'Another version', text: 'Text only', close: 'Close', making: 'Drawing…', alt: 'Quote image', fail: 'The image could not be made.', styles: 'Style',
+            st: { art: 'Illustrated', elegant: 'Elegant', comic: 'Comic', author: 'Author', serious: 'Serious-ish' },
+            by: 'A quote by', memo: 'VERY SERIOUS MEMO', subject: 'Subject', regards: 'Sincerely', foot: '* Approved by the Committee of Very Serious Matters. The committee is a cat.', stamps: ['APPROVED', 'SERIOUSLY', 'URGENT'], bursts: ['YES!', 'GO!', 'YAY!'], general: 'General' },
     };
     const W = 1080; const H = 1350;
     const SERIF = 'Georgia, "Times New Roman", serif';
     const SANS = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    const FUN = '"Chalkboard SE", "Comic Sans MS", "Comic Neue", -apple-system, "Segoe UI", sans-serif';
 
     // ---------- pinceles ----------
     const rnd = (seed) => { let s = seed; return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; };
@@ -115,9 +122,12 @@
         ['path', /\b(paso\w*|camino\w*|constan\w*|habito\w*|empie\w*|empez\w*|comien\w*|disciplina|step\w*|path|way\b|start\w*|begin\w*|habit\w*|today|hoy)/],
     ];
     const plain = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    const sceneFor = (text) => { const t = plain(text); const hit = RULES.find((r) => r[1].test(t)); return hit ? hit[0] : 'door'; };
+    // la categoría de la frase manda el dibujo; si no la trae, se adivina por sus palabras
+    const BY_THEME = { finance: 'money', family: 'together', coexistence: 'together', society: 'together', friendship: 'together', love: 'heart', leadership: 'goal', courage: 'goal', homeland: 'goal', work: 'growth', nature: 'growth',
+        life: 'path', time: 'path', hope: 'door', faith: 'door', humor: 'door', wisdom: 'learn', learning: 'learn', poetry: 'learn', wellbeing: 'calm', peace: 'calm' };
+    const sceneFor = (text, theme) => { if (BY_THEME[theme]) return BY_THEME[theme]; const t = plain(text); const hit = RULES.find((r) => r[1].test(t)); return hit ? hit[0] : 'door'; };
 
-    // ---------- la tarjeta ----------
+    // ---------- piezas comunes de las tarjetas ----------
     function wrap(c, text, max) {
         const lines = []; let cur = '';
         String(text).split(/\s+/).filter(Boolean).forEach((word) => {
@@ -127,24 +137,160 @@
         if (cur) lines.push(cur);
         return lines;
     }
-    function paint(canvas, data, key) {
-        const c = canvas.getContext('2d'); const scene = SCENES[key] || SCENES.door;
-        canvas.width = W; canvas.height = H; c.clearRect(0, 0, W, H);
-        scene.draw(c);
-        c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillStyle = scene.ink;
-        // la frase: la letra más grande que quepa (arriba, sin tocar el dibujo)
-        let size = 92; let lines = [];
-        for (; size > 34; size -= 4) { c.font = `italic 700 ${size}px ${SERIF}`; lines = wrap(c, data.text, 900); if (lines.length * size * 1.22 <= 430 && lines.every((l) => c.measureText(l).width <= 920)) break; }
-        const lead = size * 1.22; const top = 190 + (430 - lines.length * lead) / 2;
-        c.globalAlpha = 0.35; c.font = `700 200px ${SERIF}`; c.fillText('“', W / 2, 190); c.globalAlpha = 1;
-        c.font = `italic 700 ${size}px ${SERIF}`; lines.forEach((l, i) => c.fillText(l, W / 2, top + lead * (i + 0.85)));
-        c.font = `600 38px ${SANS}`; c.globalAlpha = 0.85; c.fillText(`— ${data.by}`.slice(0, 60), W / 2, top + lines.length * lead + 62); c.globalAlpha = 1;
-        // la marca: la puerta de Umbral y «Umbral · SGN»
+    // la letra más grande que quepa en el hueco
+    function fit(c, text, fontOf, maxW, maxH, start, min, k) {
+        let size = start; let lines = [];
+        for (;;) {
+            c.font = fontOf(size); lines = wrap(c, text, maxW - 20);
+            if (size <= min || (lines.length * size * k <= maxH && lines.every((l) => c.measureText(l).width <= maxW))) break;
+            size -= 3;
+        }
+        return { size, lines, lead: size * k, height: lines.length * size * k };
+    }
+    function block(c, text, fontOf, x, y, maxW, maxH, start, min, k) { // centrado en el hueco que empieza en y
+        const f = fit(c, text, fontOf, maxW, maxH, start, min, k); const top = y + Math.max(0, (maxH - f.height) / 2);
+        c.font = fontOf(f.size); f.lines.forEach((l, i) => c.fillText(l, x, top + f.lead * (i + 0.8), maxW));
+        return top + f.height;
+    }
+    function chip(c, text, x, y, bg, fg, turn) { // la categoría, en una pastilla
+        if (!text) return;
+        c.save(); c.translate(x, y); c.rotate(turn || 0);
+        c.font = `800 30px ${SANS}`; const label = String(text).toUpperCase(); const w = c.measureText(label).width + 56;
+        box(c, -w / 2, -28, w, 56, 28, bg); c.fillStyle = fg; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(label, 0, 2); c.restore();
+        c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+    }
+    function brand(c) { // la puerta de Umbral y «Umbral · SGN»
+        c.save(); c.textBaseline = 'alphabetic';
         c.font = `800 46px ${SANS}`; const a = c.measureText('Umbral').width; c.font = `600 40px ${SANS}`; const b = c.measureText('  ·  SGN').width;
         const width = 72 + 18 + a + b; const x = (W - width) / 2; const y = 1236;
-        box(c, x - 30, y - 12, width + 60, 90, 45, 'rgba(255,255,255,.94)');
+        box(c, x - 30, y - 12, width + 60, 90, 45, 'rgba(255,255,255,.95)');
         box(c, x, y, 66, 66, 18, '#6F46C2'); box(c, x + 19, y + 13, 28, 41, 5, '#ffffff'); disc(c, x + 39, y + 34, 3.5, '#6F46C2');
         c.textAlign = 'left'; c.fillStyle = '#2b1d52'; c.font = `800 46px ${SANS}`; c.fillText('Umbral', x + 84, y + 49); c.fillStyle = '#6b6486'; c.font = `600 40px ${SANS}`; c.fillText('  ·  SGN', x + 84 + a, y + 48);
+        c.restore();
+    }
+    const ring = (c, x, y, r, width, color) => { c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.lineWidth = width; c.strokeStyle = color; c.stroke(); };
+    function frame(c, x, y, w, h, width, color) { c.lineWidth = width; c.strokeStyle = color; c.strokeRect(x, y, w, h); }
+    function outline(c, x, y, w, h, r, fill, width, color) { box(c, x, y, w, h, r, fill); c.lineWidth = width; c.strokeStyle = color; c.lineJoin = 'round'; c.stroke(); }
+
+    // ---------- los estilos ----------
+    // Cada uno: cuántas versiones tiene y cómo se pinta ( c, datos, textos, versión )
+    const STYLES = {
+        art: {
+            n: ORDER.length,
+            draw(c, d, T, v) {
+                const scene = SCENES[ORDER[(ORDER.indexOf(sceneFor(d.text, d.theme)) + v) % ORDER.length]];
+                scene.draw(c); c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillStyle = scene.ink;
+                if (d.themeName) chip(c, d.themeName, W / 2, 96, 'rgba(255,255,255,.92)', '#2b1d52');
+                else { c.globalAlpha = 0.35; c.font = `700 200px ${SERIF}`; c.fillText('“', W / 2, 190); c.globalAlpha = 1; }
+                c.fillStyle = scene.ink;
+                const end = block(c, d.text, (z) => `italic 700 ${z}px ${SERIF}`, W / 2, 180, 920, 430, 92, 34, 1.22);
+                c.font = `600 38px ${SANS}`; c.globalAlpha = 0.85; c.fillText(`— ${d.by}`, W / 2, end + 62, 900); c.globalAlpha = 1;
+            },
+        },
+        elegant: {
+            n: 4,
+            draw(c, d, T, v) {
+                const p = [['#0f1426', '#1c2140', '#f6eedb', '#d9b56c'], ['#fbf6ec', '#efe4cf', '#1f1b16', '#8c6a28'], ['#2a1240', '#46216b', '#f4effc', '#d3c3f0'], ['#0c2b27', '#16473f', '#eef6ee', '#c9b178']][v];
+                const [a, b, ink, gold] = p;
+                sky(c, a, b); frame(c, 46, 46, W - 92, H - 92, 4, gold); frame(c, 68, 68, W - 136, H - 136, 1.5, gold);
+                [[68, 68], [W - 68, 68], [68, H - 68], [W - 68, H - 68]].forEach(([x, y]) => poly(c, [[x, y - 20], [x + 20, y], [x, y + 20], [x - 20, y]], gold));
+                const ornament = (y) => { line(c, [[W / 2 - 200, y], [W / 2 - 44, y]], gold, 3); line(c, [[W / 2 + 44, y], [W / 2 + 200, y]], gold, 3); poly(c, [[W / 2, y - 16], [W / 2 + 16, y], [W / 2, y + 16], [W / 2 - 16, y]], gold); };
+                c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+                if (d.themeName) { c.fillStyle = gold; c.font = `700 32px ${SERIF}`; c.fillText(d.themeName.toUpperCase().split('').join('\u2009'), W / 2, 176, 860); }
+                ornament(236);
+                c.fillStyle = ink; block(c, d.text, (z) => `italic 400 ${z}px ${SERIF}`, W / 2, 300, 860, 640, 96, 34, 1.32);
+                ornament(1000);
+                c.fillStyle = gold; c.font = `700 38px ${SERIF}`; c.fillText(String(d.by).toUpperCase(), W / 2, 1086, 860);
+            },
+        },
+        comic: {
+            n: 3,
+            draw(c, d, T, v) {
+                const p = [{ bg: '#ffd23f', ray: '#ffc21f', dot: '#f29f05', hero: '#6F46C2', burst: '#ff5a5f' }, { bg: '#6fd9ec', ray: '#52cce2', dot: '#1f9fbb', hero: '#ff6b6b', burst: '#ffe14d' }, { bg: '#ff9dbb', ray: '#ff86aa', dot: '#e84f7e', hero: '#22a562', burst: '#ffe14d' }][v];
+                const INK = '#151018';
+                c.fillStyle = p.bg; c.fillRect(0, 0, W, H);
+                for (let i = 0; i < 24; i += 2) { const a0 = i * Math.PI / 12; const a1 = a0 + Math.PI / 12; poly(c, [[540, 940], [540 + Math.cos(a0) * 1600, 940 + Math.sin(a0) * 1600], [540 + Math.cos(a1) * 1600, 940 + Math.sin(a1) * 1600]], p.ray); }
+                for (let row = 0; row < 9; row++) for (let col = 0; col < 9 - row; col++) { disc(c, 26 + col * 44, H - 26 - row * 44, 14 - (row + col) * 1.4, p.dot); disc(c, W - 26 - col * 44, H - 26 - row * 44, 14 - (row + col) * 1.4, p.dot); }
+                outline(c, 66, 84, 948, 660, 96, '#ffffff', 14, INK);
+                poly(c, [[360, 738], [520, 738], [392, 842]], '#ffffff'); line(c, [[360, 742], [392, 842], [520, 742]], INK, 14); line(c, [[372, 740], [508, 740]], '#ffffff', 16);
+                c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillStyle = INK;
+                block(c, d.text, (z) => `700 ${z}px ${FUN}`, W / 2, 132, 840, 500, 92, 32, 1.24);
+                c.font = `700 36px ${FUN}`; c.textAlign = 'right'; c.fillStyle = '#5b5564'; c.fillText(`— ${d.by}`, 940, 700, 760); c.textAlign = 'center';
+                chip(c, d.themeName, W / 2, 84, INK, '#ffffff', -0.03);
+                // la puertita (personaje propio de Umbral)
+                const x = 340;
+                line(c, [[x - 50, 1130], [x - 62, 1188]], INK, 20); line(c, [[x + 50, 1130], [x + 62, 1188]], INK, 20); oval(c, x - 80, 1196, 44, 20, INK); oval(c, x + 80, 1196, 44, 20, INK);
+                line(c, [[x - 122, 1010], [x - 190, 1052], [x - 196, 1004]], INK, 20); disc(c, x - 196, 996, 24, '#ffffff'); ring(c, x - 196, 996, 24, 8, INK);
+                line(c, [[x + 122, 1000], [x + 196, 948], [x + 206, 888]], INK, 20); disc(c, x + 208, 872, 30, '#ffffff'); ring(c, x + 208, 872, 30, 8, INK); line(c, [[x + 208, 848], [x + 212, 812]], INK, 22); line(c, [[x + 208, 848], [x + 212, 812]], '#ffffff', 8);
+                outline(c, x - 125, 850, 250, 290, 58, p.hero, 14, INK); outline(c, x - 96, 878, 192, 234, 34, 'rgba(255,255,255,.16)', 5, 'rgba(0,0,0,.28)'); disc(c, x + 72, 1040, 14, '#ffd36b'); ring(c, x + 72, 1040, 14, 6, INK);
+                const eye = (ex) => { disc(c, ex, 940, 36, '#ffffff'); ring(c, ex, 940, 36, 9, INK); disc(c, ex + 7, 945, 15, INK); disc(c, ex + 12, 938, 5, '#ffffff'); };
+                eye(x - 46);
+                if (v === 1) { c.beginPath(); c.arc(x + 46, 948, 30, Math.PI * 1.1, Math.PI * 1.9); c.lineWidth = 12; c.strokeStyle = INK; c.stroke(); } else eye(x + 46);
+                if (v === 2) { oval(c, x, 1036, 26, 32, INK); oval(c, x, 1048, 17, 14, '#ff6b81'); } else { c.beginPath(); c.arc(x, 1006, 56, 0.08 * Math.PI, 0.92 * Math.PI); c.closePath(); c.fillStyle = INK; c.fill(); oval(c, x, 1048, 30, 12, '#ff6b81'); }
+                // el globo de «¡ESO!»
+                c.save(); c.translate(800, 965); c.rotate(-0.12);
+                const pts = []; for (let i = 0; i < 28; i++) { const a2 = i * Math.PI / 14; const k = i % 2 ? 122 : 176; pts.push([Math.cos(a2) * k * 1.1, Math.sin(a2) * k * 0.86]); }
+                poly(c, pts, p.burst); line(c, [...pts, pts[0]], INK, 10);
+                c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `900 66px ${FUN}`; c.lineWidth = 12; c.strokeStyle = INK; c.lineJoin = 'round'; c.strokeText(T.bursts[v], 0, 4, 250); c.fillStyle = '#ffffff'; c.fillText(T.bursts[v], 0, 4, 250); c.restore();
+            },
+        },
+        author: {
+            n: 3,
+            draw(c, d, T, v) {
+                const p = [{ bg: '#1f6e77', deep: '#175860', card: '#fdfbf6', ink: '#132a2e' }, { bg: '#a94a2b', deep: '#8d3a1f', card: '#fdf8f2', ink: '#2e1a12' }, { bg: '#3a3784', deep: '#2b2969', card: '#f9f8ff', ink: '#1b1940' }][v];
+                c.fillStyle = p.bg; c.fillRect(0, 0, W, H); disc(c, 1000, 80, 330, p.deep); disc(c, 40, 1300, 300, p.deep);
+                c.textAlign = 'center';
+                const words = String(d.by).trim().split(/\s+/).filter(Boolean);
+                const mono = words.length === 1 && words[0].length <= 4 && words[0] === words[0].toUpperCase() ? words[0] : words.slice(0, 2).map((w) => Array.from(w)[0]).join('').toUpperCase();
+                disc(c, W / 2, 218, 134, p.card); ring(c, W / 2, 218, 154, 4, p.card);
+                c.fillStyle = p.bg; c.textBaseline = 'middle'; c.font = `700 ${mono.length > 2 ? 86 : 122}px ${SERIF}`; c.fillText(mono, W / 2, 228, 220); c.textBaseline = 'alphabetic';
+                c.fillStyle = 'rgba(255,255,255,.8)'; c.font = `600 34px ${SANS}`; c.fillText(T.by.toUpperCase(), W / 2, 438);
+                c.fillStyle = '#ffffff'; block(c, String(d.by), (z) => `700 ${z}px ${SERIF}`, W / 2, 458, 920, 130, 84, 36, 1.12);
+                box(c, 70, 630, 940, 550, 46, p.card);
+                chip(c, d.themeName, W / 2, 630, '#ffd36b', '#3a2a06');
+                c.fillStyle = p.ink; const end = block(c, d.text, (z) => `italic 500 ${z}px ${SERIF}`, W / 2, 690, 820, d.work ? 390 : 440, 72, 30, 1.3);
+                if (d.work) { c.fillStyle = p.bg; c.font = `600 32px ${SANS}`; c.fillText(d.work, W / 2, Math.min(end + 58, 1145), 820); }
+            },
+        },
+        serious: {
+            n: 3,
+            draw(c, d, T, v) {
+                const fur = [['#9a9ca8', '#7d7f8c'], ['#eb9a4f', '#cc7a2f'], ['#4a4852', '#34323b']][v]; const INK = '#1d1b26';
+                c.fillStyle = '#f7f2e4'; c.fillRect(0, 0, W, H);
+                for (let y = 250; y < 1120; y += 62) line(c, [[60, y], [W - 60, y]], '#e6dec8', 2);
+                c.fillStyle = '#232941'; c.fillRect(0, 0, W, 152);
+                c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#ffffff'; c.font = `900 50px ${SANS}`; c.fillText(T.memo, W / 2, 80, 980); c.textBaseline = 'alphabetic';
+                c.textAlign = 'left'; c.fillStyle = '#5a5568'; c.font = `700 36px ${SANS}`; c.fillText(`${T.subject}: ${d.themeName || T.general}`, 90, 228, 900);
+                c.textAlign = 'center'; c.fillStyle = INK; block(c, d.text, (z) => `700 ${z}px ${SERIF}`, W / 2, 268, 900, 400, 80, 30, 1.24);
+                c.textAlign = 'right'; c.fillStyle = '#5a5568'; c.font = `italic 500 36px ${SERIF}`; c.fillText(`${T.regards}, ${d.by}`, 990, 728, 800);
+                // el gato, muy serio
+                oval(c, 450, 1130, 178, 168, fur[0]);
+                poly(c, [[398, 1012], [502, 1012], [450, 1130]], '#ffffff'); poly(c, [[438, 1018], [462, 1018], [478, 1096], [450, 1128], [422, 1096]], '#c8323c'); poly(c, [[436, 1006], [464, 1006], [460, 1030], [440, 1030]], '#a8242e');
+                poly(c, [[330, 880], [338, 748], [432, 808]], fur[0]); poly(c, [[570, 880], [562, 748], [468, 808]], fur[0]); poly(c, [[352, 850], [356, 784], [406, 816]], '#f2a9b4'); poly(c, [[548, 850], [544, 784], [494, 816]], '#f2a9b4');
+                disc(c, 450, 900, 128, fur[0]); oval(c, 450, 948, 66, 46, '#f4efe6');
+                line(c, [[450, 784], [450, 818]], fur[1], 12); line(c, [[418, 792], [424, 820]], fur[1], 10); line(c, [[482, 792], [476, 820]], fur[1], 10);
+                const lens = (x) => { disc(c, x, 888, 40, 'rgba(255,255,255,.92)'); ring(c, x, 888, 40, 9, INK); oval(c, x, 892, 9, 15, INK); line(c, [[x - 26, 878], [x + 26, 878]], fur[1], 10); };
+                lens(402); lens(498); line(c, [[442, 886], [458, 886]], INK, 8);
+                line(c, [[366, 830], [430, 842]], INK, 9); line(c, [[534, 830], [470, 842]], INK, 9);
+                poly(c, [[436, 930], [464, 930], [450, 946]], '#e2717f'); line(c, [[450, 946], [450, 960]], INK, 5); line(c, [[424, 968], [476, 968]], INK, 6);
+                [[-1, 944], [-1, 964], [1, 944], [1, 964]].forEach(([side, y]) => line(c, [[450 + side * 40, y], [450 + side * 150, y - 14 + (y - 944)]], '#6d6a78', 3));
+                c.fillStyle = '#7a4f33'; c.fillRect(150, 1126, 660, 34); c.fillStyle = '#5e3b25'; c.fillRect(150, 1160, 660, 12); c.fillStyle = '#f7f2e4'; c.fillRect(150, 1172, 660, H - 1172); // el cuerpo queda detrás del escritorio
+                oval(c, 340, 1126, 52, 30, fur[0]); oval(c, 560, 1126, 52, 30, fur[0]);
+                // el sello
+                c.save(); c.translate(820, 920); c.rotate(-0.2); c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `900 54px ${SANS}`;
+                const w = Math.min(c.measureText(T.stamps[v]).width + 50, 340); c.lineWidth = 8; c.strokeStyle = '#c8323c'; c.strokeRect(-w / 2, -54, w, 108); c.lineWidth = 3; c.strokeRect(-w / 2 + 12, -42, w - 24, 84);
+                c.fillStyle = '#c8323c'; c.fillText(T.stamps[v], 0, 4, w - 40); c.restore();
+                c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillStyle = '#5a5568'; c.font = `500 28px ${SANS}`; c.fillText(T.foot, W / 2, 1204, 1000);
+            },
+        },
+    };
+    const STYLE_KEYS = Object.keys(STYLES);
+    // data: { text, by, theme, themeName, work, lang }
+    function paint(canvas, data, style, version) {
+        const c = canvas.getContext('2d'); const st = STYLES[style] || STYLES.art; const T = TXT[data.lang === 'en' ? 'en' : 'es'];
+        canvas.width = W; canvas.height = H; c.clearRect(0, 0, W, H);
+        c.save(); st.draw(c, data, T, ((version || 0) % st.n + st.n) % st.n); c.restore();
+        brand(c);
     }
     // (directo, sin canvas.toBlob: en algunos teléfonos y pestañas de fondo tarda y el botón se queda esperando)
     function jpeg(canvas) {
@@ -154,22 +300,25 @@
     }
 
     // ---------- la hoja: se ve primero y se decide ----------
-    let box0 = null; let url = '';
+    let box0 = null; let url = ''; const STYLE_KEY = 'mi.qtStyle';
     function close() {
         if (!box0) return;
         box0.remove(); box0 = null; if (url) URL.revokeObjectURL(url); url = '';
         document.removeEventListener('keydown', onKey);
     }
     function onKey(e) { if (e.key === 'Escape') close(); }
-    // { text, by, lang, onText() } — `onText` manda solo el texto, como antes
+    // { text, by, theme, themeName, work, lang, onText() } — `onText` manda solo el texto, como antes
     async function open(data) {
         const T = TXT[data.lang === 'en' ? 'en' : 'es'];
         close();
-        const canvas = document.createElement('canvas'); let key = sceneFor(data.text); let blob = null; let turn = 0;
+        const canvas = document.createElement('canvas'); let blob = null; let turn = 0;
+        let style = 'art'; try { const saved = localStorage.getItem(STYLE_KEY); if (STYLE_KEYS.includes(saved)) style = saved; } catch { /* sin memoria: la ilustrada */ }
         box0 = document.createElement('div'); box0.className = 'mi-qt'; box0.setAttribute('role', 'dialog'); box0.setAttribute('aria-modal', 'true'); box0.setAttribute('aria-label', T.h);
-        box0.innerHTML = `<div class="mi-qt-card"><div class="mi-qt-head"><b></b><button type="button" class="mi-qt-x" data-q="close">×</button></div><div class="mi-qt-pic"><span role="status"></span><img alt="" hidden></div>
+        box0.innerHTML = `<div class="mi-qt-card"><div class="mi-qt-head"><b></b><button type="button" class="mi-qt-x" data-q="close">×</button></div><div class="mi-qt-styles" role="group"></div><div class="mi-qt-pic"><span role="status"></span><img alt="" hidden></div>
             <button type="button" class="mi-btn block" data-q="send" disabled></button><div class="mi-qt-row"><button type="button" class="mi-btn ghost small" data-q="other" disabled></button><button type="button" class="mi-btn ghost small" data-q="text"></button></div></div>`;
         const me = box0; const q = (s) => me.querySelector(s);
+        const styles = q('.mi-qt-styles'); styles.setAttribute('aria-label', T.styles);
+        STYLE_KEYS.forEach((k) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.q = 'style'; b.dataset.s = k; b.textContent = T.st[k]; b.setAttribute('aria-pressed', k === style ? 'true' : 'false'); styles.appendChild(b); });
         q('.mi-qt-head b').textContent = T.h; q('[data-q="close"]').setAttribute('aria-label', T.close); q('[role="status"]').textContent = T.making;
         q('[data-q="other"]').textContent = T.other; q('[data-q="text"]').textContent = T.text; q('img').alt = `${T.alt}: ${data.text} — ${data.by}`;
         const fileOf = () => new File([blob], 'umbral-frase.jpg', { type: 'image/jpeg' });
@@ -177,7 +326,7 @@
         function make() {
             q('[data-q="send"]').disabled = true; q('[data-q="other"]').disabled = true;
             let out;
-            try { paint(canvas, data, key); out = jpeg(canvas); } catch { q('[role="status"]').textContent = T.fail; return; }
+            try { paint(canvas, data, style, turn); out = jpeg(canvas); } catch { q('[role="status"]').textContent = T.fail; return; }
             blob = out.blob;
             if (url) URL.revokeObjectURL(url);
             url = URL.createObjectURL(blob); const img = q('img'); img.src = out.data; img.hidden = false; // (la página solo admite imágenes propias o data:, no blob:)
@@ -189,7 +338,11 @@
             const b = e.target.closest('[data-q]'); if (!b || b.disabled) return;
             const what = b.dataset.q;
             if (what === 'close') close();
-            else if (what === 'other') { turn += 1; key = ORDER[(ORDER.indexOf(sceneFor(data.text)) + turn) % ORDER.length]; make(); }
+            else if (what === 'other') { turn += 1; make(); }
+            else if (what === 'style') {
+                style = b.dataset.s; turn = 0; try { localStorage.setItem(STYLE_KEY, style); } catch { /* sin memoria */ }
+                me.querySelectorAll('[data-q="style"]').forEach((x) => x.setAttribute('aria-pressed', x.dataset.s === style ? 'true' : 'false')); make();
+            }
             else if (what === 'text') { close(); if (data.onText) await data.onText(); }
             else if (what === 'send' && blob) {
                 if (sharable()) { try { await navigator.share({ files: [fileOf()] }); close(); return; } catch (err) { if (err && err.name === 'AbortError') return; /* cualquier otro motivo: se guarda */ } }
@@ -199,8 +352,9 @@
         document.addEventListener('keydown', onKey);
         document.body.appendChild(box0);
         q('[data-q="close"]').focus();
+        const on = styles.querySelector('[aria-pressed="true"]'); if (on && on.offsetLeft + on.offsetWidth > styles.clientWidth) styles.scrollLeft = on.offsetLeft - 8;
         setTimeout(() => { if (me === box0) make(); }, 30); // primero se ve la hoja con «Dibujando…»
     }
 
-    window.MiQuote = { open, close, sceneFor, paint, scenes: ORDER };
+    window.MiQuote = { open, close, sceneFor, paint, scenes: ORDER, styles: STYLE_KEYS };
 })();

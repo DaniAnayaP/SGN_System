@@ -320,17 +320,17 @@ window.MiDates = function MiDates(H) {
         return p ? `${fmt(date, { weekday: 'long' })} ${p.d}` : '';
     };
     const quoteBy = (p) => (p && p.author ? String(p.author) : T('dt_q_by')); // de quién es la frase: su autor (si salió del catálogo de Frases y lo tiene) o SGN
-    const quoteCard = (p) => `<section class="dt-quote" aria-label="${esc(T('dt_q_tag'))}"><span class="dt-q-tag"><i aria-hidden="true">${ICON.quote}</i>${esc(T('dt_q_tag'))}</span><p class="dt-q-text">${esc(p.text)}</p>`
+    const quoteCard = (p) => `<section class="dt-quote" aria-label="${esc(T('dt_q_tag'))}"><span class="dt-q-tag"><i aria-hidden="true">${ICON.quote}</i>${esc(T('dt_q_tag'))}</span>${p.themeName ? `<span class="dt-q-cat">${esc(p.themeName)}</span>` : ''}<p class="dt-q-text">${esc(p.text)}</p>`
         + `<div class="dt-q-by"><span class="dt-q-lg" aria-hidden="true">${esc(Array.from(quoteBy(p))[0] || 'S')}</span><b>${esc(quoteBy(p))}</b><button type="button" class="dt-q-share" data-act="dt-phrase-share"><i aria-hidden="true">${ICON.share}</i>${esc(T('dt_q_share'))}</button></div></section>`;
     // «Frase del día» en Inicio (Daniel, 2026-12-22): una tarjeta chica en la zona «Del día», debajo de «Consejo del día»; es la MISMA frase de «Hoy» (la de SGN) y al tocarla abre «Hoy». Sin frase de hoy no se pinta nada (sin hueco ni parpadeo).
     function homeCard() {
         const p = phraseToday();
         if (!p) { loadPhrases(false); return ''; } // si aún no llegó, se pide (no repite: loadPhrases se frena sola) y Inicio se repinta al llegar
-        return `<section class="dt-hphr-sec"><button type="button" class="dt-hphr" data-act="dt-phrase-open" aria-label="${esc(`${T('dt_hphr_tag')}: ${p.text}`)}"><span class="dt-hphr-ico" aria-hidden="true">${ICON.quote}</span><span class="dt-hphr-tx"><small>${esc(T('dt_hphr_tag'))}</small><b>${esc(p.text)}</b></span><span class="dt-hphr-go" aria-hidden="true">${ICON.chev}</span></button></section>`;
+        return `<section class="dt-hphr-sec"><button type="button" class="dt-hphr" data-act="dt-phrase-open" aria-label="${esc(`${T('dt_hphr_tag')}: ${p.text}`)}"><span class="dt-hphr-ico" aria-hidden="true">${ICON.quote}</span><span class="dt-hphr-tx"><small>${esc(T('dt_hphr_tag'))}${p.themeName ? ` · ${esc(p.themeName)}` : ''}</small><b>${esc(p.text)}</b></span><span class="dt-hphr-go" aria-hidden="true">${ICON.chev}</span></button></section>`;
     }
     // La misma frase como DATOS para un renglón de la lista «Hoy» de Inicio (Daniel, 2026-12-22; lo dibuja mi-home.js): { text }; null mientras no llegue (se pide igual que la tarjeta)
     function homeItem() { const p = phraseToday(); if (!p) { loadPhrases(false); return null; } return { text: String(p.text || '') }; }
-    const prevCard = (list) => `<section class="mi-card dt-sec"><div class="mi-card-title"><h2>${esc(T('dt_q_prev'))}</h2></div><div class="dt-prev">${list.map((x) => `<div class="dt-pv"><small>${esc(dayLabel(x.date))}</small><p>${esc(x.text)}</p></div>`).join('')}</div></section>`;
+    const prevCard = (list) => `<section class="mi-card dt-sec"><div class="mi-card-title"><h2>${esc(T('dt_q_prev'))}</h2></div><div class="dt-prev">${list.map((x) => `<div class="dt-pv"><small>${esc(dayLabel(x.date))}${x.themeName ? ` · ${esc(x.themeName)}` : ''}</small><p>${esc(x.text)}</p></div>`).join('')}</div></section>`;
     const promoRow = (o) => `<button type="button" class="dt-row dt-promo" data-act="dt-promo" data-link="${esc(o.linkId)}"><span class="dt-pm">${o.mark}</span><span class="dt-rt"><b>${esc(o.title)}</b><small>${esc([o.biz, o.price].filter(Boolean).join(' · '))}</small></span><em class="dt-tag${o.isNew ? '' : ' soft'}">${esc(T(o.isNew ? 'dt_promo_new' : 'dt_promo_pill'))}</em><i class="dt-chv" aria-hidden="true">${ICON.chev}</i></button>`;
     // «HOY» (Daniel, 2026-12-20: «de cajón lo del día de hoy siempre»): la frase de hoy, la celebración de hoy (o «hoy no hay nada que celebrar» con la próxima fecha) y las promociones de tus aliados. Va SIEMPRE arriba de Novedades y es lo único que enseña la pantalla corta «Hoy» del destello.
     const todayLabel = () => fmt((st.today && st.today.today) || localDate(), { weekday: 'long', day: 'numeric', month: 'short' });
@@ -554,7 +554,7 @@ window.MiDates = function MiDates(H) {
     async function sharePhrase() {
         const p = phraseToday(); if (!p) return;
         const text = `«${p.text}» · ${quoteBy(p)}`;
-        if (window.MiQuote) { window.MiQuote.open({ text: p.text, by: quoteBy(p), lang: H.lang(), onText: () => sendPhrase(text) }); return; } // como imagen, con la marca (mi-quote.js)
+        if (window.MiQuote) { window.MiQuote.open({ text: p.text, by: quoteBy(p), theme: p.theme, themeName: p.themeName, lang: H.lang(), onText: () => sendPhrase(text) }); return; } // como imagen, con la marca (mi-quote.js)
         await sendPhrase(text);
     }
     async function sendPhrase(text) {

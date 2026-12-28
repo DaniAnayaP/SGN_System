@@ -27,6 +27,7 @@ const MESSAGES = {
     MODE: 'Elige cuándo sale la frase: cada día, un día concreto o varios días seguidos.',
     TEXT: 'Escribe la frase en español (hasta 140 letras, sin números largos). La frase en inglés es opcional.',
     TEXT_EN: 'La frase en inglés debe tener hasta 140 letras y no llevar números largos.',
+    THEME: 'Elige una categoría de la lista.',
     DATE: 'Elige fechas válidas.',
     RANGE: 'La fecha «Hasta» no puede ser antes que «Desde».',
     LONG: 'Una frase puede salir hasta 31 días seguidos.',
@@ -44,6 +45,7 @@ const whenText = (p) => (p.mode === 'daily' ? MODE_ES.daily : p.startDate === p.
 const FIELD_LOG = [
     ['main.phFieldText', (p) => clip(`${p.texts.es}${p.texts.en ? ` / ${p.texts.en}` : ''}`)],
     ['main.phFieldWhen', whenText],
+    ['main.phFieldTheme', (p) => factoryList.themeName(p.theme, 'es')],
 ];
 
 module.exports = function registerEndPhrasesAdmin(app, deps) {

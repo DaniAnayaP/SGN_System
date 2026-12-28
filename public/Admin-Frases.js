@@ -14,7 +14,7 @@ const SYSTEM_COLUMN_KEYS = [
     'colSysFecha', 'colSysDiaNum', 'colSysDiaTexto', 'colSysMesNum', 'colSysMesTexto',
     'colSysAnio', 'colSysSemana', 'colSysHora',
 ];
-const SEARCH_COLUMNS = ['text', 'when', 'status', 'origin'];
+const SEARCH_COLUMNS = ['text', 'theme', 'when', 'status', 'origin'];
 const MODES = ['daily', 'day', 'range'];
 const STATE_FILTERS = ['today', 'rotation', 'scheduled', 'draft', 'ended'];
 const t = (key, params) => {
@@ -26,7 +26,9 @@ const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isEn = () => localStorage.getItem('lang') === 'en';
 const locale = () => (isEn() ? 'en-US' : 'es-MX');
-const state = { loaded: false, can: {}, rows: [], counts: {}, today: '', todayId: 0, limits: {}, mode: '', status: '', form: null, saving: false };
+const state = { loaded: false, can: {}, rows: [], counts: {}, today: '', todayId: 0, limits: {}, mode: '', status: '', theme: '', themes: [], form: null, saving: false };
+// El nombre de una categoría en el idioma de la pantalla (la lista la manda el servidor)
+const themeName = (key) => { const th = state.themes.find((x) => x.key === key); return th ? (isEn() ? th.en : th.es) : ''; };
 
 // ---- ventanas ----------------------------------------------------------------------------------------------------------------------------------------
 function makeModal(html) {
@@ -117,13 +119,14 @@ function renderCounts() {
 function renderFactory() {
     const list = state.factory || [];
     const on = list.filter((f) => f.on).length;
+    const shown = state.theme ? list.filter((f) => f.theme === state.theme) : list;
     $('ph-factory-count').textContent = t('admin.phsFactoryCount', { on: fmtNumber(on), total: fmtNumber(list.length) });
     $('ph-factory-on').disabled = !state.can.publish || on === list.length;
     $('ph-factory-off').disabled = !state.can.publish || on === 0;
     const ul = $('ph-factory-list');
-    ul.innerHTML = list.map((f) => {
+    ul.innerHTML = shown.map((f) => {
         const txt = isEn() ? f.en : f.es;
-        return `<li class="${f.on ? '' : 'off'}${f.showsToday ? ' today' : ''}" data-key="${esc(f.key)}"><span class="ph-f-txt">${esc(txt)}</span>${f.showsToday ? `<span class="ph-f-today">${esc(t('admin.phsFactoryToday'))}</span>` : ''}<label class="ph-f-sw"><input type="checkbox" data-factory="${esc(f.key)}" ${f.on ? 'checked' : ''} ${state.can.publish ? '' : 'disabled'} aria-label="${esc(t('admin.phsFactorySwitch', { text: txt }))}"><span>${esc(t(f.on ? 'admin.phsFactoryOn' : 'admin.phsFactoryOff'))}</span></label></li>`;
+        return `<li class="${f.on ? '' : 'off'}${f.showsToday ? ' today' : ''}" data-key="${esc(f.key)}"><span class="ph-f-txt">${esc(txt)} <small class="admin-hint">· ${esc(themeName(f.theme))}</small></span>${f.showsToday ? `<span class="ph-f-today">${esc(t('admin.phsFactoryToday'))}</span>` : ''}<label class="ph-f-sw"><input type="checkbox" data-factory="${esc(f.key)}" ${f.on ? 'checked' : ''} ${state.can.publish ? '' : 'disabled'} aria-label="${esc(t('admin.phsFactorySwitch', { text: txt }))}"><span>${esc(t(f.on ? 'admin.phsFactoryOn' : 'admin.phsFactoryOff'))}</span></label></li>`;
     }).join('');
     ul.querySelectorAll('input[data-factory]').forEach((box) => box.addEventListener('change', () => doFactory(box.dataset.factory, box.checked)));
 }
@@ -141,6 +144,9 @@ function renderFilterOptions() {
     st.innerHTML = [`<option value="">${esc(t('admin.fesFilterAll'))}</option>`, ...STATE_FILTERS.map((s) => `<option value="${s}">${esc(stateText(s))}</option>`)].join('');
     md.value = state.mode;
     st.value = state.status;
+    const th = $('ph-filter-theme');
+    th.innerHTML = [`<option value="">${esc(t('admin.fesFilterAll'))}</option>`, ...state.themes.map((x) => `<option value="${esc(x.key)}">${esc(themeName(x.key))}</option>`)].join('');
+    th.value = state.theme;
 }
 
 // ---- la tabla ------------------------------------------------------------------------------------------------------------------------------------------
@@ -205,7 +211,7 @@ function buildRow(r) {
     tr.dataset.recordId = String(r.id);
     const s = stateOf(r);
     const cls = s === 'today' ? 'fe-live' : s === 'ended' ? 'fe-dim' : '';
-    tr.append(...systemCells(r.updatedAt || r.createdAt || ''), cell('text', textOf(r)), cell('when', whenText(r)), cell('status', stateText(s), cls), cell('origin', t('admin.phsOrigin_sgn')), actionsCell(r));
+    tr.append(...systemCells(r.updatedAt || r.createdAt || ''), cell('text', textOf(r)), cell('theme', themeName(r.theme)), cell('when', whenText(r)), cell('status', stateText(s), cls), cell('origin', t('admin.phsOrigin_sgn')), actionsCell(r));
     return tr;
 }
 const getTbody = () => document.querySelector(`[data-table-id="${TABLE_KEY}"] table.data-table`).tBodies[0];
@@ -221,7 +227,7 @@ function ensureEmptyState(tbody) {
     tr.appendChild(td);
     tbody.appendChild(tr);
 }
-const visibleRows = () => state.rows.filter((r) => (!state.mode || r.mode === state.mode) && (!state.status || stateOf(r) === state.status));
+const visibleRows = () => state.rows.filter((r) => (!state.mode || r.mode === state.mode) && (!state.status || stateOf(r) === state.status) && (!state.theme || r.theme === state.theme));
 function renderTable() {
     const tbody = getTbody();
     tbody.innerHTML = '';
@@ -272,10 +278,10 @@ async function doRemove(row) {
 // ---- el editor -----------------------------------------------------------------------------------------------------------------------------------------
 const lim = (key, fallback) => (state.limits && state.limits[key]) || fallback;
 function newForm() {
-    return { id: 0, status: 'draft', mode: 'daily', startDate: '', endDate: '', texts: { es: '', en: '' } };
+    return { id: 0, status: 'draft', mode: 'daily', startDate: '', endDate: '', theme: '', texts: { es: '', en: '' } };
 }
 function formFrom(p) {
-    return { id: p.id, status: p.status, mode: p.mode, startDate: p.startDate || '', endDate: p.mode === 'range' ? (p.endDate || '') : '', texts: { es: p.texts.es || '', en: p.texts.en || '' } };
+    return { id: p.id, status: p.status, mode: p.mode, startDate: p.startDate || '', endDate: p.mode === 'range' ? (p.endDate || '') : '', theme: p.theme || '', texts: { es: p.texts.es || '', en: p.texts.en || '' } };
 }
 // Cuántos días dura la ventana que se está escribiendo (0 si faltan o están mal las fechas)
 function durationDays(form) {
@@ -318,6 +324,7 @@ function editorHtml(form) {
                     <div class="admin-field"><label for="ph-es">${esc(t('admin.phsLabelEs'))}</label><textarea id="ph-es" data-text="es" rows="3" maxlength="${max}" autocomplete="off">${esc(form.texts.es)}</textarea><p class="admin-hint ph-counter" id="ph-es-count"></p></div>
                     <div class="admin-field"><label for="ph-en">${esc(t('admin.phsLabelEn'))}</label><textarea id="ph-en" data-text="en" rows="3" maxlength="${max}" autocomplete="off" placeholder="${esc(form.texts.es)}">${esc(form.texts.en)}</textarea><p class="admin-hint ph-counter" id="ph-en-count"></p></div>
                     <p class="admin-hint">${esc(t('admin.phsTextHint', { max }))}</p>
+                    <div class="admin-field"><label for="ph-theme">${esc(t('admin.phsLabelTheme'))}</label><select id="ph-theme"><option value="">${esc(t('admin.phsThemeNone'))}</option>${state.themes.map((x) => `<option value="${esc(x.key)}"${form.theme === x.key ? ' selected' : ''}>${esc(themeName(x.key))}</option>`).join('')}</select></div>
                 </section>
                 <section class="fe-sec" data-help-key="phs_when"><h4>${esc(t('admin.phsSecWhen'))}</h4>${modeCards(form)}<div id="ph-dates">${datesFields(form)}</div></section>
             </div>
@@ -378,6 +385,7 @@ function bindEditor() {
     $('ph-start')?.addEventListener('input', (e) => { form.startDate = e.target.value; const end = $('ph-end'); if (end) end.min = form.startDate; updatePreview(); });
     $('ph-end')?.addEventListener('input', (e) => { form.endDate = e.target.value; updatePreview(); });
     root.querySelectorAll('[data-text]').forEach((el) => el.addEventListener('input', () => { form.texts[el.dataset.text] = el.value; updatePreview(); }));
+    $('ph-theme').addEventListener('change', (e) => { form.theme = e.target.value; });
     $('ph-save').addEventListener('click', () => save(false));
     $('ph-publish')?.addEventListener('click', () => save(true));
 }
@@ -415,7 +423,7 @@ async function openEditor(id) {
     window.scrollTo({ top: 0 });
 }
 function bodyFrom(form, publish) {
-    const body = { mode: form.mode, startDate: form.mode === 'daily' ? '' : form.startDate, endDate: form.mode === 'range' ? form.endDate : (form.mode === 'day' ? form.startDate : ''), texts: { es: form.texts.es, en: form.texts.en } };
+    const body = { mode: form.mode, startDate: form.mode === 'daily' ? '' : form.startDate, endDate: form.mode === 'range' ? form.endDate : (form.mode === 'day' ? form.startDate : ''), theme: form.theme, texts: { es: form.texts.es, en: form.texts.en } };
     if (publish) body.publish = true;
     return body;
 }
@@ -458,6 +466,7 @@ function apply(out) {
     state.today = out.today || '';
     state.todayId = out.todayId || 0;
     state.factory = out.factory || [];
+    if (out.themes) state.themes = out.themes;
     state.limits = out.limits || {};
     state.loaded = true;
 }
@@ -471,6 +480,7 @@ async function load() {
     return true;
 }
 function renderAll() {
+    renderFilterOptions();
     renderCounts();
     renderFactory();
     renderTable();
@@ -487,6 +497,7 @@ function wire() {
     $('ph-factory-off').addEventListener('click', () => doFactory('all', false));
     $('ph-filter-mode').addEventListener('change', (event) => { state.mode = event.target.value; renderTable(); applyFilters(); });
     $('ph-filter-status').addEventListener('change', (event) => { state.status = event.target.value; renderTable(); applyFilters(); });
+    $('ph-filter-theme').addEventListener('change', (event) => { state.theme = event.target.value; renderFactory(); renderTable(); applyFilters(); });
     $('filter-bar')?.addEventListener('data-table:filter-apply', applyFilters);
     $('filter-bar')?.addEventListener('data-table:filter-clear', applyFilters);
     document.addEventListener('dashboard:language-changed', () => {

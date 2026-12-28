@@ -67,10 +67,12 @@ module.exports = function createEndPhrasesDb(db) {
             off_by TEXT NOT NULL DEFAULT ''
         );
     `);
+    // La categoría de cada frase de SGN (2026-12-28)
+    if (!db.prepare('PRAGMA table_info(umbral_phrases)').all().some((c) => c.name === 'theme')) db.exec("ALTER TABLE umbral_phrases ADD COLUMN theme TEXT NOT NULL DEFAULT ''");
 
     const rowOf = (r) => (r ? {
         id: r.id, level: r.level, target: r.target, mode: r.mode, startDate: r.start_date, endDate: r.end_date, status: r.status,
-        texts: { es: r.text_es, en: r.text_en },
+        texts: { es: r.text_es, en: r.text_en }, theme: r.theme || '',
         createdAt: r.created_at, createdBy: r.created_by, updatedAt: r.updated_at, updatedBy: r.updated_by, publishedAt: r.published_at,
     } : null);
     const getRow = (id) => rowOf(db.prepare('SELECT * FROM umbral_phrases WHERE id = ?').get(id));
@@ -95,16 +97,18 @@ module.exports = function createEndPhrasesDb(db) {
             if (cal.num(endDate) < cal.num(startDate)) return { error: 'RANGE' };
             if (cal.num(endDate) - cal.num(startDate) + 1 > MAX_DAYS) return { error: 'LONG' };
         }
-        return { value: { mode, startDate, endDate, texts: { es, en } } };
+        const theme = b.theme == null ? '' : b.theme;
+        if (theme !== '' && !factory.THEMES.includes(theme)) return { error: 'THEME' };
+        return { value: { mode, startDate, endDate, texts: { es, en }, theme } };
     }
 
     function create(value, by, publish, today) {
         if (countRows() >= ROWS_MAX) return { error: 'LIMIT' };
         if (publish && value.mode !== 'daily' && value.endDate < today) return { error: 'PAST' };
         const now = isoNow();
-        const info = db.prepare(`INSERT INTO umbral_phrases (level, target, mode, start_date, end_date, status, text_es, text_en, created_at, created_by, updated_at, updated_by, published_at)
-            VALUES ('platform', '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-            .run(value.mode, value.startDate, value.endDate, publish ? 'published' : 'draft', value.texts.es, value.texts.en, now, by || '', now, by || '', publish ? now : '');
+        const info = db.prepare(`INSERT INTO umbral_phrases (level, target, mode, start_date, end_date, status, text_es, text_en, created_at, created_by, updated_at, updated_by, published_at, theme)
+            VALUES ('platform', '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+            .run(value.mode, value.startDate, value.endDate, publish ? 'published' : 'draft', value.texts.es, value.texts.en, now, by || '', now, by || '', publish ? now : '', value.theme);
         return { row: getRow(info.lastInsertRowid) };
     }
     function update(id, value, by, publish, today) {
@@ -113,9 +117,9 @@ module.exports = function createEndPhrasesDb(db) {
         const status = publish ? 'published' : before.status;
         if (status === 'published' && value.mode !== 'daily' && value.endDate < today) return { error: 'PAST' };
         const now = isoNow();
-        db.prepare(`UPDATE umbral_phrases SET mode = ?, start_date = ?, end_date = ?, status = ?, text_es = ?, text_en = ?, updated_at = ?, updated_by = ?,
+        db.prepare(`UPDATE umbral_phrases SET mode = ?, start_date = ?, end_date = ?, status = ?, text_es = ?, text_en = ?, theme = ?, updated_at = ?, updated_by = ?,
             published_at = CASE WHEN ? = 'published' AND published_at = '' THEN ? ELSE published_at END WHERE id = ?`)
-            .run(value.mode, value.startDate, value.endDate, status, value.texts.es, value.texts.en, now, by || '', status, now, id);
+            .run(value.mode, value.startDate, value.endDate, status, value.texts.es, value.texts.en, value.theme, now, by || '', status, now, id);
         return { row: getRow(id), before };
     }
     function setStatus(id, status, by, today) {
@@ -138,7 +142,7 @@ module.exports = function createEndPhrasesDb(db) {
     // ¿Qué frase de SGN toca ese día? De un día concreto o de varios días (la de menos días gana; si empatan, la más nueva) y, si no hay, la siguiente de la ROTACIÓN (una por día, en orden y dando la vuelta)
     const offKeys = () => new Set(db.prepare('SELECT key FROM umbral_phrase_off').all().map((r) => r.key));
     // La frase de fábrica con la forma de una fila de SGN (id «f01», sin fechas): así la rotación las trata igual
-    const factoryRow = (p) => ({ id: p.key, factory: true, level: 'platform', target: '', mode: 'daily', startDate: '', endDate: '', status: 'published', texts: { es: p.es, en: p.en } });
+    const factoryRow = (p) => ({ id: p.key, factory: true, level: 'platform', target: '', mode: 'daily', startDate: '', endDate: '', status: 'published', theme: p.theme, texts: { es: p.es, en: p.en } });
     function pickFrom(rows, date, off, extra) {
         const scheduled = rows.filter((r) => r.mode !== 'daily' && r.startDate <= date && date <= r.endDate).sort((a, b) => span(a) - span(b) || b.id - a.id);
         if (scheduled.length) return { row: scheduled[0], kind: 'scheduled' };
@@ -168,12 +172,13 @@ module.exports = function createEndPhrasesDb(db) {
         const today = todayOf(clientDate, nowMs); const l = langOf(lang);
         const rows = publishedRows(); const off = offKeys(); const extra = catalogRows();
         const hit = pickFrom(rows, today, off, extra);
-        const phrase = hit ? { id: hit.row.id, text: textOf(hit.row, l), source: 'sgn', kind: hit.kind, ...(authorOf(hit.row) ? { author: authorOf(hit.row) } : {}) } : null;
+        const themeOf = (row) => (row.theme && factory.THEMES.includes(row.theme) ? { theme: row.theme, themeName: factory.themeName(row.theme, l) } : {});
+        const phrase = hit ? { id: hit.row.id, text: textOf(hit.row, l), source: 'sgn', kind: hit.kind, ...themeOf(hit.row), ...(authorOf(hit.row) ? { author: authorOf(hit.row) } : {}) } : null;
         const previous = [];
         for (let i = 1; i <= PREVIOUS; i += 1) {
             const date = cal.addDays(today, -i);
             const h = pickFrom(rows, date, off, extra);
-            if (h) previous.push({ id: h.row.id, date, text: textOf(h.row, l), source: 'sgn', ...(authorOf(h.row) ? { author: authorOf(h.row) } : {}) });
+            if (h) previous.push({ id: h.row.id, date, text: textOf(h.row, l), source: 'sgn', ...themeOf(h.row), ...(authorOf(h.row) ? { author: authorOf(h.row) } : {}) });
         }
         return { today, phrase, previous };
     }
@@ -204,7 +209,7 @@ module.exports = function createEndPhrasesDb(db) {
         const rows = allRows(); const off = offKeys();
         const hit = pickFrom(rows.filter((r) => r.status === 'published' && r.level === 'platform'), today, off, catalogRows());
         const hitId = hit ? hit.row.id : 0;
-        const facRows = factory.FACTORY.map((p) => ({ key: p.key, es: p.es, en: p.en, on: !off.has(p.key), showsToday: hitId === p.key }));
+        const facRows = factory.FACTORY.map((p) => ({ key: p.key, es: p.es, en: p.en, theme: p.theme, on: !off.has(p.key), showsToday: hitId === p.key }));
         const counts = {
             total: rows.length,
             published: rows.filter((r) => r.status === 'published').length,
@@ -213,7 +218,7 @@ module.exports = function createEndPhrasesDb(db) {
             scheduled: rows.filter((r) => r.status === 'published' && r.mode !== 'daily' && r.endDate >= today).length,
             factoryOn: facRows.filter((f) => f.on).length, factoryOff: facRows.filter((f) => !f.on).length,
         };
-        return { today, todayId: hitId, todayKind: hit ? hit.kind : '', todayFactory: !!(hit && hit.row.factory), rows: rows.map((r) => ({ ...r, showsToday: hitId === r.id })).reverse(), factory: facRows, counts, limits: { textMax: TEXT_MAX, rowsMax: ROWS_MAX, maxDays: MAX_DAYS } };
+        return { today, todayId: hitId, todayKind: hit ? hit.kind : '', todayFactory: !!(hit && hit.row.factory), rows: rows.map((r) => ({ ...r, showsToday: hitId === r.id })).reverse(), factory: facRows, themes: factory.THEMES.map((key) => ({ key, ...factory.THEME_NAMES[key] })), counts, limits: { textMax: TEXT_MAX, rowsMax: ROWS_MAX, maxDays: MAX_DAYS } };
     }
 
     return { readInput, create, update, setStatus, remove, get: getRow, todayFor, phraseOn, setFactory, adminList, setCatalog, limits: { textMax: TEXT_MAX, rowsMax: ROWS_MAX, maxDays: MAX_DAYS }, MODES, LEVELS };
