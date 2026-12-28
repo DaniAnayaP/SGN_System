@@ -305,13 +305,13 @@ window.MiFrases = function MiFrases(H) {
         return lines.join('\n');
     }
     const currentText = () => {
-        if (K.reader && !K.reader.loading && !K.reader.error) return { text: shareText(K.reader), title: byOf(K.reader) };
+        if (K.reader && !K.reader.loading && !K.reader.error) return { text: shareText(K.reader), title: byOf(K.reader), quote: String(K.reader.text || ''), work: K.reader.work ? String(K.reader.work) : '' };
         const p = K.home && K.home.phrase; if (!p) return null;
         return { text: `«${p.text}»\n\n— ${p.author || T('fr_by_sgn')}`, title: p.author || T('fr_by_sgn'), quote: String(p.text) };
     };
     async function share(copyOnly) {
         const c = currentText(); if (!c) return;
-        if (!copyOnly && window.MiQuote && c.quote.length <= 220) { window.MiQuote.open({ text: c.quote, by: c.title, lang: H.lang(), onText: () => sendText(c, false) }); return; } // las frases cortas, como imagen; los textos largos, como texto
+        if (!copyOnly && window.MiQuote && c.quote && c.quote.length <= 220) { window.MiQuote.open({ text: c.quote, by: c.title || T('fr_by_sgn'), work: c.work, lang: H.lang(), onText: () => sendText(c, false) }); return; } // las frases cortas, como imagen; los textos largos, como texto
         await sendText(c, copyOnly);
     }
     async function sendText(c, copyOnly) {
