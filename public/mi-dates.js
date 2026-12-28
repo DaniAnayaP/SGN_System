@@ -554,6 +554,10 @@ window.MiDates = function MiDates(H) {
     async function sharePhrase() {
         const p = phraseToday(); if (!p) return;
         const text = `«${p.text}» · ${quoteBy(p)}`;
+        if (window.MiQuote) { window.MiQuote.open({ text: p.text, by: quoteBy(p), lang: H.lang(), onText: () => sendPhrase(text) }); return; } // como imagen, con la marca (mi-quote.js)
+        await sendPhrase(text);
+    }
+    async function sendPhrase(text) {
         try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e && e.name === 'AbortError') return; } // la persona cerró la hoja de compartir: no es un error
         try { await navigator.clipboard.writeText(text); toast(T('dt_shared')); } catch { toast(text); }
     }

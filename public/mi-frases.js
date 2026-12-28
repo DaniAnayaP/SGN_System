@@ -307,10 +307,14 @@ window.MiFrases = function MiFrases(H) {
     const currentText = () => {
         if (K.reader && !K.reader.loading && !K.reader.error) return { text: shareText(K.reader), title: byOf(K.reader) };
         const p = K.home && K.home.phrase; if (!p) return null;
-        return { text: `«${p.text}»\n\n— ${p.author || T('fr_by_sgn')}`, title: p.author || T('fr_by_sgn') };
+        return { text: `«${p.text}»\n\n— ${p.author || T('fr_by_sgn')}`, title: p.author || T('fr_by_sgn'), quote: String(p.text) };
     };
     async function share(copyOnly) {
         const c = currentText(); if (!c) return;
+        if (!copyOnly && window.MiQuote && c.quote.length <= 220) { window.MiQuote.open({ text: c.quote, by: c.title, lang: H.lang(), onText: () => sendText(c, false) }); return; } // las frases cortas, como imagen; los textos largos, como texto
+        await sendText(c, copyOnly);
+    }
+    async function sendText(c, copyOnly) {
         try {
             if (!copyOnly && navigator.share) { await navigator.share({ title: c.title, text: c.text }); return; }
             if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(c.text); H.toast(T(copyOnly ? 'fr_copied' : 'fr_shared_copy')); return; }

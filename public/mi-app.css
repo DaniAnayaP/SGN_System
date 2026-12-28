@@ -212,6 +212,16 @@ body:has(.mi-umb) .mi-shell { padding-bottom: calc(5.6rem + env(safe-area-inset-
 .mi-gate-card small { color: var(--mi-muted); font-size: .8rem; line-height: 1.4; }
 .mi-gate-i { width: 3.4rem; height: 3.4rem; border-radius: 50%; display: grid; place-items: center; background: var(--mi-soft); color: var(--mi-primary); }
 .mi-gate-i svg { width: 1.7rem; height: 1.7rem; }
+/* La frase como imagen (mi-quote.js): se ve antes de compartirla */
+.mi-qt { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: .8rem; background: rgba(8, 12, 20, .62); }
+.mi-qt-card { width: 100%; max-width: 22rem; max-height: 100%; overflow: auto; display: grid; gap: .6rem; padding: .8rem; border-radius: 22px; background: var(--mi-card); color: var(--mi-text); }
+.mi-qt-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.mi-qt-x { min-width: 2.4rem; min-height: 2.4rem; border: 0; border-radius: 50%; background: var(--mi-soft); color: inherit; font-size: 1.3rem; line-height: 1; cursor: pointer; }
+.mi-qt-pic { display: grid; place-items: center; min-height: 12rem; }
+.mi-qt-pic img { display: block; max-width: 100%; max-height: 56vh; border-radius: 16px; box-shadow: 0 6px 22px rgba(10, 18, 30, .2); }
+.mi-qt-card > .mi-btn { width: 100%; }
+.mi-qt-row { display: flex; gap: .5rem; justify-content: center; }
+.mi-qt-row .mi-btn { flex: 1; }
 .mi-modal-bg { position: fixed; inset: 0; background: rgba(0, 0, 0, .5); display: grid; place-items: end center; z-index: 30; }
 .mi-modal { width: 100%; max-width: 32rem; max-height: 92dvh; overflow-y: auto; background: var(--mi-card); border-radius: 18px 18px 0 0; padding: 1.1rem 1rem calc(1.1rem + env(safe-area-inset-bottom)); display: grid; gap: .8rem; }
 .mi-modal .row, .mi-actions { display: flex; gap: .6rem; }
