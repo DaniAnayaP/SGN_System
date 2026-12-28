@@ -54,7 +54,8 @@ const TXT = {
         hm_next_t: 'Lo próximo', hm_next_none: 'No hay nada próximo por ahora', hm_next_none_s: 'Aquí verás tus eventos, las fechas festivas y las fechas límite de tus servicios.', hm_soon_line: 'Próximamente: {names}',
         hp_src_auto: 'La puso Umbral: {level} ({why}).', hp_src_own: 'La pusiste al crearla: {level}.', hp_src_mark: 'La cambiaste tú: {level}. Ya no cambia sola.', hp_back_own: 'Volver a la que pusiste al crearla',
         hm_n_tom: 'Mañana', hm_n_in: 'En {n} días', hm_n_fest: 'Fecha festiva', hm_n_fest_d: 'Fecha festiva · {n} días', hm_n_own: 'Tu fecha especial', hm_n_allday: 'Todo el día', hm_n_trn1: '1 actividad con fecha límite', hm_n_trn: '{n} actividades con fecha límite',
-        hm_k_summary: 'Resumen', hm_mb: 'Tu Umbral · {n} de {t}', hm_mb_aria: 'Subir al resumen de Tu Umbral: {n} de {t} servicios',
+        hm_k_summary: 'Resumen', hm_mb: 'Tu Umbral · {n} activos', hm_mb_aria: 'Subir al resumen de Tu Umbral: {n} servicios activos', hm_mb1: 'Tu Umbral · 1 activo', hm_sub_act: 'Lo que tienes activo', hm_cap_none: 'Aún no tienes servicios activos. Abajo puedes probar uno.',
+        hm_of_eb: 'Todavía no lo tienes', hm_of_aria: 'Servicios que puedes sumar', hm_of_try: 'Pruébalo {n} días gratis', hm_of_try0: 'Conócelo', hm_of_ended: 'Tu prueba terminó: contrátalo', hm_of_cend: 'Tu contrato venció: renuévalo', hm_of_more: 'Ver', hm_of_dot: 'Ver el servicio {n} de {t}',
     },
     en: {
         hm_hide: 'Hide lines and amounts', hm_show: 'Show lines and amounts', hm_daily: 'Of the day', hm_r_tip: 'Tip of the day', hm_r_phrase: 'Phrase of the day',
@@ -98,7 +99,8 @@ const TXT = {
         hm_next_t: 'Coming up', hm_next_none: 'Nothing coming up for now', hm_next_none_s: 'Here you will see your events, holidays and the deadlines of your services.', hm_soon_line: 'Coming soon: {names}',
         hp_src_auto: 'Umbral set this one: {level} ({why}).', hp_src_own: 'You set it when you created it: {level}.', hp_src_mark: 'You changed it: {level}. It no longer changes on its own.', hp_back_own: 'Back to the one you set when creating it',
         hm_n_tom: 'Tomorrow', hm_n_in: 'In {n} days', hm_n_fest: 'Holiday', hm_n_fest_d: 'Holiday · {n} days', hm_n_own: 'Your special date', hm_n_allday: 'All day', hm_n_trn1: '1 activity with a deadline', hm_n_trn: '{n} activities with a deadline',
-        hm_k_summary: 'Summary', hm_mb: 'Your Umbral · {n} of {t}', hm_mb_aria: 'Go up to the summary of Your Umbral: {n} of {t} services',
+        hm_k_summary: 'Summary', hm_mb: 'Your Umbral · {n} active', hm_mb_aria: 'Go up to the summary of Your Umbral: {n} active services', hm_mb1: 'Your Umbral · 1 active', hm_sub_act: 'What you have active', hm_cap_none: 'You have no active services yet. Try one below.',
+        hm_of_eb: 'You do not have it yet', hm_of_aria: 'Services you can add', hm_of_try: 'Try it free for {n} days', hm_of_try0: 'Get to know it', hm_of_ended: 'Your trial ended: subscribe', hm_of_cend: 'Your subscription ended: renew it', hm_of_more: 'See', hm_of_dot: 'See service {n} of {t}',
     },
 };
 const ORDER = ['finance', 'invoices', 'spaces', 'notes', 'calendar', 'tips', 'frases', 'training', 'loans', 'invest', 'connect', 'gps', 'mercadito', 'library', 'analysis']; // Mercadito (2026-12-22, pieza 1) es el último: «Próximamente» mientras SGN no lo abra. Consejos (2026-12-21) es el décimo: va junto a Calendario; Frases (2026-12-22) el undécimo, junto a Consejos; el anillo se reparte solo en 12 tramos
@@ -312,6 +314,7 @@ window.MiHome = function MiHome(H) {
     }
     function after() {
         syncOrder();
+        armOffer();
         if (HM.keep) { if (Date.now() > HM.keep.until) HM.keep = null; else if (!document.activeElement || document.activeElement === document.body) { const e = HM.keep.find(); if (e) e.focus({ preventScroll: true }); } }
         pin(); centerStrip(); syncStrips(); nudgeStrip();
         const hero = document.querySelector('.hm-hero[data-pager]'); if (!hero || !HM.probe) return;
@@ -331,12 +334,14 @@ window.MiHome = function MiHome(H) {
         N = ORDER.length; SPAN = 360 / N;
     }
     let rz = 0; window.addEventListener('resize', () => { window.cancelAnimationFrame(rz); rz = window.requestAnimationFrame(after); }); // al girar el aparato o cambiar el ancho, se vuelve a medir
-    function reset() { HM.fin = undefined; HM.items = []; HM.dues = []; HM.cal = undefined; HM.wk = undefined; HM.ck = undefined; HM.ckF = undefined; HM.ckt = undefined; HM.nextDone = false; HM.nextChanged = false; HM.inv = undefined; HM.at = 0; HM.busy = false; HM.t0 = 0; HM.hide = null; HM.page = 0; HM.n = 0; HM.anim = ''; HM.dockSig = ''; HM.dockOff = ''; HM.probe = null; HM.svcs = []; HM.pinned = false; HM.open = { today: false, tomorrow: false, next: false }; HM.day = ''; HM.sig = ''; HM.defs = null; HM.rowIndex = new Map(); HM.keep = null; stopTimers(); prio.st.marks = {}; prio.st.loaded = false; prio.st.at = 0; }
+    function reset() { HM.fin = undefined; HM.items = []; HM.dues = []; HM.cal = undefined; HM.wk = undefined; HM.ck = undefined; HM.ckF = undefined; HM.ckt = undefined; HM.nextDone = false; HM.nextChanged = false; HM.inv = undefined; HM.at = 0; HM.busy = false; HM.t0 = 0; HM.hide = null; HM.page = 0; HM.n = 0; HM.anim = ''; HM.dockSig = ''; HM.dockOff = ''; HM.probe = null; HM.svcs = []; HM.pinned = false; HM.open = { today: false, tomorrow: false, next: false }; HM.day = ''; HM.sig = ''; HM.defs = null; HM.rowIndex = new Map(); HM.keep = null; HM.offer = undefined; HM.ofTouch = 0; if (HM.ofT) window.clearInterval(HM.ofT); HM.ofT = 0; stopTimers(); prio.st.marks = {}; prio.st.loaded = false; prio.st.at = 0; }
 
     // ---------- el anillo ----------
     const CX = 110; const R = 82; const SW = 32; let SPAN = 360 / N; const GAP = 6;
     const pt = (a) => [CX + R * Math.cos((a * Math.PI) / 180), CX + R * Math.sin((a * Math.PI) / 180)];
-    const arc = (a0, a1) => { const p = pt(a0); const q = pt(a1); return `M${p[0].toFixed(2)} ${p[1].toFixed(2)} A${R} ${R} 0 0 1 ${q[0].toFixed(2)} ${q[1].toFixed(2)}`; };
+    const arc = (a0, a1) => { const p = pt(a0); const q = pt(a1); return `M${p[0].toFixed(2)} ${p[1].toFixed(2)} A${R} ${R} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${q[0].toFixed(2)} ${q[1].toFixed(2)}`; };
+    // El anillo trae SOLO lo activo y lo que está en prueba (Daniel, 2026-12-28: «aquí solo me debería de aparecer los activos y en prueba»); lo demás sale en la tarjeta de abajo, de a uno (offerCard)
+    const ringList = () => ORDER.filter((s) => has(s));
     function ringState(svc) {
         const u = me(svc);
         if (!u) return { s: 'av' };
@@ -362,7 +367,8 @@ window.MiHome = function MiHome(H) {
     // Dónde va cada letrero (Daniel, 2026-12-22: «los servicios se empalman»): con 13-14 servicios caen 7 letreros por lado y el reparto fijo de 50 en 50 se salía del lienzo (sobre las tarjetas de arriba y sobre la barra de abajo) y las líneas guía ya no llegaban a su letrero.
     // Se estima cuánto mide cada letrero (nombre en 1-2 líneas + estado + días) con el ancho real del anillo y la letra del aparato; si el reparto de siempre (50 en 50, centrado) cabe sin pisarse, se queda igual (pocos servicios = como antes);
     // si no, los letreros se apilan uno tras otro con un respiro y el lienzo crece lo necesario (alto = lh). Cada línea guía termina EN el centro de su letrero.
-    function labelLayout(defs) {
+    function labelLayout(defs, list) {
+        const M = list.length;
         const rem = parseFloat(window.getComputedStyle(document.documentElement).fontSize) || 16;
         const wpx = Math.min(26 * rem, Math.max(14 * rem, (document.documentElement.clientWidth || 375) - 3.7 * rem)); // el anillo con líneas mide lo que la tarjeta (tope 26rem)
         const k = wpx / LW; // píxeles por unidad del lienzo
@@ -374,11 +380,11 @@ window.MiHome = function MiHome(H) {
             for (const w of String(txt || '').split(/\s+/).filter(Boolean)) { const len = wOf(w, fs, wt); if (!cur) cur = len; else if (cur + sp + len <= room) cur += sp + len; else { n += 1; cur = len; } }
             return n;
         };
-        const items = ORDER.map((svc, i) => {
+        const items = list.map((svc, i) => {
             const def = defs.find((x) => x.id === svc) || { title: svc }; const ln = lineOf(me(svc));
             const rows = 2 + (ln.d ? 1 : 0);
             const hPx = (nLines(def.title, 0.7, 800) * 1.16 * 0.7 + nLines(ln.s, 0.64, 700) * 1.16 * 0.64 + (ln.d ? nLines(ln.d, 0.64, 600) * 1.16 * 0.64 : 0) + (rows - 1) * 0.05 + 0.08) * rem;
-            return { svc, right: i < N / 2, h: hPx / k };
+            return { svc, right: i < M / 2, h: hPx / k };
         });
         const sides = [items.filter((x) => x.right), items.filter((x) => !x.right).reverse()]; // de arriba hacia abajo en cada lado
         const gap = 5 / k; let legacy = true;
@@ -396,11 +402,13 @@ window.MiHome = function MiHome(H) {
         return { lh, y };
     }
     function ring(defs, first, el, lines) {
-        const lay = lines ? labelLayout(defs) : null; const lh = lay ? lay.lh : LH; const lcy = lh / 2; // el alto del lienzo con líneas crece si hacen falta más letreros (labelLayout)
+        const list = first ? ORDER : ringList(); const M = list.length; const span = 360 / Math.max(1, M);
+        const lay = lines ? labelLayout(defs, list) : null; const lh = lay ? lay.lh : LH; const lcy = lh / 2; // el alto del lienzo con líneas crece si hacen falta más letreros (labelLayout)
         let defsSvg = ''; let arcs = ''; let btns = ''; let lead = ''; let lbls = '';
-        ORDER.forEach((svc, i) => {
+        if (!M) arcs = `<circle class="hm-arc hm-so" cx="${CX}" cy="${CX}" r="${R}" stroke-width="${SW}" fill="none"/>`;
+        list.forEach((svc, i) => {
             const st = first ? (svc === 'connect' || svc === 'gps' || svc === 'mercadito' || svc === 'library' || svc === 'analysis' ? { s: 'soon' } : { s: 'av' }) : ringState(svc);
-            const a0 = -90 + i * SPAN + GAP / 2; const a1 = a0 + SPAN - GAP; const mid = pt((a0 + a1) / 2); const c = COLOR[svc];
+            const a0 = -90 + i * span + GAP / 2; const a1 = a0 + span - GAP; const mid = pt((a0 + a1) / 2); const c = COLOR[svc];
             const d = arc(a0, a1); const del = (i * 0.09).toFixed(2);
             const def = defs.find((x) => x.id === svc) || { title: svc, logo: '' };
             let inner = '';
@@ -416,7 +424,7 @@ window.MiHome = function MiHome(H) {
             else inner += `<g class="hm-ico" style="--d:${del}s">${icon}</g>`;
             arcs += inner;
             if (lines) { // la línea guía (del tramo hacia afuera) y el letrero con el nombre y el estado; tocarlo abre lo mismo que tocar el tramo
-                const rad = ((-90 + i * SPAN + SPAN / 2) * Math.PI) / 180; const right = i < N / 2; const hx = right ? 266 : 74; const ro = (R + SW / 2) * LK;
+                const rad = ((M === 1 ? 0 : -90 + i * span + span / 2) * Math.PI) / 180; const right = i < M / 2; const hx = right ? 266 : 74; const ro = (R + SW / 2) * LK;
                 const sx = LCX + (ro + 3) * Math.cos(rad); const sy = lcy + (ro + 3) * Math.sin(rad); const ex = LCX + (ro + 13) * Math.cos(rad); const ey = lcy + (ro + 13) * Math.sin(rad);
                 const ly = lay.y[svc]; const xk = right ? Math.max(ex, hx - 8) : Math.min(ex, hx + 8); // la línea sale del tramo, baja o sube en diagonal y llega al centro de SU letrero
                 const path = `M${sx.toFixed(1)} ${sy.toFixed(1)} L${ex.toFixed(1)} ${ey.toFixed(1)} L${xk.toFixed(1)} ${ly.toFixed(1)} L${hx} ${ly.toFixed(1)}`;
@@ -429,7 +437,7 @@ window.MiHome = function MiHome(H) {
             btns += `<button type="button" class="hm-seg" data-act="home-seg" data-svc="${svc}" style="left:${((bx / bw) * 100).toFixed(2)}%;top:${((by / bh) * 100).toFixed(2)}%"${lines ? ' tabindex="-1" aria-hidden="true"' : ''} aria-label="${esc(def.title)} · ${esc(pillText(me(svc)))}"></button>`;
         });
         const body = lines ? `<g transform="translate(${LCX} ${lcy}) scale(${LK.toFixed(4)}) translate(${-CX} ${-CX})">${arcs}</g>${lead}` : arcs;
-        return `<div class="hm-wheel${lines ? ' hm-lines' : ''}"${lines && lh !== LH ? ` style="aspect-ratio:${LW} / ${lh}"` : ''}><svg viewBox="0 0 ${lines ? `${LW} ${lh}` : '220 220'}" role="img" aria-label="${esc(T('hm_ring', { t: N }))}"><defs>${defsSvg}</defs>${body}</svg>${btns}${lbls}`;
+        return `<div class="hm-wheel${lines ? ' hm-lines' : ''}"${lines && lh !== LH ? ` style="aspect-ratio:${LW} / ${lh}"` : ''}><svg viewBox="0 0 ${lines ? `${LW} ${lh}` : '220 220'}" role="img" aria-label="${esc(T('hm_ring', { t: M }))}"><defs>${defsSvg}</defs>${body}</svg>${btns}${lbls}`;
     }
     const payOn = typeof window.MiPay === 'function'; // los textos del pago (py_*) existen solo si mi-pay.js está cargado
     function pillText(u) {
@@ -1033,8 +1041,36 @@ window.MiHome = function MiHome(H) {
     function miniBar() {
         syncOrder();
         const t = tally(); const n = t.on + t.tr;
-        return `<button type="button" class="hm-mb" data-act="home-top"${HM.pinned ? '' : ' inert aria-hidden="true"'} aria-label="${esc(T('hm_mb_aria', { n, t: N }))}"><span class="hm-mb-rib" style="--n:${N}" aria-hidden="true">${ORDER.map((svc) => `<i style="--c:${COLOR[svc]}"${has(svc) ? '' : ' class="off"'}></i>`).join('')}</span><span class="hm-mb-t">${esc(T('hm_mb', { n, t: N }))}</span><span class="hm-mb-up" aria-hidden="true">${ICON.up}</span></button>`;
+        return `<button type="button" class="hm-mb" data-act="home-top"${HM.pinned ? '' : ' inert aria-hidden="true"'} aria-label="${esc(T('hm_mb_aria', { n }))}"><span class="hm-mb-rib" style="--n:${Math.max(1, n)}" aria-hidden="true">${ringList().map((svc) => `<i style="--c:${COLOR[svc]}"></i>`).join('')}</span><span class="hm-mb-t">${esc(T(n === 1 ? 'hm_mb1' : 'hm_mb', { n }))}</span><span class="hm-mb-up" aria-hidden="true">${ICON.up}</span></button>`;
     }
+
+    // ---------- «Todavía no lo tienes» (Daniel, 2026-12-28: «ahí mismo constantemente le aparezca ofertas o promociones de los servicios que aún no ha adquirido») ----------
+    // Una tarjeta chica bajo el anillo que va cambiando sola (cada 6 s), de a un servicio; se detiene un rato si la persona la toca y no se mueve sola si el aparato pide menos movimiento. La oferta es la real: los días de prueba que da SGN (o «contrátalo» si la prueba ya terminó). Sin precios ni promociones inventadas.
+    const offerList = () => ORDER.filter((s) => { const u = me(s); return !!u && !has(s) && !['not_ready', 'closed', 'requested'].includes(u.state) && !!(HM.defs || []).some((d) => d.id === s && d.title); });
+    const offerText = (u) => (u.state === 'trial_ended' ? T('hm_of_ended') : u.state === 'contract_ended' ? T('hm_of_cend') : u.state === 'none' && Number(u.trialDays) > 0 ? T('hm_of_try', { n: u.trialDays }) : T('hm_of_try0'));
+    function offerBody(list) {
+        const at = (((HM.offer || 0) % list.length) + list.length) % list.length; const svc = list[at]; const d = HM.defs.find((x) => x.id === svc);
+        const dots = list.length > 1 ? `<span class="hm-of-dots">${list.map((s, i) => `<button type="button" class="hm-of-dot${i === at ? ' on' : ''}" data-act="home-offer-go" data-i="${i}" aria-label="${esc(T('hm_of_dot', { n: i + 1, t: list.length }))}"${i === at ? ' aria-current="true"' : ''} style="--svc:${COLOR[s]}"></button>`).join('')}</span>` : '';
+        return `<span class="hm-of-eb">${esc(T('hm_of_eb'))}</span>`
+            + `<button type="button" class="hm-of-main" data-act="home-offer" data-svc="${esc(svc)}" style="--svc:${COLOR[svc]}"><span class="hm-of-ico" aria-hidden="true">${rawIcon(d.logo)}</span><span class="hm-of-tx"><b>${esc(d.title)}</b><small>${esc(d.sub || '')}</small><em>${esc(offerText(me(svc)))}</em></span><span class="hm-of-go">${esc(T('hm_of_more'))}${ICON.chev}</span></button>${dots}`;
+    }
+    function offerCard() {
+        const list = offerList(); if (!list.length) return '';
+        if (HM.offer === undefined) HM.offer = Math.floor(Math.random() * list.length); // cada quien empieza por uno distinto, para que no salga siempre el mismo
+        return `<section class="hm-offer" aria-label="${esc(T('hm_of_aria'))}">${offerBody(list)}</section>`;
+    }
+    function paintOffer(step) {
+        const box = document.querySelector('.hm-offer'); const list = offerList(); if (!box || !list.length) return;
+        HM.offer = (HM.offer || 0) + step; box.innerHTML = offerBody(list);
+        const m = box.querySelector('.hm-of-main'); if (m && !reducedMotion()) m.classList.add('hm-of-in');
+    }
+    function armOffer() {
+        const box = document.querySelector('.hm-offer');
+        if (!box || offerList().length < 2 || reducedMotion()) { if (HM.ofT) window.clearInterval(HM.ofT); HM.ofT = 0; return; }
+        if (HM.ofT) return;
+        HM.ofT = window.setInterval(() => { const b = document.querySelector('.hm-offer'); if (!b || !homeIdle() || b.contains(document.activeElement) || Date.now() - (HM.ofTouch || 0) < 12000) return; paintOffer(1); }, 6000);
+    }
+    document.addEventListener('pointerdown', (e) => { if (e.target && e.target.closest && e.target.closest('.hm-offer')) HM.ofTouch = Date.now(); });
 
     // ---------- la pantalla ----------
     function firstCard(trialDays) {
@@ -1064,20 +1100,20 @@ window.MiHome = function MiHome(H) {
         const v = viewMode(); const t = tally(); const n = t.on + t.tr; // los dos cuadros de arriba (activos + en prueba) siempre suman el número grande
         const tools = `<span class="hv-tools"><button type="button" class="hv-vbtn" data-act="home-view" aria-haspopup="dialog" aria-label="${esc(T('hv_btn'))}">${ICON.views}</button>${eye}</span>`;
         if (v === 'a') {
-            return `<div class="hm-top hv-a"><div class="hv-hd"><span class="hv-eb">${esc(T('hv_eb'))}</span><strong class="hv-tt">${esc(T('hm_ov'))}</strong><small class="hv-sub">${esc(T('hv_sub', { t: N }))}</small></div>${tools}`
-                + `<div class="hv-cnt"><b>${n}</b><span>${esc(T('hv_of', { t: N }))}</span><em>${esc(T(n === 1 ? 'hv_act1' : 'hv_act'))}</em></div></div>`;
+            return `<div class="hm-top hv-a"><div class="hv-hd"><span class="hv-eb">${esc(T('hv_eb'))}</span><strong class="hv-tt">${esc(T('hm_ov'))}</strong><small class="hv-sub">${esc(T('hm_sub_act'))}</small></div>${tools}`
+                + `<div class="hv-cnt"><b>${n}</b><em>${esc(T(n === 1 ? 'hv_act1' : 'hv_act'))}</em></div></div>`;
         }
         if (v === 'c') {
-            const parts = [t.on ? T(t.on === 1 ? 'hv_ln_on1' : 'hv_ln_on', { n: t.on }) : '', t.tr ? T('hv_ln_tr', { n: t.tr }) : '', t.av ? T('hv_ln_av', { n: t.av }) : '', t.so ? T('hv_ln_so', { n: t.so }) : ''].filter(Boolean);
-            return `<div class="hm-top hv-c">${tools}<span class="hv-eb hv-eb2"><span>${esc(T('hm_ov'))}</span><span>${esc(T('hv_eb'))}</span></span><b class="hv-big">${n}<small> ${esc(T('hv_of', { t: N }))}</small></b><span class="hv-lab">${esc(T(n === 1 ? 'hv_act1' : 'hv_act'))}</span>`
-                + `<span class="hv-rib" style="--n:${N}" aria-hidden="true">${ORDER.map((svc) => `<i style="--c:${COLOR[svc]}"${has(svc) ? '' : ' class="off"'}></i>`).join('')}</span><span class="hv-line">${esc(parts.join(' · '))}</span></div>`;
+            const parts = [t.on ? T(t.on === 1 ? 'hv_ln_on1' : 'hv_ln_on', { n: t.on }) : '', t.tr ? T('hv_ln_tr', { n: t.tr }) : ''].filter(Boolean);
+            return `<div class="hm-top hv-c">${tools}<span class="hv-eb hv-eb2"><span>${esc(T('hm_ov'))}</span><span>${esc(T('hv_eb'))}</span></span><b class="hv-big">${n}</b><span class="hv-lab">${esc(T(n === 1 ? 'hv_act1' : 'hv_act'))}</span>`
+                + `<span class="hv-rib" style="--n:${Math.max(1, n)}" aria-hidden="true">${ringList().map((svc) => `<i style="--c:${COLOR[svc]}"></i>`).join('')}</span><span class="hv-line">${esc(parts.join(' · '))}</span></div>`;
         }
-        const tiles = [['on', t.on, true, 'hv_on'], ['tr', t.tr, true, 'hv_tr'], ['av', t.av, false, 'hv_av'], ['so', t.so, false, 'hv_so']].filter((x) => x[2] || x[1] > 0);
+        const tiles = [['on', t.on, 'hv_on'], ['tr', t.tr, 'hv_tr']];
         return `<div class="hm-top hv-b"><div class="hv-band"><div class="hv-bt"><span class="hv-eb">${esc(T('hv_eb'))}</span><strong class="hv-tt">${esc(T('hm_ov'))}</strong></div>`
-            + `<div class="hv-bn"><b>${n}<small>/${N}</small></b><span>${esc(T(n === 1 ? 'hv_short1' : 'hv_short'))}</span></div>${tools}</div>`
-            + `<div class="hv-kpis" style="--n:${tiles.length}">${tiles.map((x) => `<div class="hv-k hv-k-${x[0]}"><b>${x[1]}</b><span>${esc(T(x[3]))}</span></div>`).join('')}</div></div>`;
+            + `<div class="hv-bn"><b>${n}</b><span>${esc(T(n === 1 ? 'hv_short1' : 'hv_short'))}</span></div>${tools}</div>`
+            + `<div class="hv-kpis" style="--n:${tiles.length}">${tiles.map((x) => `<div class="hv-k hv-k-${x[0]}"><b>${x[1]}</b><span>${esc(T(x[2]))}</span></div>`).join('')}</div></div>`;
     }
-    const legend = () => `<div class="hm-leg"><span><i class="hm-l-on"></i>${esc(T('hm_leg_on'))}</span><span><i class="hm-l-tr"></i>${esc(T('hm_leg_trial'))}</span><span><i class="hm-l-rq"></i>${esc(T('hm_leg_req'))}</span><span><i class="hm-l-av"></i>${esc(T('hm_leg_av'))}</span></div>`;
+    const legend = () => `<div class="hm-leg"><span><i class="hm-l-on"></i>${esc(T('hm_leg_on'))}</span><span><i class="hm-l-tr"></i>${esc(T('hm_leg_trial'))}</span></div>`;
 
     // ctx: { defs (las fichas de Umbral con logo, título, subtítulo y su botón «Abrir»), links (los negocios que se ven), allLinks, avatar, greeting, guide, learn, personalize }
     // La zona «Del día» (Daniel, 2026-12-21): en Inicio (desde 2026-12-22, justo antes de «Lo próximo»; antes iba al final), una región con las tarjetas del día apiladas. Hoy solo trae «Consejo del día» (o su anzuelo, si aún no tiene el servicio); la «Frase del día» (la misma de «Hoy», Daniel 2026-12-22) va debajo. Sin tarjetas no se pinta nada (sin hueco ni parpadeo). También sale cuando la persona aún no tiene ningún servicio: justo ahí es donde el anzuelo de Consejos la lleva a probarlo.
@@ -1109,7 +1145,7 @@ window.MiHome = function MiHome(H) {
         HM.n = kSvcs.length; HM.svcs = kSvcs;
         const page = pager ? Math.max(0, Math.min(HM.page, kSvcs.length)) : 0; HM.page = page;
         const anim = HM.anim; HM.anim = ''; // la entrada con deslizamiento solo corre al cambiar de vista, no cuando se repinta por otra causa
-        const ringHero = (ln, an) => `<section class="hm-hero ${ln ? 'hm-w-lines' : 'hm-w-clean'}${an ? ` hm-in-${an}` : ''}"${pager ? ' data-pager="1"' : ''} aria-label="${esc(T('hm_ring', { t: N }))}">${emptyAll ? `<div class="hm-top"><span class="hm-ov">${esc(T('hm_ov'))}</span></div>` : topBlock(eye)}${ring(defs, emptyAll, el, ln)}<div class="hm-mid">${mid}</div></div><p class="hm-cap">${esc(emptyAll ? T('hm_cap_first', { n: trialDays }) : T(ln ? 'hm_cap_lines' : 'hm_cap'))}</p>${emptyAll || ln ? '' : legend()}${pager ? pagerBar(0, defs, kSvcs) : ''}</section>`;
+        const ringHero = (ln, an) => `<section class="hm-hero ${ln ? 'hm-w-lines' : 'hm-w-clean'}${an ? ` hm-in-${an}` : ''}"${pager ? ' data-pager="1"' : ''} aria-label="${esc(T('hm_ring', { t: emptyAll ? N : active.length }))}">${emptyAll ? `<div class="hm-top"><span class="hm-ov">${esc(T('hm_ov'))}</span></div>` : topBlock(eye)}${ring(defs, emptyAll, el, ln)}<div class="hm-mid">${mid}</div></div><p class="hm-cap">${esc(emptyAll ? T('hm_cap_first', { n: trialDays }) : !active.length ? T('hm_cap_none') : T(ln ? 'hm_cap_lines' : 'hm_cap'))}</p>${emptyAll || ln || !active.length ? '' : legend()}${pager ? pagerBar(0, defs, kSvcs) : ''}</section>`;
         const hero = page > 0 ? numbersCard(defs, kSvcs, page, eye, anim) : ringHero(lines, anim);
         // Para igualar la altura de todas las vistas se miden las de la tarjeta (las dos del anillo y una por servicio) justo después de pintar (ver after)
         HM.probe = pager ? () => { let h = `${ringHero(true, '')}${ringHero(false, '')}`; for (let k = 1; k <= kSvcs.length; k++) h += numbersCard(defs, kSvcs, k, eye, ''); return h; } : null;
@@ -1124,7 +1160,7 @@ window.MiHome = function MiHome(H) {
                 + (ctx.links.length || ctx.allLinks.length ? alliesCard(ctx) : '') // «Mis aliados» va debajo de «Hoy»
                 + (ctx.learn || '');
         }
-        return `<main class="mi-main hm-home${hideNow ? ' hm-hide' : ''}${go ? ' hm-go' : ''}${dock ? ' hm-dockon' : ''}${HM.pinned && !emptyAll ? ' hm-pinned' : ''}" style="--el:${el.toFixed(2)}s">${emptyAll ? '' : miniBar()}${hero}${body}${emptyAll ? daily(ctx) : ''}${dock}</main>`; // «Del día» (Daniel, 2026-12-21): la zona de tarjetas del día va debajo de «Necesita tu atención» y antes de «Lo próximo» (desde 2026-12-22; en los primeros pasos, sin servicios, sigue al final antes de la barra fija); ahí cabe «Consejo del día» (mi-tips.js) y, después, otras tarjetas del día apiladas
+        return `<main class="mi-main hm-home${hideNow ? ' hm-hide' : ''}${go ? ' hm-go' : ''}${dock ? ' hm-dockon' : ''}${HM.pinned && !emptyAll ? ' hm-pinned' : ''}" style="--el:${el.toFixed(2)}s">${emptyAll ? '' : miniBar()}${hero}${emptyAll ? '' : offerCard()}${body}${emptyAll ? daily(ctx) : ''}${dock}</main>`; // «Del día» (Daniel, 2026-12-21): la zona de tarjetas del día va debajo de «Necesita tu atención» y antes de «Lo próximo» (desde 2026-12-22; en los primeros pasos, sin servicios, sigue al final antes de la barra fija); ahí cabe «Consejo del día» (mi-tips.js) y, después, otras tarjetas del día apiladas
     }
 
     // ---------- la hoja al tocar un servicio que ya tiene ----------
@@ -1241,6 +1277,8 @@ window.MiHome = function MiHome(H) {
                 if (u && listed(svc)) { S.modal = { type: 'home-svc', svc }; H.render(); if (!HM.at || Date.now() - HM.at > 10000) load(true); } else if (H.um) H.um.click('um-info', el);
                 break;
             }
+            case 'home-offer': { if (H.um) H.um.click('um-info', el); break; } // la misma hoja «qué es» de Servicios, con su prueba o contrato
+            case 'home-offer-go': { HM.ofTouch = Date.now(); paintOffer((Number(el.dataset.i) || 0) - (((HM.offer || 0) % Math.max(1, offerList().length)) + Math.max(1, offerList().length)) % Math.max(1, offerList().length)); const on = document.querySelector('.hm-of-dot.on'); if (on) on.focus({ preventScroll: true }); break; }
             case 'home-next-cal': { const C = H.cal && H.cal(); if (C && C.openDay) C.openDay(el.dataset.day); else H.press('cal-open'); break; } // una fila de «Lo próximo»: ese día en el Calendario
             case 'home-flt': { // el filtro de «Hoy»: Todo · Urgente · Importante · No importante (solo vale por hoy)
                 const f = el.dataset.f; const today = P.nowOf().today;

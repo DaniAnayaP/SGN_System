@@ -22,6 +22,7 @@
 .hm-hero { position: relative; border: 1px solid var(--mi-line); border-radius: 22px; padding: .9rem .8rem .8rem; background: var(--mi-card); background: linear-gradient(160deg, color-mix(in srgb, var(--mi-primary) 15%, var(--mi-card)) 0%, var(--mi-card) 62%); display: grid; justify-items: center; gap: .45rem; box-shadow: var(--mi-shadow); }
 .hm-ov { justify-self: start; margin-left: .3rem; margin-right: auto; min-width: 0; font-size: .68rem; letter-spacing: .16em; text-transform: uppercase; font-weight: 800; color: var(--hm-acc); }
 .hm-wheel { position: relative; width: min(100%, 15rem); aspect-ratio: 1; }
+.hm-hero[data-pager] > .hm-wheel { margin-block: auto; } /* con pocos servicios la rueda queda centrada en el alto de la tarjeta */
 .hm-wheel svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .hm-arc { fill: none; stroke: var(--c); }
 .hm-tr { stroke-opacity: .22; }
@@ -60,6 +61,26 @@
 .hm-mid b { font-size: 1.15rem; line-height: 1.08; margin-top: .35rem; letter-spacing: -.01em; }
 .hm-mid small { font-size: .72rem; color: var(--mi-muted); font-weight: 600; line-height: 1.2; }
 .hm-cap { margin: 0; font-size: .82rem; color: var(--mi-muted); text-align: center; max-width: 19rem; }
+/* «Todavía no lo tienes»: de a un servicio, chico y sin empujar lo demás (la altura no cambia al rotar) */
+.hm-offer { display: grid; grid-template-columns: minmax(0, 1fr); gap: .4rem; border: 1px solid var(--mi-line); border-radius: 18px; padding: .65rem .75rem; background: var(--mi-card); box-shadow: var(--mi-shadow); }
+.hm-of-eb { font-size: .66rem; letter-spacing: .14em; text-transform: uppercase; font-weight: 800; color: var(--mi-muted); }
+.hm-of-main { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .65rem; width: 100%; min-height: 4.2rem; padding: 0; border: 0; background: transparent; color: var(--mi-text); text-align: left; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.hm-of-main:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; border-radius: 12px; }
+.hm-of-ico { display: grid; place-items: center; width: 2.7rem; height: 2.7rem; border-radius: 14px; background: var(--svc); color: #fff; }
+.hm-of-ico svg { width: 1.45rem; height: 1.45rem; }
+.hm-of-tx { display: grid; gap: .05rem; min-width: 0; }
+.hm-of-tx b { font-size: .95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hm-of-tx small { font-size: .76rem; color: var(--mi-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hm-of-tx em { font-style: normal; font-size: .76rem; font-weight: 800; color: var(--svc); color: color-mix(in srgb, var(--svc) 70%, var(--mi-text)); }
+.hm-of-go { display: inline-flex; align-items: center; gap: .1rem; font-size: .8rem; font-weight: 800; color: var(--mi-primary); }
+.hm-of-go svg { width: 1rem; height: 1rem; }
+.hm-of-dots { display: flex; justify-content: center; flex-wrap: wrap; gap: 0; }
+.hm-of-dot { position: relative; width: 1.25rem; height: 1.25rem; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.hm-of-dot::before { content: ''; position: absolute; left: 50%; top: 50%; width: .42rem; height: .42rem; margin: -.21rem 0 0 -.21rem; border-radius: 999px; background: var(--mi-line); }
+.hm-of-dot.on::before { width: .9rem; margin-left: -.45rem; background: var(--svc); }
+.hm-of-in { animation: hm-of-in .35s ease both; }
+@keyframes hm-of-in { from { opacity: 0; transform: translateX(10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .hm-of-in { animation: none; } }
 .hm-leg { display: flex; flex-wrap: wrap; gap: .2rem .7rem; justify-content: center; font-size: .68rem; color: var(--mi-muted); }
 .hm-leg span { display: inline-flex; align-items: center; gap: .3rem; }
 .hm-leg i { width: .6rem; height: .6rem; border-radius: .2rem; display: block; background: var(--mi-text); }
