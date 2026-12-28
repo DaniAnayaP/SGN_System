@@ -1775,6 +1775,18 @@ const SEEDS = [
             en: ["Pick the tone for whoever you send it to.", "Several versions of each style.", "Find quotes by topic.", "Built on your phone; you can also send just the text."],
         },
     },
+    {
+        key: 'umbral-rueda-activos-2026-12-28', authorizedAt: '2026-12-28T07:47:00Z', liveAt: '2026-12-28T07:54:00Z', scopes: ['app2'],
+        title: { es: "Umbral: en el Inicio, la rueda trae solo lo que tienes", en: "Umbral: the Home wheel shows only what you have" },
+        what: {
+            es: "La rueda de «Tu Umbral» muestra solo tus servicios activos y los que están en prueba, y los números de arriba cuentan esos. Debajo hay una tarjeta «Todavía no lo tienes» que va cambiando sola entre los servicios que aún no sumas, con sus días de prueba. Al tocarla se abre qué es y cómo probarlo.",
+            en: "The “Your Umbral” wheel shows only your active services and those in trial, and the figures on top count them. Below, a “You do not have it yet” card moves on its own through the services you have not added, with their trial days. Tapping it opens what each one is and how to try it.",
+        },
+        benefits: {
+            es: ["Ves de un vistazo lo tuyo.", "Descubres un servicio nuevo sin ir a buscarlo.", "Puedes cambiar de servicio con los puntitos.", "No muestra precios ni promociones que no existan."],
+            en: ["See what is yours at a glance.", "Discover a new service without looking for it.", "Switch with the little dots.", "No made-up prices or promotions."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
