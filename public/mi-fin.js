@@ -41,7 +41,7 @@ const PART_KINDS = { debt: ['debt', 'loan_in'], owed: ['loan_out'], inv: ['inves
 const TXT = {
     es: {
         f_title: 'Finanzas personales', f_tile_sub: 'Tus ingresos, gastos, presupuesto y metas', f_tile_paused: 'En pausa: solo puedes ver y descargar', f_offered_by: 'Lo ofrece {name}',
-        f_sec_ana: 'Análisis', f_sec_add: 'Anotar', f_sec_mov: 'Mis movimientos', f_a_gen: 'General', f_a_cat: 'En qué gasto', f_a_have: 'Tengo y debo', f_ana_aria: 'Qué quieres ver',
+        f_sec_ana: 'Análisis', f_sec_add: 'Anotar', f_sec_mov: 'Mis movimientos', f_a_gen: 'General', f_a_more: 'Más vistas', f_a_st_short: 'Estados', f_a_cat: 'En qué gasto', f_a_have: 'Tengo y debo', f_ana_aria: 'Qué quieres ver',
         f_r_aria: 'Periodo', f_r_q: 'Quincena', f_r_m: 'Mes', f_r_y: 'Año', f_prev: 'Anterior', f_next_m: 'Siguiente', f_q_label: '{a} al {b} de {month}',
         f_left_m: 'Te quedan este mes', f_left_q: 'Te quedan esta quincena', f_left_y: 'Te quedan este año', f_left_past: 'Te quedaron', f_short: 'Salió más de lo que entró',
         f_none_period: 'No hay nada anotado en este periodo.', f_go_add: 'Anotar', f_set_budget: 'Poner mi presupuesto', f_change_budget: 'Cambiar mis topes', f_report: 'Reporte', f_profile: 'Mi perfil',
@@ -158,7 +158,7 @@ const TXT = {
     },
     en: {
         f_title: 'Personal finances', f_tile_sub: 'Your income, expenses, budget and goals', f_tile_paused: 'Paused: you can only view and download', f_offered_by: 'Offered by {name}',
-        f_sec_ana: 'Analysis', f_sec_add: 'Add', f_sec_mov: 'My entries', f_a_gen: 'Overview', f_a_cat: 'Where it goes', f_a_have: 'Have and owe', f_ana_aria: 'What you want to see',
+        f_sec_ana: 'Analysis', f_sec_add: 'Add', f_sec_mov: 'My entries', f_a_gen: 'Overview', f_a_more: 'More views', f_a_st_short: 'Statements', f_a_cat: 'Where it goes', f_a_have: 'Have and owe', f_ana_aria: 'What you want to see',
         f_r_aria: 'Period', f_r_q: 'Half month', f_r_m: 'Month', f_r_y: 'Year', f_prev: 'Previous', f_next_m: 'Next', f_q_label: '{month}, {a}–{b}',
         f_left_m: 'Left this month', f_left_q: 'Left this half month', f_left_y: 'Left this year', f_left_past: 'You had left', f_short: 'More went out than came in',
         f_none_period: 'Nothing noted in this period.', f_go_add: 'Add an entry', f_set_budget: 'Set my budget', f_change_budget: 'Change my caps', f_report: 'Report', f_profile: 'My profile',
@@ -323,6 +323,19 @@ const IC = {
     start: svg('<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>'),
     book: svg('<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11M9 8h6"/>'),
 };
+// Análisis: un dibujo distinto por cada vista (la fila de arriba y el «⋯»)
+const ANA_IC = {
+    gen: svg('<path d="M5 20V10M12 20V4M19 20v-7"/>'),
+    cat: svg('<path d="M11 3.5a8.5 8.5 0 1 0 9.5 9.5H11z"/><path d="M15 3.6A8.5 8.5 0 0 1 20.4 9H15z"/>'),
+    have: IC.wallet,
+    proj: IC.trend,
+    st: svg('<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M4 15h16M10 10v10"/>'),
+    t: svg('<path d="M4 6h16M12 6v14"/>'),
+    pe: svg('<path d="M12 4v16M7 20h10M5 7h14M5 7l-3 6a3 3 0 0 0 6 0zM19 7l-3 6a3 3 0 0 0 6 0z"/>'),
+    rep: svg('<rect x="4" y="4" width="7" height="16" rx="2"/><rect x="15" y="4" width="5" height="7" rx="1.5"/><rect x="15" y="15" width="5" height="5" rx="1.5"/>'),
+    card: IC.card,
+    more: svg(DOTS),
+};
 const PF_ICON = { proj: IC.cal, books: IC.book, start: IC.start, bud: IC.wallet, cards: IC.card, split: IC.data, met: IC.target, debt: IC.out, owed: IC.in, inv: IC.trend, data: IC.data };
 
 // ---- reglas de captura que el servidor vuelve a revisar (aquí solo ayudan a avisar antes) ----
@@ -381,7 +394,7 @@ window.MiFin = function MiFin(H) {
     const here = () => S.view === 'fin' || S.view === PF_VIEW;
     const F = {
         status: null, loading: false, error: '', currency: 'MXN', consentChecked: false, seq: 0, ver: 0,
-        sec: 'ana', ana: 'gen', part: '', page: 'main',     // qué se ve
+        sec: 'ana', ana: 'gen', anaMore: false, part: '', page: 'main',     // qué se ve
         cardId: 0, cardCut: '', cardForm: null, cardUi: { total: '', totalKey: '', totalError: '', busy: false, pay: null }, splitBusy: false,
         range: 'm', off: 0, catMonth: curMonth(), filter: 'all', trendTable: false, openDays: {}, openMonths: {},
         setup: null,
@@ -456,12 +469,14 @@ window.MiFin = function MiFin(H) {
         return !book || (b && b.kind === 'job') ? 'salary' : 'sales';
     }
     // El selector de libro: un desplegable chico, con «＋ Agregar libro» como última opción
-    function bookSelect(ff, current, { all = false, add = true, label = 'f_book' } = {}) {
+    function bookOptions(current, { all = false, add = true } = {}) {
         const mine = books();
         const opt = (v, text) => `<option value="${v}"${String(current) === String(v) ? ' selected' : ''}>${esc(text)}</option>`;
         const first = !all ? [opt(0, T('f_b_me'))] : mine.length ? [opt('all', T('f_b_all')), opt(0, T('f_b_me'))] : [opt('all', T('f_b_me'))];
-        const list = first.concat(mine.map((b) => opt(b.id, b.name)), add && !paused() ? [`<option value="new">${esc(T('f_b_new'))}</option>`] : []);
-        return `<label class="fin-book"><span>${esc(T(label))}</span><span class="fin-sel"><select data-ff="${ff}">${list.join('')}</select></span></label>`;
+        return first.concat(mine.map((b) => opt(b.id, b.name)), add && !paused() ? [`<option value="new">${esc(T('f_b_new'))}</option>`] : []).join('');
+    }
+    function bookSelect(ff, current, { all = false, add = true, label = 'f_book' } = {}) {
+        return `<label class="fin-book"><span>${esc(T(label))}</span><span class="fin-sel"><select data-ff="${ff}">${bookOptions(current, { all, add })}</select></span></label>`;
     }
     const blankBook = () => ({ id: null, name: '', kind: 'trade', error: '', busy: false });
     function openBooks(after) { F.bookForm = blankBook(); openPart('books'); F.bookAfter = after; }
@@ -564,11 +579,12 @@ window.MiFin = function MiFin(H) {
 
     // Deja la pantalla como al entrar. opts = { sec, tab, part } cuando se llega directo (Inicio: «Gasto» o «Ingreso»; Cuenta: «Mi perfil»).
     // sec 'prof' no abre el servicio: abre «Mi perfil › Finanzas personales», dentro de la cuenta (Daniel, 2026-12-26: lo del perfil va en el perfil de la app)
+    document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && F.anaMore) { F.anaMore = false; H.render(); } });
     function open(opts) {
         const o = opts || {};
         const prof = o.sec === 'prof'; const from = { view: S.view, tab: S.tab, sec: 'ana' };
         if (prof) Object.assign(S, { view: PF_VIEW, tab: 'me', secOpen: false, modal: null }); else S.view = 'fin';
-        Object.assign(F, { cardId: 0, cardCut: '', cardForm: null, cardUi: blankCardUi(), sec: o.sec || 'ana', ana: 'gen', part: (prof && o.part) || '', from: prof ? from : null, direct: !!(prof && o.part), page: 'main', range: 'm', off: 0, catMonth: curMonth(), filter: 'all', openDays: {}, openMonths: {}, form: null, addTab: o.tab || 'expense', panel: '', item: null, itemForm: null, pay: null, goalNew: null, goalAdd: null, bud: null, split: null, start: null, startBook: 0, error: '', book: 'all', bookForm: null, bookAfter: '', mv: null, stock: null });
+        Object.assign(F, { cardId: 0, cardCut: '', cardForm: null, cardUi: blankCardUi(), sec: o.sec || 'ana', ana: 'gen', anaMore: false, part: (prof && o.part) || '', from: prof ? from : null, direct: !!(prof && o.part), page: 'main', range: 'm', off: 0, catMonth: curMonth(), filter: 'all', openDays: {}, openMonths: {}, form: null, addTab: o.tab || 'expense', panel: '', item: null, itemForm: null, pay: null, goalNew: null, goalAdd: null, bud: null, split: null, start: null, startBook: 0, error: '', book: 'all', bookForm: null, bookAfter: '', mv: null, stock: null });
         Object.keys(keptX).forEach((k) => delete keptX[k]);
         if (PJ) PJ.leave();
         invalidate(); loadQueue();
@@ -650,6 +666,27 @@ window.MiFin = function MiFin(H) {
     const backRow = (act, label, title) => `<div class="fin-head"><button type="button" class="mi-btn ghost small" data-act="${act}">‹ ${esc(label)}</button>${title ? `<h1>${esc(title)}</h1>` : ''}</div>`;
     const link = (part, key) => `<button type="button" class="fc-link" data-act="fin-pf" data-value="${part}">${esc(T(key))}</button>`;
 
+    // ---- Análisis ordenado (Daniel, 2026-12-28): como el filtro del Inicio. Puros dibujos y solo lo elegido dice su nombre; lo de poco uso vive en «⋯» ----
+    const ANA_MAIN = ['gen', 'cat', 'have', 'proj'];
+    const ANA_MORE = ['st', 't', 'pe', 'rep', 'card'];
+    const ANA_KEY = { gen: 'f_a_gen', cat: 'f_a_cat', have: 'f_a_have', proj: 'fpj_tab', st: 'f_a_st', t: 'f_a_t', pe: 'f_a_pe', rep: 'f_a_rep', card: 'f_a_card' };
+    function anaViews() {
+        const tab = (id) => { const on = F.ana === id; const name = T(ANA_KEY[id]); return `<button type="button" data-act="fin-ana" data-value="${id}" aria-pressed="${on}" aria-label="${esc(name)}" title="${esc(name)}">${ANA_IC[id]}${on ? `<span>${esc(name)}</span>` : ''}</button>`; };
+        const sel = ANA_MORE.includes(F.ana) ? F.ana : '';
+        const more = `<button type="button" data-act="fin-ana-more" aria-expanded="${F.anaMore}" aria-pressed="${!!sel}" aria-label="${esc(sel ? `${T(ANA_KEY[sel])} · ${T('f_a_more')}` : T('f_a_more'))}" title="${esc(T('f_a_more'))}">${sel ? `${ANA_IC[sel]}<span>${esc(T(sel === 'st' ? 'f_a_st_short' : ANA_KEY[sel]))}</span><i aria-hidden="true"></i>` : ANA_IC.more}</button>`;
+        const menu = F.anaMore ? `<button type="button" class="fin-menu-back" data-act="fin-ana-more" tabindex="-1" aria-label="${esc(T('cancel'))}"></button><div class="fin-menu">${ANA_MORE.map((id) => `<button type="button" data-act="fin-ana" data-value="${id}" aria-pressed="${F.ana === id}">${ANA_IC[id]}<span>${esc(T(ANA_KEY[id]))}</span></button>`).join('')}</div>` : '';
+        return `<div class="fin-viewwrap"><div class="fin-views" role="group" aria-label="${esc(T('f_ana_aria'))}">${ANA_MAIN.filter((id) => id !== 'proj' || PJ).map(tab).join('')}${more}</div>${menu}</div>`;
+    }
+    // Cuándo y de qué libro, en un solo renglón: ‹ Dic 2026 › · 15 | Mes | Año · libro
+    const shortMonth = (month) => `${cap1(monthShort(month))} ${month.slice(0, 4)}`;
+    const shortPeriod = (p) => (p.range === 'y' ? String(p.year) : p.range === 'q' ? `${Number(p.from.slice(8))}–${Number(p.to.slice(8))} ${monthShort(p.month)}${p.month.slice(0, 4) === curMonth().slice(0, 4) ? '' : ` ${p.month.slice(2, 4)}`}` : shortMonth(p.month));
+    const rangeSeg = () => `<div class="fin-per" role="group" aria-label="${esc(T('f_r_aria'))}">${['q', 'm', 'y'].map((r) => `<button type="button" data-act="fin-range" data-value="${r}" aria-pressed="${F.range === r}" aria-label="${esc(T(`f_r_${r}`))}">${esc(r === 'q' ? '15' : T(`f_r_${r}`))}</button>`).join('')}</div>`;
+    const viewName = () => (viewBook() === 'all' ? T(books().length ? 'f_b_all' : 'f_b_me') : bookName(viewBook()));
+    const oneBook = () => viewBook() !== 'all' && books().length > 0;   // está mirando UN libro: el dibujo se rellena y se dice cuál
+    const bookIcon = () => `<label class="fin-bookic${oneBook() ? ' on' : ''}" title="${esc(viewName())}">${IC.book}<select data-ff="bookView" aria-label="${esc(`${T('f_book')}: ${viewName()}`)}">${bookOptions(viewBook(), { all: true })}</select></label>`;
+    const whenRow = (inner) => `<div class="fin-when">${inner}${bookIcon()}</div>${oneBook() ? `<p class="fin-bookon">${esc(viewName())}</p>` : ''}`;
+    const anaWhen = () => whenRow(`${stepper(shortPeriod(period()), F.off <= -BACK[F.range], F.off >= 0)}${rangeSeg()}`);
+
     function pendingBox() {
         const n = F.queue.items.length; const f = F.queue.failed;
         let html = '';
@@ -695,7 +732,7 @@ window.MiFin = function MiFin(H) {
     // Estados financieros (Resultados, Balance, Flujo) y cuentas T: el libro y el periodo se eligen igual que en General
     function stView(kind) {
         const p = period(); const key = perKey(p) + bk(); const st = dget('st', key);
-        const top = `${bookSelect('bookView', viewBook(), { all: true })}${periodBar()}`;
+        const top = anaWhen();
         const tabs = kind === 'st' ? chipRow('fin-st', ['res', 'bal', 'flow'].map((k) => [k, T(`fst_${k}`)]), F.stTab, T('fst_tabs_aria'), 'sttab') : '';
         if (!st || !ST) return `${top}${tabs}${waiting('st', key)}`;
         const c = stCtx();
@@ -703,8 +740,8 @@ window.MiFin = function MiFin(H) {
         return `${top}${tabs}${F.stTab === 'bal' ? `${ST.balanceCard(st, c)}${stockBox()}` : F.stTab === 'flow' ? ST.flowCard(st, c) : ST.resultsCard(st, c)}`;
     }
     function genView() {
-        const p = period(); const key = perKey(p) + bk(); const per = dget('per', key); const pick = bookSelect('bookView', viewBook(), { all: true });
-        if (!per || !CH) return pick + periodBar() + waiting('per', key);
+        const p = period(); const key = perKey(p) + bk(); const per = dget('per', key); const when = anaWhen();
+        if (!per || !CH) return when + waiting('per', key);
         const c = chartCtx(); const biz = bizView();
         const sumOf = (map, keys) => keys.reduce((n, k) => n + (map[k] || 0), 0);
         const inc = per.totals.incomeCents - (biz ? sumOf(per.earned, ['move_in', 'loan_back', 'invest_out']) : 0); const exp = per.totals.expenseCents - (biz ? sumOf(per.spent, ['move_out', 'debt_pay', 'invest']) : 0);
@@ -718,11 +755,11 @@ window.MiFin = function MiFin(H) {
         const earned = { ...per.earned }; if (biz) { delete earned.move_in; delete earned.loan_back; delete earned.invest_out; }
         // «Cómo voy» (indicadores) y «De cada $100» salen de los mismos datos que los estados financieros
         const st = dget('st', key); const control = st && ST ? `${ST.controlCard(st, stCtx())}${ST.hundredCard(st, stCtx())}` : '';
-        return `${pick}${periodBar()}${top}${control}${budget}${trend ? CH.trendCard(trend, c, { table: F.trendTable, title: p.range === 'y' ? T('fg_trend_year', { year: p.year }) : '' }) : ''}${CH.incomeCard(earned, c, INCOME_ORDER)}`;
+        return `${when}${top}${control}${budget}${trend ? CH.trendCard(trend, c, { table: F.trendTable, title: p.range === 'y' ? T('fg_trend_year', { year: p.year }) : '' }) : ''}${CH.incomeCard(earned, c, INCOME_ORDER)}`;
     }
     function catView() {
         const month = F.catMonth; const sum = dget('sum', month + bk());
-        const nav = bookSelect('bookView', viewBook(), { all: true }) + stepper(monthLabel(month), month <= monthShift(curMonth(), -BACK.m), month >= curMonth());
+        const nav = whenRow(stepper(shortMonth(month), month <= monthShift(curMonth(), -BACK.m), month >= curMonth()));
         if (!sum || !CH) return nav + waiting('sum', month + bk());
         return `${nav}${CH.capCard(sum, { ...chartCtx(), noCap: bizView() })}${paused() || bizView() ? '' : link('bud', sum.budgetTotalCents > 0 ? 'f_change_budget' : 'f_set_budget')}`;
     }
@@ -738,7 +775,7 @@ window.MiFin = function MiFin(H) {
     const cardKey = () => `${F.cardId}_${F.cardCut}_${localDate()}`;
     const blankCardUi = () => ({ total: '', totalKey: '', totalError: '', busy: false, pay: null });
     function peView() {
-        const key = localDate() + bk(); const d = dget('be', key); const pick = bookSelect('bookView', viewBook(), { all: true });
+        const key = localDate() + bk(); const d = dget('be', key); const pick = `<div class="fin-when"><span class="fin-whentxt">${esc(viewName())}</span>${bookIcon()}</div>`;
         if (!d || !MORE) return pick + waiting('be', key);
         const name = viewBook() === 'all' ? (books().length === 1 ? books()[0].name : T('fpe_biz_all')) : bookName(viewBook());
         return pick + MORE.beView(moreCtx(), d, { bizName: name, paused: paused() });
@@ -869,9 +906,8 @@ window.MiFin = function MiFin(H) {
     }
 
     function anaView() {
-        const chips = chipRow('fin-ana', [['gen', T('f_a_gen')], ...(PJ ? [['proj', T('fpj_tab')]] : []), ['st', T('f_a_st')], ['t', T('f_a_t')], ['pe', T('f_a_pe')], ['rep', T('f_a_rep')], ['card', T('f_a_card')], ['cat', T('f_a_cat')], ['have', T('f_a_have')]], F.ana, T('f_ana_aria'), 'ana');
         const spaces = H.spaceEntry ? H.spaceEntry() : '';
-        return `${headRow(T('f_sec_ana'), `${spaces}${repBtn()}${profBtn()}`)}${chips}${F.ana === 'proj' && PJ ? PJ.monthView() : F.ana === 'cat' ? catView() : F.ana === 'have' ? haveView() : F.ana === 'st' || F.ana === 't' ? stView(F.ana) : F.ana === 'pe' ? peView() : F.ana === 'rep' ? repView() : F.ana === 'card' ? cardsView() : genView()}`;
+        return `${headRow(T('f_sec_ana'), `<div class="fin-tools">${spaces}${repBtn()}${profBtn()}</div>`)}${anaViews()}${F.ana === 'proj' && PJ ? PJ.monthView() : F.ana === 'cat' ? catView() : F.ana === 'have' ? haveView() : F.ana === 'st' || F.ana === 't' ? stView(F.ana) : F.ana === 'pe' ? peView() : F.ana === 'rep' ? repView() : F.ana === 'card' ? cardsView() : genView()}`;
     }
 
     // ============ MIS MOVIMIENTOS: el historial, con los días cerrados ============
@@ -1606,7 +1642,7 @@ window.MiFin = function MiFin(H) {
     }
     function goSec(sec) {
         if (F.form && (F.form.id || !F.form.amount)) F.form = null; // una edición a medias o una captura sin monto se deja (así «Anotar» toma el libro que está mirando)
-        Object.assign(F, { page: 'main', item: null, itemForm: null, pay: null, goalNew: null, goalAdd: null, bud: null, split: null, start: null, part: '', panel: '', direct: false, bookForm: null, bookAfter: '', stock: null, cardForm: null, cardId: 0, cardCut: '', sec });
+        Object.assign(F, { page: 'main', item: null, itemForm: null, pay: null, goalNew: null, goalAdd: null, bud: null, split: null, start: null, part: '', panel: '', direct: false, bookForm: null, bookAfter: '', stock: null, cardForm: null, cardId: 0, cardCut: '', anaMore: false, sec });
         if (sec === 'buy' && H.buy && H.buy()) H.buy().enter();
         if (PJ) PJ.leave();
         H.render(); window.scrollTo(0, 0);
@@ -1653,7 +1689,8 @@ window.MiFin = function MiFin(H) {
             case 'fin-stock': openStock(); break;
             case 'fin-stock-cancel': F.stock = null; H.render(); break;
             case 'fin-split-names': if (F.split) { F.split.namesOpen = !F.split.namesOpen; H.render(); } break;
-            case 'fin-ana': F.ana = v; F.cardId = 0; F.cardCut = ''; H.render(); break;
+            case 'fin-ana': F.ana = v; F.anaMore = false; F.cardId = 0; F.cardCut = ''; H.render(); break;
+            case 'fin-ana-more': F.anaMore = !F.anaMore; H.render(); break;
             case 'fin-split-use': await useSplit(v); break;
             case 'fin-card-open': F.cardId = Number(id); F.cardCut = ''; F.cardUi = blankCardUi(); H.render(); window.scrollTo(0, 0); break;
             case 'fin-card-back': F.cardId = 0; F.cardCut = ''; H.render(); window.scrollTo(0, 0); break;
