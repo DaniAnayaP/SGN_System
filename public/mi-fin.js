@@ -127,7 +127,7 @@ const TXT = {
         f_d_biz_invest: 'En tu negocio esto es tu Equipo: vitrina, refrigerador, computadora…', f_d_biz_debt: 'En tu negocio aquí van tus proveedores y lo que debes.',
         f_stock_btn: 'Anotar mi mercancía', f_stock_l: 'Mercancía que tengo hoy', f_stock_hint: 'Cuánto te costó lo que tienes para vender. No mueve tu dinero.', f_stock_saved: 'Mercancía anotada.',
         f_split_names_btn: 'Ponerles mis nombres', f_split_name_l: 'Nombre de «{n}»',
-        f_c_opening_card: 'Lo que ya debías en la tarjeta', f_ok_tag: '✓ Cuadrado', f_add_want: 'Por comprar ›', f_add_card: 'Cuadrar mi tarjeta ›', f_d_who_l_debt: '¿A quién le debes? (opcional)', f_d_who_l_loan_in: '¿Quién te prestó? (opcional)', f_d_who_l_loan_out: '¿A quién le prestaste? (opcional)', f_d_who_l_invest: '¿Dónde la tienes? (opcional)',
+        f_c_opening_card: 'Lo que ya debías en la tarjeta', f_ok_tag: '✓ Cuadrado', f_add_card: 'Cuadrar mi tarjeta ›', f_d_who_l_debt: '¿A quién le debes? (opcional)', f_d_who_l_loan_in: '¿Quién te prestó? (opcional)', f_d_who_l_loan_out: '¿A quién le prestaste? (opcional)', f_d_who_l_invest: '¿Dónde la tienes? (opcional)',
         f_d_start_l: 'Fecha de inicio', f_d_due_l: 'Fecha límite (opcional)', f_d_value_l: 'Valor actual (opcional)', f_d_value_form_hint: 'Si no lo pones, se usa lo invertido.', f_d_note_l: 'Nota (opcional)', f_d_nocard: 'No escribas números de tarjeta ni de cuenta.',
         f_d_form_hint: 'Lo que abones, cobres, aportes o retires también se anotará en Mis movimientos.', f_d_save: 'Guardar',
         f_d_created: 'Registro guardado.', f_d_updated: 'Registro actualizado.', f_d_deleted: 'Registro borrado.', f_d_del_ask: '¿Borrar este registro? Si ya tiene abonos o cobros, lo anotado se queda en tu historial. Si no tiene, también se quita el dinero que movió al crearlo. No se puede deshacer.', f_d_del_yes: 'Sí, borrar',
@@ -244,7 +244,7 @@ const TXT = {
         f_d_biz_invest: 'In your business this is your Equipment: showcase, fridge, computer…', f_d_biz_debt: 'In your business, your suppliers and what you owe go here.',
         f_stock_btn: 'Note my merchandise', f_stock_l: 'Merchandise I have today', f_stock_hint: 'What everything you have to sell cost you. It does not move your money.', f_stock_saved: 'Merchandise noted.',
         f_split_names_btn: 'Give them my names', f_split_name_l: 'Name for “{n}”',
-        f_c_opening_card: 'What you already owed on the card', f_ok_tag: '✓ Checked', f_add_want: 'To buy ›', f_add_card: 'Check my card ›', f_d_who_l_debt: 'Who do you owe? (optional)', f_d_who_l_loan_in: 'Who lent you the money? (optional)', f_d_who_l_loan_out: 'Who did you lend to? (optional)', f_d_who_l_invest: 'Where do you keep it? (optional)',
+        f_c_opening_card: 'What you already owed on the card', f_ok_tag: '✓ Checked', f_add_card: 'Check my card ›', f_d_who_l_debt: 'Who do you owe? (optional)', f_d_who_l_loan_in: 'Who lent you the money? (optional)', f_d_who_l_loan_out: 'Who did you lend to? (optional)', f_d_who_l_invest: 'Where do you keep it? (optional)',
         f_d_start_l: 'Start date', f_d_due_l: 'Due date (optional)', f_d_value_l: 'Current value (optional)', f_d_value_form_hint: 'If you leave it empty, the invested amount is used.', f_d_note_l: 'Note (optional)', f_d_nocard: 'Do not write card or account numbers.',
         f_d_form_hint: 'What you pay, collect, add or withdraw will also be noted in My entries.', f_d_save: 'Save',
         f_d_created: 'Record saved.', f_d_updated: 'Record updated.', f_d_deleted: 'Record deleted.', f_d_del_ask: 'Delete this record? If it has payments or collections, what you noted stays in your history. If it has none, the money it moved when you created it is removed too. It cannot be undone.', f_d_del_yes: 'Yes, delete',
@@ -1024,7 +1024,7 @@ window.MiFin = function MiFin(H) {
         if (tab === 'pay') return `${head}${seg}${payList()}`;
         if (tab === 'move') return `${head}${seg}${moveForm()}`;
         if (!F.form) F.form = blankForm(F.addTab === 'income' ? 'income' : 'expense');
-        const also = editing ? '' : `<div class="fin-also"><button type="button" class="fc-link" data-act="fin-sec" data-value="buy">${esc(T('f_add_want'))}</button>${cards().length ? `<button type="button" class="fc-link" data-act="fin-sec" data-value="ana" data-ana="card">${esc(T('f_add_card'))}</button>` : ''}</div>`;
+        const also = !editing && cards().length ? `<div class="fin-also"><button type="button" class="fc-link" data-act="fin-sec" data-value="ana" data-ana="card">${esc(T('f_add_card'))}</button></div>` : '';
         const todo = !editing && tab === 'expense' && H.buy && H.buy() ? H.buy().todoCard() : ''; // «Por completar» (mi-buy.js): lo anotado que aún no tiene sus evidencias
         return `${head}${pendingBox()}${seg}${formHtml()}${todo}${also}`;
     }

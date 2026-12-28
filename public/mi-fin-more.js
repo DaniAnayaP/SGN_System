@@ -25,7 +25,7 @@ const TXT = {
         frp_h: 'Mi reparto', frp_mine: 'La mía', fcd_owed_l: 'Lo que ya debes en ella (opcional)', fcd_owed_hint: 'Lo que debías antes de empezar a anotar. Si no debías nada, déjalo vacío.', fcd_owed_in: 'Incluye {v} que ya debías.', frp_over_base: 'Sobre {v} al mes', frp_change: 'Cambiar', frp_need: 'Necesidades', frp_want: 'Gustos', frp_save: 'Ahorro', frp_save_all: 'Ahorro y deudas', frp_invest: 'Inversión o deudas',
         frp_of: '{a} de {b}', frp_over: 'Te pasaste por {v}', frp_left: 'Te quedan {v}', frp_saving: 'Va quedando {v} de {b}', frp_saved: 'Ya apartaste tu ahorro: va quedando {v}', frp_noin: 'El ahorro se ve cuando anotes lo que te entró este mes.', frp_goal: 'Meta: {v}',
         frp_ask: 'Para repartir, dime cuánto ganas al mes.', frp_ask_go: 'Poner lo que gano',
-        frp_wants_h: 'Por comprar', frp_yes: 'Sí alcanza', frp_wait: 'Mejor espera', frp_noprice: 'Sin precio', frp_list: 'Ver mi lista', frp_none: 'Tu lista está vacía.', frp_note: 'Cada quien pone sus porcentajes. Cuando compras con «Ya lo compré», pasa solo a tus movimientos.',
+        frp_wants_h: 'En tu carrito', frp_yes: 'Sí alcanza', frp_wait: 'Mejor espera', frp_noprice: 'Sin precio', frp_list: 'Ver mi carrito', frp_none: 'Tu carrito está vacío.', frp_note: 'Cada quien pone sus porcentajes. Cuando usas «Comprar ya», pasa solo a tus movimientos.',
         frp_applied: 'Reparto cambiado',
         // tarjetas
         fcd_h: 'Tarjetas', fcd_mine: 'Mis tarjetas', fcd_add: '＋ Agregar tarjeta', fcd_empty: 'Agrega tus tarjetas de crédito para saber cuánto debes y cuadrarlas con tu estado de cuenta.',
@@ -60,7 +60,7 @@ const TXT = {
         frp_h: 'My split', frp_mine: 'Mine', fcd_owed_l: 'What you already owe on it (optional)', fcd_owed_hint: 'What you owed before you started noting. If you owed nothing, leave it empty.', fcd_owed_in: 'Includes {v} you already owed.', frp_over_base: 'Of {v} a month', frp_change: 'Change', frp_need: 'Needs', frp_want: 'Treats', frp_save: 'Savings', frp_save_all: 'Savings and debts', frp_invest: 'Investing or debts',
         frp_of: '{a} of {b}', frp_over: 'Over by {v}', frp_left: '{v} left', frp_saving: '{v} left of {b}', frp_saved: 'Savings set aside: {v} left', frp_noin: 'Savings show once you record what came in this month.', frp_goal: 'Target: {v}',
         frp_ask: 'To split it, tell me how much you earn a month.', frp_ask_go: 'Set my income',
-        frp_wants_h: 'To buy', frp_yes: 'Fits', frp_wait: 'Better wait', frp_noprice: 'No price', frp_list: 'See my list', frp_none: 'Your list is empty.', frp_note: 'Everyone sets their own percentages. When you buy with “I bought it”, it goes straight to your movements.',
+        frp_wants_h: 'In your cart', frp_yes: 'Fits', frp_wait: 'Better wait', frp_noprice: 'No price', frp_list: 'See my cart', frp_none: 'Your cart is empty.', frp_note: 'Everyone sets their own percentages. When you use “Buy now”, it goes straight to your movements.',
         frp_applied: 'Split changed',
         fcd_h: 'Cards', fcd_mine: 'My cards', fcd_add: '＋ Add card', fcd_empty: 'Add your credit cards to see what you owe and match them with your statement.',
         fcd_dates: 'Closes on the {c} · due on the {p}', fcd_owe: 'You owe', fcd_ok: '✓ Matched', fcd_diff: 'Does not match', fcd_todo: 'To match',
@@ -190,7 +190,7 @@ function repView(c, { split, sum, wants, history, month, paused }) {
         const tag = !(w.amountCents > 0) ? `<em class="fin-tag">${c.esc(c.T('frp_noprice'))}</em>` : ok === null ? '' : `<em class="fin-tag ${ok ? 'in' : 'bad'}">${ok ? '✓ ' : '! '}${c.esc(c.T(ok ? 'frp_yes' : 'frp_wait'))}</em>`;
         return `<div class="frp-want"><div><b>${c.esc(w.name)}</b><small>${tag}${c.esc(c.catName(w.category))}</small></div><span class="fin-amt">${w.amountCents > 0 ? c.esc(c.money(w.amountCents)) : ''}</span></div>`;
     }).join('');
-    return `${chips}${card}<section class="mi-card"><h3>${c.esc(c.T('frp_wants_h'))}</h3>${list || `<p class="mi-muted" style="margin:0">${c.esc(c.T('frp_none'))}</p>`}<button type="button" class="mi-btn ghost fin-mid" data-act="fin-sec" data-value="buy">${c.esc(c.T('frp_list'))}</button></section><p class="mi-muted" style="margin:0">${c.esc(c.T('frp_note'))}</p>`;
+    return `${chips}${card}<section class="mi-card"><h3>${c.esc(c.T('frp_wants_h'))}</h3>${list || `<p class="mi-muted" style="margin:0">${c.esc(c.T('frp_none'))}</p>`}<button type="button" class="mi-btn ghost fin-mid" data-act="buy-open-cart">${c.esc(c.T('frp_list'))}</button></section><p class="mi-muted" style="margin:0">${c.esc(c.T('frp_note'))}</p>`;
 }
 
 const cardTitle = (card) => [card.name, card.bank, card.last4 ? `····${card.last4}` : ''].filter(Boolean).join(' · ');

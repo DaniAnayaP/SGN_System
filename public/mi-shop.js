@@ -16,7 +16,7 @@ const TXT = {
         shop_after: 'Cuando lo compres agregas ticket, factura, XML y foto, y queda como gasto.', shop_search: 'Buscar en tus aliados', shop_all: 'Todos', shop_allies: 'De qué negocio', shop_none: 'Nada con «{q}».', shop_no_products: 'Tus aliados no tienen productos a la venta por ahora.',
         shop_add: 'Agregar {n}', shop_minus: 'Quitar uno de {n}', shop_plus: 'Agregar otro de {n}', shop_each: '{p} c/u',
         shop_count1: '1 cosa', shop_count: '{n} cosas', shop_see_cart: 'Ver carrito', shop_total: 'Total aproximado',
-        shop_empty_h: 'Tu carrito está vacío', shop_empty: 'Agrega cosas de tus aliados y mándales el pedido.', shop_go_stores: 'Ver qué comprar', shop_gone: 'Algo de tu carrito ya no está a la venta y se quitó.',
+        shop_empty_h: 'Tu carrito está vacío', shop_empty: 'Escribe lo que quieres comprar y mándalo al carrito.', shop_go_stores: 'Ver qué comprar', shop_gone: 'Algo de tu carrito ya no está a la venta y se quitó.',
         shop_how_h: '¿Cómo lo quieres?', shop_pickup: 'Recoger en tienda', shop_delivery: 'A domicilio', shop_day_q: '¿Qué día?', shop_time_q: '¿A qué hora?', shop_today: 'Hoy', shop_tomorrow: 'Mañana',
         shop_where_q: '¿A dónde?', shop_other_addr: 'Otra', shop_addr_ph: 'Calle, número, colonia y referencias', shop_addr_ph_place: 'Escribe la dirección de {p}', shop_addr_note: '{b} verá esta dirección.', shop_items: 'Productos', shop_fee: 'Envío',
         shop_pick_time: 'Escoge la hora.', shop_pick_address: 'Escribe la dirección completa.', shop_no_days: 'El negocio no tiene horarios en los próximos 7 días.', shop_no_modes: 'Este negocio no recibe pedidos por ahora.', shop_st_onway: 'En camino', shop_step_onway: 'En camino',
@@ -49,15 +49,15 @@ const TXT = {
         m_buy_s_open: 'Abre ese pedido.', m_buy_s_open_e: 'Desde el aviso de «ya está listo».',
         shop_w_one: '{price} en {store}', shop_w_many: '{n} en tiendas · desde {price}', shop_w_some: '{n} en tiendas', shop_w_cart: 'En tu carrito', shop_w_order: 'Pedido · {st}',
         shop_w_h: 'En las tiendas de tus aliados', shop_w_ordered: 'Ya lo pediste a {b}', shop_w_see: 'Ver mi pedido',
-        shop_w_from: 'De tu lista: {n}', shop_w_unlink: 'No es {n}: déjalo en tu lista', shop_w_notit: 'No es esto', shop_w_clear: 'Quitar de tu lista: {n}',
-        m_buy_s_unlink: 'Separa este producto de lo que escribiste en tu lista.', m_buy_s_unlink_e: 'La leche es para alguien más: tu «Leche» sigue en la lista.',
+        shop_w_from: 'Lo que anotaste: {n}', shop_w_unlink: 'No es {n}: sepáralo', shop_w_notit: 'No es esto', shop_w_clear: 'Quitar del carrito: {n}',
+        m_buy_s_unlink: 'Separa este producto de lo que anotaste.', m_buy_s_unlink_e: 'La leche es para alguien más: tu «Leche» sigue en el carrito.',
     },
     en: {
         shop_tab_list: 'My list', shop_tab_stores: 'Stores', shop_tab_cart: 'Cart', shop_tabs: 'To buy sections', shop_new: 'an order has news',
         shop_after: 'When you buy it you add the receipt, invoice, XML and photo, and it becomes an expense.', shop_search: 'Search your allies', shop_all: 'All', shop_allies: 'Which business', shop_none: 'Nothing with “{q}”.', shop_no_products: 'Your allies have no products for sale right now.',
         shop_add: 'Add {n}', shop_minus: 'Remove one {n}', shop_plus: 'Add another {n}', shop_each: '{p} each',
         shop_count1: '1 item', shop_count: '{n} items', shop_see_cart: 'View cart', shop_total: 'Approximate total',
-        shop_empty_h: 'Your cart is empty', shop_empty: 'Add things from your allies and send them the order.', shop_go_stores: 'See what to buy', shop_gone: 'Something in your cart is no longer for sale and was removed.',
+        shop_empty_h: 'Your cart is empty', shop_empty: 'Type what you want to buy and send it to the cart.', shop_go_stores: 'See what to buy', shop_gone: 'Something in your cart is no longer for sale and was removed.',
         shop_how_h: 'How do you want it?', shop_pickup: 'Pick up in store', shop_delivery: 'Home delivery', shop_day_q: 'Which day?', shop_time_q: 'What time?', shop_today: 'Today', shop_tomorrow: 'Tomorrow',
         shop_where_q: 'Where to?', shop_other_addr: 'Other', shop_addr_ph: 'Street, number, neighborhood and landmarks', shop_addr_ph_place: 'Type the address of {p}', shop_addr_note: '{b} will see this address.', shop_items: 'Products', shop_fee: 'Delivery',
         shop_pick_time: 'Choose the time.', shop_pick_address: 'Type the full address.', shop_no_days: 'The business has no hours in the next 7 days.', shop_no_modes: 'This business is not taking orders right now.', shop_st_onway: 'On the way', shop_step_onway: 'On the way',
@@ -90,8 +90,8 @@ const TXT = {
         m_buy_s_open: 'Opens that order.', m_buy_s_open_e: 'From the “ready” notice.',
         shop_w_one: '{price} at {store}', shop_w_many: '{n} in stores · from {price}', shop_w_some: '{n} in stores', shop_w_cart: 'In your cart', shop_w_order: 'Order · {st}',
         shop_w_h: 'In your allies’ stores', shop_w_ordered: 'You already ordered it from {b}', shop_w_see: 'See my order',
-        shop_w_from: 'From your list: {n}', shop_w_unlink: 'This is not {n}: keep it on your list', shop_w_notit: 'Not this', shop_w_clear: 'Take off your list: {n}',
-        m_buy_s_unlink: 'Separates this product from what you wrote in your list.', m_buy_s_unlink_e: 'You buy milk for someone else: your “Milk” stays on the list.',
+        shop_w_from: 'You wrote: {n}', shop_w_unlink: 'This is not {n}: split it', shop_w_notit: 'Not this', shop_w_clear: 'Take out of the cart: {n}',
+        m_buy_s_unlink: 'Separates this product from what you wrote down.', m_buy_s_unlink_e: 'You buy milk for someone else: your “Milk” stays in the cart.',
     },
 };
 
@@ -475,6 +475,7 @@ window.MiShop = function MiShop(H, ctx) {
     const close = () => { X.tab = 'list'; X.recv = null; X.error = ''; };
     const openCart = () => { Object.assign(X, { tab: 'cart', recv: null, error: '', stale: true }); load(); };
     return { tab, view, modal, after, enter, reset, click, input, save, openOrder, typing, chip, itemBlock, refresh: () => { if (searching()) refresh(); },
-        stores, orders, groups, qtyOf, put, stepper, fmt, directBlock, hasNews, close, openCart };
+        stores, orders, groups, qtyOf, put, stepper, fmt, directBlock, hasNews, close, openCart,
+        hasWant: (id) => !!orderOfWant(id) || groups().some((g) => g.lines.some((l) => (wantOf(g.store.linkId, l.id) || {}).id === id)) };
 };
 })();
