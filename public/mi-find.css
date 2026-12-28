@@ -1,0 +1,116 @@
+/* «Compras» · buscador, categorías y «antes de decidir» (mi-find.js). Usa los colores de la app (claro y oscuro); el violeta es el de Finanzas (--fin-on). */
+.fd-search { display: flex; align-items: center; gap: .55rem; min-width: 0; margin: 0; padding: 0 .3rem 0 .9rem; border: 1px solid var(--mi-line); border-radius: 14px; background: var(--mi-card); box-shadow: var(--mi-shadow); }
+.fd-search:focus-within { outline: 3px solid var(--mi-primary); outline-offset: 1px; }
+.fd-search > svg { flex: 0 0 auto; width: 1.2rem; height: 1.2rem; color: var(--mi-muted); }
+.fd-search input { flex: 1 1 auto; min-width: 0; width: 100%; min-height: 3rem; margin: 0; padding: 0; border: 0; outline: 0; background: none; box-shadow: none; color: var(--mi-text); font: inherit; font-size: 1rem; -webkit-appearance: none; appearance: none; }
+.fd-search input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+.fd-search button { display: grid; place-items: center; flex: 0 0 auto; width: 2.6rem; height: 2.6rem; padding: 0; border: 0; border-radius: 11px; background: none; color: var(--mi-muted); cursor: pointer; }
+.fd-search button svg { width: 1.1rem; height: 1.1rem; }
+.fd-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; min-width: 0; }
+.fd-hint { margin: -.35rem .2rem 0; font-size: .78rem; color: var(--mi-muted); }
+.fd-title { margin: -.3rem 0 0; font-size: 1.3rem; }
+.fd-grow { flex: 1 1 auto; }
+.fd-backb { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* cuánto queda */
+.fd-budget { display: grid; grid-template-columns: minmax(0, 1fr); gap: .45rem; margin: 0; }
+.fd-budget p { margin: 0; }
+.fd-lbl { font-size: .8rem; font-weight: 700; color: var(--mi-muted); }
+.fd-big { font-size: 1.85rem; line-height: 1.1; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.fd-big small { font-size: .85rem; font-weight: 700; letter-spacing: 0; color: var(--mi-muted); }
+.fd-big.bad, .fd-line strong.bad { color: var(--mi-bad); }
+.fd-line { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .3rem .6rem; min-width: 0; }
+.fd-line strong { font-variant-numeric: tabular-nums; }
+.fd-track { position: relative; }
+.fd-meter { display: flex; gap: 2px; height: .8rem; overflow: hidden; border-radius: 99px; background: var(--mi-soft); }
+.fd-meter i, .fd-keys b { display: block; }
+.fd-meter i { height: 100%; min-width: 3px; }
+.fd-meter .sp, .fd-keys .sp { background: var(--fin-on); }
+.fd-meter .ca, .fd-keys .ca { background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--fin-on) 68%, var(--mi-card)) 0 3px, color-mix(in srgb, var(--fin-on) 26%, var(--mi-card)) 3px 6px); }
+.fd-meter .me, .fd-keys .me { background: color-mix(in srgb, var(--fin-on) 45%, var(--mi-card)); }
+.fd-meter .no, .fd-keys .no { background: var(--mi-warn); }
+.fd-keys .fr { background: var(--mi-soft); box-shadow: inset 0 0 0 1px var(--mi-line); }
+.fd-tope { position: absolute; top: -3px; bottom: -3px; width: 2px; border-radius: 2px; background: var(--mi-text); }
+.fd-keys { display: flex; flex-wrap: wrap; gap: .25rem .8rem; font-size: .76rem; color: var(--mi-muted); }
+.fd-keys span { display: inline-flex; align-items: center; gap: .3rem; white-space: nowrap; }
+.fd-keys b { width: .7rem; height: .7rem; border-radius: 3px; }
+.fd-verdict { font-weight: 800; }
+.fd-verdict.ok, .fd-fit.ok { color: var(--mi-ok); }
+.fd-verdict.bad, .fd-fit.bad { color: var(--mi-warn); }
+
+/* categorías */
+.fd-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+.fd-cat { display: grid; justify-items: center; align-content: start; gap: .2rem; min-width: 0; min-height: 5.6rem; padding: .6rem .25rem .5rem; border: 1px solid var(--mi-line); border-radius: 14px; background: var(--mi-card); color: var(--mi-text); font: inherit; cursor: pointer; }
+.fd-cat i { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 10px; background: var(--mi-soft); font-style: normal; }
+.fd-cat i svg { width: 1.15rem; height: 1.15rem; }
+.fd-cat span { max-width: 100%; font-size: .74rem; line-height: 1.15; font-weight: 700; text-align: center; overflow-wrap: anywhere; }
+.fd-cat b { font-size: .8rem; font-variant-numeric: tabular-nums; color: var(--mi-muted); }
+.fd-cat small { font-size: .7rem; color: var(--mi-muted); }
+.fd-cat.bad { border-color: color-mix(in srgb, var(--mi-warn) 55%, var(--mi-card)); background: color-mix(in srgb, var(--mi-warn) 9%, var(--mi-card)); }
+.fd-cat.bad b { color: var(--mi-warn); }
+
+/* a una compra le falta la factura */
+.fd-line strong small { color: var(--mi-muted); font-size: .78rem; font-weight: 700; }
+.fd-pend { display: flex; align-items: center; gap: .55rem; width: 100%; min-width: 0; min-height: 2.6rem; padding: .3rem .75rem; border: 1px solid color-mix(in srgb, var(--mi-warn) 45%, var(--mi-card)); border-radius: 13px; background: var(--mi-card); color: var(--mi-text); font: inherit; font-size: .85rem; text-align: left; cursor: pointer; }
+.fd-pend span { display: grid; place-items: center; flex: 0 0 auto; width: 1.3rem; height: 1.3rem; border-radius: 99px; background: color-mix(in srgb, var(--mi-warn) 16%, var(--mi-card)); color: var(--mi-warn); font-weight: 800; }
+.fd-pend b { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fd-pend i { flex: 0 0 auto; color: var(--mi-muted); font-style: normal; font-weight: 800; }
+.fd-pend:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+
+/* Mi lista · Historial */
+.fd-duo { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .5rem; }
+.fd-duo button { display: flex; align-items: center; gap: .5rem; min-width: 0; min-height: 3rem; padding: 0 .8rem; border: 1px solid var(--mi-line); border-radius: 14px; background: var(--mi-card); color: var(--mi-text); font: inherit; font-size: .9rem; font-weight: 700; cursor: pointer; }
+.fd-duo svg { flex: 0 0 auto; width: 1.15rem; height: 1.15rem; color: var(--fin-on); }
+.fd-duo span { flex: 1 1 auto; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fd-duo small { flex: 0 0 auto; color: var(--mi-muted); font-weight: 700; }
+/* el carrito siempre a la mano, arriba de la barra de abajo */
+.fd-bar { position: sticky; bottom: calc(4.2rem + env(safe-area-inset-bottom)); z-index: 4; box-shadow: var(--mi-shadow); }
+.fd-bar b { display: inline-flex; align-items: center; gap: .4rem; min-width: 0; }
+.fd-dot { width: .55rem; height: .55rem; flex: 0 0 auto; border-radius: 99px; background: currentColor; }
+
+/* dónde buscar */
+.fd-src { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); gap: 3px; min-width: 0; padding: 3px; overflow-x: auto; scrollbar-width: none; border-radius: 13px; background: var(--mi-soft); }
+.fd-src button { min-height: 2.4rem; padding: 0 .55rem; border: 0; border-radius: 10px; background: none; color: var(--mi-muted); font: inherit; font-size: .85rem; font-weight: 800; white-space: nowrap; cursor: pointer; }
+.fd-src button[aria-pressed="true"] { background: var(--mi-card); color: var(--mi-text); box-shadow: var(--mi-shadow); }
+
+/* productos */
+.fd-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; margin: 0; padding-block: .2rem; }
+.fd-prod { display: grid; gap: .45rem; min-width: 0; padding: .7rem 0; border-top: 1px solid var(--mi-line); }
+.fd-prod:first-child { border-top: 0; }
+.fd-main { display: flex; align-items: center; gap: .65rem; width: 100%; min-width: 0; padding: 0; border: 0; background: none; color: var(--mi-text); font: inherit; text-align: left; }
+button.fd-main { cursor: pointer; }
+.fd-main .by-ic { background: var(--mi-soft); }
+.fd-main .by-body small { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem; }
+.fd-tag { padding: .05rem .45rem; border-radius: 99px; background: color-mix(in srgb, var(--mi-primary) 14%, var(--mi-card)); color: var(--fin-on); font-size: .68rem; font-style: normal; font-weight: 800; white-space: nowrap; }
+.fd-tag.net { background: var(--mi-soft); color: var(--mi-muted); vertical-align: middle; }
+.fd-acts { display: flex; align-items: center; justify-content: flex-end; gap: .4rem; min-width: 0; }
+.fd-acts .mi-btn { flex: 0 0 auto; min-height: 2.4rem; white-space: nowrap; }
+.fd-price { display: grid; justify-items: end; align-self: start; gap: .1rem; flex: 0 0 auto; }
+.fd-fit { font-size: .76rem; font-style: normal; font-weight: 800; white-space: nowrap; }
+
+/* internet */
+.fd-webc { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; margin: 0; }
+.fd-webc p { margin: 0; }
+.fd-webrow { display: grid; grid-template-columns: minmax(0, 1fr); gap: .25rem; min-width: 0; }
+.fd-webrow .fin-chiprow { gap: .3rem; }
+.fd-term { font-size: .8rem; font-weight: 800; }
+.fd-web { display: inline-flex; align-items: center; flex: 0 0 auto; min-height: 2.4rem; padding: 0 .7rem; border: 1px solid var(--mi-line); border-radius: 999px; background: var(--mi-card); color: var(--mi-text); font-size: .85rem; font-weight: 700; white-space: nowrap; text-decoration: none; }
+.fd-saw { display: flex; align-items: center; justify-content: space-between; gap: .6rem; padding-top: .55rem; border-top: 1px solid var(--mi-line); }
+.fd-saw small { min-width: 0; }
+.fd-saw .mi-btn { flex: 0 0 auto; white-space: nowrap; }
+
+/* antes de decidir */
+.fd-one { display: grid; grid-template-columns: minmax(0, 1fr); gap: .7rem; margin: 0; }
+.fd-one .by-ic { background: var(--mi-soft); }
+.fd-total { font-size: 1.5rem; letter-spacing: -.02em; }
+.fd-tip { margin: 0; padding: .6rem .8rem; border-radius: 13px; background: var(--mi-soft); font-size: .84rem; }
+.fd-end { display: flex; justify-content: center; flex-wrap: wrap; gap: .6rem; }
+.fd-end .mi-btn { min-width: 9rem; white-space: nowrap; }
+.fd-note { margin: -.2rem 0 0; font-size: .78rem; text-align: center; }
+
+/* lo de internet en el carrito */
+.fd-netline { display: grid; gap: .4rem; min-width: 0; padding-bottom: .6rem; border-bottom: 1px solid var(--mi-line); }
+.fd-netline .fd-line { flex-wrap: nowrap; }
+.fd-netline a.mi-btn { display: inline-flex; align-items: center; text-decoration: none; }
+
+.fd-search button:focus-visible, .fd-cat:focus-visible, .fd-duo button:focus-visible, .fd-src button:focus-visible, .fd-main:focus-visible, .fd-web:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }

@@ -13,10 +13,10 @@
 const TXT = {
     es: {
         shop_tab_list: 'Mi lista', shop_tab_stores: 'Tiendas', shop_tab_cart: 'Carrito', shop_tabs: 'Secciones de Por comprar', shop_new: 'hay novedades en un pedido',
-        shop_search: 'Buscar en tus aliados', shop_all: 'Todos', shop_allies: 'De qué negocio', shop_none: 'Nada con «{q}».', shop_no_products: 'Tus aliados no tienen productos a la venta por ahora.',
+        shop_after: 'Cuando lo compres agregas ticket, factura, XML y foto, y queda como gasto.', shop_search: 'Buscar en tus aliados', shop_all: 'Todos', shop_allies: 'De qué negocio', shop_none: 'Nada con «{q}».', shop_no_products: 'Tus aliados no tienen productos a la venta por ahora.',
         shop_add: 'Agregar {n}', shop_minus: 'Quitar uno de {n}', shop_plus: 'Agregar otro de {n}', shop_each: '{p} c/u',
         shop_count1: '1 cosa', shop_count: '{n} cosas', shop_see_cart: 'Ver carrito', shop_total: 'Total aproximado',
-        shop_empty_h: 'Tu carrito está vacío', shop_empty: 'Agrega cosas de tus aliados y mándales el pedido.', shop_go_stores: 'Ver tiendas', shop_gone: 'Algo de tu carrito ya no está a la venta y se quitó.',
+        shop_empty_h: 'Tu carrito está vacío', shop_empty: 'Agrega cosas de tus aliados y mándales el pedido.', shop_go_stores: 'Ver qué comprar', shop_gone: 'Algo de tu carrito ya no está a la venta y se quitó.',
         shop_how_h: '¿Cómo lo quieres?', shop_pickup: 'Recoger en tienda', shop_delivery: 'A domicilio', shop_day_q: '¿Qué día?', shop_time_q: '¿A qué hora?', shop_today: 'Hoy', shop_tomorrow: 'Mañana',
         shop_where_q: '¿A dónde?', shop_other_addr: 'Otra', shop_addr_ph: 'Calle, número, colonia y referencias', shop_addr_ph_place: 'Escribe la dirección de {p}', shop_addr_note: '{b} verá esta dirección.', shop_items: 'Productos', shop_fee: 'Envío',
         shop_pick_time: 'Escoge la hora.', shop_pick_address: 'Escribe la dirección completa.', shop_no_days: 'El negocio no tiene horarios en los próximos 7 días.', shop_no_modes: 'Este negocio no recibe pedidos por ahora.', shop_st_onway: 'En camino', shop_step_onway: 'En camino',
@@ -30,7 +30,7 @@ const TXT = {
         shop_paid: '¿Cuánto pagaste?', shop_paid_cur: 'El pedido está en {c}: escribe lo que pagaste en tu moneda.', shop_how: '¿Cómo pagaste?', shop_save: 'Guardar como gasto', shop_saved: 'Listo: quedó como gasto',
         n_shop_group: 'Tus pedidos', n_shop_confirmed: '{b} confirmó tu pedido.', n_shop_ready: 'Tu pedido en {b} ya está listo para recoger.', n_shop_onway: '{b} ya va en camino con tu pedido.', n_shop_delivered: '{b} marcó tu pedido como entregado: di «Ya lo recibí».', n_shop_rejected: '{b} no puede surtir tu pedido.', n_go_order: 'Ver pedido',
         e_SHOP_NOT_FOUND: 'Ese pedido o negocio ya no está disponible.', e_SHOP_STATE: 'El pedido ya cambió. Se volvió a leer.', e_SHOP_GONE: 'Algo ya no está a la venta. Revisa tu carrito.', e_SHOP_TOO_MANY_OPEN: 'Ya tienes 5 pedidos abiertos con este negocio. Espera a que avancen o cancela uno.', e_SHOP_LINES: 'Revisa tu carrito: hasta 30 cosas y 99 de cada una.', e_SHOP_UID: 'No se pudo enviar. Vuelve a intentar.', e_SHOP_SLOT: 'Esa hora ya no está disponible. Escoge otra.', e_SHOP_MODE: 'El negocio cambió cómo entrega. Revisa tu carrito.', e_SHOP_ADDRESS: 'Revisa la dirección: escríbela completa y sin números de tarjeta.',
-        m_buy_s_tab: 'Cambia entre tu lista, las tiendas de tus aliados y tu carrito.', m_buy_s_tab_e: 'Entras a «Tiendas» para echar la leche al carrito.',
+        m_buy_s_tab: 'Abre tu carrito y tus pedidos.', m_buy_s_tab_e: 'Tocas «Carrito» para revisar lo que vas a pedir.',
         m_buy_s_ally: 'Muestra solo los productos de ese negocio.', m_buy_s_ally_e: 'Solo lo de la tienda de la esquina.',
         m_buy_s_plus: 'Agrega uno a tu carrito. Todavía no se pide nada.', m_buy_s_plus_e: 'Dos veces «＋»: llevas 2 leches.',
         m_buy_s_minus: 'Quita uno de tu carrito.', m_buy_s_minus_e: 'Te arrepientes de una: la quitas.',
@@ -54,10 +54,10 @@ const TXT = {
     },
     en: {
         shop_tab_list: 'My list', shop_tab_stores: 'Stores', shop_tab_cart: 'Cart', shop_tabs: 'To buy sections', shop_new: 'an order has news',
-        shop_search: 'Search your allies', shop_all: 'All', shop_allies: 'Which business', shop_none: 'Nothing with “{q}”.', shop_no_products: 'Your allies have no products for sale right now.',
+        shop_after: 'When you buy it you add the receipt, invoice, XML and photo, and it becomes an expense.', shop_search: 'Search your allies', shop_all: 'All', shop_allies: 'Which business', shop_none: 'Nothing with “{q}”.', shop_no_products: 'Your allies have no products for sale right now.',
         shop_add: 'Add {n}', shop_minus: 'Remove one {n}', shop_plus: 'Add another {n}', shop_each: '{p} each',
         shop_count1: '1 item', shop_count: '{n} items', shop_see_cart: 'View cart', shop_total: 'Approximate total',
-        shop_empty_h: 'Your cart is empty', shop_empty: 'Add things from your allies and send them the order.', shop_go_stores: 'See stores', shop_gone: 'Something in your cart is no longer for sale and was removed.',
+        shop_empty_h: 'Your cart is empty', shop_empty: 'Add things from your allies and send them the order.', shop_go_stores: 'See what to buy', shop_gone: 'Something in your cart is no longer for sale and was removed.',
         shop_how_h: 'How do you want it?', shop_pickup: 'Pick up in store', shop_delivery: 'Home delivery', shop_day_q: 'Which day?', shop_time_q: 'What time?', shop_today: 'Today', shop_tomorrow: 'Tomorrow',
         shop_where_q: 'Where to?', shop_other_addr: 'Other', shop_addr_ph: 'Street, number, neighborhood and landmarks', shop_addr_ph_place: 'Type the address of {p}', shop_addr_note: '{b} will see this address.', shop_items: 'Products', shop_fee: 'Delivery',
         shop_pick_time: 'Choose the time.', shop_pick_address: 'Type the full address.', shop_no_days: 'The business has no hours in the next 7 days.', shop_no_modes: 'This business is not taking orders right now.', shop_st_onway: 'On the way', shop_step_onway: 'On the way',
@@ -71,7 +71,7 @@ const TXT = {
         shop_paid: 'How much did you pay?', shop_paid_cur: 'The order is in {c}: type what you paid in your currency.', shop_how: 'How did you pay?', shop_save: 'Save as an expense', shop_saved: 'Done: saved as an expense',
         n_shop_group: 'Your orders', n_shop_confirmed: '{b} confirmed your order.', n_shop_ready: 'Your order at {b} is ready for pickup.', n_shop_onway: '{b} is on the way with your order.', n_shop_delivered: '{b} marked your order as delivered: tap “I got it”.', n_shop_rejected: '{b} cannot fill your order.', n_go_order: 'View order',
         e_SHOP_NOT_FOUND: 'That order or business is no longer available.', e_SHOP_STATE: 'The order already changed. It was reloaded.', e_SHOP_GONE: 'Something is no longer for sale. Check your cart.', e_SHOP_TOO_MANY_OPEN: 'You already have 5 open orders with this business. Wait for them to move or cancel one.', e_SHOP_LINES: 'Check your cart: up to 30 things and 99 of each.', e_SHOP_UID: 'It could not be sent. Try again.', e_SHOP_SLOT: 'That time is no longer available. Choose another one.', e_SHOP_MODE: 'The business changed how it delivers. Check your cart.', e_SHOP_ADDRESS: 'Check the address: type it in full and without card numbers.',
-        m_buy_s_tab: 'Switches between your list, your allies’ stores and your cart.', m_buy_s_tab_e: 'You open “Stores” to put milk in the cart.',
+        m_buy_s_tab: 'Opens your cart and your orders.', m_buy_s_tab_e: 'You tap “Cart” to check what you are ordering.',
         m_buy_s_ally: 'Shows only that business’s products.', m_buy_s_ally_e: 'Only the corner store’s things.',
         m_buy_s_plus: 'Adds one to your cart. Nothing is ordered yet.', m_buy_s_plus_e: 'Tap “＋” twice: you have 2 milks.',
         m_buy_s_minus: 'Removes one from your cart.', m_buy_s_minus_e: 'You change your mind about one: remove it.',
@@ -116,8 +116,8 @@ window.MiShop = function MiShop(H, ctx) {
 
     const stores = () => (X.data && X.data.stores) || [];
     const orders = () => (X.data && X.data.orders) || [];
-    const has = () => !!(stores().length || orders().length);
-    const tab = () => (has() ? X.tab : 'list');
+    const tab = () => X.tab; // solo cambia con botones que se ven (la barra del carrito, «Mi pedido»)
+    const hasNews = () => orders().some((o) => !o.receivedAt && ['confirmed', 'ready', 'delivered'].includes(o.status)); // hay un pedido que ya contestaron y falta recibir
     const statusOf = (o) => (o.receivedAt ? 'received' : o.status === 'ready' && o.mode === 'delivery' ? 'onway' : o.status);
     const places = () => (X.data && X.data.places) || [];
     // ---- día y hora ----
@@ -144,6 +144,13 @@ window.MiShop = function MiShop(H, ctx) {
         return o;
     }
     const feeOf = (g) => (optOf(g.store).mode === 'delivery' ? g.store.feeCents : 0);
+    // cambió lo que se manda (o a quién, cuándo): es otro envío, no el mismo repetido
+    const dropUid = (linkId) => { for (const k of Object.keys(X.uids)) if (k === String(linkId) || k.startsWith(`${linkId}:`)) delete X.uids[k]; };
+    // «Comprar ya»: un pedido de una sola cosa, sin pasar por el carrito
+    function oneGroup(linkId, productId, qty) {
+        const s = stores().find((x) => x.linkId === linkId); const p = s && s.products.find((x) => x.id === productId);
+        return p ? { store: s, lines: [{ ...p, qty }], totalCents: p.priceCents * qty } : null;
+    }
     const pendingOrder = (o) => !o.receivedAt && (ACTIVE.includes(o.status) || o.status === 'delivered');
 
     // ---- carrito (vive en el teléfono, por persona) ----
@@ -171,7 +178,7 @@ window.MiShop = function MiShop(H, ctx) {
         const m = links(); if (!m[linkId]) m[linkId] = {};
         if (wantId) m[linkId][productId] = wantId; else delete m[linkId][productId];
         if (!Object.keys(m[linkId]).length) delete m[linkId];
-        delete X.uids[linkId];
+        dropUid(linkId);
         saveLinks();
     }
     const SKIP = new Set(['para', 'por', 'con', 'sin', 'del', 'las', 'los', 'una', 'uno', 'unos', 'unas', 'mis', 'nuevo', 'nueva', 'comprar', 'compra', 'litro', 'litros', 'kilo', 'kilos', 'paquete', 'caja', 'bolsa', 'pieza', 'piezas', 'the', 'for', 'and', 'new', 'buy', 'pack', 'box', 'bag']);
@@ -206,8 +213,14 @@ window.MiShop = function MiShop(H, ctx) {
         if (n) c[linkId][productId] = n; else delete c[linkId][productId];
         if (!Object.keys(c[linkId]).length) delete c[linkId];
         if (!n) setLink(linkId, productId, 0);
-        delete X.uids[linkId]; // lo que se manda cambió: es otro pedido
+        dropUid(linkId); // lo que se manda cambió: es otro pedido
         saveCart();
+    }
+    // «Al carrito» desde la ficha de un producto: deja la cantidad que escogió
+    function put(linkId, productId, qty) {
+        const first = !qtyOf(linkId, productId); setQty(linkId, productId, qty);
+        if (first && qty) setLink(linkId, productId, autoWant(linkId, productId));
+        X.gone = false;
     }
     // lo del carrito que sigue a la venta, agrupado por negocio
     const groups = () => stores().map((s) => {
@@ -229,7 +242,7 @@ window.MiShop = function MiShop(H, ctx) {
     // ---- datos ----
     const searching = () => { const el = document.activeElement; return !!el && el.id === 'mi-shop-q'; };
     const typing = () => { const el = document.activeElement; return !!el && !!el.dataset && ['sq', 'spaid', 'saddr'].includes(el.dataset.bf); };
-    const paint = () => { if (!ctx.onScreen() || S.modal) return; if (searching()) refresh(); else if (!typing()) H.render(); };
+    const paint = () => { if (!ctx.onScreen() || S.modal || (ctx.holding && ctx.holding())) return; if (searching()) refresh(); else if (!typing()) H.render(); };
     async function load(force) {
         if (X.loading || (!force && !X.stale)) return;
         if (offline()) return;
@@ -243,12 +256,6 @@ window.MiShop = function MiShop(H, ctx) {
     function reset() { X = fresh(); }
 
     // ---- piezas ----
-    function tabs() {
-        if (!has()) return '';
-        const n = cartCount(); const news = orders().some((o) => !o.receivedAt && ['confirmed', 'ready', 'delivered'].includes(o.status)); // un punto: hay un pedido que ya contestaron y falta recibir
-        const b = (value, label, extra) => `<button type="button" data-act="buy-s-tab" data-value="${value}" aria-pressed="${(X.tab === 'order' ? 'cart' : X.tab) === value}">${esc(label)}${extra || ''}</button>`;
-        return `<div class="shop-tabs" role="group" aria-label="${esc(T('shop_tabs'))}">${b('list', T('shop_tab_list'))}${b('stores', T('shop_tab_stores'))}${b('cart', T('shop_tab_cart'), `${n ? `<i>${n}</i>` : ''}${news ? `<span class="shop-dot"><span class="mi-sr">${esc(T('shop_new'))}</span></span>` : ''}`)}</div>`;
-    }
     const stepper = (linkId, p, wantId) => {
         const q = qtyOf(linkId, p.id); const at = `data-id="${linkId}" data-value="${p.id}"${wantId ? ` data-want="${wantId}"` : ''}`;
         const plus = `<button type="button" data-act="buy-s-plus" ${at} aria-label="${esc(T(q ? 'shop_plus' : 'shop_add', { n: p.name }))}">＋</button>`;
@@ -282,11 +289,12 @@ window.MiShop = function MiShop(H, ctx) {
     function fits(g) {
         const sum = ctx.sum(); if (!sum || g.store.currency !== myCurrency()) return '';
         const by = new Map(); g.lines.forEach((l) => by.set(l.category, (by.get(l.category) || 0) + l.priceCents * l.qty));
+        const rest = ctx.others ? ctx.others(g.store.linkId) : {}; // lo demás del carrito (otras tiendas y lo anotado de internet) también cuenta contra el tope
         if (feeOf(g)) { const top = [...by.entries()].sort((a, b) => b[1] - a[1])[0][0]; by.set(top, by.get(top) + feeOf(g)); } // el envío entra en la categoría donde más se va (igual que el servidor)
         return Array.from(by).map(([category, cents]) => {
             const c = (sum.categories || []).find((x) => x.category === category); if (!c || !c.budgetCents) return '';
-            const left = c.budgetCents - c.spentCents; const cat = ctx.catName(category);
-            if (left < 0) return `<p class="by-fit bad">${esc(T('by_already', { cat, v: fmt(-left, g.store.currency) }))}</p>`;
+            const unspent = c.budgetCents - c.spentCents; const left = unspent - (rest[category] || 0); const cat = ctx.catName(category);
+            if (unspent < 0) return `<p class="by-fit bad">${esc(T('by_already', { cat, v: fmt(-unspent, g.store.currency) }))}</p>`;
             return cents <= left ? `<p class="by-fit ok">${esc(T('by_fit', { cat, v: fmt(left, g.store.currency) }))}</p>` : `<p class="by-fit bad">${esc(T('by_over', { cat, v: fmt(cents - left, g.store.currency) }))}</p>`;
         }).join('');
     }
@@ -319,6 +327,14 @@ window.MiShop = function MiShop(H, ctx) {
             ${o.error ? `<p class="mi-err" role="alert">${esc(o.error)}</p>` : ''}
             <button type="button" class="mi-btn block" data-act="buy-s-send" data-id="${s.linkId}"${X.busy || !o.mode || !o.date ? ' disabled' : ''}>${esc(T(busy ? 'shop_sending' : 'shop_send'))}</button></section>`;
     }
+    function directBlock(linkId, productId, qty) {
+        const g = oneGroup(linkId, productId, qty); if (!g) return '';
+        const s = g.store; const o = optOf(s); const fee = feeOf(g); const busy = X.busy === `send:${linkId}`;
+        const sum = fee ? `<div class="shop-sub"><span>${esc(T('shop_fee'))}</span><span>${esc(fmt(fee, s.currency))}</span></div>` : '';
+        return `<section class="mi-card shop-group fd-direct">${howCard(g)}${sum}<div class="shop-total"><span>${esc(T('shop_total'))}</span><strong>${esc(fmt(g.totalCents + fee, s.currency))}</strong></div>
+            <p class="mi-muted shop-note">${esc(T('shop_pay'))}</p>${o.error || X.error ? `<p class="mi-err" role="alert">${esc(o.error || X.error)}</p>` : ''}
+            <button type="button" class="mi-btn block" data-act="buy-s-now" data-id="${s.linkId}" data-value="${productId}" data-qty="${qty}"${X.busy || !o.mode || !o.date ? ' disabled' : ''}>${esc(T(busy ? 'shop_sending' : 'shop_send'))}</button></section>`;
+    }
     // la etiqueta de un renglón de «Mi lista»: ya pedido, en el carrito o dónde lo venden
     function chip(w) {
         const tag = (text, on) => `<em class="by-chip shop-chip${on ? ' on' : ''}">${esc(text)}</em>`;
@@ -339,12 +355,13 @@ window.MiShop = function MiShop(H, ctx) {
     const orderRow = (o) => `<button type="button" class="by-row" data-act="buy-s-order" data-id="${o.id}"><span class="by-ic">${BAG}</span><span class="by-body"><b>${esc(o.businessName)}</b><small>${esc([pendingOrder(o) && o.slotDate ? `${dayName(o.slotDate)} ${o.slotFrom}` : F().dayLabel(localDay(o.createdAt)), count(o.lines.length)].join(' · '))}</small><em class="by-chip${['confirmed', 'ready', 'delivered'].includes(statusOf(o)) ? ' on' : ''}">${esc(T(`shop_st_${statusOf(o)}`))}</em></span><span class="by-amt">${esc(fmt(o.totalCents, o.currency))}</span></button>`;
     function cartView() {
         const g = groups(); const open = orders().filter(pendingOrder); const past = orders().filter((o) => !pendingOrder(o));
+        const web = ctx.cartExtra ? ctx.cartExtra() : { html: '', n: 0 };
         const note = X.gone ? `<p class="mi-note" role="status">${esc(T('shop_gone'))}</p>` : '';
-        const body = g.length ? `${g.map(groupCard).join('')}<p class="mi-muted shop-pay">${esc(T('shop_pay'))}</p>`
-            : `<section class="mi-card by-empty"><span class="by-empty-ic">${BAG}</span><h2>${esc(T('shop_empty_h'))}</h2><p class="mi-muted">${esc(T('shop_empty'))}</p>${stores().length ? `<button type="button" class="mi-btn" data-act="buy-s-tab" data-value="stores">${esc(T('shop_go_stores'))}</button>` : ''}</section>`;
+        const body = g.length || web.n ? `${g.map(groupCard).join('')}${web.html}<p class="mi-muted shop-pay">${esc(g.length ? T('shop_pay') : '')} ${esc(T('shop_after'))}</p>`
+            : `<section class="mi-card by-empty"><span class="by-empty-ic">${BAG}</span><h2>${esc(T('shop_empty_h'))}</h2><p class="mi-muted">${esc(T('shop_empty'))}</p><button type="button" class="mi-btn" data-act="buy-back">${esc(T('shop_go_stores'))}</button></section>`;
         const list = [...open, ...(X.allOrders ? past : past.slice(0, 3))];
         const mine = orders().length ? `<h2 class="by-group">${esc(T('shop_orders'))}</h2><div class="by-list">${list.map(orderRow).join('')}</div>${past.length > 3 ? `<button type="button" class="fc-link" data-act="buy-s-more" aria-expanded="${X.allOrders}">${esc(X.allOrders ? T('shop_less') : T('shop_more', { n: orders().length }))}</button>` : ''}` : '';
-        return note + (X.error ? `<p class="mi-err" role="alert">${esc(X.error)}</p>` : '') + body + mine;
+        return (ctx.cartTop ? ctx.cartTop() : '') + note + (X.error ? `<p class="mi-err" role="alert">${esc(X.error)}</p>` : '') + body + mine;
     }
     const step = (state, n, title, sub) => `<li class="${state}"><i aria-hidden="true">${state === 'done' ? '✓' : n}</i><span><b>${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span></li>`;
     function orderView() {
@@ -385,18 +402,21 @@ window.MiShop = function MiShop(H, ctx) {
     // ---- acciones ----
     const top = () => window.scrollTo(0, 0);
     function openOrder(id) { Object.assign(X, { tab: 'order', orderId: id, recv: null, error: '', stale: true }); H.render(); top(); load(); }
-    async function send(linkId) {
-        const g = groups().find((x) => x.store.linkId === linkId); if (!g || X.busy) return;
+    async function send(linkId, only) {
+        const g = only ? oneGroup(linkId, only.productId, only.qty) : groups().find((x) => x.store.linkId === linkId); if (!g || X.busy) return;
+        const key = only ? `${linkId}:${only.productId}:${only.qty}` : String(linkId);
         const o = optOf(g.store); const address = String(o.address || '').trim();
         o.error = !o.mode ? T('shop_no_modes') : !o.date ? T('shop_no_days') : !o.from ? T('shop_pick_time') : o.mode === 'delivery' && address.length < 8 ? T('shop_pick_address') : '';
         if (o.error) { H.render(); return; }
-        if (!X.uids[linkId]) X.uids[linkId] = F().newUid(); // el mismo envío repetido (mala señal) no duplica el pedido
+        if (!X.uids[key]) X.uids[key] = F().newUid(); // el mismo envío repetido (mala señal) no duplica el pedido
         X.busy = `send:${linkId}`; X.error = ''; X.gone = false; H.render();
         try {
             const delivery = o.mode === 'delivery';
-            const out = await H.api('POST', '/shop/orders', { linkId, uid: X.uids[linkId], lines: g.lines.map((l) => ({ productId: l.id, qty: l.qty, wantId: (wantOf(linkId, l.id) || {}).id || 0 })), mode: o.mode, date: o.date, from: o.from, address: delivery ? address : '', placeId: delivery ? o.placeId : 0 });
-            delete cart()[linkId]; delete X.uids[linkId]; delete X.opts[linkId]; saveCart();
-            delete links()[linkId]; saveLinks();
+            const lines = g.lines.map((l) => ({ productId: l.id, qty: l.qty, wantId: (wantOf(linkId, l.id) || {}).id || (only ? autoWant(linkId, l.id) : 0) }));
+            const out = await H.api('POST', '/shop/orders', { linkId, uid: X.uids[key], lines, mode: o.mode, date: o.date, from: o.from, address: delivery ? address : '', placeId: delivery ? o.placeId : 0 });
+            if (only) setQty(linkId, only.productId, 0); else { delete cart()[linkId]; saveCart(); delete links()[linkId]; saveLinks(); }
+            dropUid(linkId); delete X.opts[linkId];
+            if (ctx.sent) ctx.sent(out.order, linkId, g.lines);
             X.data.orders = [out.order, ...orders().filter((o) => o.id !== out.order.id)];
             X.busy = ''; X.tab = 'order'; X.orderId = out.order.id; X.stale = true; H.toast(T('shop_sent')); paint(); top(); load();
         } catch (e) { X.busy = ''; if (H.fail(e, true)) return; X.error = H.errText(e); X.stale = true; paint(); load(); }
@@ -413,6 +433,7 @@ window.MiShop = function MiShop(H, ctx) {
         try {
             const out = await H.api('POST', `/shop/orders/${r.id}/received`, { amount: F().normAmount(r.amount), account: r.account, date: ctx.today(), keepList: !r.clear });
             X.data.orders = orders().map((o) => (o.id === r.id ? out.order : o));
+            if (ctx.received) ctx.received(out.order);
             X.busy = ''; X.recv = null; F().touched(); ctx.stale(); H.toast(T('shop_saved')); paint(); ctx.reload();
         } catch (e) { X.busy = ''; if (H.fail(e, true)) return; if (X.recv) X.recv.error = H.errText(e); X.stale = true; paint(); load(); }
     }
@@ -429,11 +450,12 @@ window.MiShop = function MiShop(H, ctx) {
             case 'buy-s-unlink': setLink(id, Number(v), 0); H.render(); break;
             case 'buy-s-minus': setQty(id, Number(v), qtyOf(id, Number(v)) - 1); H.render(); break;
             case 'buy-s-send': send(id); break;
+            case 'buy-s-now': send(id, { productId: Number(v), qty: Number(el.dataset.qty) || 1 }); break;
             case 'buy-s-mode': case 'buy-s-day': case 'buy-s-time': case 'buy-s-place': {
                 const o = X.opts[id]; if (!o) break;
                 if (act === 'buy-s-mode') o.mode = v; else if (act === 'buy-s-day') o.date = v; else if (act === 'buy-s-time') o.from = v;
                 else { o.placeId = Number(v) || 0; const p = places().find((x) => x.id === o.placeId); o.address = p ? p.address : ''; }
-                o.error = ''; X.error = ''; delete X.uids[id]; H.render(); break;
+                o.error = ''; X.error = ''; dropUid(id); H.render(); break;
             }
             case 'buy-s-order': openOrder(id); break;
             case 'buy-s-more': X.allOrders = !X.allOrders; H.render(); break;
@@ -447,9 +469,12 @@ window.MiShop = function MiShop(H, ctx) {
     }
     function input(el) {
         if (el.dataset.bf === 'sclear') { if (X.recv) X.recv.clear = el.checked; return; }
-        if (el.dataset.bf === 'sq') { X.q = el.value; refresh(); } else if (el.dataset.bf === 'saddr') { const id = Number(el.dataset.id); const o = X.opts[id]; if (o) { o.address = el.value; delete X.uids[id]; } } else if (el.dataset.bf === 'spaid' && X.recv) { el.value = el.value.replace(/[^\d.,$\s]/g, '').slice(0, 20); X.recv.amount = el.value; }
+        if (el.dataset.bf === 'sq') { X.q = el.value; refresh(); } else if (el.dataset.bf === 'saddr') { const id = Number(el.dataset.id); const o = X.opts[id]; if (o) { o.address = el.value; dropUid(id); } } else if (el.dataset.bf === 'spaid' && X.recv) { el.value = el.value.replace(/[^\d.,$\s]/g, '').slice(0, 20); X.recv.amount = el.value; }
     }
 
-    return { tabs, tab, view, modal, after, enter, reset, click, input, save, openOrder, typing, chip, itemBlock, refresh: () => { if (searching()) refresh(); } };
+    const close = () => { X.tab = 'list'; X.recv = null; X.error = ''; };
+    const openCart = () => { Object.assign(X, { tab: 'cart', recv: null, error: '', stale: true }); load(); };
+    return { tab, view, modal, after, enter, reset, click, input, save, openOrder, typing, chip, itemBlock, refresh: () => { if (searching()) refresh(); },
+        stores, orders, groups, qtyOf, put, stepper, fmt, directBlock, hasNews, close, openCart };
 };
 })();

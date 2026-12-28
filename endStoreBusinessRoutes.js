@@ -10,6 +10,7 @@ const ec = require('./endCustomers');
 const ef = require('./endFinance');
 const es = require('./endStoreDb');
 const { wantsEnglish } = require('./endBizActions');
+const subcats = require('./public/ShopSubcats.js');
 
 const DEPT = ec.DEPARTMENT_KEY;
 const AREA = 'mc-atencion';
@@ -24,6 +25,7 @@ const MESSAGES = {
     STORE_NAME: 'Escribe el nombre del producto (hasta 60 letras).',
     STORE_PRICE: 'Escribe el precio: un monto mayor a cero, con hasta 2 decimales.',
     STORE_CATEGORY: 'Escoge en qué categoría entra.',
+    STORE_SUBCATEGORY: 'Esa subcategoría no es de la categoría que escogiste.',
     STORE_HIDDEN: 'Elige si el producto se ofrece o queda oculto.',
     STORE_NOT_FOUND: 'Ese registro ya no existe.',
     STORE_TOO_MANY: 'Ya llegaste al máximo de 200 productos.',
@@ -38,6 +40,7 @@ const MESSAGES_EN = {
     STORE_NAME: 'Write the product name (up to 60 letters).',
     STORE_PRICE: 'Write the price: an amount greater than zero, with up to 2 decimals.',
     STORE_CATEGORY: 'Choose the category it goes in.',
+    STORE_SUBCATEGORY: 'That subcategory does not belong to the category you chose.',
     STORE_HIDDEN: 'Choose whether the product is offered or hidden.',
     STORE_NOT_FOUND: 'That record no longer exists.',
     STORE_TOO_MANY: 'You reached the maximum of 200 products.',
@@ -53,7 +56,7 @@ const fail = (res, code, status = 400) => res.status(status).json({ code, messag
 const CATEGORY_ES = { food: 'Mi súper', eating_out: 'Comida hecha', transport: 'Transporte', home: 'Casa y servicios', health: 'Salud', fun: 'Diversión', clothes: 'Ropa y cuidado', education: 'Educación', other_exp: 'Otros gastos' };
 const STATUS_ES = { sent: 'Nuevo', confirmed: 'Confirmado', ready: 'Listo para recoger', delivered: 'Entregado', rejected: 'Rechazado', cancelled: 'Cancelado' };
 const pesos = (cents) => (cents / 100).toFixed(2);
-const FIELD_KEYS = { name: 'main.colProdName', price: 'main.colProdPrice', category: 'main.colProdCategory', hidden: 'main.colProdState', status: 'main.colOrdState' };
+const FIELD_KEYS = { name: 'main.colProdName', price: 'main.colProdPrice', category: 'main.colProdCategory', subcategory: 'main.colProdSub', hidden: 'main.colProdState', status: 'main.colOrdState' };
 
 module.exports = function registerEndStoreBusinessRoutes(app, deps) {
     const { requireAuth, rateLimit, endStore: store, endCustomers, getUserEffectiveGrants, isTupleGranted, canCreateColumn, getClientModuleKeys, getClientById, logTableChange, getSystemColumnsForRecord, changedByLabel } = deps;
@@ -91,7 +94,7 @@ module.exports = function registerEndStoreBusinessRoutes(app, deps) {
         return {
             abilities: ab, currency: endCustomers.currencyOf(clientId), categories: ef.EXPENSE_CATEGORIES, clientId,
             delivery: { pickup: how.pickup, delivery: how.deliveryWanted, canDeliver: how.canDeliver, fee: how.feeCents / 100 }, schedule: endCustomers.ensureSettings(clientId).schedule,
-            products: store.listProductsOfClient(clientId).map((p) => ({ id: p.id, name: p.name, price: p.priceCents / 100, category: p.category, hidden: p.hidden, ordered: p.ordered, createdAt: p.createdAt, ...ci(req, p.createdAt) })),
+            products: store.listProductsOfClient(clientId).map((p) => ({ id: p.id, name: p.name, price: p.priceCents / 100, category: p.category, subcategory: p.subcategory, hidden: p.hidden, ordered: p.ordered, createdAt: p.createdAt, ...ci(req, p.createdAt) })),
             orders: store.listOrdersOfClient(clientId).map((o) => ({
                 id: o.id, customerName: o.customerName, status: o.status, total: o.totalCents / 100, reason: o.reason, createdAt: o.createdAt,
                 mode: o.mode, slotDate: o.slotDate, slotFrom: o.slotFrom, slotTo: o.slotTo, address: o.address, fee: o.feeCents / 100,
@@ -139,7 +142,7 @@ module.exports = function registerEndStoreBusinessRoutes(app, deps) {
         const { before, product } = out;
         const note = (key, a, b) => { if (String(a) !== String(b)) log(req, PRODUCTS, product.id, product.name, 'update', FIELD_KEYS[key], String(a), String(b)); };
         note('name', before.name, product.name); note('price', pesos(before.priceCents), pesos(product.priceCents));
-        note('category', CATEGORY_ES[before.category], CATEGORY_ES[product.category]); note('hidden', before.hidden ? 'Oculto' : 'Se ofrece', product.hidden ? 'Oculto' : 'Se ofrece');
+        note('category', CATEGORY_ES[before.category], CATEGORY_ES[product.category]); note('subcategory', subcats.name(before.subcategory, 'es'), subcats.name(product.subcategory, 'es')); note('hidden', before.hidden ? 'Oculto' : 'Se ofrece', product.hidden ? 'Oculto' : 'Se ofrece');
         noStore(res); res.json(overview(req, ab));
     });
     app.delete('/api/business/store/products/:id', requireAuth, writeLimiter, (req, res) => {

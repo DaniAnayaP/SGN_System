@@ -12,6 +12,7 @@
 const ef = require('./endFinance');
 const ec = require('./endCustomers');
 const { fromEnv } = require('./fieldCrypto');
+const subcats = require('./public/ShopSubcats.js');
 
 const NAME_MAX = 60;
 const REASON_MAX = 120;
@@ -54,6 +55,11 @@ function readProduct(input, { partial = false } = {}) {
     if (need('category')) {
         if (typeof b.category !== 'string' || !ef.EXPENSE_CATEGORIES.includes(b.category)) return { code: 'CATEGORY' };
         out.category = b.category;
+    }
+    // la subcategoría es opcional; que sea de SU categoría se revisa al guardar (al cambiar solo una de las dos hace falta lo que ya estaba)
+    if (b.subcategory !== undefined) {
+        if (typeof b.subcategory !== 'string' || b.subcategory.length > 20) return { code: 'SUBCATEGORY' };
+        out.subcategory = b.subcategory;
     }
     if (b.hidden !== undefined) {
         if (typeof b.hidden !== 'boolean') return { code: 'HIDDEN' };
@@ -153,6 +159,8 @@ module.exports = function createEndStoreDb(db, { endPersons, crypto: cryptoOverr
     [['mode', "TEXT NOT NULL DEFAULT 'pickup'"], ['slot_date', "TEXT NOT NULL DEFAULT ''"], ['slot_from', "TEXT NOT NULL DEFAULT ''"], ['slot_to', "TEXT NOT NULL DEFAULT ''"],
         ['slot_at', "TEXT NOT NULL DEFAULT ''"], ['address', "TEXT NOT NULL DEFAULT ''"], ['fee_cents', 'INTEGER NOT NULL DEFAULT 0']]
         .forEach(([name, def]) => { if (!orderCols.has(name)) db.exec(`ALTER TABLE ec_orders ADD COLUMN ${name} ${def}`); });
+    // subcategoría del producto (lista en public/ShopSubcats.js; vacía = sin ella)
+    if (!db.prepare('PRAGMA table_info(ec_products)').all().some((c) => c.name === 'subcategory')) db.exec("ALTER TABLE ec_products ADD COLUMN subcategory TEXT NOT NULL DEFAULT ''");
     // qué deseo de «Mi lista» de la persona pidió cada renglón (0 = ninguno). Es de ella: el negocio nunca lo recibe
     if (!db.prepare('PRAGMA table_info(ec_order_lines)').all().some((c) => c.name === 'want_id')) db.exec('ALTER TABLE ec_order_lines ADD COLUMN want_id INTEGER NOT NULL DEFAULT 0');
     // rotación de la llave: las direcciones se vuelven a cerrar con la llave de ahora
@@ -183,7 +191,7 @@ module.exports = function createEndStoreDb(db, { endPersons, crypto: cryptoOverr
     // ---- productos ----
     const ORDERED_SQL = "(SELECT COUNT(DISTINCT l.order_id) FROM ec_order_lines l JOIN ec_orders o ON o.id = l.order_id WHERE l.product_id = p.id AND o.client_id = p.client_id AND o.status NOT IN ('cancelled', 'rejected')) AS ordered";
     const mapProduct = (r) => (r ? {
-        id: r.id, clientId: r.client_id, name: r.name, priceCents: r.price_cents, category: r.category, hidden: !!r.hidden, ordered: r.ordered || 0,
+        id: r.id, clientId: r.client_id, name: r.name, priceCents: r.price_cents, category: r.category, subcategory: r.subcategory || '', hidden: !!r.hidden, ordered: r.ordered || 0,
         createdAt: r.created_at, createdBy: r.created_by, updatedAt: r.updated_at || '', updatedBy: r.updated_by,
     } : null);
     const listProductsOfClient = (clientId) => db.prepare(`SELECT p.*, ${ORDERED_SQL} FROM ec_products p WHERE p.client_id = ? ORDER BY p.id DESC`).all(pid(clientId)).map(mapProduct);
@@ -191,16 +199,21 @@ module.exports = function createEndStoreDb(db, { endPersons, crypto: cryptoOverr
     function createProduct(clientId, f, by) {
         if (db.prepare('SELECT COUNT(*) AS n FROM ec_products WHERE client_id = ?').get(pid(clientId)).n >= MAX_PRODUCTS) return { error: 'TOO_MANY' };
         const at = nowIso();
-        const id = db.prepare('INSERT INTO ec_products (client_id, name, price_cents, category, hidden, created_at, created_by) VALUES (?, ?, ?, ?, ?, ?, ?)')
-            .run(pid(clientId), f.name, f.priceCents, f.category, f.hidden ? 1 : 0, at, by || '').lastInsertRowid;
+        const sub = f.subcategory || '';
+        if (!subcats.valid(f.category, sub)) return { error: 'SUBCATEGORY' };
+        const id = db.prepare('INSERT INTO ec_products (client_id, name, price_cents, category, subcategory, hidden, created_at, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+            .run(pid(clientId), f.name, f.priceCents, f.category, sub, f.hidden ? 1 : 0, at, by || '').lastInsertRowid;
         return { product: getProduct(clientId, id) };
     }
     function updateProduct(clientId, id, f, by) {
         const before = getProduct(clientId, id);
         if (!before) return { error: 'NOT_FOUND' };
         const next = { ...before, ...f };
-        db.prepare('UPDATE ec_products SET name = ?, price_cents = ?, category = ?, hidden = ?, updated_at = ?, updated_by = ? WHERE client_id = ? AND id = ?')
-            .run(next.name, next.priceCents, next.category, next.hidden ? 1 : 0, nowIso(), by || '', pid(clientId), before.id);
+        // si cambia la categoría y no se escogió otra subcategoría, la de antes ya no aplica
+        if (f.subcategory === undefined && !subcats.valid(next.category, next.subcategory)) next.subcategory = '';
+        if (!subcats.valid(next.category, next.subcategory)) return { error: 'SUBCATEGORY' };
+        db.prepare('UPDATE ec_products SET name = ?, price_cents = ?, category = ?, subcategory = ?, hidden = ?, updated_at = ?, updated_by = ? WHERE client_id = ? AND id = ?')
+            .run(next.name, next.priceCents, next.category, next.subcategory, next.hidden ? 1 : 0, nowIso(), by || '', pid(clientId), before.id);
         return { before, product: getProduct(clientId, id) };
     }
     function deleteProduct(clientId, id) {
@@ -210,8 +223,8 @@ module.exports = function createEndStoreDb(db, { endPersons, crypto: cryptoOverr
         return { product: before };
     }
     // lo que ve un aliado: solo lo que no está oculto
-    const listPublic = (clientId) => db.prepare('SELECT id, name, price_cents, category FROM ec_products WHERE client_id = ? AND hidden = 0 ORDER BY category, name COLLATE NOCASE LIMIT ?')
-        .all(pid(clientId), MAX_PRODUCTS).map((r) => ({ id: r.id, name: r.name, priceCents: r.price_cents, category: r.category }));
+    const listPublic = (clientId) => db.prepare('SELECT id, name, price_cents, category, subcategory FROM ec_products WHERE client_id = ? AND hidden = 0 ORDER BY category, name COLLATE NOCASE LIMIT ?')
+        .all(pid(clientId), MAX_PRODUCTS).map((r) => ({ id: r.id, name: r.name, priceCents: r.price_cents, category: r.category, subcategory: r.subcategory || '' }));
 
     // ---- pedidos ----
     const linesOf = (orderId) => db.prepare('SELECT product_id, name, price_cents, category, qty, want_id FROM ec_order_lines WHERE order_id = ? ORDER BY id').all(orderId)

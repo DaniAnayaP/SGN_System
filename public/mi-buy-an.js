@@ -261,6 +261,6 @@ window.MiBuyAn = function MiBuyAn(H, K) {
     }
     const monthTotal = () => total(monthOf(curMonth()));
 
-    return { hist, needOf, similar, ago, seg, startBlock, fitCard, onCard, goalCard, analysis, historyView, monthTotal };
+    return { hist, needOf, similar, ago, seg, startBlock, fitCard, onCard, goalCard, analysis, historyView, monthTotal, limit, histRow };
 };
 })();

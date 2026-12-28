@@ -535,6 +535,10 @@ const NAV = new Set(['home-sh-go', 'av-open', 'av-cancel', 'tab', 'me-open', 'me
 Object.assign(BY_ACT, { 'fin-stock': 'fin_stock', 'fin-stock-cancel': 'fin_stock_cancel', 'fin-split-names': 'fin_split_names' });
 ['fin-stock', 'fin-stock-cancel', 'fin-split-names'].forEach((a) => NAV.add(a)); // Finanzas (2026-12-27): solo abren o cierran un campo
 Object.assign(BY_ACT, { 'sp-ana': 'sp_ana', 'sp-range': 'sp_range', 'sp-step': 'sp_step', 'sp-t': 'sp_t' });
+// «Compras» (2026-12-27): el buscador, las categorías y antes de decidir (sus textos m_buy_f_* están en mi-find.js)
+['buy-f-cat', 'buy-f-sub', 'buy-f-src', 'buy-f-clear', 'buy-f-list', 'buy-f-open', 'buy-f-now', 'buy-f-add', 'buy-f-qminus', 'buy-f-qplus', 'buy-f-web', 'buy-f-price', 'buy-f-netadd', 'buy-f-got', 'buy-f-del', 'buy-f-seenweb'].forEach((a) => { BY_ACT[a] = a.replace(/-/g, '_'); });
+BY_ACT['buy-s-now'] = 'buy_s_send';
+['buy-f-cat', 'buy-f-sub', 'buy-f-src', 'buy-f-clear', 'buy-f-list', 'buy-f-open', 'buy-f-price'].forEach((a) => NAV.add(a));
 ['sp-ana', 'sp-range', 'sp-step', 'sp-t'].forEach((a) => NAV.add(a)); // Espacios › Análisis: solo cambian lo que se ve
 Object.assign(BY_ACT, { 'fin-card-del-ask': 'fin_card_del', 'fin-card-del-do': 'fin_card_del', 'sp-want-del': 'sp_want_del', 'sp-wantdel-do': 'sp_want_del', 'sp-pot-del': 'sp_pot_del', 'sp-potdel-do': 'sp_pot_del' });
 ['fin-card-open', 'fin-card-back', 'fin-card-cut', 'fin-card-add', 'fin-card-edit', 'fin-card-missing'].forEach((a) => NAV.add(a));

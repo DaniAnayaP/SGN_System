@@ -8,7 +8,7 @@
 const C = window.CliCommon;
 const { t, esc } = C;
 const API = '/api/business/store';
-const TP = { table: 'ec-productos', group: 'menu.cliStore', columns: ['colProdName', 'colProdPrice', 'colProdCategory', 'colProdState', 'colProdOrders', 'colProdCreated'] };
+const TP = { table: 'ec-productos', group: 'menu.cliStore', columns: ['colProdName', 'colProdPrice', 'colProdCategory', 'colProdSub', 'colProdState', 'colProdOrders', 'colProdCreated'] };
 const TO = { table: 'ec-pedidos', group: 'menu.cliStore', columns: ['colOrdNumber', 'colOrdCustomer', 'colOrdLines', 'colOrdTotal', 'colOrdState', 'colOrdMode', 'colOrdWhen', 'colOrdAddress', 'colOrdAt'] };
 const st = { ab: {}, data: null, text: '' };
 const $ = (id) => document.getElementById(id);
@@ -16,6 +16,7 @@ const $ = (id) => document.getElementById(id);
 const whenText = (raw) => { if (!raw) return ''; const d = new Date(`${String(raw).replace(' ', 'T')}Z`); return Number.isNaN(d.getTime()) ? '' : d.toLocaleString(C.lang(), { dateStyle: 'medium', timeStyle: 'short' }); };
 const money = (v) => C.priceText(v, st.data && st.data.currency);
 const catName = (c) => t(`main.storeCat_${c}`);
+const subName = (s) => window.ShopSubcats.name(s, C.lang());
 const STATUS_CHIP = { sent: 'cli-chip-pending', confirmed: 'cli-chip-confirmed', ready: 'cli-chip-confirmed', delivered: 'cli-chip-done', rejected: 'cli-chip-cancelled', cancelled: 'cli-chip-off' };
 const statusText = (o) => t(o.status === 'ready' && o.mode === 'delivery' ? 'main.storeSt_onway' : `main.storeSt_${o.status}`);
 const modeText = (o) => t(o.mode === 'delivery' ? 'main.storeDelHome' : 'main.storeDelPickup');
@@ -83,7 +84,7 @@ function drawTables() {
     const d = st.data;
     if (!d) return;
     const ab = st.ab;
-    const pRows = d.products.filter((p) => matches(st.text, p.name, catName(p.category), t(p.hidden ? 'main.storeHidden' : 'main.storeShown'))).map((p) => {
+    const pRows = d.products.filter((p) => matches(st.text, p.name, catName(p.category), subName(p.subcategory), t(p.hidden ? 'main.storeHidden' : 'main.storeShown'))).map((p) => {
         const actions = [
             actionBtn('bx-edit', t('main.storeEdit'), 'storeEdit', ab.canEdit, () => openForm(p)),
             actionBtn(p.hidden ? 'bx-show' : 'bx-hide', t(p.hidden ? 'main.storeShow' : 'main.storeHide'), 'storeHide', ab.canEdit, () => toggleHidden(p)),
@@ -94,7 +95,7 @@ function drawTables() {
         stateTd.appendChild(C.chip(p.hidden ? 'cli-chip-off' : 'cli-chip-on', t(p.hidden ? 'main.storeHidden' : 'main.storeShown')));
         return {
             record: p, actions,
-            cells: [C.cell('colProdName', p.name), C.cell('colProdPrice', money(p.price)), C.cell('colProdCategory', catName(p.category)), stateTd, C.cell('colProdOrders', p.ordered), C.cell('colProdCreated', whenText(p.createdAt))],
+            cells: [C.cell('colProdName', p.name), C.cell('colProdPrice', money(p.price)), C.cell('colProdCategory', catName(p.category)), C.cell('colProdSub', subName(p.subcategory)), stateTd, C.cell('colProdOrders', p.ordered), C.cell('colProdCreated', whenText(p.createdAt))],
         };
     });
     C.drawTable({ tableKey: TP.table, group: TP.group, columns: TP.columns, rows: pRows, emptyText: t('main.storeEmptyP'), filteredText: t('main.emptyStateText'), hasAny: d.products.length > 0, downloadTitle: `${t('menu.catClientesNegocio')}_${t('main.storeTitleP')}` });
@@ -156,6 +157,8 @@ async function saveDelivery() {
 }
 
 // ---- productos ----
+// las subcategorías de la categoría escogida (la lista es la misma de la app «Umbral»)
+const subOptions = (category, current) => [`<option value="">${esc(t('main.storeNoSub'))}</option>`].concat(window.ShopSubcats.list(category).map((s) => `<option value="${esc(s)}" ${current === s ? 'selected' : ''}>${esc(subName(s))}</option>`)).join('');
 function openForm(product) {
     const isEdit = !!product;
     const options = [`<option value="">${esc(t('main.storePickCategory'))}</option>`].concat(st.data.categories.map((c) => `<option value="${esc(c)}" ${isEdit && product.category === c ? 'selected' : ''}>${esc(catName(c))}</option>`)).join('');
@@ -166,6 +169,8 @@ function openForm(product) {
         <input type="text" id="store-f-price" inputmode="decimal" maxlength="11" autocomplete="off" value="${esc(isEdit ? product.price : '')}">
         <label for="store-f-category">${esc(t('main.storeFldCategory'))}</label>
         <select id="store-f-category">${options}</select>
+        <label for="store-f-sub">${esc(t('main.storeFldSub'))}</label>
+        <select id="store-f-sub">${subOptions(isEdit ? product.category : '', isEdit ? product.subcategory : '')}</select>
         <p class="admin-hint">${esc(t('main.storePayNote'))}</p>
         <p class="admin-error" id="store-f-error" role="alert" hidden></p>
         <div class="admin-form-actions"><button type="button" class="btn" data-cli-go>${esc(t('main.storeSave'))}</button><button type="button" class="btn btn-secondary" data-cli-close>${esc(t('main.cliCancelDialog'))}</button></div>`, (overlay, close) => {
@@ -173,13 +178,14 @@ function openForm(product) {
         const val = (id) => overlay.querySelector(id).value;
         go.addEventListener('click', async () => {
             error.hidden = true;
-            const next = { name: val('#store-f-name'), price: val('#store-f-price').trim(), category: val('#store-f-category') };
+            const next = { name: val('#store-f-name'), price: val('#store-f-price').trim(), category: val('#store-f-category'), subcategory: val('#store-f-sub') };
             let body = next;
             if (isEdit) {
                 body = {};
                 if (next.name !== product.name) body.name = next.name;
                 if (Number(next.price) !== product.price) body.price = next.price;
                 if (next.category !== product.category) body.category = next.category;
+                if (next.subcategory !== product.subcategory) body.subcategory = next.subcategory;
                 if (!Object.keys(body).length) { close(); return; }
             }
             go.disabled = true;
@@ -191,6 +197,7 @@ function openForm(product) {
                 error.textContent = C.errorText(e); error.hidden = false;
             }
         });
+        overlay.querySelector('#store-f-category').addEventListener('change', (e) => { overlay.querySelector('#store-f-sub').innerHTML = subOptions(e.target.value, ''); });
         overlay.querySelector('#store-f-name').focus();
     });
 }
