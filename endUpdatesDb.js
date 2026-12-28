@@ -1787,6 +1787,30 @@ const SEEDS = [
             en: ["See what is yours at a glance.", "Discover a new service without looking for it.", "Switch with the little dots.", "No made-up prices or promotions."],
         },
     },
+    {
+        key: 'umbral-por-completar-y-buscar-2026-12-28', authorizedAt: '2026-12-28T06:50:00Z', liveAt: '2026-12-28T08:02:00Z', scopes: ['app2'],
+        title: { es: "Umbral: completa tus gastos y busca tus compras de más formas", en: "Umbral: complete your expenses and search purchases in more ways" },
+        what: {
+            es: "En Finanzas, al anotar un gasto queda en «Por completar» hasta que subes sus 5 evidencias (o marcas «No tengo») y los datos del ticket, que puedes elegir de compras anteriores. En Compras puedes buscar escribiendo, con una foto o desde lo que ya compraste, y pegar el enlace de un producto de internet para mandarlo a tu lista o al carrito.",
+            en: "In Finances, a new expense stays in “To complete” until you add its 5 proofs (or mark “I do not have it”) and the receipt details, which you can pick from earlier purchases. In Purchases you can search by typing, with a photo or from what you bought before, and paste a product link from the internet to send it to your list or cart.",
+        },
+        benefits: {
+            es: ["No se te olvidan tickets ni facturas.", "No vuelves a escribir el mismo lugar.", "Compras de nuevo con un toque.", "Lo que ves en internet llega a tu lista."],
+            en: ["No forgotten receipts or invoices.", "No retyping the same place.", "Buy again with one tap.", "What you see online lands on your list."],
+        },
+    },
+    {
+        key: 'umbral-finanzas-proyeccion-2026-12-28', authorizedAt: '2026-12-28T06:50:00Z', liveAt: '2026-12-28T08:02:00Z', scopes: ['app2'],
+        title: { es: "Umbral: préstamos, tandas y la proyección de tu mes", en: "Umbral: loans, savings circles and your month ahead" },
+        what: {
+            es: "En Finanzas, «Anotar» suma Me prestaron, Presté, Inversión, Tarjeta de crédito, Deuda y Tanda. En tu perfil ajustas tu reparto y clasificaciones, con sugeridos que puedes cambiar. En Análisis › Proyección anotas una vez lo que entra y sale, con sus fechas, y ves cómo cierra el mes, quién paga cada cosa y cuándo te faltaría. También puedes descargarlo.",
+            en: "In Finances, “Note” adds Borrowed, Lent, Investment, Credit card, Debt and Savings circle. In your profile you set your split and categories, with suggestions you can change. In Analysis › Projection you write once what comes in and goes out, with their dates, and see how the month ends, who pays what and when you would fall short. You can also download it.",
+        },
+        benefits: {
+            es: ["Ves si el mes te alcanza antes de que pase.", "Las fechas en fin de semana o festivo se ajustan.", "Separas lo tuyo de lo que paga otra persona.", "Tus tandas con su turno y aportaciones."],
+            en: ["See whether the month works before it happens.", "Dates on weekends or holidays move.", "Separate what you pay from what others pay.", "Your savings circles with turns and payments."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
