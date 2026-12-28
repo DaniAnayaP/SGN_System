@@ -1739,6 +1739,18 @@ const SEEDS = [
             en: ["One tap takes you into any service.", "Record things without looking for where.", "The sheet is clean: only what you are adding.", "In Finance you choose expense, income or payment right there."],
         },
     },
+    {
+        key: 'widget-checador-app1-2026-12-28', authorizedAt: '2026-12-28T07:20:00Z', liveAt: '2026-12-28T07:25:00Z', scopes: ['app1'],
+        title: { es: "App de Android: widget de «Mi checador»", en: "Android app: “My time clock” widget" },
+        what: {
+            es: "Puedes poner en la pantalla de inicio de tu teléfono un widget con tu jornada de hoy. Muestra el paso que sigue (entrada, comida, salida) y el número de la campana. Al tocarlo se abre «Mi checador» y ahí confirmas, como siempre. Requiere instalar la versión nueva de la App.",
+            en: "You can place a widget with your shift today on your phone's home screen. It shows the next step (clock in, meal, clock out) and the bell number. Tapping it opens “My time clock”, where you confirm as usual. You need to install the new version of the app.",
+        },
+        benefits: {
+            es: ["Ves tu jornada sin abrir la App.", "Con un toque llegas a checar.", "Hay dos tamaños: mediano y chico.", "No muestra importes ni nombres."],
+            en: ["See your shift without opening the app.", "One tap takes you to punch.", "Two sizes: medium and small.", "It shows no amounts or names."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
