@@ -476,7 +476,7 @@ const lk = typeof window.MiLock === 'function'
     : null;
 // Notificaciones del teléfono (Daniel, 2026-12-14): el permiso del teléfono, cuánto se ve en la pantalla de bloqueo (completa / solo un aviso / nada), por tipo de aviso y horario sin avisos; mi-push.js tampoco hace nada por su cuenta (sin él Cuenta › Notificaciones queda como siempre).
 const pu = typeof window.MiPush === 'function'
-    ? window.MiPush({ S, T, esc, api, fail, errText, toast, render, isIos: () => isIos(), locale: () => locale(), lang: () => lang, addTexts: (code, texts) => Object.assign(D[code], texts) })
+    ? window.MiPush({ S, T, esc, api, fail, errText, toast, render, root, blocked: () => legalPending().length > 0 || !!(lk && lk.locked()), isIos: () => isIos(), locale: () => locale(), lang: () => lang, addTexts: (code, texts) => Object.assign(D[code], texts) })
     : null;
 // Ayuda y soporte (Daniel, 2026-12-14): los recorridos sobre la pantalla real y el Modo ayuda (tocar un botón y que explique qué es, sin ejecutarlo); mi-help.js tampoco hace nada por su cuenta (sin él, Ayuda y soporte queda como siempre).
 const hp = typeof window.MiHelp === 'function'
@@ -720,7 +720,7 @@ function guideCard() {
         <button type="button" class="mi-btn ghost block" data-act="personalize">${esc(T('customize'))}</button></section>`;
 }
 function homeView() {
-    if (home && S.me.umbral) return home.view({ defs: umDefs(), links: visibleLinks(), allLinks: S.me.links, avatar: avatar(true), greeting: greetingText(), learn: lrn && lrn.visible() ? lrn.homeCard() : '', nudge: pu ? pu.nudgeCard() : '', tips: tp ? tp.homeCard() : '', phrase: dt ? dt.homeCard() : '', tipItem: tp && tp.homeItem ? tp.homeItem() : null, phraseItem: dt && dt.homeItem ? dt.homeItem() : null }); // el Inicio nuevo (mi-home.js); tips = «Consejo del día» (o su anzuelo), en la zona «Del día» al final
+    if (home && S.me.umbral) return home.view({ defs: umDefs(), links: visibleLinks(), allLinks: S.me.links, avatar: avatar(true), greeting: greetingText(), learn: lrn && lrn.visible() ? lrn.homeCard() : '', tips: tp ? tp.homeCard() : '', phrase: dt ? dt.homeCard() : '', tipItem: tp && tp.homeItem ? tp.homeItem() : null, phraseItem: dt && dt.homeItem ? dt.homeItem() : null }); // el Inicio nuevo (mi-home.js); tips = «Consejo del día» (o su anzuelo), en la zona «Del día» al final
     const p = person(); const all = S.me.links; const links = visibleLinks();
     const finTile = (fin && fin.visible() ? fin.tile() : '') + (inv && inv.visible() ? inv.tile() : ''); // Finanzas y Facturas personales solo sale si el servidor lo permite (el interruptor global de SGN abierto; ya no depende de un negocio)
     const emptyAll = !all.length && !finTile; // nada que enseñar todavía: la guía de 3 pasos
@@ -1369,6 +1369,7 @@ function svcOfScreen() {
 }
 function render() {
     applyLook();
+    if (pu) pu.gate(); // los avisos: mientras no elija, la elección tapa la app (se quita sola si la sesión se bloquea o se cierra)
     const active = document.activeElement && document.activeElement.id;
     if (S.token && lk && lk.paint(root)) return; // sesión BLOQUEADA (inactividad o tiempo de «pedir el PIN»): solo se enseña «Pon tu PIN para seguir»
     if (S.token && !S.me) {

@@ -9,7 +9,7 @@
 (function () {
 const TXT = {
     es: {
-        pu_nz_h: 'Activa los avisos en este teléfono', pu_nz_b: 'Así te llegan tus citas, la frase del día y las celebraciones aunque la app esté cerrada.', pu_nz_on: 'Activar', pu_nz_later: 'Ahora no',
+        pu_nz_h: 'Activa los avisos en este teléfono', pu_nz_b: 'Así te llegan tus citas, la frase del día y las celebraciones aunque la app esté cerrada.', pu_nz_on: 'Activar avisos', pu_nz_later: 'Seguir sin avisos', pu_nz_note: 'Elige una para continuar. La cambias cuando quieras en tu perfil › Notificaciones.', pu_nz_blocked: 'El teléfono los bloqueó. Actívalos en Ajustes › Notificaciones de esta app.',
         pu_here_h: 'En este teléfono', pu_toggle: 'Recibir avisos aquí', pu_toggle_h: 'Llegan aunque la app esté cerrada.', pu_allowed: '✓ Permitido en este teléfono',
         pu_off_h: 'Mientras esté apagado, los avisos solo salen en la campana, dentro de la app.',
         pu_denied: 'Los avisos están bloqueados para esta app en tu teléfono. Para activarlos, entra a los Ajustes del teléfono, busca esta app › Notificaciones y permítelas; luego vuelve aquí.',
@@ -31,7 +31,7 @@ const TXT = {
         e_PUSH_SUBSCRIPTION_INVALID: 'Tu teléfono no mandó una dirección de avisos válida. Intenta de nuevo.', e_PUSH_ENDPOINT_INVALID: 'Este navegador no usa un servicio de avisos permitido.', e_NO_DEVICE: 'Primero enciende los avisos en este teléfono.',
     },
     en: {
-        pu_nz_h: 'Turn on notifications on this phone', pu_nz_b: 'So your appointments, the phrase of the day and the celebrations reach you even when the app is closed.', pu_nz_on: 'Turn on', pu_nz_later: 'Not now',
+        pu_nz_h: 'Turn on notifications on this phone', pu_nz_b: 'So your appointments, the phrase of the day and the celebrations reach you even when the app is closed.', pu_nz_on: 'Turn on notifications', pu_nz_later: 'Continue without them', pu_nz_note: 'Pick one to continue. You can change it any time in your profile › Notifications.', pu_nz_blocked: 'The phone blocked them. Turn them on in Settings › Notifications for this app.',
         pu_here_h: 'On this phone', pu_toggle: 'Get notifications here', pu_toggle_h: 'They arrive even if the app is closed.', pu_allowed: '✓ Allowed on this phone',
         pu_off_h: 'While this is off, notices only show in the bell, inside the app.',
         pu_denied: 'Notifications are blocked for this app on your phone. To turn them on, open your phone Settings, find this app › Notifications and allow them; then come back here.',
@@ -125,7 +125,7 @@ window.MiPush = function MiPush(H) {
     }
     // Cerrar la sesión: el aparato deja de recibir (el servidor ya lo quita); aquí se suelta también la suscripción del teléfono
     function reset() {
-        P = fresh();
+        P = fresh(); hideGate();
         if (canPush()) localSub().then((s) => { if (s) s.unsubscribe().catch(() => {}); }).catch(() => {});
     }
 
@@ -141,7 +141,7 @@ window.MiPush = function MiPush(H) {
             let sub = await reg.pushManager.getSubscription();
             if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(srv.key) });
             P.srv = await H.api('POST', '/push/subscribe', body(sub));
-            P.local = true; P.busy = false; nudgeSet(null); H.toast(T('pu_on_done')); H.render();
+            P.local = true; P.busy = false; choose('on'); H.toast(T('pu_on_done')); H.render();
         } catch (e) {
             P.busy = false;
             if (!H.fail(e, true)) P.msg = e && e.code ? H.errText(e) : T('pu_e_fail');
@@ -153,36 +153,55 @@ window.MiPush = function MiPush(H) {
         try {
             P.srv = await H.api('DELETE', '/push');
             const sub = await localSub(); if (sub) { try { await sub.unsubscribe(); } catch { /* ya no estaba */ } }
-            P.local = false; P.busy = false; nudgeSet({ off: 1 }); H.toast(T('pu_off_done')); H.render(); // los apagó a propósito: ya no se le vuelve a invitar en este teléfono
+            P.local = false; P.busy = false; choose('off'); H.toast(T('pu_off_done')); H.render(); // los apagó a propósito: ya eligió
         } catch (e) { P.busy = false; if (!H.fail(e, true)) P.msg = H.errText(e); H.render(); }
     }
 
-    // ---- la invitación de Inicio: «Activa los avisos en este teléfono» (Daniel, 2026-12-17: «que la app me avise sola si no tengo los avisos encendidos, por ejemplo al reinstalarla») ----
-    // Sale SOLO en la app instalada en la pantalla de inicio (ahí es donde los avisos importan; en el iPhone no hay otra forma), con el permiso sin pedir o sin suscripción, y no si ya los apagó a propósito ni si el teléfono los bloqueó (eso lo explica Cuenta › Notificaciones).
-    // «Ahora no» la esconde 7 días. Se decide con lo que ya se sabe del teléfono: mientras no se sepa, no sale (así no aparece y desaparece).
-    const NUDGE_KEY = 'mi.puNudge'; const NUDGE_DAYS = 7;
-    const nudgeGet = () => { try { return JSON.parse(localStorage.getItem(NUDGE_KEY) || 'null'); } catch { return null; } };
-    function nudgeSet(v) { try { if (v) localStorage.setItem(NUDGE_KEY, JSON.stringify(v)); else localStorage.removeItem(NUDGE_KEY); } catch { /* sin memoria del teléfono: se vuelve a preguntar la próxima vez */ } }
-    function nudgeShow() {
-        if (!S.me || !P.loaded || P.error || P.sup !== 'ok' || !standalone() || P.perm === 'denied' || isOn()) return false;
-        const v = nudgeGet();
-        return !(v && (v.off || (v.until && Date.now() < v.until)));
+    // ---- la elección al abrir la app (Daniel, 2026-12-28: «me debe llegar siempre al abrir la app; si no selecciono una opción debe seguir pidiendo… obligatorio elegir al inicio») ----
+    // Sale SOLO en la app instalada en la pantalla de inicio (ahí es donde los avisos funcionan) y mientras la persona no haya elegido en ESTE teléfono: tapa la app y no tiene «cerrar».
+    // Elegir «Seguir sin avisos» también es elegir; se cambia en su perfil › Notificaciones. Si el teléfono ya los bloqueó no se pregunta (eso lo explica esa pantalla).
+    // Se decide con lo que ya se sabe del teléfono: mientras no se sepa, no sale (así no aparece y desaparece).
+    const CHOICE_KEY = 'mi.puChoice';
+    const me = () => (S.me && S.me.person ? String(S.me.person.createdAt || '') : ''); // para saber si eligió ESTA persona (en el mismo teléfono puede entrar otra)
+    function choose(c) { try { localStorage.setItem(CHOICE_KEY, JSON.stringify({ p: me(), c })); } catch { /* sin memoria del teléfono: se vuelve a preguntar */ } }
+    function chosen() {
+        try {
+            const v = JSON.parse(localStorage.getItem(CHOICE_KEY) || 'null');
+            if (v && v.p === me()) return true;
+            const old = JSON.parse(localStorage.getItem('mi.puNudge') || 'null'); // quien ya los había apagado a propósito no vuelve a elegir
+            return !!(old && old.off);
+        } catch { return false; }
+    }
+    const needsChoice = () => !!(S.token && S.me && !S.me.demo && !S.me.mustChange && S.me.person && S.me.person.onboarded && S.view !== 'wizard' && !S.modal && !H.blocked()
+        && P.loaded && !P.error && P.sup === 'ok' && standalone() && P.perm !== 'denied' && !isOn() && !chosen());
+    const BELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>';
+    let box = null;
+    function hideGate() { if (box) { box.remove(); box = null; } H.root.inert = false; }
+    function gate() {
+        if (!needsChoice()) { hideGate(); return; }
+        if (!box) {
+            box = document.createElement('div');
+            box.className = 'mi-gate';
+            box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'mi-gate-h');
+            box.addEventListener('click', (e) => { const b = e.target.closest('[data-g]'); if (b && !b.disabled) pick(b.dataset.g); });
+            document.body.appendChild(box);
+        }
+        const html = `<div class="mi-gate-card"><span class="mi-gate-i">${BELL}</span><h2 id="mi-gate-h">${esc(T('pu_nz_h'))}</h2><p>${esc(T('pu_nz_b'))}</p>${P.msg ? `<p class="mi-err" role="alert">${esc(P.msg)}</p>` : ''}
+            <button type="button" class="mi-btn block" data-g="on"${P.busy ? ' disabled' : ''}>${esc(P.busy ? T('pu_busy') : T('pu_nz_on'))}</button>
+            <button type="button" class="mi-btn ghost block" data-g="off"${P.busy ? ' disabled' : ''}>${esc(T('pu_nz_later'))}</button><small>${esc(T('pu_nz_note'))}</small></div>`;
+        if (box.dataset.html !== html) { box.dataset.html = html; box.innerHTML = html; }
+        H.root.inert = true; // mientras no elija, la app de atrás no se toca
+    }
+    async function pick(what) {
+        if (what === 'off') { choose('off'); P.msg = ''; hideGate(); H.render(); return; }
+        await enable(); // el mismo camino del interruptor: pide el permiso al tocar y suscribe este teléfono
+        if (P.perm === 'denied') { choose('denied'); P.msg = ''; hideGate(); H.toast(T('pu_nz_blocked')); H.render(); return; }
+        gate(); // si no dio el permiso o falló, sigue ahí con su motivo
     }
     function nudgeLoad() {
         if (!S.token || P.nudgeTried || P.loaded || P.loading || !canPush() || !standalone()) return;
         P.nudgeTried = true;
-        refresh().then(() => { if (nudgeShow() && S.tab === 'home' && !S.view && !S.modal) H.render(); }).catch(() => { /* sin conexión: no se invita */ });
-    }
-    const BELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>';
-    function nudgeCard() {
-        if (!nudgeShow()) return '';
-        return `<section class="hm-sec"><div class="hm-card hm-nudge" role="region" aria-label="${esc(T('pu_nz_h'))}"><span class="hm-nudge-i">${BELL}</span><div class="hm-nudge-t"><b>${esc(T('pu_nz_h'))}</b><span>${esc(T('pu_nz_b'))}</span></div>
-            <div class="hm-nudge-b"><button type="button" class="mi-btn small" data-act="pu-nudge-on"${P.busy ? ' disabled' : ''}>${esc(T('pu_nz_on'))}</button><button type="button" class="mi-btn small ghost" data-act="pu-nudge-later">${esc(T('pu_nz_later'))}</button></div></div></section>`;
-    }
-    async function nudgeOn() {
-        await enable(); // el mismo camino del interruptor: pide el permiso al tocar y suscribe este teléfono
-        if (P.perm !== 'granted') H.toast(T('pu_e_denied'));
-        else if (P.msg) { H.toast(P.msg); P.msg = ''; }
+        refresh().then(gate).catch(() => { /* sin conexión: no se puede encender, no se pregunta */ });
     }
 
     // ---- preferencias (se guardan al tocar; el servidor decide) ----
@@ -266,8 +285,6 @@ window.MiPush = function MiPush(H) {
             case 'pu-retry': enter(); H.render(); break;
             case 'pu-mode': await save({ mode: el.dataset.v }); break;
             case 'pu-test': await sendTest(); break;
-            case 'pu-nudge-on': await nudgeOn(); break;
-            case 'pu-nudge-later': nudgeSet({ until: Date.now() + NUDGE_DAYS * 86400000 }); H.render(); break;
             default: break;
         }
     }
@@ -280,6 +297,6 @@ window.MiPush = function MiPush(H) {
         if (k === 'quiet-from' || k === 'quiet-to') { if (/^([01]\d|2[0-3]):[0-5]\d$/.test(t.value)) quietLater(k === 'quiet-from' ? 'from' : 'to', t.value); return true; }
         return false;
     }
-    return { card, enter, afterMe, reset, click, change, nudgeCard };
+    return { card, enter, afterMe, reset, click, change, gate };
 };
 })();

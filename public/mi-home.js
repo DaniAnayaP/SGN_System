@@ -1121,7 +1121,6 @@ window.MiHome = function MiHome(H) {
             // Ni «Mis servicios» ni «Puedes agregar» se repiten aquí (Daniel, 2026-12-16): los servicios ya están en la tarjeta de arriba (una vista por servicio, y en las líneas del anillo los que aún no tienes) y en la pestaña Servicios
             body = daily(dailyCtx) // «Del día» (Daniel, 2026-12-22: «primero lo del día, luego lo próximo»): Consejo y Frase van arriba de todo lo demás
                 + agendaHtml(defs, A) // «Atrasado», «Hoy», «Mañana» y «Lo próximo» (Daniel, 2026-12-22); «Necesita tu atención» ya no es un bloque aparte: se juntó con «Hoy». «Próximamente: GPS» sigue como una línea chica al final de «Lo próximo»
-                + (ctx.nudge || '') // «Activa los avisos en este teléfono» (mi-push.js): solo sale si este teléfono no los tiene encendidos
                 + (ctx.links.length || ctx.allLinks.length ? alliesCard(ctx) : '') // «Mis aliados» va debajo de «Hoy»
                 + (ctx.learn || '');
         }

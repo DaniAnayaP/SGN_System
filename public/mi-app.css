@@ -203,6 +203,15 @@ body:has(.mi-umb) .mi-shell { padding-bottom: calc(5.6rem + env(safe-area-inset-
 .mi-loading { display: grid; place-items: center; min-height: 40vh; color: var(--mi-muted); }
 .mi-spin { width: 1.8rem; height: 1.8rem; border-radius: 50%; border: 3px solid var(--mi-line); border-top-color: var(--mi-primary); animation: mi-spin .8s linear infinite; }
 @keyframes mi-spin { to { transform: rotate(360deg); } }
+/* La elección de avisos al abrir: tapa toda la app hasta que se elija */
+.mi-gate { position: fixed; inset: 0; z-index: 95; display: grid; place-items: center; padding: 1.2rem; background: color-mix(in srgb, var(--mi-bg) 82%, transparent); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.mi-gate-card { width: 100%; max-width: 22rem; max-height: 100%; overflow: auto; display: grid; gap: .65rem; justify-items: center; text-align: center; padding: 1.4rem 1.1rem 1.1rem; border-radius: 24px; background: var(--mi-card); color: var(--mi-text); border: 1px solid var(--mi-line); box-shadow: 0 18px 50px rgba(10, 18, 30, .28); }
+.mi-gate-card h2 { margin: 0; font-size: 1.2rem; line-height: 1.3; }
+.mi-gate-card p { margin: 0; color: var(--mi-muted); line-height: 1.45; }
+.mi-gate-card .mi-btn { width: 100%; }
+.mi-gate-card small { color: var(--mi-muted); font-size: .8rem; line-height: 1.4; }
+.mi-gate-i { width: 3.4rem; height: 3.4rem; border-radius: 50%; display: grid; place-items: center; background: var(--mi-soft); color: var(--mi-primary); }
+.mi-gate-i svg { width: 1.7rem; height: 1.7rem; }
 .mi-modal-bg { position: fixed; inset: 0; background: rgba(0, 0, 0, .5); display: grid; place-items: end center; z-index: 30; }
 .mi-modal { width: 100%; max-width: 32rem; max-height: 92dvh; overflow-y: auto; background: var(--mi-card); border-radius: 18px 18px 0 0; padding: 1.1rem 1rem calc(1.1rem + env(safe-area-inset-bottom)); display: grid; gap: .8rem; }
 .mi-modal .row, .mi-actions { display: flex; gap: .6rem; }
