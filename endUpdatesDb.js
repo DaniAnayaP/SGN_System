@@ -1811,6 +1811,18 @@ const SEEDS = [
             en: ["See whether the month works before it happens.", "Dates on weekends or holidays move.", "Separate what you pay from what others pay.", "Your savings circles with turns and payments."],
         },
     },
+    {
+        key: 'umbral-carrito-comprar-ya-2026-12-28', authorizedAt: '2026-12-28T14:10:00Z', liveAt: '2026-12-28T14:18:53Z', scopes: ['app2'],
+        title: { es: "Compras: «Al carrito» o «Comprar ya», y un solo «Mi carrito»", en: "Shopping: “Add to cart” or “Buy now”, and a single “My cart”" },
+        what: {
+            es: "En Umbral, Finanzas personales, al agregar una compra eliges ahí mismo «Al carrito» o «Comprar ya», desde el buscador, el formulario o un enlace pegado. «Mi lista» y el carrito ahora son uno solo: «Mi carrito». Lo comprado que tiene comprobantes pendientes está en «Mis compras». En «Anotar» ya no aparece «Por comprar». Cierra la app y vuelve a abrirla.",
+            en: "In Umbral, Personal finances, when you add a purchase you choose right there “Add to cart” or “Buy now”, from the search box, the form or a pasted link. “My list” and the cart are now one: “My cart”. Purchases with missing receipts are under “My purchases”. “Add” no longer shows “To buy”. Close the app and open it again.",
+        },
+        benefits: {
+            es: ["Decides en el momento, sin dar vueltas.", "Todo lo que quieres comprar está en un solo lugar.", "«Anotar» queda solo para anotar."],
+            en: ["Decide on the spot, without going around.", "Everything you want to buy is in one place.", "“Add” is only for recording."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
