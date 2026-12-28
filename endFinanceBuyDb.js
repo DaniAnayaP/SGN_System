@@ -67,6 +67,8 @@ module.exports = function createEndFinanceBuyDb(db, { crypto: override } = {}) {
     // el enlace del producto que encontró en internet y la foto chica que tomó (2026-12-28)
     if (!hasCol('ec_fin_wants', 'url')) db.exec("ALTER TABLE ec_fin_wants ADD COLUMN url TEXT NOT NULL DEFAULT ''");
     if (!hasCol('ec_fin_wants', 'photo')) db.exec("ALTER TABLE ec_fin_wants ADD COLUMN photo TEXT NOT NULL DEFAULT ''");
+    // dónde piensa comprarlo (Daniel, 2026-12-28: «¿ya sabes dónde comprar?»)
+    if (!hasCol('ec_fin_wants', 'store')) db.exec("ALTER TABLE ec_fin_wants ADD COLUMN store TEXT NOT NULL DEFAULT ''");
     const fc = override || fromEnv('INVOICES_ENC_KEY');
     const aad = (kind, movementId) => `${FILES}|${kind}|${movementId}`;
     const nowIso = () => new Date().toISOString().replace('T', ' ').slice(0, 19);
@@ -84,21 +86,21 @@ module.exports = function createEndFinanceBuyDb(db, { crypto: override } = {}) {
     }
 
     // ---- la lista ----
-    const mapWant = (r) => (r ? { id: r.id, uid: r.uid, name: r.name, amountCents: r.amount_cents, due: r.due_on || '', category: r.category, need: ef.needOf(r.category, r.need), url: r.url || '', photo: r.photo || '', createdAt: r.created_at } : null);
+    const mapWant = (r) => (r ? { id: r.id, uid: r.uid, name: r.name, amountCents: r.amount_cents, due: r.due_on || '', category: r.category, need: ef.needOf(r.category, r.need), url: r.url || '', photo: r.photo || '', store: r.store || '', createdAt: r.created_at } : null);
     const listWants = (personId) => db.prepare("SELECT * FROM ec_fin_wants WHERE person_id = ? AND movement_id IS NULL ORDER BY CASE WHEN due_on = '' THEN 1 ELSE 0 END, due_on, id").all(pid(personId)).map(mapWant);
     const getWant = (personId, id) => mapWant(db.prepare('SELECT * FROM ec_fin_wants WHERE person_id = ? AND id = ? AND movement_id IS NULL').get(pid(personId), pid(id)));
     function createWant(personId, f) {
         const same = db.prepare('SELECT * FROM ec_fin_wants WHERE person_id = ? AND uid = ?').get(pid(personId), f.uid);
         if (same) return { want: mapWant(same), already: true };
         if (db.prepare('SELECT COUNT(*) AS n FROM ec_fin_wants WHERE person_id = ? AND movement_id IS NULL').get(pid(personId)).n >= MAX_OPEN_WANTS) return { error: 'TOO_MANY_WANTS' };
-        const id = db.prepare('INSERT INTO ec_fin_wants (person_id, uid, name, amount_cents, due_on, category, need, url, photo, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').run(pid(personId), f.uid, f.name, f.amountCents, f.due, f.category, f.need || '', f.url || '', f.photo || '', nowIso()).lastInsertRowid;
+        const id = db.prepare('INSERT INTO ec_fin_wants (person_id, uid, name, amount_cents, due_on, category, need, url, photo, store, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').run(pid(personId), f.uid, f.name, f.amountCents, f.due, f.category, f.need || '', f.url || '', f.photo || '', f.store || '', nowIso()).lastInsertRowid;
         return { want: getWant(personId, id) };
     }
     function updateWant(personId, id, f) {
         const cur = getWant(personId, id);
         if (!cur) return { error: 'NOT_FOUND' };
-        // el enlace y la foto se quedan como estaban si no se mandan (editar el nombre o el precio no los borra)
-        db.prepare('UPDATE ec_fin_wants SET name = ?, amount_cents = ?, due_on = ?, category = ?, need = ?, url = ?, photo = ?, updated_at = ? WHERE person_id = ? AND id = ?').run(f.name, f.amountCents, f.due, f.category, f.need || '', f.url === undefined ? cur.url : f.url, f.photo === undefined ? cur.photo : f.photo, nowIso(), pid(personId), cur.id);
+        // el enlace, la foto y el lugar se quedan como estaban si no se mandan (editar el nombre o el precio no los borra)
+        db.prepare('UPDATE ec_fin_wants SET name = ?, amount_cents = ?, due_on = ?, category = ?, need = ?, url = ?, photo = ?, store = ?, updated_at = ? WHERE person_id = ? AND id = ?').run(f.name, f.amountCents, f.due, f.category, f.need || '', f.url === undefined ? cur.url : f.url, f.photo === undefined ? cur.photo : f.photo, f.store === undefined ? cur.store : f.store, nowIso(), pid(personId), cur.id);
         return { want: getWant(personId, cur.id) };
     }
     function deleteWant(personId, id) {

@@ -11,13 +11,13 @@
 const TXT = {
     es: {
         by_title: 'Por comprar', by_add: 'Agregar', by_new: '¿Qué quieres comprar?', by_new_h: 'Nueva compra', by_edit_h: 'Editar', by_name_ph: 'Ej. llantas, despensa, lentes', by_amount: '¿Cuánto más o menos?', by_amount_opt: 'Puede ir vacío', by_when: '¿Para cuándo?', by_cat: '¿En qué entra?',
-        by_w_week: 'Esta semana', by_w_month: 'Este mes', by_w_later: 'Después', by_cart: 'Al carrito', by_now: 'Comprar ya', by_mine: 'Mis compras', by_save_edit: 'Guardar cambios', by_saved_edit: 'Cambios guardados', by_docs_row: 'Documentos', by_docs_saved1: '1 documento guardado', by_docs_saved: '{n} documentos guardados', by_docs_none: 'Sin documentos todavía', by_docs_noinv: 'falta la factura', by_back_hist: 'Mi historial', by_goal_made: 'Meta creada: la ves en Mi perfil, en Metas.', by_offer_line: '{t} · {p}',
+        by_w_week: 'Esta semana', by_w_month: 'Este mes', by_w_later: 'Después', by_cart: 'A Posibles compras', by_now: 'Comprar ya', by_mine: 'Mis compras', by_save_edit: 'Guardar cambios', by_saved_edit: 'Cambios guardados', by_docs_row: 'Documentos', by_docs_saved1: '1 documento guardado', by_docs_saved: '{n} documentos guardados', by_docs_none: 'Sin documentos todavía', by_docs_noinv: 'falta la factura', by_back_hist: 'Mi historial', by_goal_made: 'Meta creada: la ves en Mi perfil, en Metas.', by_offer_line: '{t} · {p}',
         by_g_late: 'Atrasadas', by_g_week: 'Esta semana', by_g_month: 'Este mes', by_g_later: 'Después', by_g_done: 'Ya compradas', by_more: 'Ver todas ({n})', by_less: 'Ver menos',
         by_offer1: '1 oferta de tus aliados', by_offers: '{n} ofertas de tus aliados', by_svc1: 'Un aliado lo ofrece', by_svcs: '{n} opciones de tus aliados',
         by_empty_h: 'Sin compras todavía', by_empty: 'Aquí salen tus compras y lo que les falte.',
         by_fit: 'Te cabe: en {cat} te quedan {v}', by_over: 'Te pasas por {v} en {cat}', by_already: 'En {cat} ya vas {v} arriba de tu tope', by_left: 'En {cat} te quedan {v}', by_nocap: 'No tienes tope en {cat}',
         by_bought: 'Comprar ya', by_bought_else: 'Lo compré en otro lado', by_allies: 'De tus aliados', by_allies_none: 'Tus aliados no tienen ofertas de esto por ahora.', by_allies_wait: 'Buscando en tus aliados…', by_private: 'Tus aliados no ven lo que anotas.', by_ask_svc: 'Pedir cita',
-        by_edit: 'Editar', by_remove: 'Quitar del carrito', by_remove_ask: '¿Quitar «{n}» de tu carrito?', by_remove_yes: 'Sí, quitar', by_removed: 'Quitado del carrito', by_added: 'En tu carrito',
+        by_edit: 'Editar', by_remove: 'Quitar', by_remove_ask: '¿Quitar «{n}» de tus posibles compras?', by_remove_yes: 'Sí, quitar', by_removed: 'Quitado', by_added: 'Guardado en Posibles compras',
         by_docs_h: 'Tu compra', by_docs_sub: 'Agrega lo que tengas. Puedes guardar aunque falte algo.',
         by_d_ticket_buy: 'Ticket de compra', by_d_ticket_pay: 'Ticket de pago', by_d_pdf: 'Factura (PDF)', by_d_xml: 'Factura (XML)', by_d_photo: 'Foto de la compra',
         by_have: 'Listo', by_missing: 'Falta', by_doc_add: 'Agregar {d}', by_doc_rm: 'Quitar {d}', by_read: 'Leer y llenar mi compra', by_manual: 'Llenarlo a mano', by_reading: 'Leyendo tu {d}…',
@@ -42,22 +42,22 @@ const TXT = {
         m_buy_todo_none: 'Lo cierra como está y sale de «Por completar». El gasto se queda.', m_buy_todo_none_e: 'Ya no vas a conseguir nada más de esa compra.',
         m_buy_todo_reopen: 'Regresa a «Por completar» lo que acabas de cerrar.', m_buy_todo_reopen_e: 'Lo cerraste sin querer.',
         e_BUY_ITEM: 'Revisa «¿Qué compraste?» (hasta 80 letras).', e_LINK: 'Ese enlace no sirve: pega la dirección completa (https://…).',
-        by_pend_h1: 'A una compra le falta la factura', by_pend_h: 'A {n} compras les falta la factura', by_ndocs1: '1 documento', by_ndocs: '{n} documentos', by_nodocs: 'sin documentos', by_offline: 'Sin internet: tu carrito se ve, pero para cambiarla necesitas señal.', by_retry: 'Reintentar',
-        m_buy_to_cart: 'La deja en tu carrito para comprarla después. Todavía no cuenta como gasto.', m_buy_to_cart_e: 'Las llantas: al carrito hasta la quincena.',
+        by_pend_h1: 'A una compra le falta la factura', by_pend_h: 'A {n} compras les falta la factura', by_ndocs1: '1 documento', by_ndocs: '{n} documentos', by_nodocs: 'sin documentos', by_offline: 'Sin internet: tus posibles compras se ven, pero para cambiarlas necesitas señal.', by_retry: 'Reintentar',
+        m_buy_to_cart: 'La deja en Posibles compras para decidirla después. Todavía no cuenta como gasto.', m_buy_to_cart_e: 'Las llantas: las decides en la quincena.',
         m_buy_now: 'La compras ahora: pones tus comprobantes y el total, y queda como gasto.', m_buy_now_e: 'Ya estás en la caja.',
         m_buy_f_cart: 'Manda eso que escribiste a tu carrito, con un toque.', m_buy_f_cart_e: 'Escribes «leche» y la dejas para el súper.',
         m_buy_f_buy: 'Compras eso ahora: pones el total y queda como gasto.', m_buy_f_buy_e: 'Escribes «gasolina» estando en la estación.',
         m_buy_f_docs: 'Abre tus compras a las que les falta la factura.', m_buy_f_docs_e: 'Para subir las que te llegaron.',
-        m_buy_open_cart: 'Abre tu carrito.', m_buy_open_cart_e: 'Para ver lo que tienes pendiente de comprar.',
+        m_buy_open_cart: 'Abre tus posibles compras.', m_buy_open_cart_e: 'Para ver lo que tienes pendiente de comprar.',
         m_buy_docs_toggle: 'Muestra u oculta los documentos de esta compra.', m_buy_docs_toggle_e: 'Para ver el ticket.',
-        m_buy_add: 'Anota una compra nueva: luego eliges si va al carrito o si la compras ya.', m_buy_add_e: 'Anotas «llantas, más o menos 4,800, este mes».',
+        m_buy_add: 'Anota una compra nueva: luego eliges si la guardas o si la compras ya.', m_buy_add_e: 'Anotas «llantas, más o menos 4,800, este mes».',
         m_buy_item: 'Abre esa compra: si te cabe en tu presupuesto, qué ofrecen tus aliados y «Comprar ya».', m_buy_item_e: 'Antes de ir a comprar, revisas si hay una oferta.',
         m_buy_open: 'Abre una compra ya hecha, con sus documentos.', m_buy_open_e: 'Para ver el ticket o subir la factura que te llegó después.',
-        m_buy_when: 'Elige para cuándo lo quieres: así se ordena tu carrito.', m_buy_when_e: 'Las llantas: este mes; los lentes: después.',
+        m_buy_when: 'Elige para cuándo lo quieres: así se ordenan tus posibles compras.', m_buy_when_e: 'Las llantas: este mes; los lentes: después.',
         m_buy_cat: 'Elige en qué entra: es la categoría de tu presupuesto.', m_buy_cat_e: 'Las llantas entran en Transporte.',
         m_buy_bought: 'Úsalo cuando lo compras: agregas tus documentos y queda como gasto.', m_buy_bought_e: 'Al salir de la tienda tomas la foto del ticket.',
         m_buy_edit: 'Cambia el nombre, el precio, la fecha o la categoría.', m_buy_edit_e: 'Ya sabes el precio real: lo corriges.',
-        m_buy_del: 'Quita eso de tu carrito. No borra gastos.', m_buy_del_e: 'Ya no lo vas a comprar.',
+        m_buy_del: 'Quita eso de posibles compras. No borra gastos.', m_buy_del_e: 'Ya no lo vas a comprar.',
         m_buy_doc_pick: 'Agrega ese documento: foto, PDF o XML según el renglón.', m_buy_doc_pick_e: 'Tomas la foto del ticket de compra.',
         m_buy_doc_clear: 'Quita ese archivo antes de guardar.', m_buy_doc_clear_e: 'La foto salió borrosa: la quitas y tomas otra.',
         m_buy_read: 'SGN lee tus tickets y tu factura y llena el total, el lugar, la fecha y cómo pagaste. Tú revisas antes de guardar.', m_buy_read_e: 'En vez de escribir todo, solo confirmas.',
@@ -71,19 +71,19 @@ const TXT = {
         m_buy_doc_del: 'Quita ese documento. El gasto se queda.', m_buy_doc_del_e: 'Subiste el archivo equivocado.',
         m_buy_noinv: 'Para compras donde no vas a pedir factura: ya no te lo recordamos.', m_buy_noinv_e: 'Compraste en un puesto que no factura.',
         m_buy_more: 'Muestra todas tus compras recientes o solo las últimas.', m_buy_more_e: 'Para buscar una de hace un mes.',
-        e_WANT_NAME: 'Escribe qué quieres comprar (hasta 80 letras).', e_TOO_MANY_WANTS: 'Tu carrito ya está muy lleno: quita algo antes de agregar.', e_MERCHANT: 'Revisa el nombre del lugar.', e_TIME: 'Revisa la hora.', e_CARD_LAST4: 'Escribe solo los últimos 4 números de la tarjeta.',
+        e_WANT_NAME: 'Escribe qué quieres comprar (hasta 80 letras).', e_TOO_MANY_WANTS: 'Ya son muchas posibles compras: quita alguna antes de agregar.', e_MERCHANT: 'Revisa el nombre del lugar.', e_TIME: 'Revisa la hora.', e_CARD_LAST4: 'Escribe solo los últimos 4 números de la tarjeta.',
         e_READ_BUSY: 'Hay muchas lecturas en este momento: intenta en un momento.', e_READ_OFF: 'La lectura no está disponible ahora: llénalo a mano.', e_READ_FAIL: 'No pude leer ese archivo.', e_DOC_BAD: 'Ese archivo no se pudo abrir: usa una foto JPG o PNG, o un PDF.', e_DOC_TYPE: 'Ese tipo de archivo no va en ese lugar.', e_DOC_TOO_BIG: 'El archivo pesa demasiado.', e_BUY_DOCS_OFF: 'Por ahora no se pueden guardar documentos.', e_STORAGE_FULL: 'Ya llenaste tu espacio para documentos de compras.',
         e_XML_BAD: 'Ese XML no se pudo leer.', e_XML_NOT_CFDI: 'Ese XML no es una factura.', e_XML_TOO_BIG: 'El XML pesa demasiado.', e_XML_EMPTY: 'El XML está vacío.',
     },
     en: {
         by_title: 'To buy', by_add: 'Add', by_new: 'What do you want to buy?', by_new_h: 'New purchase', by_edit_h: 'Edit', by_name_ph: 'E.g. tires, groceries, glasses', by_amount: 'About how much?', by_amount_opt: 'Can be left empty', by_when: 'By when?', by_cat: 'Which category?',
-        by_w_week: 'This week', by_w_month: 'This month', by_w_later: 'Later', by_cart: 'To cart', by_now: 'Buy now', by_mine: 'My purchases', by_save_edit: 'Save changes', by_saved_edit: 'Changes saved', by_docs_row: 'Documents', by_docs_saved1: '1 document saved', by_docs_saved: '{n} documents saved', by_docs_none: 'No documents yet', by_docs_noinv: 'invoice missing', by_back_hist: 'My history', by_goal_made: 'Goal created: see it in My profile, under Goals.', by_offer_line: '{t} · {p}',
+        by_w_week: 'This week', by_w_month: 'This month', by_w_later: 'Later', by_cart: 'To maybe list', by_now: 'Buy now', by_mine: 'My purchases', by_save_edit: 'Save changes', by_saved_edit: 'Changes saved', by_docs_row: 'Documents', by_docs_saved1: '1 document saved', by_docs_saved: '{n} documents saved', by_docs_none: 'No documents yet', by_docs_noinv: 'invoice missing', by_back_hist: 'My history', by_goal_made: 'Goal created: see it in My profile, under Goals.', by_offer_line: '{t} · {p}',
         by_g_late: 'Overdue', by_g_week: 'This week', by_g_month: 'This month', by_g_later: 'Later', by_g_done: 'Already bought', by_more: 'See all ({n})', by_less: 'See less',
         by_offer1: '1 offer from your allies', by_offers: '{n} offers from your allies', by_svc1: 'An ally offers it', by_svcs: '{n} options from your allies',
         by_empty_h: 'No purchases yet', by_empty: 'Your purchases and what they are missing show up here.',
         by_fit: 'It fits: you have {v} left in {cat}', by_over: 'You go {v} over in {cat}', by_already: 'You are already {v} over your limit in {cat}', by_left: 'You have {v} left in {cat}', by_nocap: 'You have no limit in {cat}',
         by_bought: 'Buy now', by_bought_else: 'I bought it elsewhere', by_allies: 'From your allies', by_allies_none: 'Your allies have no offers for this right now.', by_allies_wait: 'Looking among your allies…', by_private: 'Your allies do not see what you write down.', by_ask_svc: 'Book',
-        by_edit: 'Edit', by_remove: 'Remove from cart', by_remove_ask: 'Remove “{n}” from your cart?', by_remove_yes: 'Yes, remove', by_removed: 'Removed from your cart', by_added: 'In your cart',
+        by_edit: 'Edit', by_remove: 'Remove', by_remove_ask: 'Remove “{n}” from your maybe list?', by_remove_yes: 'Yes, remove', by_removed: 'Removed', by_added: 'Kept in your maybe list',
         by_docs_h: 'Your purchase', by_docs_sub: 'Add what you have. You can save even if something is missing.',
         by_d_ticket_buy: 'Purchase receipt', by_d_ticket_pay: 'Payment receipt', by_d_pdf: 'Invoice (PDF)', by_d_xml: 'Invoice (XML)', by_d_photo: 'Photo of the purchase',
         by_have: 'Ready', by_missing: 'Missing', by_doc_add: 'Add {d}', by_doc_rm: 'Remove {d}', by_read: 'Read and fill my purchase', by_manual: 'Fill it by hand', by_reading: 'Reading your {d}…',
@@ -108,22 +108,22 @@ const TXT = {
         m_buy_todo_none: 'Closes it as it is and removes it from “To complete”. The expense stays.', m_buy_todo_none_e: 'You will not get anything else for that purchase.',
         m_buy_todo_reopen: 'Brings back what you just closed.', m_buy_todo_reopen_e: 'You closed it by mistake.',
         e_BUY_ITEM: 'Check “What did you buy?” (up to 80 letters).', e_LINK: 'That link does not work: paste the full address (https://…).',
-        by_pend_h1: 'A purchase is missing its invoice', by_pend_h: '{n} purchases are missing their invoice', by_ndocs1: '1 document', by_ndocs: '{n} documents', by_nodocs: 'no documents', by_offline: 'No internet: you can see your cart, but you need signal to change it.', by_retry: 'Try again',
-        m_buy_to_cart: 'Keeps it in your cart to buy later. It is not an expense yet.', m_buy_to_cart_e: 'Tires: in the cart until payday.',
+        by_pend_h1: 'A purchase is missing its invoice', by_pend_h: '{n} purchases are missing their invoice', by_ndocs1: '1 document', by_ndocs: '{n} documents', by_nodocs: 'no documents', by_offline: 'No internet: you can see your maybe list, but you need signal to change it.', by_retry: 'Try again',
+        m_buy_to_cart: 'Keeps it in your maybe list to decide later. It is not an expense yet.', m_buy_to_cart_e: 'Tires: you decide on payday.',
         m_buy_now: 'You buy it now: add your documents and the total, and it becomes an expense.', m_buy_now_e: 'You are at the checkout.',
         m_buy_f_cart: 'Sends what you typed to your cart with one tap.', m_buy_f_cart_e: 'You type “milk” and leave it for the supermarket.',
         m_buy_f_buy: 'You buy it now: add the total and it becomes an expense.', m_buy_f_buy_e: 'You type “gas” at the station.',
         m_buy_f_docs: 'Opens your purchases that are missing their invoice.', m_buy_f_docs_e: 'To upload the ones that arrived.',
-        m_buy_open_cart: 'Opens your cart.', m_buy_open_cart_e: 'To see what you still have to buy.',
+        m_buy_open_cart: 'Opens your maybe list.', m_buy_open_cart_e: 'To see what you still have to buy.',
         m_buy_docs_toggle: 'Shows or hides the documents of this purchase.', m_buy_docs_toggle_e: 'To see the receipt.',
-        m_buy_add: 'Write down a new purchase: then choose the cart or buy it now.', m_buy_add_e: 'You note “tires, about 4,800, this month”.',
+        m_buy_add: 'Write down a new purchase: then keep it or buy it now.', m_buy_add_e: 'You note “tires, about 4,800, this month”.',
         m_buy_item: 'Opens that item: whether it fits your budget, what your allies offer and “Buy now”.', m_buy_item_e: 'Before going shopping, you check for an offer.',
         m_buy_open: 'Opens a purchase you made, with its documents.', m_buy_open_e: 'To see the receipt or upload the invoice that arrived later.',
-        m_buy_when: 'Choose when you want it: your cart is sorted that way.', m_buy_when_e: 'Tires: this month; glasses: later.',
+        m_buy_when: 'Choose when you want it: your maybe list is sorted that way.', m_buy_when_e: 'Tires: this month; glasses: later.',
         m_buy_cat: 'Choose the category: the one in your budget.', m_buy_cat_e: 'Tires go under Transport.',
         m_buy_bought: 'Use it when you buy it: add your documents and it becomes an expense.', m_buy_bought_e: 'Leaving the store you take a photo of the receipt.',
         m_buy_edit: 'Change the name, price, date or category.', m_buy_edit_e: 'You now know the real price: you fix it.',
-        m_buy_del: 'Removes it from your cart. It does not delete expenses.', m_buy_del_e: 'You are not buying it anymore.',
+        m_buy_del: 'Removes it from your maybe list. It does not delete expenses.', m_buy_del_e: 'You are not buying it anymore.',
         m_buy_doc_pick: 'Add that document: photo, PDF or XML depending on the row.', m_buy_doc_pick_e: 'You take a photo of the purchase receipt.',
         m_buy_doc_clear: 'Removes that file before saving.', m_buy_doc_clear_e: 'The photo came out blurry: remove it and take another.',
         m_buy_read: 'SGN reads your receipts and invoice and fills the total, place, date and how you paid. You check before saving.', m_buy_read_e: 'Instead of typing everything, you just confirm.',
@@ -137,7 +137,7 @@ const TXT = {
         m_buy_doc_del: 'Removes that document. The expense stays.', m_buy_doc_del_e: 'You uploaded the wrong file.',
         m_buy_noinv: 'For purchases you will not ask an invoice for: we stop reminding you.', m_buy_noinv_e: 'You bought at a stand that does not invoice.',
         m_buy_more: 'Shows all your recent purchases or only the latest.', m_buy_more_e: 'To find one from a month ago.',
-        e_WANT_NAME: 'Write what you want to buy (up to 80 letters).', e_TOO_MANY_WANTS: 'Your cart is too full: remove something before adding.', e_MERCHANT: 'Check the name of the place.', e_TIME: 'Check the time.', e_CARD_LAST4: 'Type only the last 4 numbers of the card.',
+        e_WANT_NAME: 'Write what you want to buy (up to 80 letters).', e_TOO_MANY_WANTS: 'Your maybe list is too long: remove something before adding.', e_MERCHANT: 'Check the name of the place.', e_TIME: 'Check the time.', e_CARD_LAST4: 'Type only the last 4 numbers of the card.',
         e_READ_BUSY: 'Too many readings right now: try again in a moment.', e_READ_OFF: 'Reading is not available now: fill it by hand.', e_READ_FAIL: 'I could not read that file.', e_DOC_BAD: 'That file could not be opened: use a JPG or PNG photo, or a PDF.', e_DOC_TYPE: 'That kind of file does not go there.', e_DOC_TOO_BIG: 'The file is too large.', e_BUY_DOCS_OFF: 'Documents cannot be saved right now.', e_STORAGE_FULL: 'Your space for purchase documents is full.',
         e_XML_BAD: 'That XML could not be read.', e_XML_NOT_CFDI: 'That XML is not an invoice.', e_XML_TOO_BIG: 'The XML is too large.', e_XML_EMPTY: 'The XML is empty.',
     },
@@ -174,7 +174,7 @@ const whenOf = (due) => { const g = groupOf(due); return g === 'late' ? 'week' :
 window.MiBuy = function MiBuy(H) {
     const { S, T, esc } = H;
     H.addTexts('es', TXT.es); H.addTexts('en', TXT.en);
-    const fresh = () => ({ page: 'home', base: 'home', netId: '', netMerchant: '', netNeed: '', data: null, sum: null, loading: false, error: '', seq: 0, run: 0, wantName: '', wantCategory: 'other_exp', wantAmount: null, form: null, wantId: 0, allDone: false, docs: {}, reading: '', review: null, dup: null, saving: false, buyId: 0, buy: null, view: null, stale: true, hist: { months: 6, filter: 'all', q: '', month: '', shown: 30 }, from: 'list', mvId: 0, offersOpen: false, docsOpen: false, todo: { data: null, stale: true, loading: false, seq: 0, all: false, closed: null }, tk: null });
+    const fresh = () => ({ page: 'home', base: 'home', netId: '', netMerchant: '', netNeed: '', data: null, sum: null, loading: false, error: '', seq: 0, run: 0, wantName: '', wantCategory: 'other_exp', wantAmount: null, form: null, wantId: 0, allDone: false, docs: {}, reading: '', review: null, dup: null, saving: false, buyId: 0, buy: null, view: null, stale: true, hist: { months: 6, filter: 'all', q: '', month: '', shown: 30 }, from: 'list', mvId: 0, offersOpen: false, docsOpen: false, fromWiz: false, quick: false, todo: { data: null, stale: true, loading: false, seq: 0, all: false, closed: null }, tk: null });
     let B = fresh();
     const F = () => H.fin();
     const money = (cents) => F().money(cents);
@@ -183,24 +183,23 @@ window.MiBuy = function MiBuy(H) {
     const cacheKey = () => `buy.${phoneKey()}`;
     const onScreen = () => S.view === 'fin' && F().navState().sec === 'buy';
     const typing = () => { const el = document.activeElement; return B.page === 'form' && el && (el.id === 'mi-buy-what' || el.id === 'mi-buy-amount'); };
-    // escribiendo en el buscador o en «Anotar un precio»: se rehace solo lo de abajo, sin perder el cursor
-    const holding = () => { const el = document.activeElement; const bf = (el && el.dataset && el.dataset.bf) || ''; if (bf === 'fq') { X.refresh(B.page); return true; } return bf.startsWith('fn_') || bf.startsWith('td_'); };
+    // escribiendo en los pasos de una compra: no se repinta (se pone al día solo lo que cambia), para no perder el cursor
+    const holding = () => { const el = document.activeElement; const bf = (el && el.dataset && el.dataset.bf) || ''; return bf.startsWith('fw_') || bf.startsWith('td_'); };
     const paint = () => { if (!onScreen() || S.modal) return; if (typing()) refreshForm(); else if (holding()) return; else if (SH && SH.typing()) SH.refresh(); else H.render(); };
     const offline = () => navigator.onLine === false;
     // «Tiendas · Carrito · Mi pedido» (mi-shop.js): comprar directo a los aliados. Solo se ve cuando alguno publicó productos.
-    const SHOP_PAGES = ['home', 'list', 'item', 'cat', 'prod', 'net'];
+    const SHOP_PAGES = ['home', 'list', 'item', 'wiz'];
     const SH = window.MiShop ? window.MiShop(H, { sum: () => B.sum, catName, today: () => today(), onScreen: () => onScreen() && SHOP_PAGES.includes(B.page), wants: () => wants(), openBuy: (id) => { SH.close(); B.from = 'list'; openBuy(id, true); }, stale: () => { B.stale = true; }, reload: () => load(true),
-        holding: () => holding(), cartTop: () => X.cartTop(), cartExtra: () => X.cartExtra(), others: (linkId) => X.others(linkId),
-        sent: (order, linkId, lines) => { if (B.page === 'prod') B.page = B.base; X.sent(order, linkId, lines); },
+        holding: () => holding(), cartTop: () => X.cartTop(), cartExtra: () => X.cartExtra(), cartTail: () => X.fab(), others: (linkId) => X.others(linkId),
+        sent: (order, linkId, lines) => { if (B.page === 'wiz') { X.done(); B.page = 'home'; } X.sent(order, linkId, lines); },
         received: (order) => { const need = X.receivedNeed(order.id); if (need && order.movementId) H.api('PUT', `/fin/movements/${order.movementId}/need`, { need }).catch(() => {}); } }) : null;
     const A = window.MiBuyAn(H, { data: () => B.data, sum: () => B.sum, money, catName, today: () => today(), dateLabel: (d) => F().dateLabel(d), dayLabel: (d) => F().dayLabel(d), monthName: (m) => F().monthName(m), monthShort: (m) => F().monthShort(m) });
     // el buscador, las categorías y «antes de decidir» viven en mi-find.js
-    const X = window.MiFind(H, { sum: () => B.sum, shop: () => SH, wants: () => wants(), cartWants: () => cartWants().map((w) => ({ name: w.name, category: w.category, cents: w.amountCents || 0, now: groupOf(w.due) !== 'later' })), wantsHtml: () => wantsHtml(), addBtn: () => addBtn(), monthEnd: () => dueFor('month'), similar: (name) => A.similar(name), needOf: (c, stored) => A.needOf(c, stored), needSeg: (need) => A.seg(need), limit: (c, need) => A.limit(c, need), hasHist: () => !!A.hist().length,
+    const X = window.MiFind(H, { sum: () => B.sum, shop: () => SH, wants: () => wants(), cartWants: () => cartWants().map((w) => ({ name: w.name, category: w.category, cents: w.amountCents || 0, now: groupOf(w.due) !== 'later' })), wantsHtml: () => wantsHtml(), dueFor: (when) => dueFor(when), goalCard: (cents) => A.goalCard(cents), missing: () => (B.data ? missingDocs(B.data.buys || []).length : 0), similar: (name) => A.similar(name), needOf: (c, stored) => A.needOf(c, stored), needSeg: (need) => A.seg(need), limit: (c, need) => A.limit(c, need),
         nextMonth: () => { const d = new Date(); return F().monthName(iso(new Date(d.getFullYear(), d.getMonth() + 1, 1)).slice(0, 7)); },
-        pending: () => (B.data ? pendingSlim(B.data.buys || []) : '') + (offline() ? `<p class="mi-note" role="status">${esc(T('by_offline'))}</p>` : '') + errLine(B.error) + (B.error ? `<button type="button" class="mi-btn small ghost" data-act="buy-retry">${esc(T('by_retry'))}</button>` : ''),
+        pending: () => (offline() ? `<p class="mi-note" role="status">${esc(T('by_offline'))}</p>` : '') + errLine(B.error) + (B.error ? `<button type="button" class="mi-btn small ghost" data-act="buy-retry">${esc(T('by_retry'))}</button>` : ''),
         // «Comprar otra vez»: los nombres de lo último que compró
-        past: () => { const seen = new Set(); return A.hist().map((e) => String(e.name || '').trim()).filter((n) => n && !seen.has(n.toLowerCase()) && seen.add(n.toLowerCase())).slice(0, 10); },
-        historyRows: (q) => { const terms = q.split(',').map((t) => t.trim()).filter(Boolean); const seen = new Set(); return terms.flatMap((t) => A.similar(t)).filter((e) => (seen.has(e.id) ? false : seen.add(e.id))).slice(0, 8).map(A.histRow).join(''); } });
+        past: () => { const seen = new Set(); return A.hist().map((e) => String(e.name || '').trim()).filter((n) => n && !seen.has(n.toLowerCase()) && seen.add(n.toLowerCase())).slice(0, 10); } });
 
     // ---- datos ----
     async function load(force) {
@@ -213,10 +212,10 @@ window.MiBuy = function MiBuy(H) {
             B.data = data; B.sum = sum;
             try { H.store.set(cacheKey(), JSON.stringify({ wants: data.wants, buys: [], docsReady: data.docsReady })); } catch { /* sin caché */ }
         } catch (e) { if (seq !== B.seq) return; if (!H.fail(e, true)) B.error = H.errText(e); } finally { if (seq === B.seq) { B.loading = false; paint(); } }
-        if (seq === B.seq && H.allies()) { const ok = await H.allies().ensure(); if (ok && seq === B.seq && ['home', 'list', 'item', 'form', 'cat'].includes(B.page)) paint(); }
+        if (seq === B.seq && H.allies()) { const ok = await H.allies().ensure(); if (ok && seq === B.seq && ['home', 'list', 'item', 'form', 'wiz'].includes(B.page)) paint(); }
     }
     const stale = () => { B.stale = true; B.todo.stale = true; };
-    function enter() { Object.assign(B, { page: 'home', base: 'home', netId: '', netMerchant: '', netNeed: '', form: null, wantId: 0, docs: {}, review: null, dup: null, buy: null, buyId: 0, reading: '', stale: true, error: '', from: 'list', mvId: 0, tk: null }); X.enter(); if (SH) SH.enter(); }
+    function enter() { Object.assign(B, { page: 'home', base: 'home', netId: '', netMerchant: '', netNeed: '', form: null, wantId: 0, docs: {}, review: null, dup: null, buy: null, buyId: 0, reading: '', stale: true, error: '', from: 'list', mvId: 0, tk: null, fromWiz: false }); X.enter(); if (SH) SH.enter(); }
     function reset() { B = fresh(); X.reset(); if (SH) SH.reset(); }
     function after() { if (onScreen() && B.stale && !B.loading) load(); if (SH) SH.after(); }
 
@@ -226,7 +225,7 @@ window.MiBuy = function MiBuy(H) {
     const matchesOf = (name) => (H.allies() ? H.allies().wantMatches(name) : { offers: [], services: [] });
 
     // ---- piezas ----
-    const back = (title) => `<div class="fin-head"><button type="button" class="mi-btn ghost small" data-act="buy-back">‹ ${esc(T('fd_back'))}</button>${title ? `<h1>${esc(title)}</h1>` : ''}</div>`;
+    const back = (title, label) => `<div class="fin-head"><button type="button" class="mi-btn ghost small" data-act="buy-back">‹ ${esc(label || T('fd_back'))}</button>${title ? `<h1>${esc(title)}</h1>` : ''}</div>`;
     const errLine = (text) => (text ? `<p class="mi-err" role="alert">${esc(text)}</p>` : '');
     const spin = (label) => `<div class="mi-loading"><div class="mi-spin" role="status" aria-label="${esc(label || T('loading'))}"></div></div>`;
     function fit(w) {
@@ -245,22 +244,15 @@ window.MiBuy = function MiBuy(H) {
         return '';
     }
     const missingDocs = (buys) => { const from = new Date(); from.setDate(from.getDate() - 30); const since = iso(from); return buys.filter((b) => b.date >= since && !b.noInvoice && !b.docs.some((d) => d.kind === 'pdf' || d.kind === 'xml')); };
-    // en «Compras» el aviso va en un renglón: el detalle está en la compra o en «Mi lista»
-    function pendingSlim(buys) {
-        const miss = missingDocs(buys); if (!miss.length) return '';
-        const one = miss.length === 1;
-        return `<button type="button" class="fd-pend" data-act="${one ? 'buy-open-buy' : 'buy-f-docs'}"${one ? ` data-id="${miss[0].movementId}" data-docs="1"` : ''}><span aria-hidden="true">!</span><b>${esc(one ? T('by_pend_h1') : T('by_pend_h', { n: miss.length }))}</b><i aria-hidden="true">›</i></button>`;
-    }
     function pendingDocs(buys) {
         const miss = missingDocs(buys);
         if (!miss.length) return '';
         return `<section class="mi-card by-pend"><h3>${esc(miss.length === 1 ? T('by_pend_h1') : T('by_pend_h', { n: miss.length }))}</h3>${miss.slice(0, 3).map((b) => buyRow(b, ' data-docs="1"')).join('')}</section>`;
     }
     const buyRow = (b, extra) => `<button type="button" class="by-row" data-act="buy-open-buy" data-id="${b.movementId}"${typeof extra === 'string' ? extra : ''}><span class="by-body"><b>${esc(b.item)}</b><small>${esc([b.merchant, F().dateLabel(b.date), b.docs.length ? T(b.docs.length === 1 ? 'by_ndocs1' : 'by_ndocs', { n: b.docs.length }) : T('by_nodocs')].filter(Boolean).join(' · '))}</small></span><span class="by-amt">${esc(money(b.amountCents))}</span></button>`;
-    const wantRow = (w) => `<button type="button" class="by-row" data-act="buy-open-item" data-id="${w.id}"><span class="by-ic">${w.photo ? `<img class="by-pic" src="${esc(w.photo)}" alt="">` : F().catIcon(w.category)}</span><span class="by-body"><b>${esc(w.name)}</b><small>${esc(catName(w.category))}</small>${(SH && SH.chip(w)) || allyChip(w.name)}</span><span class="by-amt">${w.amountCents === null ? '' : esc(money(w.amountCents))}</span></button>`;
+    const wantRow = (w) => `<button type="button" class="by-row" data-act="buy-open-item" data-id="${w.id}"><span class="by-ic">${w.photo ? `<img class="by-pic" src="${esc(w.photo)}" alt="">` : F().catIcon(w.category)}</span><span class="by-body"><b>${esc(w.name)}</b><small>${esc([catName(w.category), w.store].filter(Boolean).join(' · '))}</small>${(SH && SH.chip(w)) || allyChip(w.name)}</span><span class="by-amt">${w.amountCents === null ? '' : esc(money(w.amountCents))}</span></button>`;
 
-    const addBtn = () => `<button type="button" class="mi-btn small by-add" data-act="buy-add">${IC.plus}<span>${esc(T('by_add'))}</span></button>`;
-    // «Mi carrito» (2026-12-28): lo anotado que aún no se compra. Lo que ya va en el pedido a un aliado se ve arriba, en su pedido
+    // «Posibles compras» (2026-12-28): lo anotado que aún no se compra. Lo que ya va en el pedido a un aliado se ve arriba, en su pedido
     const cartWants = () => wants().filter((w) => !(SH && SH.hasWant(w.id)));
     function wantsHtml() {
         if (!B.data) return B.error ? { html: `${errLine(B.error)}<button type="button" class="mi-btn block" data-act="buy-retry">${esc(T('by_retry'))}</button>`, n: 1 } : offline() ? { html: '', n: 0 } : { html: spin(), n: 1 };
@@ -270,13 +262,13 @@ window.MiBuy = function MiBuy(H) {
     }
     // «Mis compras»: lo ya comprado y lo que le falta (lo pendiente de comprar vive en el carrito)
     function listView() {
-        const head = `<div class="fin-head"><button type="button" class="mi-btn ghost small" data-act="buy-back">‹ ${esc(T('fd_back'))}</button><h1 class="mi-sr">${esc(T('by_mine'))}</h1></div>`;
-        if (!B.data) return head + (B.error ? `${errLine(B.error)}<button type="button" class="mi-btn block" data-act="buy-retry">${esc(T('by_retry'))}</button>` : offline() ? `<p class="mi-note">${esc(T('by_offline'))}</p>` : spin());
+        const head = `<h1 class="mi-sr">${esc(T('by_mine'))}</h1>${X.top('docs')}`;
+        if (!B.data) return head + (B.error ? `${errLine(B.error)}<button type="button" class="mi-btn block" data-act="buy-retry">${esc(T('by_retry'))}</button>` : offline() ? `<p class="mi-note">${esc(T('by_offline'))}</p>` : spin()) + X.fab();
         const buys = B.data.buys || [];
         const above = new Set(missingDocs(buys).slice(0, 3)); const rest = buys.filter((b) => !above.has(b)); // lo que ya sale en el aviso de arriba no se repite abajo
         const done = !buys.length ? `<section class="mi-card by-empty"><span class="by-empty-ic">${IC.bag}</span><h2>${esc(T('by_empty_h'))}</h2><p class="mi-muted">${esc(T('by_empty'))}</p></section>`
             : rest.length ? `<h2 class="by-group">${esc(T('by_g_done'))}</h2><div class="by-list">${(B.allDone ? rest : rest.slice(0, 3)).map(buyRow).join('')}</div>${rest.length > 3 ? `<button type="button" class="fc-link" data-act="buy-more" aria-expanded="${B.allDone}">${esc(B.allDone ? T('by_less') : T('by_more', { n: rest.length }))}</button>` : ''}` : '';
-        return head + (offline() ? `<p class="mi-note" role="status">${esc(T('by_offline'))}</p>` : '') + errLine(B.error) + pendingDocs(buys) + done;
+        return head + (offline() ? `<p class="mi-note" role="status">${esc(T('by_offline'))}</p>` : '') + errLine(B.error) + pendingDocs(buys) + done + X.fab();
     }
 
     // ---- agregar o editar: arriba lo que se escribe; abajo, lo que cambia según lo escrito (se rehace solo eso, sin perder el cursor) ----
@@ -328,10 +320,10 @@ window.MiBuy = function MiBuy(H) {
         const home = B.data ? '' : spin(); if (home) return back('') + home;
         const al = H.allies(); const html = al ? al.wantHtml(w.name, T('by_ask_svc')) : '';
         const waiting = al && !html && B.loading;
-        const info = [w.amountCents === null ? '' : money(w.amountCents), catName(w.category), T(`by_g_${groupOf(w.due)}`)].filter(Boolean).join(' · ');
+        const info = [w.amountCents === null ? '' : money(w.amountCents), catName(w.category), w.store, T(`by_g_${groupOf(w.due)}`)].filter(Boolean).join(' · ');
         const need = A.needOf(w.category, w.need);
         const shop = SH ? SH.itemBlock(w) : { html: '', found: false };
-        const web = w.url ? `<a class="mi-btn small ghost by-web" href="${esc(w.url)}" target="_blank" rel="noopener noreferrer" data-act="buy-f-seenweb">${esc(T('fd_net_open'))}</a>` : '';
+        const link = X.storeUrl(w); const web = link ? `<a class="mi-btn small ghost by-web" href="${esc(link)}" target="_blank" rel="noopener noreferrer" data-act="buy-f-seenweb">${esc(T('fd_net_open'))}</a>` : '';
         return back('') + `<section class="mi-card by-item">${w.photo ? `<img class="by-photo" src="${esc(w.photo)}" alt="">` : ''}<h2>${esc(w.name)}</h2><p class="mi-muted">${esc(info)}</p>${web}<button type="button" class="mi-btn block${shop.ordered ? ' ghost' : ''}" data-act="buy-bought">${esc(T(shop.ordered ? 'by_bought_else' : 'by_bought'))}</button></section>${shop.html}${A.seg(need)}${A.fitCard({ amountCents: w.amountCents, category: w.category, need }).html}${A.onCard(w.name)}
             ${shop.found && !html ? '' : `<h2 class="by-group">${esc(T('by_allies'))}</h2>${html ? `<div class="al-off-list">${html}</div>` : `<p class="mi-muted">${esc(T(waiting ? 'by_allies_wait' : 'by_allies_none'))}</p>`}`}<p class="mi-muted by-priv">${esc(T('by_private'))}</p>
             <div class="by-actions"><button type="button" class="mi-btn small ghost" data-act="buy-edit">${esc(T('by_edit'))}</button><button type="button" class="mi-btn small ghost" data-act="buy-del-ask">${esc(T('by_remove'))}</button></div>`;
@@ -350,7 +342,7 @@ window.MiBuy = function MiBuy(H) {
         }).join('');
         const canRead = READABLE.some((k) => B.docs[k]) && !offline();
         const off = B.data && B.data.docsReady === false ? `<p class="mi-note" role="status">${esc(T('by_docs_off'))}</p>` : '';
-        return back('') + `<section class="mi-card by-docs"><h2>${esc(T('by_docs_h'))}</h2><p class="mi-muted">${esc(B.wantName)} · ${esc(T('by_docs_sub'))}</p>${off}${rows}${errLine(B.error)}
+        return back('', B.fromWiz ? T('fd_s_decide') : '') + `<section class="mi-card by-docs"><h2>${esc(T('by_docs_h'))}</h2><p class="mi-muted">${esc(B.wantName)} · ${esc(T('by_docs_sub'))}</p>${off}${rows}${errLine(B.error)}
             ${B.reading ? `<div class="by-reading" role="status"><div class="mi-spin"></div><span>${esc(T('by_reading', { d: T(`by_d_${B.reading}`) }))}</span></div>` : `<button type="button" class="mi-btn block" data-act="buy-read" ${canRead ? '' : 'disabled'}>${esc(T('by_read'))}</button><button type="button" class="fc-link" data-act="buy-manual">${esc(T('by_manual'))}</button>`}
             <p class="mi-muted by-priv">${esc(T('by_read_note'))}</p></section>`;
     }
@@ -406,9 +398,12 @@ window.MiBuy = function MiBuy(H) {
         return backTo() + spentHead(e.category, e.date, e.account, name, e.amountCents, e.merchant) + A.seg(e.need) + A.analysis(e) + errLine(B.error);
     }
     function histView() {
-        const head2 = `<div class="fin-head"><button type="button" class="mi-btn ghost small" data-act="buy-back">‹ ${esc(T('by_h_back'))}</button><h1>${esc(T('by_hist'))}</h1></div>`;
-        if (!B.data) return head2 + (B.error ? errLine(B.error) : spin());
-        return head2 + `<div class="by-flow">${A.historyView(B.hist)}</div>`;
+        // desde la forma de editar se regresa a ella; si no, es una vista de la barra de Compras
+        const fromForm = B.histFrom === 'hist-form';
+        const head2 = fromForm ? `<div class="fin-head"><button type="button" class="mi-btn ghost small" data-act="buy-back">‹ ${esc(T('by_h_back'))}</button><h1>${esc(T('by_hist'))}</h1></div>` : `<h1 class="mi-sr">${esc(T('by_hist'))}</h1>${X.top('hist')}`;
+        const tail = fromForm ? '' : X.fab();
+        if (!B.data) return head2 + (B.error ? errLine(B.error) : spin()) + tail;
+        return head2 + `<div class="by-flow">${A.historyView(B.hist)}</div>` + tail;
     }
 
     // ---- «Por completar» (2026-12-28): el gasto ya cuenta; lo que le falta se queda abajo de «Guardar gasto» hasta tenerlo ----
@@ -548,7 +543,7 @@ window.MiBuy = function MiBuy(H) {
         if (B.page === 'todo') return todoView();
         if (B.page === 'hist') return histView();
         if (B.page === 'mv') return mvView();
-        if (B.page === 'cat' || B.page === 'prod' || B.page === 'net') return X.view(B.page);
+        if (B.page === 'wiz') return X.view('wiz');
         if (B.page === 'list') return listView();
         return homeView();
     }
@@ -642,7 +637,7 @@ window.MiBuy = function MiBuy(H) {
     // «Comprar ya»: se va directo a anotar la compra (comprobantes y total); queda como gasto
     function startBuy(o) {
         release(); if (SH) SH.close();
-        Object.assign(B, { wantId: 0, wantName: o.name, wantCategory: o.category, wantAmount: o.cents, netId: '', netMerchant: '', netNeed: o.need || '', docs: {}, review: null, form: null, error: '', reading: '', from: 'list' });
+        Object.assign(B, { fromWiz: !!o.fromWiz, wantId: 0, wantName: o.name, wantCategory: o.category, wantAmount: o.cents, netId: '', netMerchant: o.fromWiz ? o.store || '' : '', netNeed: o.need || '', docs: {}, review: null, form: null, error: '', reading: '', from: 'list' });
         B.page = 'docs'; paint(); window.scrollTo(0, 0);
     }
     function buyNow() {
@@ -651,14 +646,34 @@ window.MiBuy = function MiBuy(H) {
         if (f.amount.trim() && F().parseAmount(f.amount) === null) { f.error = T('e_AMOUNT'); refreshForm(); return; }
         startBuy({ name: f.name.trim(), category: f.category, cents: formAmount(f), need: f.need });
     }
-    // desde el buscador, con un toque: lo escrito se va al carrito (para este mes)
-    async function quickCart(name, category) {
-        if (B.quick || !name) return; B.quick = true; release();
+    // «Guardar en Posibles compras»: lo de un aliado va a su pedido; lo demás, a la lista
+    async function saveWiz() {
+        if (B.quick) return; release();
+        const d = X.saveData(); if (!d) { paint(); return; }
+        if (d.ally) { if (SH) SH.put(d.ally.linkId, d.ally.productId, d.ally.qty); X.done(); H.toast(T('fd_saved')); showCart(); paint(); window.scrollTo(0, 0); return; }
+        B.quick = true;
         try {
-            const out = await H.api('POST', '/fin/buy/wants', { uid: F().newUid(), name, amount: '', due: dueFor('month'), category, need: '' });
-            if (B.data) B.data.wants = B.data.wants.filter((w) => w.id !== out.want.id).concat(out.want);
-            B.quick = false; B.stale = true; H.toast(T('by_added')); H.render(); load(true);
-        } catch (e) { B.quick = false; if (H.fail(e, true)) return; H.toast(H.errText(e)); }
+            const out = await H.api('POST', '/fin/buy/wants', d.body);
+            B.quick = false; if (B.data) B.data.wants = B.data.wants.filter((w) => w.id !== out.want.id).concat(out.want);
+            X.done(); B.stale = true; H.toast(T('fd_saved')); showCart(); paint(); window.scrollTo(0, 0); load(true);
+        } catch (e) { B.quick = false; if (H.fail(e, true)) return; X.fail(H.errText(e)); paint(); }
+    }
+    // no cabe: desde el paso 3 se puede convertir en meta de ahorro
+    async function wizGoal() {
+        const d = X.goalData(); if (!d || B.quick) return; release(); B.quick = true;
+        try {
+            await H.api('POST', '/fin/goals', { name: Array.from(d.name).slice(0, 40).join(''), target: F().normAmount(d.amount) });
+            B.quick = false; X.done(); F().touched(); H.toast(T('by_goal_made')); B.page = 'home'; B.base = 'home'; paint(); window.scrollTo(0, 0); load(true);
+        } catch (e) { B.quick = false; if (H.fail(e, true)) return; X.fail(H.errText(e)); paint(); }
+    }
+    // la barra de Compras: categorías, posibles compras, historial y facturas
+    function openTab(v) {
+        release();
+        if (v === 'cart') { showCart(); paint(); return; }
+        if (SH) SH.close();
+        if (v === 'hist') Object.assign(B, { histFrom: 'list', from: 'list', hist: { months: 6, filter: 'all', q: '', month: '', shown: 30 }, page: 'hist' });
+        else B.page = v === 'docs' ? 'list' : 'home';
+        B.base = 'home'; B.error = ''; paint(); if (B.stale) load();
     }
     // lo que no cabe este mes, como meta de ahorro (Mi perfil › Metas)
     async function makeGoal() {
@@ -673,7 +688,7 @@ window.MiBuy = function MiBuy(H) {
     // «necesario o gusto»: en lo que escribe, en su lista o en un gasto ya hecho
     async function setNeed(value) {
         if (B.page === 'form' && B.form) { B.form.need = value; refreshForm(); return; }
-        if (B.page === 'prod' || B.page === 'net') { X.setNeed(B.page, value); paint(); return; }
+        if (B.page === 'wiz') { X.setNeed(value); paint(); return; }
         if (B.page === 'item') {
             const w = want(); if (!w || w.need === value) return;
             try { const out = await H.api('PUT', `/fin/buy/wants/${w.id}`, { uid: w.uid, name: w.name, amount: w.amountCents === null ? '' : F().normAmount(F().shortAmount(w.amountCents)), due: w.due, category: w.category, need: value }); B.data.wants = B.data.wants.map((x) => (x.id === out.want.id ? out.want : x)); } catch (e) { if (H.fail(e)) return; }
@@ -765,43 +780,48 @@ window.MiBuy = function MiBuy(H) {
         const toPage = (page) => { const a = document.activeElement; if (a && a.blur) a.blur(); if (SH) SH.close(); B.page = page; paint(); top(); }; // sin soltar la caja donde se escribe no se cambiaría de pantalla
         if (act === 'buy-back') {
             if (SH && SH.tab() === 'cart') { SH.close(); paint(); top(); return; }
-            if (B.page === 'cat' || B.page === 'list') { B.base = 'home'; toPage('home'); return; }
-            if (B.page === 'prod' || B.page === 'net') { toPage(X.ret()); return; }
+            if (B.page === 'list') { B.base = 'home'; toPage('home'); return; }
+            if (B.page === 'wiz') { release(); if (X.back()) { paint(); top(); } else { B.base = 'home'; toPage('home'); } return; }
+            if (B.page === 'docs' && B.fromWiz) { Object.assign(B, { docs: {}, error: '', reading: '', fromWiz: false }); B.run += 1; toPage('wiz'); return; }
             if (B.page === 'item' && B.base !== 'cart') B.base = 'list';
             if (B.page === 'docs' && B.netId) { goBase(); if (SH) { SH.openCart(); paint(); } return; }
         }
         switch (act) {
-            case 'buy-f-list': case 'buy-open-cart': if (!onScreen()) F().goSec('buy'); release(); showCart(); paint(); top(); break;
-            case 'buy-f-docs': B.base = 'home'; toPage('list'); break;
+            case 'buy-open-cart': if (!onScreen()) F().goSec('buy'); release(); showCart(); paint(); top(); break;
             case 'buy-to-cart': break; // lo manda el formulario
             case 'buy-now': buyNow(); break;
-            case 'buy-f-cart': quickCart(el.dataset.q || '', X.guess(el.dataset.q || '', B.page)); break;
-            case 'buy-f-buy': startBuy({ name: el.dataset.q || '', category: X.guess(el.dataset.q || '', B.page), cents: null }); break;
-            case 'buy-f-cat': X.openCat(v); B.base = 'home'; toPage('cat'); break;
-            case 'buy-f-sub': X.sub(v); paint(); break;
+            case 'buy-f-tab': openTab(v); break;
+            case 'buy-f-new': X.start(''); B.base = 'home'; toPage('wiz'); break;
+            case 'buy-f-cat': X.start(v); B.base = 'home'; toPage('wiz'); break;
+            case 'buy-f-next': release(); X.next(); paint(); top(); break;
+            case 'buy-f-catopen': release(); X.catOpen(); paint(); break;
+            case 'buy-f-again': X.again(el.dataset.q || ''); paint(); break;
+            case 'buy-f-photo': release(); X.pickPhoto(true, showPhoto); break;
+            case 'buy-f-image': release(); X.pickPhoto(false, showPhoto); break;
+            case 'buy-f-photo-clear': X.clearPhoto(); paint(); break;
+            case 'buy-f-link': release(); X.openLink(); paint(); pasteLink(); break;
+            case 'buy-f-paste': pasteLink(); break;
+            case 'buy-f-nolink': release(); X.noLink(); paint(); break;
+            case 'buy-f-allies': release(); X.browse(); paint(); top(); break;
             case 'buy-f-src': X.src(v); paint(); break;
-            case 'buy-f-clear': X.clear(); paint(); { const i = document.getElementById('mi-find-q'); if (i) i.focus(); } break;
-            case 'buy-f-open': X.openProd(id, Number(v), B.page, false); toPage('prod'); break;
-            case 'buy-f-now':
-                if (B.page !== 'prod') { X.openProd(id, Number(v), B.page, true); toPage('prod'); break; }
-                X.now(); paint(); { const b = document.querySelector('.fd-direct'); if (b) b.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } break;
+            case 'buy-f-pick': release(); X.pick(id, Number(v)); paint(); top(); break;
+            case 'buy-f-web': X.seen(v); setTimeout(paint, 400); break; // primero se abre la tienda; luego se marca
+            case 'buy-f-own': X.own(); paint(); { const i = document.getElementById('mi-find-store'); if (i) i.focus(); } break;
+            case 'buy-f-when': release(); X.when(v); paint(); break;
             case 'buy-f-qminus': X.qty(-1); paint(); break;
             case 'buy-f-qplus': X.qty(1); paint(); break;
-            case 'buy-f-add': { const d = X.prod(); if (!d || !SH) break; SH.put(d.linkId, d.productId, d.qty); H.toast(T('fd_added')); toPage(X.ret()); break; }
-            case 'buy-f-web': X.seen(v); break; // el enlace se abre solo; no se vuelve a pintar para no estorbarle
-            case 'buy-f-price': X.openNet(B.page); toPage('net'); break;
-            case 'buy-f-photo': X.pickPhoto(showPhoto); break;
-            case 'buy-f-photo-clear': X.clearPhoto(); H.render(); break;
-            case 'buy-f-photo-add': X.openNet(B.page); toPage('net'); break;
-            case 'buy-f-again': X.again(el.dataset.q || ''); H.render(); top(); break;
-            case 'buy-f-link': X.openNet(B.page); toPage('net'); pasteLink(); break;
-            case 'buy-f-paste': pasteLink(); break;
+            case 'buy-f-save': saveWiz(); break;
+            case 'buy-f-now': {
+                release(); const d = X.buyData(); if (!d) { paint(); break; }
+                if (d.ally) { paint(); const b = document.querySelector('.fd-direct'); if (b) b.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); break; }
+                startBuy({ ...d, fromWiz: true }); break;
+            }
             case 'buy-f-del': X.removeNet(v); paint(); break;
             case 'buy-f-got': {
                 const item = X.bought(v); if (!item) { paint(); break; }
                 if (SH) SH.close();
                 Object.assign(B, { wantId: 0, wantName: item.name, wantCategory: item.category, wantAmount: item.priceCents, netId: v ? item.id : '', netMerchant: item.store, netNeed: item.need, docs: {}, review: null, error: '', from: 'list' });
-                B.page = 'docs'; paint(); top(); break;
+                B.fromWiz = false; B.page = 'docs'; paint(); top(); break;
             }
             case 'buy-open': F().open({ sec: 'buy' }); break; // desde la campana
             case 'buy-todo-open': if (!onScreen()) F().goSec('buy'); if (SH) SH.close(); openTodo(id); break; // desde «Anotar»
@@ -823,7 +843,7 @@ window.MiBuy = function MiBuy(H) {
             case 'buy-edit': { const w = want(); if (!w) break; B.form = { id: w.id, uid: w.uid, name: w.name, amount: w.amountCents === null ? '' : F().shortAmount(w.amountCents), when: whenOf(w.due), whenWas: whenOf(w.due), category: w.category, need: w.need, picked: true, due: w.due, keepDue: true, error: '', busy: false }; B.offersOpen = false; B.page = 'form'; paint(); window.scrollTo(0, 0); break; }
             case 'buy-sugg': { const e = A.hist().find((x) => x.id === id); if (!e || !B.form) break; Object.assign(B.form, { name: e.name, amount: F().shortAmount(e.amountCents), category: e.category, need: e.need, picked: true }); H.render(); break; }
             case 'buy-offers': B.offersOpen = !B.offersOpen; refreshForm(); break;
-            case 'buy-goal': makeGoal(); break;
+            case 'buy-goal': if (B.page === 'wiz') wizGoal(); else makeGoal(); break;
             case 'buy-need': setNeed(v); break;
             case 'buy-hist': { const q = el.dataset.q || ''; B.histFrom = B.page === 'form' ? 'hist-form' : 'list'; B.from = B.histFrom; B.hist = { months: q ? 12 : 6, filter: 'all', q, month: '', shown: 30 }; B.page = 'hist'; paint(); window.scrollTo(0, 0); if (B.stale) load(); break; }
             case 'buy-hfilter': Object.assign(B.hist, { filter: v, month: '', shown: 30 }); paint(); break;
@@ -833,11 +853,11 @@ window.MiBuy = function MiBuy(H) {
             case 'buy-hmore': B.hist.shown += 30; paint(); break;
             case 'buy-mv': { const e = A.hist().find((x) => x.id === id); if (!e) break; B.from = B.page === 'hist' ? 'hist' : 'list'; B.error = ''; if (e.bought) openBuy(id); else { B.mvId = id; B.page = 'mv'; paint(); window.scrollTo(0, 0); } break; }
             case 'buy-docs-toggle': B.docsOpen = !B.docsOpen; paint(); break;
-            case 'buy-cat': if (B.page === 'net') { X.setCategory(v); paint(); } else if (B.page === 'form' && B.form) { B.form.category = v; B.form.picked = true; refreshForm(); } else if (B.review) { B.review.category = v; paint(); } break;
+            case 'buy-cat': if (B.page === 'wiz') { release(); X.setCategory(v); paint(); } else if (B.page === 'form' && B.form) { B.form.category = v; B.form.picked = true; refreshForm(); } else if (B.review) { B.review.category = v; paint(); } break;
             case 'buy-acc': if (B.review) { B.review.account = v; paint(); } break;
             case 'buy-del-ask': { const w = want(); if (w) { S.modal = { type: 'buy-del', name: w.name }; H.render(); } break; }
             case 'buy-del-do': S.modal = null; try { await H.api('DELETE', `/fin/buy/wants/${B.wantId}`); if (B.data) B.data.wants = B.data.wants.filter((w) => w.id !== B.wantId); H.toast(T('by_removed')); F().touched(); goBase(); } catch (e) { if (H.fail(e)) return; H.render(); } break;
-            case 'buy-bought': { const w = want(); if (!w) break; B.netId = ''; B.netMerchant = ''; B.netNeed = ''; B.wantName = w.name; B.wantCategory = w.category; B.wantAmount = w.amountCents; B.docs = {}; B.error = ''; B.page = 'docs'; paint(); window.scrollTo(0, 0); break; }
+            case 'buy-bought': { const w = want(); if (!w) break; B.fromWiz = false; B.netId = ''; B.netMerchant = w.store || ''; B.netNeed = ''; B.wantName = w.name; B.wantCategory = w.category; B.wantAmount = w.amountCents; B.docs = {}; B.error = ''; B.page = 'docs'; paint(); window.scrollTo(0, 0); break; }
             case 'buy-doc-pick': pickFile(v, (d) => { if (B.page !== 'docs') return; B.docs[v] = d; B.error = ''; paint(); }); break;
             case 'buy-doc-clear': delete B.docs[v]; paint(); break;
             case 'buy-read': readDocs(); break;
@@ -853,40 +873,30 @@ window.MiBuy = function MiBuy(H) {
             default: break;
         }
     }
-    // la foto va cambiando (leyendo → código): el buscador y lo de abajo se ponen al día; sin código, se deja listo para escribir qué es
-    function showPhoto(write) {
-        if (!onScreen() || S.modal || !['home', 'cat'].includes(B.page)) return;
+    // la foto va cambiando (leyendo → código): se repinta el paso y, si estaba escribiendo, se regresa el cursor a su caja
+    function showPhoto() {
+        if (!onScreen() || S.modal || B.page !== 'wiz') return;
+        const a = document.activeElement; const id = a && a.id && a.id.startsWith('mi-find-') ? a.id : '';
         H.render();
-        const box = document.getElementById('mi-find-q'); if (box && box.value !== X.q()) box.value = X.q();
-        if (write && box) box.focus();
+        const box = id ? document.getElementById(id) : null; if (box) { box.focus(); try { box.setSelectionRange(box.value.length, box.value.length); } catch { /* cajas sin cursor */ } }
     }
     // se llama dentro del toque: el teléfono solo deja leer lo copiado así
     function pasteLink() {
         X.paste().then((r) => {
-            if (B.page !== 'net') return;
+            if (B.page !== 'wiz') return;
             if (r !== 'ok') { H.toast(T(r === 'none' ? 'fd_paste_none' : 'fd_paste_no')); const i = document.getElementById('mi-find-url'); if (i && r === 'no') i.focus(); return; }
             H.render();
         });
     }
-    async function listFromNet() {
-        const el = document.activeElement; if (el && el.blur) el.blur();
-        const body = X.listBody(); if (!body) { paint(); return; }
-        try {
-            const out = await H.api('POST', '/fin/buy/wants', body);
-            if (B.data) B.data.wants = B.data.wants.filter((w) => w.id !== out.want.id).concat(out.want);
-            X.listed(body); B.stale = true; H.toast(T('by_added')); showCart(); H.render(); window.scrollTo(0, 0); load(true);
-        } catch (e) { if (H.fail(e, true)) return; X.netError(H.errText(e)); H.render(); }
-    }
     function submit(form) {
         if (form.id === 'mi-buy-form') submitForm(); else if (form.id === 'mi-buy-review') submitBuy(); else if (form.id === 'mi-buy-todo-form') saveTodo(); else if (SH && form.id === 'mi-buy-shop-recv') SH.save();
-        else if (form.id === 'mi-buy-find-go') { const el = document.activeElement; if (el && el.blur) el.blur(); } // «buscar» en el teclado: solo lo cierra
-        else if (form.id === 'mi-buy-find-net') listFromNet(); // «Al carrito»
+        else if (form.id === 'mi-buy-wiz') { release(); X.next(); paint(); window.scrollTo(0, 0); } // «siguiente» en el teclado
     }
     // al escribir solo se guarda el dato (sin repintar, así no se pierde el cursor)
     function input(event) {
         const el = event.target; const bf = el.dataset && el.dataset.bf; if (!bf) return false;
         if (SH && (bf === 'sq' || bf === 'spaid' || bf === 'saddr' || bf === 'sclear')) { SH.input(el); return true; }
-        if (bf === 'fq' || bf.startsWith('fn_')) { X.input(el, B.page); return true; }
+        if (bf.startsWith('fw_')) { X.input(el); return true; }
         if (bf.startsWith('td_')) {
             const t = B.tk; if (!t || !t.form) return true;
             if (bf === 'td_last4') el.value = el.value.replace(/\D+/g, '').slice(0, 4);

@@ -143,3 +143,56 @@ button.fd-main { cursor: pointer; }
 .fd-got { justify-self: center; width: auto; }
 .fd-ph-acts .fc-link { width: auto; }
 .fd-netpic { flex: 0 0 auto; width: 2.6rem; height: 2.6rem; border-radius: 9px; object-fit: cover; }
+
+/* Compras por pasos (Daniel, 2026-12-28): la barra bajo el presupuesto, el botón flotante y los tres pasos */
+.fd-tabs button { position: relative; }
+.fd-tabs button.warn:not([aria-pressed="true"]) { color: var(--mi-warn); }
+.fd-tabs em { position: absolute; top: .1rem; left: calc(50% + .3rem); display: grid; place-items: center; min-width: .95rem; height: .95rem; padding: 0 .2rem; border: 1px solid var(--mi-line); border-radius: 99px; background: var(--mi-card); color: var(--mi-text); font-size: .62rem; font-style: normal; font-weight: 800; line-height: 1; }
+.fd-tabs u.fd-dot { position: absolute; top: .45rem; right: calc(50% + .45rem); color: var(--mi-primary); text-decoration: none; }
+.fd-fabroom { height: 3rem; }
+.fd-fab { position: fixed; z-index: 5; right: max(1rem, calc(50% - 15rem)); bottom: calc(4.9rem + env(safe-area-inset-bottom)); display: inline-flex; align-items: center; gap: .4rem; min-height: 3rem; padding: 0 1.15rem 0 .95rem; border: 0; border-radius: 99px; background: var(--mi-primary); color: var(--mi-ink); font: inherit; font-size: .95rem; font-weight: 800; white-space: nowrap; box-shadow: 0 .45rem 1.1rem rgba(0, 0, 0, .28); cursor: pointer; }
+.fd-fab svg { width: 1.15rem; height: 1.15rem; }
+.fd-steps { display: flex; gap: .4rem; margin: -.3rem 0 0; padding: 0; list-style: none; }
+.fd-steps li { flex: 1 1 0; min-width: 0; padding-top: .35rem; border-top: 4px solid var(--mi-line); border-radius: 2px; color: var(--mi-muted); font-size: .76rem; font-weight: 800; white-space: nowrap; }
+.fd-steps li.on { border-color: var(--fin-on); color: var(--fin-on); }
+.fd-steps li.done { border-color: var(--fin-on); }
+.fd-center { justify-self: center; width: auto; text-align: center; }
+.fd-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+.fd-three button { display: grid; justify-items: center; gap: .25rem; min-width: 0; padding: .65rem .25rem; border: 1px solid var(--mi-line); border-radius: 14px; background: var(--mi-card); color: var(--mi-text); font: inherit; font-size: .78rem; font-weight: 800; cursor: pointer; }
+.fd-three svg { width: 1.25rem; height: 1.25rem; color: var(--fin-on); }
+.fd-rows { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; margin: 0; padding-block: .1rem; }
+.fd-row { display: flex; align-items: center; justify-content: space-between; gap: .7rem; min-width: 0; min-height: 3.1rem; border-top: 1px solid var(--mi-line); }
+.fd-row:first-child, .by-photo + .fd-row { border-top: 0; }
+.fd-row > span:first-child, .fd-row > label { flex: 0 0 auto; color: var(--mi-muted); font-size: .84rem; font-weight: 700; }
+.fd-val { display: flex; align-items: center; justify-content: flex-end; gap: .5rem; flex: 1 1 auto; min-width: 0; text-align: right; }
+.fd-val b { min-width: 0; overflow-wrap: anywhere; }
+.fd-val input { width: 100%; min-width: 0; min-height: 2.4rem; margin: 0; padding: .3rem .6rem; border: 1px solid var(--mi-line); border-radius: 10px; background: var(--mi-bg); color: var(--mi-text); font: inherit; font-size: 1rem; font-weight: 700; text-align: right; }
+.fd-val .fc-link { flex: 0 0 auto; width: auto; }
+.fd-catline { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: .25rem .5rem; min-width: 0; }
+.fd-catline .fc-link { width: auto; }
+.fd-rows > .fin-chiprow { padding-bottom: .6rem; }
+.fd-row.col { display: grid; grid-template-columns: minmax(0, 1fr); gap: .4rem; padding: .6rem 0; }
+.fd-store { display: flex; align-items: center; gap: .7rem; width: 100%; min-width: 0; padding: .65rem .75rem; border: 1px solid var(--mi-line); border-radius: 15px; background: var(--mi-card); color: var(--mi-text); font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+.fd-store.on { border-color: var(--fin-on); box-shadow: inset 0 0 0 1px var(--fin-on); background: color-mix(in srgb, var(--mi-primary) 9%, var(--mi-card)); }
+.fd-store > i { display: grid; place-items: center; flex: 0 0 auto; width: 2.4rem; height: 2.4rem; border-radius: 12px; background: var(--mi-soft); color: var(--fin-on); font-style: normal; font-weight: 800; }
+.fd-store > span { display: grid; flex: 1 1 auto; min-width: 0; }
+.fd-store > span b, .fd-store > span small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fd-store > span small { color: var(--mi-muted); font-size: .78rem; font-weight: 700; }
+.fd-store > em { display: grid; justify-items: end; flex: 0 0 auto; font-style: normal; font-weight: 800; font-variant-numeric: tabular-nums; }
+.fd-wfit { display: grid; grid-template-columns: minmax(0, 1fr); gap: .6rem; }
+.fd-wfit:empty { display: none; }
+.fd-mline { margin: 0; color: var(--mi-muted); font-size: .82rem; font-weight: 700; }
+/* la validación antes de comprar */
+.fd-check { display: flex; align-items: center; gap: .8rem; min-width: 0; margin: 0; padding: .8rem .9rem; border: 2px solid var(--fd-c, var(--mi-line)); border-radius: 16px; background: color-mix(in srgb, var(--fd-c, var(--mi-muted)) 10%, var(--mi-card)); }
+.fd-check.ok { --fd-c: var(--mi-ok); }
+.fd-check.bad { --fd-c: var(--mi-warn); }
+.fd-check > i { display: grid; place-items: center; flex: 0 0 auto; width: 2.4rem; height: 2.4rem; border-radius: 99px; background: var(--fd-c); color: var(--mi-card); font-style: normal; font-size: 1.15rem; font-weight: 800; }
+.fd-check > div { display: grid; min-width: 0; }
+.fd-check span { font-size: .84rem; font-weight: 800; }
+.fd-check b { color: var(--fd-c); font-size: 1.7rem; line-height: 1.15; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.fd-check small { color: var(--mi-muted); font-size: .78rem; font-weight: 700; }
+.fd-check.none { border-style: dashed; color: var(--mi-muted); font-size: .84rem; font-weight: 700; }
+.fd-keep { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; }
+.fd-keep svg { width: 1.15rem; height: 1.15rem; flex: 0 0 auto; }
+.fd-three button:focus-visible, .fd-store:focus-visible, .fd-fab:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+.fd-photo .fc-link { justify-self: start; width: auto; }

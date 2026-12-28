@@ -13,6 +13,7 @@ const ec = require('./endCustomers');
 const ticket = require('./endTicket');
 
 const NAME_MAX = 80;
+const STORE_MAX = 40;
 const RECENT_DAYS = 90;
 const READ_KINDS = ['ticket_buy', 'ticket_pay', 'pdf', 'xml'];
 const DUE_AHEAD_DAYS = 800;
@@ -41,7 +42,10 @@ module.exports = function registerEndFinanceBuyRoutes(app, { fin, read, gate, mi
         if (!ef.EXPENSE_CATEGORIES.includes(b.category)) return { code: 'CATEGORY' };
         const url = linkOf(b.url); if (url === null) return { code: 'LINK' };
         const photo = photoOf(b.photo); if (photo === null) return { code: 'DOC_BAD' };
-        return { fields: { name, amountCents, due, category: b.category, need: ef.NEEDS.includes(b.need) ? b.need : '', url, photo } };
+        // dónde piensa comprarlo: puede ir vacío y nunca un número de tarjeta. undefined = no se mandó (se deja como estaba)
+        const store = b.store === undefined ? undefined : textOf(b.store, STORE_MAX);
+        if (store === null) return { code: typeof b.store === 'string' && ef.looksLikeCardNumber(b.store) ? 'CARD_NUMBER' : 'MERCHANT' };
+        return { fields: { name, amountCents, due, category: b.category, need: ef.NEEDS.includes(b.need) ? b.need : '', url, photo, store } };
     }
     // el enlace: solo http/https, sin usuario ni contraseña. undefined = no se mandó (se deja como estaba); null = no sirve
     function linkOf(v) {
