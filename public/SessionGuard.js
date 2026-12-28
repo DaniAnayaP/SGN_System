@@ -481,7 +481,7 @@
         const replaced = body && body.code === 'SESSION_REPLACED';
         const by = replaced && body.by ? body.by : null;
         const isApp = !!(by && by.kind === 'app') || isNative();
-        const goLogin = () => { window.location.replace('Login.html'); };
+        const goLogin = () => { window.Capacitor?.Plugins?.SgnWidget?.clear().catch(() => {}); window.location.replace('Login.html'); };
         showDialog((dlg) => {
             const draw = () => {
                 dlg.textContent = '';

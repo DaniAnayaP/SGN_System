@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_checador_title">My time clock</string>
+    <string name="widget_checador_name">My time clock</string>
+    <string name="widget_checador_small_name">My time clock (small)</string>
+    <string name="widget_checador_desc">Your shift today and the next step.</string>
+    <string name="widget_sign_in">Tap to sign in to SGN</string>
+</resources>

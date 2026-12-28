@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_checador_title">Mi checador</string>
+    <string name="widget_checador_name">Mi checador</string>
+    <string name="widget_checador_small_name">Mi checador (chico)</string>
+    <string name="widget_checador_desc">Tu jornada de hoy y el paso que sigue.</string>
+    <string name="widget_sign_in">Toca para entrar a SGN</string>
+</resources>

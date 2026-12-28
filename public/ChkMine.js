@@ -196,7 +196,7 @@ function mount(root0, ad) {
     // ---------- cargas ----------
     async function loadState() {
         const r = await call('GET', `/state?tz=${tzNow()}&lang=${L()}`);
-        if (r.status === 200) { S.st = r.json; S.closed = ''; saveSt(); if (S.st.canUndoId && !S.undoUntil) S.undoUntil = Date.now() + 30000; } else if (!setClosed(r)) {
+        if (r.status === 200) { S.st = { ...r.json, seenAt: Date.now() }; S.closed = ''; saveSt(); if (S.st.canUndoId && !S.undoUntil) S.undoUntil = Date.now() + 30000; } else if (!setClosed(r)) {
             const old = r.net && !S.st ? readSt() : null; // sin señal al abrir: se ofrece lo último que se vio (la checada se guarda en el celular y se manda sola)
             if (old) { S.st = { ...old, canUndoId: 0 }; S.notice = { kind: 'warn', text: T('offlineOld') }; } else S.notice = { kind: 'bad', text: r.net ? T('errNet') : errText(r) };
         }
@@ -285,7 +285,7 @@ function mount(root0, ad) {
         const shift = body.kind === 'in' && !st.open ? { shiftTarget: st.targetMin || 0, shiftLeftMin: (st.targetMin || 0) - (st.workedMin || 0) } : { shiftTarget: st.shiftTarget || 0, shiftLeftMin: (st.shiftLeftMin || 0) - ran };
         // la «Entrada» sin señal abre la jornada de HOY: lo trabajado en la de anoche no se arrastra
         const fresh = body.kind === 'in' && !st.open ? { shiftDate: localDate(), today: localDate(), ...(st.shiftDate && st.shiftDate !== localDate() ? { workedMin: 0, extraMin: 0, lateMin: 0, punches: [], mealMarked: false, shiftEndAt: '' } : {}) } : {};
-        S.st = { ...st, ...shift, ...fresh, ...(body.kind === 'break_start' && body.meal ? { mealMarked: true } : {}), seenAt: now, onMeal: body.kind === 'break_start' && !!body.meal, open: body.kind === 'in' || body.kind === 'break_end' ? true : body.kind === 'out' ? false : st.open, onBreak: body.kind === 'break_start' ? true : body.kind === 'break_end' || body.kind === 'out' ? false : st.onBreak, canUndoId: 0, last: { kind: body.kind, meal: !!body.meal, time, inside: null, geoState: body.geo ? 'ok' : 'declined' } };
+        S.st = { ...st, ...shift, workedMin: (st.workedMin || 0) + ran, ...fresh, ...(body.kind === 'break_start' && body.meal ? { mealMarked: true } : {}), seenAt: now, since: body.kind === 'out' ? '' : body.at, onMeal: body.kind === 'break_start' && !!body.meal, open: body.kind === 'in' || body.kind === 'break_end' ? true : body.kind === 'out' ? false : st.open, onBreak: body.kind === 'break_start' ? true : body.kind === 'break_end' || body.kind === 'out' ? false : st.onBreak, canUndoId: 0, last: { kind: body.kind, meal: !!body.meal, time, inside: null, geoState: body.geo ? 'ok' : 'declined' } };
         S.notice = { kind: 'ok', text: T('savedOffline') };
         saveSt();
     }
@@ -295,7 +295,7 @@ function mount(root0, ad) {
         patchLocal(body);
     }
     function afterPunch(j, face) {
-        if (j.state) S.st = { ...j.state, consent: S.st.consent, rules: j.state.rules || S.st.rules, abilities: j.state.abilities || S.st.abilities, extras: S.st.extras };
+        if (j.state) S.st = { ...j.state, seenAt: Date.now(), consent: S.st.consent, rules: j.state.rules || S.st.rules, abilities: j.state.abilities || S.st.abilities, extras: S.st.extras };
         if (j.ignored) return;
         const p = j.punch; S.undoUntil = j.state && j.state.canUndoId ? Date.now() + 30000 : 0;
         const where = p.inside === true ? T('placeIn') : p.inside === false ? T('placeOut') : T('placeNo');

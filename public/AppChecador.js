@@ -55,6 +55,7 @@ function render() {
     if (!ctl) {
         ctl = window.ChkMine.mount(host, {
             lang, scope, toast: (m) => showToast(m), api: async (method, sub, body) => { try { return await call(method, sub, body); } catch { return { status: 0, json: {}, net: true }; } }, punch, extra,
+            changed: (st) => { if (window.SgnWidget) window.SgnWidget.state(st); },
         });
     } else {
         ctl.attach(host);

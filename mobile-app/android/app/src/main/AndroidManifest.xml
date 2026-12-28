@@ -33,6 +33,31 @@
             android:name=".CallActionReceiver"
             android:exported="false" />
 
+        <!-- Widget de «Mi checador» en la pantalla de inicio (mediano 4×2 y chico 2×2): solo muestra y abre; no checa solo -->
+        <receiver
+            android:name=".SgnWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_checador_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_checador_info" />
+        </receiver>
+
+        <receiver
+            android:name=".SgnWidgetSmallProvider"
+            android:exported="false"
+            android:label="@string/widget_checador_small_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_checador_small_info" />
+        </receiver>
+
         <activity
             android:name=".IncomingCallActivity"
             android:exported="false"

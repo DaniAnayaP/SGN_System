@@ -277,6 +277,7 @@ loginForm?.addEventListener('submit', async (event) => {
         // already does for its own two login paths.
         let nextPage = '/Inicio-en.html';
         if (window.Capacitor?.isNativePlatform?.()) {
+            window.Capacitor.Plugins?.SgnWidget?.clear().catch(() => {}); // puede ser otra persona: el widget se vuelve a llenar en Inicio
             try {
                 const meRes = await fetch(apiUrl('/api/me'), { credentials: 'include' });
                 const meData = meRes.ok ? await meRes.json() : null;

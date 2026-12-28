@@ -557,6 +557,7 @@ document.getElementById('home-menu-logout').addEventListener('click', async () =
         // leave that flag around to let the lock screen wave someone back
         // in the next time the app opens with no signal.
         localStorage.removeItem('sgnHadSession');
+        if (window.SgnWidget) window.SgnWidget.clear(); // el widget deja de enseñar la jornada de esta persona
         localStorage.removeItem(APP_SCREEN_CACHE_KEY); // lo que la compañía dejó puesto para esta persona (idioma, estilo, vista) no pasa a la siguiente cuenta de este celular
         if (window.SgnOfflineSync && window.SgnOfflineSync.forgetOwner) window.SgnOfflineSync.forgetOwner(); // su cola NO se borra: queda aislada por dueño
         // lo que el Verificador (AppVerificador.js) guardó de esta persona en el celular (los últimos artículos consultados y su lista de códigos) se va con su sesión
@@ -2104,8 +2105,15 @@ async function loadNotificationsBadge() {
     const total = unseenAlertas + unseenAvisos + (notificationsData.autorizar || []).length + pendientes.length + supportTabPending;
     notificationsBadgeEl.hidden = total <= 0;
     notificationsBadgeEl.textContent = total > 99 ? '99+' : String(total);
+    if (window.SgnWidget) window.SgnWidget.avisos(total); // la campana del widget: el mismo número
 }
 document.addEventListener('sgn:offline-queue-changed', loadNotificationsBadge);
+
+// Widget de «Mi checador» (solo en el APK): si se llegó tocándolo, pasa a esa pantalla; si no, le deja el turno de hoy
+if (window.SgnWidget) {
+    window.SgnWidget.home();
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') window.SgnWidget.refresh(); });
+}
 
 function openNotificationsSheet() {
     const scrim = document.createElement('div');

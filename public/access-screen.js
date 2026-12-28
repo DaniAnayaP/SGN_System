@@ -342,6 +342,7 @@ function waitForCapacitor(timeoutMs = 800, intervalMs = 50) {
             }
             sessionStorage.setItem('applyLoginDefaults', '1');
             localStorage.setItem(HAD_SESSION_KEY, '1');
+            Capacitor.Plugins?.SgnWidget?.clear().catch(() => {}); // puede ser otra persona: el widget se vuelve a llenar en Inicio
             window.location.href = await resolveHomeScreen();
         } catch {
             showPwError(t('login.genericError', 'Something went wrong. Please try again.'));

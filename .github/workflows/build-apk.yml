@@ -47,6 +47,8 @@ on:
       - 'public/SearchSyntax.js'
       - 'public/AssetSchedule.js'
       - 'public/vendor/three/**'
+      - 'public/ChkMine.js'
+      - 'public/Chk.css'
       - 'public/Calls.js'
       - 'public/Calls.css'
       - 'public/vendor/daily-js/**'
