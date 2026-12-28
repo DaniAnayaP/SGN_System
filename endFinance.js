@@ -187,6 +187,7 @@ const NEEDS = ['need', 'want'];
 const NEED_CATEGORIES = ['food', 'transport', 'home', 'health', 'education'];
 const needOf = (category, stored) => (!EXPENSE_CATEGORIES.includes(category) ? '' : NEEDS.includes(stored) ? stored : NEED_CATEGORIES.includes(category) ? 'need' : 'want');
 // «Mi reparto»: qué parte de lo que gana va a necesidades, gustos, ahorro e inversión o deudas (los cuatro suman 100); «income» es lo que gana al mes, opcional
+const SPLIT_NAME_MAX = 20;
 const SPLIT_DEFAULT = Object.freeze({ need: 50, want: 30, save: 10, invest: 10, incomeCents: null });
 // los repartos ya hechos que se ofrecen (50-30-10-10 y 50-30-20); cualquier otro es «La mía»
 const SPLIT_PRESETS = Object.freeze([{ need: 50, want: 30, save: 10, invest: 10 }, { need: 50, want: 30, save: 20, invest: 0 }]);
@@ -196,7 +197,22 @@ function readSplit(input) {
     if (!parts.every((n) => Number.isInteger(n) && n >= 0 && n <= 100) || parts.reduce((a, n) => a + n, 0) !== 100) return { code: 'SPLIT' };
     let incomeCents = null;
     if (b.income !== undefined && b.income !== null && String(b.income).trim() !== '') { incomeCents = parseAmount(b.income); if (incomeCents === null) return { code: 'AMOUNT' }; }
-    return { split: { need: b.need, want: b.want, save: b.save, invest: b.invest, incomeCents } };
+    const split = { need: b.need, want: b.want, save: b.save, invest: b.invest, incomeCents };
+    // los nombres que cada quien le pone a sus cuatro partes (vacío = el de siempre); si no vienen, se quedan como estaban
+    if (b.names !== undefined) {
+        if (!b.names || typeof b.names !== 'object' || Array.isArray(b.names)) return { code: 'SPLIT_NAME' };
+        const names = {};
+        for (const key of ['need', 'want', 'save', 'invest']) {
+            const raw = b.names[key] === undefined || b.names[key] === null ? '' : b.names[key];
+            if (typeof raw !== 'string') return { code: 'SPLIT_NAME' };
+            const text = oneLine(raw);
+            if (chars(text) > SPLIT_NAME_MAX) return { code: 'SPLIT_NAME' };
+            if (looksLikeCardNumber(raw)) return { code: 'CARD_NUMBER' };
+            names[key] = text;
+        }
+        split.names = names;
+    }
+    return { split };
 }
 
 // «Mi presupuesto» guarda todos los topes de una vez: { food: '2500', eating_out: null, … } → { list: [{ category, cents|null }] } o { code, category } (si uno está mal no se guarda ninguno)
@@ -262,6 +278,14 @@ function readCard(input, { partial = false } = {}) {
         if (partial && b[key] === undefined) continue;
         const n = monthDay(b[key]); if (!n) return { code };
         out[key] = n;
+    }
+    // «Lo que ya debes en esta tarjeta» (opcional): vacío o 0 = nada
+    if (b.owed !== undefined) {
+        const v = b.owed;
+        const zero = v === null || v === 0 || (typeof v === 'string' && /^0*([.,]0{0,2})?$/.test(v.trim()));
+        const cents = zero ? 0 : parseAmount(v);
+        if (cents === null) return { code: 'AMOUNT' };
+        out.owedCents = cents;
     }
     return { fields: out };
 }
@@ -353,7 +377,19 @@ function readItem(input, { partial = false } = {}) {
     }
     // ¿el dinero entró o salió de sus cuentas al registrarlo? Si no viene, no se toca
     if (b.move !== undefined) { if (!ITEM_MOVES.includes(b.move)) return { code: 'ACCOUNT' }; out.move = b.move; }
+    // «es de una venta» (me lo van a pagar) o «es mercancía que me fiaron»: al cobrar o pagar cuenta como venta o como costo
+    if (b.trade !== undefined) out.trade = b.trade === true || b.trade === 1;
     return { fields: out };
+}
+// «Mercancía que tengo»: lo que vale HOY lo que un negocio tiene para vender. 0 sí vale. → { fields } o { code }
+function readStock(input) {
+    const b = input && typeof input === 'object' ? input : {};
+    const book = readBookId(b.book);
+    if (book <= 0) return { code: 'BOOK' };
+    const zero = b.amount === 0 || (typeof b.amount === 'string' && /^0+([.,]0{1,2})?$/.test(b.amount.trim()));
+    const cents = zero ? 0 : parseAmount(b.amount);
+    if (cents === null) return { code: 'AMOUNT' };
+    return { fields: { book, cents } };
 }
 // «Con cuánto empiezo»: cuánto tiene HOY en efectivo y en débito. Vacío = esa cuenta no se toca; 0 sí vale. → { fields } o { code }
 function readStart(input) {
@@ -445,6 +481,6 @@ module.exports = {
     BOOK_KINDS, BOOK_NAME_MAX, MAX_BOOKS, BIZ_CLASS, BIZ_EXPENSE, BIZ_INCOME, MOVE_CATEGORIES, readBookId, readBookView, readBook, readTransfer,
     NEEDS, NEED_CATEGORIES, needOf, SPLIT_DEFAULT, SPLIT_PRESETS, readSplit, UID_RE, oneLine, chars, categoriesOf, looksLikeCardNumber, parseAmount, todayUtc, dateInRange, readMovement, readBudget, readBudgets, readRange, RANGE_MAX_DAYS, readGoal, readMonth,readMonthOrAll, readKindFilter, TREND_MIN, TREND_MAX, TREND_DEFAULT, readTrendMonths, readTrendTo, monthShift, trendMonths, parseReceipt, csvCell, centsText, buildCsv,
     MAX_CARDS, CARD_NAME_MAX, CARD_CATEGORIES, dayIn, shiftCut, nextCut, payOnAfter, cardCycle, readCard, readCardPay, readCardTotal,
-    START_CATEGORY, ITEM_OPEN, ITEM_MOVES, NOT_FLOW_CATEGORIES, FIXED_CATEGORIES, readStart,
+    START_CATEGORY, ITEM_OPEN, ITEM_MOVES, NOT_FLOW_CATEGORIES, FIXED_CATEGORIES, readStart, readStock, SPLIT_NAME_MAX,
     CSV_WORDS, ITEM_KINDS, ITEM_ROLES, ROLE_MOVEMENT, LINKED_EXPENSE, LINKED_INCOME, ITEM_NAME_MAX, ITEM_WHO_MAX, MAX_ITEMS, readItem, readItemEvent, buildItemsCsv,
 };

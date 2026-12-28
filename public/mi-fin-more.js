@@ -22,7 +22,7 @@ const TXT = {
         fpe_biz_empty: 'Anota las ventas y los gastos de tu negocio y aquí verás cuánto necesitas vender.',
         fpe_l_sales: 'Ventas', fpe_l_cost: 'Costo total', fpe_l_fixed: 'Gastos fijos', fpe_l_today: 'Hoy', fpe_x: 'Lo que vendes', fpe_aria: 'Gráfica: con ventas de {p} al mes lo vendido alcanza justo para los gastos. Gastos fijos {f}.',
         // mi reparto
-        frp_h: 'Mi reparto', frp_mine: 'La mía', frp_over_base: 'Sobre {v} al mes', frp_change: 'Cambiar', frp_need: 'Necesidades', frp_want: 'Gustos', frp_save: 'Ahorro', frp_save_all: 'Ahorro y deudas', frp_invest: 'Inversión o deudas',
+        frp_h: 'Mi reparto', frp_mine: 'La mía', fcd_owed_l: 'Lo que ya debes en ella (opcional)', fcd_owed_hint: 'Lo que debías antes de empezar a anotar. Si no debías nada, déjalo vacío.', fcd_owed_in: 'Incluye {v} que ya debías.', frp_over_base: 'Sobre {v} al mes', frp_change: 'Cambiar', frp_need: 'Necesidades', frp_want: 'Gustos', frp_save: 'Ahorro', frp_save_all: 'Ahorro y deudas', frp_invest: 'Inversión o deudas',
         frp_of: '{a} de {b}', frp_over: 'Te pasaste por {v}', frp_left: 'Te quedan {v}', frp_saving: 'Va quedando {v} de {b}', frp_saved: 'Ya apartaste tu ahorro: va quedando {v}', frp_noin: 'El ahorro se ve cuando anotes lo que te entró este mes.', frp_goal: 'Meta: {v}',
         frp_ask: 'Para repartir, dime cuánto ganas al mes.', frp_ask_go: 'Poner lo que gano',
         frp_wants_h: 'Por comprar', frp_yes: 'Sí alcanza', frp_wait: 'Mejor espera', frp_noprice: 'Sin precio', frp_list: 'Ver mi lista', frp_none: 'Tu lista está vacía.', frp_note: 'Cada quien pone sus porcentajes. Cuando compras con «Ya lo compré», pasa solo a tus movimientos.',
@@ -57,7 +57,7 @@ const TXT = {
         fpe_nofixed: 'You have not recorded fixed costs yet (rent, wages, power). Without them there is no break-even point to work out.',
         fpe_biz_empty: 'Record your business sales and expenses and you will see how much you need to sell.',
         fpe_l_sales: 'Sales', fpe_l_cost: 'Total cost', fpe_l_fixed: 'Fixed costs', fpe_l_today: 'Today', fpe_x: 'What you sell', fpe_aria: 'Chart: with sales of {p} a month, what you sell just covers your costs. Fixed costs {f}.',
-        frp_h: 'My split', frp_mine: 'Mine', frp_over_base: 'Of {v} a month', frp_change: 'Change', frp_need: 'Needs', frp_want: 'Treats', frp_save: 'Savings', frp_save_all: 'Savings and debts', frp_invest: 'Investing or debts',
+        frp_h: 'My split', frp_mine: 'Mine', fcd_owed_l: 'What you already owe on it (optional)', fcd_owed_hint: 'What you owed before you started noting. If you owed nothing, leave it empty.', fcd_owed_in: 'Includes {v} you already owed.', frp_over_base: 'Of {v} a month', frp_change: 'Change', frp_need: 'Needs', frp_want: 'Treats', frp_save: 'Savings', frp_save_all: 'Savings and debts', frp_invest: 'Investing or debts',
         frp_of: '{a} of {b}', frp_over: 'Over by {v}', frp_left: '{v} left', frp_saving: '{v} left of {b}', frp_saved: 'Savings set aside: {v} left', frp_noin: 'Savings show once you record what came in this month.', frp_goal: 'Target: {v}',
         frp_ask: 'To split it, tell me how much you earn a month.', frp_ask_go: 'Set my income',
         frp_wants_h: 'To buy', frp_yes: 'Fits', frp_wait: 'Better wait', frp_noprice: 'No price', frp_list: 'See my list', frp_none: 'Your list is empty.', frp_note: 'Everyone sets their own percentages. When you buy with “I bought it”, it goes straight to your movements.',
@@ -180,7 +180,7 @@ function repView(c, { split, sum, wants, history, month, paused }) {
         const note = save ? (!m.came ? c.T('frp_noin') : spent >= cap ? c.T('frp_saved', { v: c.money(spent) }) : c.T('frp_saving', { v: c.money(spent), b: c.money(cap) }))
             : over ? c.T('frp_over', { v: c.money(spent - cap) }) : c.T('frp_left', { v: c.money(cap - spent) });
         const right = save ? c.T('frp_goal', { v: c.money(cap) }) : c.T('frp_of', { a: c.money(spent), b: c.money(cap) });
-        return `<div class="frp-row"><div class="frp-top"><b>${c.esc(c.T(save && m.both ? 'frp_save_all' : `frp_${key}`))} <small>${split[key]}%</small></b><span>${c.esc(right)}</span></div>${bar(over ? 'over' : key, spent, cap)}<small class="${over ? 'bad' : ''}">${over ? '! ' : ''}${c.esc(note)}</small></div>`;
+        return `<div class="frp-row"><div class="frp-top"><b>${c.esc((split.names && split.names[key]) || c.T(save && m.both ? 'frp_save_all' : `frp_${key}`))} <small>${split[key]}%</small></b><span>${c.esc(right)}</span></div>${bar(over ? 'over' : key, spent, cap)}<small class="${over ? 'bad' : ''}">${over ? '! ' : ''}${c.esc(note)}</small></div>`;
     };
     const card = !m.caps
         ? `<section class="mi-card"><p style="margin:0">${c.esc(c.T('frp_ask'))}</p>${paused ? '' : `<button type="button" class="mi-btn fin-mid" data-act="fin-pf" data-value="split">${c.esc(c.T('frp_ask_go'))}</button>`}</section>`
@@ -235,13 +235,13 @@ function cardDetail(c, d, ui) {
         }
     }
     const edit = ui.paused ? '' : `<div class="fcd-foot"><button type="button" class="fc-link" data-act="fin-card-edit" data-id="${card.id}">${c.esc(c.T('fcd_edit'))}</button></div>`;
-    return `<section class="mi-card fcd-sum"><div class="fcd-owed"><small>${c.esc(c.T('fcd_owe'))}</small><b>${c.esc(c.money(Math.max(0, card.owedCents)))}</b></div>${nav}${when}${kpis}${say}${totalForm}${missing}</section>${moves}${pay}${edit}<p class="mi-muted" style="margin:0">${c.esc(c.T('fcd_privacy'))}</p>`;
+    return `<section class="mi-card fcd-sum"><div class="fcd-owed"><small>${c.esc(c.T('fcd_owe'))}</small><b>${c.esc(c.money(Math.max(0, card.owedCents)))}</b>${card.openingCents > 0 && card.owedCents > 0 ? `<small>${c.esc(c.T('fcd_owed_in', { v: c.money(Math.min(card.openingCents, card.owedCents)) }))}</small>` : ''}</div>${nav}${when}${kpis}${say}${totalForm}${missing}</section>${moves}${pay}${edit}<p class="mi-muted" style="margin:0">${c.esc(c.T('fcd_privacy'))}</p>`;
 }
 
 // El formulario de una tarjeta (Mi perfil › Mis tarjetas)
 function cardForm(c, f) {
     const field = (ff, key, value, extra) => `<div class="mi-field"><label for="mi-fin-${ff}">${c.esc(c.T(key))}</label><input id="mi-fin-${ff}" type="text" data-ff="${ff}" autocomplete="off" value="${c.esc(value)}" ${extra}></div>`;
-    return `<form class="mi-card" id="mi-fin-card-form" novalidate><h3>${c.esc(c.T(f.id ? 'fcd_edit_t' : 'fcd_new_t'))}</h3>${field('cdName', 'fcd_name', f.name, `maxlength="24" placeholder="${c.esc(c.T('fcd_name_ph'))}"`)}${field('cdBank', 'fcd_bank_l', f.bank, 'maxlength="24"')}${field('cdLast4', 'fcd_last4', f.last4, 'maxlength="4" inputmode="numeric"')}<div class="fcd-days">${field('cdCut', 'fcd_cut', f.cutDay, 'maxlength="2" inputmode="numeric"')}${field('cdPay', 'fcd_payd', f.payDay, 'maxlength="2" inputmode="numeric"')}</div><p class="mi-muted" style="margin:0">${c.esc(c.T('fcd_days_hint'))}</p>${f.error ? `<p class="mi-err" role="alert">${c.esc(f.error)}</p>` : ''}<div class="mi-actions"><button type="submit" class="mi-btn" ${f.busy ? 'disabled' : ''}>${c.esc(c.T(f.busy ? 'f_saving' : 'fcd_save'))}</button><button type="button" class="mi-btn ghost" data-act="fin-card-cancel">${c.esc(c.T('cancel'))}</button></div></form>`;
+    return `<form class="mi-card" id="mi-fin-card-form" novalidate><h3>${c.esc(c.T(f.id ? 'fcd_edit_t' : 'fcd_new_t'))}</h3>${field('cdName', 'fcd_name', f.name, `maxlength="24" placeholder="${c.esc(c.T('fcd_name_ph'))}"`)}${field('cdBank', 'fcd_bank_l', f.bank, 'maxlength="24"')}${field('cdLast4', 'fcd_last4', f.last4, 'maxlength="4" inputmode="numeric"')}<div class="fcd-days">${field('cdCut', 'fcd_cut', f.cutDay, 'maxlength="2" inputmode="numeric"')}${field('cdPay', 'fcd_payd', f.payDay, 'maxlength="2" inputmode="numeric"')}</div><p class="mi-muted" style="margin:0">${c.esc(c.T('fcd_days_hint'))}</p>${field('cdOwed', 'fcd_owed_l', f.owed || '', 'maxlength="20" inputmode="decimal" placeholder="$0"')}<p class="mi-muted" style="margin:0">${c.esc(c.T('fcd_owed_hint'))}</p>${f.error ? `<p class="mi-err" role="alert">${c.esc(f.error)}</p>` : ''}<div class="mi-actions"><button type="submit" class="mi-btn" ${f.busy ? 'disabled' : ''}>${c.esc(c.T(f.busy ? 'f_saving' : 'fcd_save'))}</button><button type="button" class="mi-btn ghost" data-act="fin-card-cancel">${c.esc(c.T('cancel'))}</button></div></form>`;
 }
 
 const api = { TXT, PRESETS, presetOf, bizPoint, personalPoint, fits, splitMonth, cardTitle, beView, repView, cardList, cardDetail, cardForm };

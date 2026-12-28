@@ -81,12 +81,14 @@ window.MiBuyAn = function MiBuyAn(H, K) {
     const curMonth = () => K.today().slice(0, 7);
     const needOf = (category, stored) => (stored === 'need' || stored === 'want' ? stored : NEED_CATS.includes(category) ? 'need' : 'want');
     const catOf = (c) => { const s = K.sum(); return s && s.categories ? s.categories.find((x) => x.category === c) : null; };
+    const gName = (k) => { const s = K.sum(); const own = s && s.split && s.split.names && s.split.names[k]; return own || T(k === 'want' ? 'by_wants' : 'by_needs'); };
     const monthOf = (month) => hist().filter((e) => e.date.startsWith(month));
     const spentNeed = (need) => total(monthOf(curMonth()).filter((e) => e.need === need));
     // los topes de necesario y de gustos salen de «Mi reparto»: sobre lo que dijo que gana o, si no, los ingresos anotados en el mes
     function caps() {
         const s = K.sum(); if (!s || !s.split) return null;
-        const base = s.split.incomeCents || (s.myIncomeCents === undefined ? s.incomeCents : s.myIncomeCents); // lo de su libro Personal: las ventas de un negocio no son lo que gana if (!base) return null;
+        const base = s.split.incomeCents || (s.myIncomeCents === undefined ? s.incomeCents : s.myIncomeCents); // lo de su libro Personal: las ventas de un negocio no son lo que gana
+        if (!base) return null;
         return { need: Math.round((base * s.split.need) / 100), want: Math.round((base * s.split.want) / 100) };
     }
     // «llantas» encuentra «Balanceo de llantas»: manda la primera palabra que cuenta
@@ -109,7 +111,7 @@ window.MiBuyAn = function MiBuyAn(H, K) {
         if (!c && !need && !want) return '';
         const row = (label, cls, spent, cap, max) => `<div class="by-kind"><span>${esc(label)}</span><span>${esc(cap ? T('by_of', { a: money(spent), b: money(cap) }) : money(spent))}</span></div>${bar([[cap && spent > cap ? 'over' : cls, (spent / (cap || max || 1)) * 100]])}`;
         const max = need + want;
-        return `<section class="mi-card by-month"><h3>${esc(cap1(K.monthName(curMonth())))}</h3>${row(T('by_needs'), 'need', need, c && c.need, max)}${row(T('by_wants'), 'want', want, c && c.want, max)}${c ? '' : `<button type="button" class="fc-link" data-act="fin-pf" data-value="split">${esc(T('by_income_ask'))}</button>`}</section>`;
+        return `<section class="mi-card by-month"><h3>${esc(cap1(K.monthName(curMonth())))}</h3>${row(gName('need'), 'need', need, c && c.need, max)}${row(gName('want'), 'want', want, c && c.want, max)}${c ? '' : `<button type="button" class="fc-link" data-act="fin-pf" data-value="split">${esc(T('by_income_ask'))}</button>`}</section>`;
     }
     function recent() {
         const seen = new Set(); const out = [];
@@ -133,7 +135,7 @@ window.MiBuyAn = function MiBuyAn(H, K) {
         const c = catOf(category);
         if (c && c.budgetCents) return { cap: c.budgetCents, spent: c.spentCents, group: K.catName(category), own: true };
         const cs = caps();
-        if (cs && cs[need]) return { cap: cs[need], spent: spentNeed(need), group: T(need === 'want' ? 'by_wants' : 'by_needs'), own: false };
+        if (cs && cs[need]) return { cap: cs[need], spent: spentNeed(need), group: gName(need === 'want' ? 'want' : 'need'), own: false };
         return null;
     }
     function fitCard(x) {
@@ -246,12 +248,12 @@ window.MiBuyAn = function MiBuyAn(H, K) {
         const list = st.filter === 'all' ? searched : searched.filter((e) => (st.filter === 'need' || st.filter === 'want' ? e.need === st.filter : e.category === st.filter));
         const cats = [...new Set(inRange.map((e) => e.category))];
         const chip = (act, value, label, on) => `<button type="button" data-act="${act}" data-value="${value}" aria-pressed="${on}">${esc(label)}</button>`;
-        const filters = `<div class="fin-chiprow" role="group" aria-label="${esc(T('by_h_what'))}" data-keepx="by-hf">${chip('buy-hfilter', 'all', T('by_h_all'), st.filter === 'all')}${chip('buy-hfilter', 'need', T('by_needs'), st.filter === 'need')}${chip('buy-hfilter', 'want', T('by_wants'), st.filter === 'want')}${cats.map((c) => chip('buy-hfilter', c, K.catName(c), st.filter === c)).join('')}</div>`;
+        const filters = `<div class="fin-chiprow" role="group" aria-label="${esc(T('by_h_what'))}" data-keepx="by-hf">${chip('buy-hfilter', 'all', T('by_h_all'), st.filter === 'all')}${chip('buy-hfilter', 'need', gName('need'), st.filter === 'need')}${chip('buy-hfilter', 'want', gName('want'), st.filter === 'want')}${cats.map((c) => chip('buy-hfilter', c, K.catName(c), st.filter === c)).join('')}</div>`;
         const ranges = `<div class="fin-chiprow" role="group" aria-label="${esc(T('by_h_months'))}">${[3, 6, 12].map((n) => chip('buy-hrange', n, T(`by_h_${n}`), st.months === n)).join('')}</div>`;
         const q = st.q ? `<button type="button" class="by-q" data-act="buy-hclear" aria-label="${esc(T('by_h_clear', { q: st.q }))}">«${esc(st.q)}» <span aria-hidden="true">×</span></button>` : '';
         const need = total(list.filter((e) => e.need === 'need')); const want = total(list.filter((e) => e.need === 'want')); const all = need + want;
         const pct = all ? Math.round((need / all) * 100) : 0;
-        const card = `<section class="mi-card by-tot"><span class="mi-muted">${esc(T('by_h_spent', { n: st.months }))}</span><strong>${esc(money(all))}</strong>${all ? keys([['need', `${T('by_needs')} ${money(need)} (${pct}%)`], ['want', `${T('by_wants')} ${money(want)} (${100 - pct}%)`]]) : ''}${all ? chart(list, months, st.month) : ''}</section>`;
+        const card = `<section class="mi-card by-tot"><span class="mi-muted">${esc(T('by_h_spent', { n: st.months }))}</span><strong>${esc(money(all))}</strong>${all ? keys([['need', `${gName('need')} ${money(need)} (${pct}%)`], ['want', `${gName('want')} ${money(want)} (${100 - pct}%)`]]) : ''}${all ? chart(list, months, st.month) : ''}</section>`;
         const rows = st.month ? list.filter((e) => e.date.startsWith(st.month)) : list;
         const shown = rows.slice(0, st.shown);
         const body = rows.length ? `<div class="by-list">${shown.map(histRow).join('')}</div>${rows.length > shown.length ? `<button type="button" class="fc-link" data-act="buy-hmore">${esc(T('by_h_more', { n: rows.length - shown.length }))}</button>` : ''}` : `<p class="mi-muted">${esc(T('by_h_empty'))}</p>`;

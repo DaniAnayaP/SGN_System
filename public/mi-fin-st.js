@@ -48,7 +48,7 @@ function results(data) {
 function balance(data) {
     const c = data.close || {}; const it = data.items || {};
     const item = (k) => num(it[k] && it[k].close);
-    const have = [['money', moneyOf(c)], ['cardFavor', Math.max(0, num(c.credit))], ['owed', item('loan_out')], ['inv', item('invest')]];
+    const have = [['money', moneyOf(c)], ['cardFavor', Math.max(0, num(c.credit))], ['stock', num(data.stockCents)], ['owed', item('loan_out')], ['inv', item('invest')]];
     const owe = [['card', Math.max(0, -num(c.credit))], ['debt', item('debt')], ['loan', item('loan_in')]];
     const haveCents = total(have); const oweCents = total(owe);
     return { have, owe, haveCents, oweCents, netCents: haveCents - oweCents };
@@ -184,10 +184,11 @@ function resultsCard(data, c) {
     return card(`${table(rows)}${apart > 0 ? note(esc(T('fst_note_apart', { amount: c.money(apart) }))) : ''}${r.costCents > 0 ? note(esc(T('fst_note_cost'))) : ''}`);
 }
 
-const HAVE_KEY = { money: 'fst_money', cardFavor: 'fg_credit_favor', owed: 'f_d_owed', inv: 'f_ab_inv', card: 'fg_credit_owe', debt: 'f_d_debts', loan: 'f_d_loan_in' };
+const HAVE_KEY = { money: 'fst_money', stock: 'fst_stock', cardFavor: 'fg_credit_favor', owed: 'f_d_owed', inv: 'f_ab_inv', card: 'fg_credit_owe', debt: 'f_d_debts', loan: 'f_d_loan_in' };
 function balanceCard(data, c) {
     const b = balance(data); const { T, esc } = c; const biz = viewOf(data.book) === 'biz';
-    const name = (id) => esc(T(biz && id === 'owed' ? 'fst_clients' : biz && id === 'inv' ? 'fst_equipment' : HAVE_KEY[id]));
+    const BIZ_KEY = { owed: 'fst_clients', inv: 'fst_equipment', debt: 'fst_suppliers', loan: 'fst_biz_loans' };
+    const name = (id) => esc(T((biz && BIZ_KEY[id]) || (id === 'inv' && c.hasBooks ? 'fst_equipment' : HAVE_KEY[id])));
     const rows = []; const money = (v) => esc(signed(c, v));
     const block = (list, keep) => list.filter(([id, cents]) => cents || keep.includes(id)).forEach(([id, cents]) => rows.push(tr(name(id), money(cents), 'sub')));
     block(b.have, ['money']); rows.push(tr(esc(T('fst_all_have')), money(b.haveCents), 'sum'));

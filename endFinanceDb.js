@@ -126,6 +126,17 @@ module.exports = function createEndFinanceDb(db, { endPersons }) {
     if (!columnsOf('ec_fin_movements').includes('card_ok')) db.exec('ALTER TABLE ec_fin_movements ADD COLUMN card_ok INTEGER NOT NULL DEFAULT 0');
     // 2026-12-27: el movimiento con que un préstamo o una inversión entró o salió de sus cuentas al registrarlo (0 = no movió nada)
     if (!columnsOf('ec_fin_items').includes('open_movement_id')) db.exec('ALTER TABLE ec_fin_items ADD COLUMN open_movement_id INTEGER NOT NULL DEFAULT 0');
+    // ventas fiadas y mercancía fiada: al cobrarlas o pagarlas cuentan como venta o como costo
+    if (!columnsOf('ec_fin_items').includes('trade')) db.exec('ALTER TABLE ec_fin_items ADD COLUMN trade INTEGER NOT NULL DEFAULT 0');
+    // la mercancía que un negocio tiene (lo que vale), con la fecha en que la persona la escribió
+    db.exec(`CREATE TABLE IF NOT EXISTS ec_fin_stock (
+        person_id  INTEGER NOT NULL REFERENCES ec_persons(id) ON DELETE CASCADE,
+        book_id    INTEGER NOT NULL,
+        on_date    TEXT NOT NULL,
+        cents      INTEGER NOT NULL CHECK (cents >= 0),
+        updated_at TEXT NOT NULL,
+        PRIMARY KEY (person_id, book_id, on_date)
+    )`);
     // y cuándo dijo «Con cuánto empiezo» (vacío = todavía no; con eso la campana deja de recordárselo)
     if (!columnsOf('ec_fin_state').includes('start_at')) db.exec("ALTER TABLE ec_fin_state ADD COLUMN start_at TEXT NOT NULL DEFAULT ''");
 
@@ -268,6 +279,7 @@ module.exports = function createEndFinanceDb(db, { endPersons }) {
         db.prepare('SELECT id FROM ec_fin_movements WHERE person_id = ? AND book_id = ?').all(personId, cur.id).forEach((r) => dropOne(personId, r.id));
         db.prepare('DELETE FROM ec_fin_item_events WHERE person_id = ? AND item_id IN (SELECT id FROM ec_fin_items WHERE person_id = ? AND book_id = ?)').run(personId, personId, cur.id);
         db.prepare('DELETE FROM ec_fin_items WHERE person_id = ? AND book_id = ?').run(personId, cur.id);
+        db.prepare('DELETE FROM ec_fin_stock WHERE person_id = ? AND book_id = ?').run(personId, cur.id);
         db.prepare('DELETE FROM ec_fin_books WHERE person_id = ? AND id = ?').run(personId, cur.id);
         return { books: listBooks(personId) };
     });
@@ -310,7 +322,11 @@ module.exports = function createEndFinanceDb(db, { endPersons }) {
         const preset = (s) => ef.SPLIT_PRESETS.some((p) => Object.keys(p).every((k) => p[k] === s[k]));
         const cur = getSplit(personId);
         const mine = !preset(split) ? parts(split) : cur.custom && !preset(cur) ? parts(cur) : cur.mine || null;
-        db.prepare('UPDATE ec_fin_state SET split = ?, updated_at = ? WHERE person_id = ?').run(JSON.stringify(mine ? { ...split, mine } : split), nowIso(), Number(personId) || 0);
+        const names = split.names !== undefined ? split.names : cur.names;
+        const next = { ...split };
+        delete next.names;
+        if (names && Object.values(names).some(Boolean)) next.names = names;
+        db.prepare('UPDATE ec_fin_state SET split = ?, updated_at = ? WHERE person_id = ?').run(JSON.stringify(mine ? { ...next, mine } : next), nowIso(), Number(personId) || 0);
         return getSplit(personId);
     }
     // La lista de un mes (o de TODO el historial con month = 'all'), del más nuevo al más viejo, de a poco; con `kind` opcional ('income' | 'expense'). `totals` = ingresos y egresos de ese mismo alcance sin importar el filtro de tipo: son el encabezado del historial.
@@ -456,6 +472,19 @@ module.exports = function createEndFinanceDb(db, { endPersons }) {
 
     // ---- estados financieros, cuentas T e indicadores (parte 2 de «Finanzas completas») ----
     // Una sola lectura con todo lo que la pantalla necesita: el saldo de cada cuenta al empezar y al terminar el periodo, lo que entró y salió por cuenta y categoría, y cómo cambiaron deudas, préstamos e inversiones.
+    // La mercancía a una fecha: lo último que escribió hasta ese día (en «Todo junto», la de todos sus negocios)
+    function stockAt(personId, book, upTo) {
+        const one = book !== 'all';
+        const rows = db.prepare(`SELECT on_date, cents FROM ec_fin_stock s WHERE person_id = ?${one ? ' AND book_id = ?' : ''} AND on_date = (SELECT MAX(on_date) FROM ec_fin_stock x WHERE x.person_id = s.person_id AND x.book_id = s.book_id AND x.on_date <= ?)`)
+            .all(...[Number(personId) || 0, ...(one ? [Number(book) || 0] : []), upTo]);
+        return { cents: rows.reduce((n, r) => n + r.cents, 0), on: one && rows.length ? rows[0].on_date : '' };
+    }
+    function setStock(personId, book, cents, today) {
+        if (!(book > 0) || !hasBook(personId, book)) return { error: 'BOOK' };
+        db.prepare('INSERT INTO ec_fin_stock (person_id, book_id, on_date, cents, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(person_id, book_id, on_date) DO UPDATE SET cents = excluded.cents, updated_at = excluded.updated_at')
+            .run(Number(personId) || 0, book, today, cents, nowIso());
+        return { stockCents: cents, stockOn: today };
+    }
     function statements(personId, { from, to }, book = 'all', today = '') {
         const scope = book === 'all' ? { sql: '', args: [] } : { sql: ' AND book_id = ?', args: [Number(book) || 0] };
         const paired = book === 'all' ? " AND category NOT IN ('move_in', 'move_out')" : '';   // en «Todo junto» lo pasado entre libros sale y entra: no se cuenta (el pago de una tarjeta sí: mueve el efectivo y la deuda)
@@ -500,7 +529,9 @@ module.exports = function createEndFinanceDb(db, { endPersons }) {
         const past = spendRows.filter((r) => r.month < nowMonth);
         const used = past.length ? past : spendRows;
         const goalsSavedCents = listGoals(personId).reduce((n, g) => n + g.savedCents, 0);
+        const stock = stockAt(personId, book, asOf);
         return {
+            stockCents: stock.cents, stockOn: stock.on,
             from, to, asOf, live, book,
             open: money(`occurred_on < ? OR (category = '${ef.START_CATEGORY}' AND occurred_on <= ?)`, from, to), close: money('occurred_on <= ?', to), flows: Array.from(flows.values()), items,
             goalsSavedCents, avgSpendCents: used.length ? Math.round(used.reduce((n, r) => n + r.cents, 0) / used.length) : 0,
@@ -515,7 +546,7 @@ module.exports = function createEndFinanceDb(db, { endPersons }) {
     // Inversión: valor = (valor que la persona escribió, o lo invertido al inicio) + aportes − retiros hechos DESPUÉS de esa captura (value_mark = último evento que ya cuenta dentro de ese valor).
     function computeItem(r, evs) {
         const sum = (roles, afterId = 0) => evs.filter((e) => roles.includes(e.role) && e.id > afterId).reduce((n, e) => n + e.cents, 0);
-        const base = { id: r.id, kind: r.kind, name: r.name, who: r.who, amountCents: r.amount_cents, start: r.start_on, due: r.due_on || '', note: r.note, createdAt: r.created_at, updatedAt: r.updated_at || '', count: evs.length, book: r.book_id || 0 };
+        const base = { id: r.id, kind: r.kind, name: r.name, who: r.who, amountCents: r.amount_cents, start: r.start_on, due: r.due_on || '', note: r.note, createdAt: r.created_at, updatedAt: r.updated_at || '', count: evs.length, book: r.book_id || 0, trade: !!r.trade };
         if (r.kind === 'invest') {
             const known = r.value_cents !== null && r.value_cents !== undefined;
             const mark = known ? r.value_mark : 0;
@@ -575,13 +606,15 @@ module.exports = function createEndFinanceDb(db, { endPersons }) {
         const evs = eventRowsOf(personId, r.id);
         return { item: { ...computeItem(r, evs), move: moveOf(Number(personId) || 0, r) }, events: evs.slice().reverse().map((e) => ({ id: e.id, role: e.role, movementId: e.movement_id, amountCents: e.cents, date: e.date, account: e.account, note: e.note })) };
     }
+    const tradeOf = (kind, book, trade) => ((kind === 'debt' || kind === 'loan_out') && book > 0 && trade ? 1 : 0);
     const createItem = db.transaction((personId, f) => {
         if (db.prepare('SELECT COUNT(*) AS n FROM ec_fin_items WHERE person_id = ?').get(personId).n >= ef.MAX_ITEMS) return { error: 'TOO_MANY_ITEMS' };
         if (ef.ITEM_OPEN[f.kind] && (f.move === 'cash' || f.move === 'debit') && countMovements(personId) >= ef.MAX_MOVEMENTS) return { error: 'TOO_MANY_MOVEMENTS' };
         const value = f.kind === 'invest' && f.valueCents !== undefined ? f.valueCents : null;
-        const id = db.prepare('INSERT INTO ec_fin_items (person_id, kind, name, who, amount_cents, value_cents, value_mark, start_on, due_on, note, created_at, book_id) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?)')
-            .run(personId, f.kind, f.name, f.who || '', f.amountCents, value, f.start, f.kind === 'invest' ? null : (f.due || null), f.note || '', nowIso(), f.book || 0).lastInsertRowid;
-        syncOpen(personId, id, f.move);
+        const trade = tradeOf(f.kind, f.book || 0, f.trade);
+        const id = db.prepare('INSERT INTO ec_fin_items (person_id, kind, name, who, amount_cents, value_cents, value_mark, start_on, due_on, note, created_at, book_id, trade) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?)')
+            .run(personId, f.kind, f.name, f.who || '', f.amountCents, value, f.start, f.kind === 'invest' ? null : (f.due || null), f.note || '', nowIso(), f.book || 0, trade).lastInsertRowid;
+        syncOpen(personId, id, trade ? 'none' : f.move);
         return getItem(personId, id);
     });
     const updateItem = db.transaction((personId, id, f) => {
@@ -596,6 +629,15 @@ module.exports = function createEndFinanceDb(db, { endPersons }) {
         const due = r.kind === 'invest' ? null : (f.due !== undefined ? f.due : r.due_on);
         db.prepare('UPDATE ec_fin_items SET name = ?, who = ?, amount_cents = ?, value_cents = ?, value_mark = ?, start_on = ?, due_on = ?, note = ?, updated_at = ? WHERE id = ? AND person_id = ?')
             .run(f.name !== undefined ? f.name : r.name, f.who !== undefined ? f.who : r.who, f.amountCents !== undefined ? f.amountCents : r.amount_cents, value, mark, f.start !== undefined ? f.start : r.start_on, due, f.note !== undefined ? f.note : r.note, nowIso(), r.id, personId);
+        const trade = tradeOf(r.kind, f.book !== undefined ? f.book : (r.book_id || 0), f.trade !== undefined ? f.trade : !!r.trade);
+        if (trade !== (r.trade || 0)) {
+            db.prepare('UPDATE ec_fin_items SET trade = ? WHERE id = ? AND person_id = ?').run(trade, r.id, personId);
+            // lo ya cobrado o pagado cambia con él: venta/costo, o solo cobro/abono
+            for (const role of ['collect', 'pay']) {
+                const spec = specOf(role, trade);
+                db.prepare('UPDATE ec_fin_movements SET category = ?, updated_at = ? WHERE person_id = ? AND id IN (SELECT movement_id FROM ec_fin_item_events WHERE item_id = ? AND person_id = ? AND role = ?)').run(spec.category, nowIso(), personId, r.id, personId, role);
+            }
+        }
         // si el registro cambia de libro, sus abonos y cobros se van con él
         if (f.book !== undefined && f.book !== (r.book_id || 0)) {
             db.prepare('UPDATE ec_fin_items SET book_id = ? WHERE id = ? AND person_id = ?').run(f.book, r.id, personId);
@@ -615,11 +657,17 @@ module.exports = function createEndFinanceDb(db, { endPersons }) {
         db.prepare('DELETE FROM ec_fin_items WHERE id = ? AND person_id = ?').run(r.id, personId);
         return { ok: true };
     });
+    // En una venta o compra fiada, el cobro es una venta y el pago es mercancía (costo)
+    function specOf(role, trade) {
+        if (trade && role === 'collect') return { kind: 'income', category: 'sales' };
+        if (trade && role === 'pay') return { kind: 'expense', category: 'merch' };
+        return ef.ROLE_MOVEMENT[role];
+    }
     // Un abono / cobro / aporte / retiro: crea su movimiento (egreso o ingreso con su categoría) y lo liga. Con el mismo uid no se duplica (sin internet no se manda, pero se cuida igual).
     const addItemEvent = db.transaction((personId, itemId, f) => {
         const r = itemRow(personId, itemId);
         if (!r) return { error: 'NOT_FOUND' };
-        const spec = ef.ROLE_MOVEMENT[f.role];
+        const spec = specOf(f.role, r.trade);
         if (!spec || !(ef.ITEM_ROLES[r.kind] || []).includes(f.role)) return { error: 'ROLE' };
         const same = findByUid(personId, f.uid);
         if (same) {
@@ -734,6 +782,7 @@ module.exports = function createEndFinanceDb(db, { endPersons }) {
         db.prepare('DELETE FROM ec_fin_receipts WHERE person_id = ?').run(personId);
         db.prepare('DELETE FROM ec_fin_item_events WHERE person_id = ?').run(personId);
         db.prepare('DELETE FROM ec_fin_items WHERE person_id = ?').run(personId);
+        db.prepare('DELETE FROM ec_fin_stock WHERE person_id = ?').run(personId);
         db.prepare('DELETE FROM ec_fin_movements WHERE person_id = ?').run(personId);
         db.prepare('DELETE FROM ec_fin_budgets WHERE person_id = ?').run(personId);
         db.prepare('DELETE FROM ec_fin_goals WHERE person_id = ?').run(personId);
@@ -767,10 +816,10 @@ module.exports = function createEndFinanceDb(db, { endPersons }) {
     }
 
     // parte 5: las tarjetas y su cuadre (endFinanceCardsDb.js)
-    const cards = require('./endFinanceCardsDb')(db, { ef, nowIso, createMovement, findByUid, countMovements, hasBook });
+    const cards = require('./endFinanceCardsDb')(db, { ef, ec, nowIso, createMovement, findByUid, countMovements, hasBook, dropOne });
 
     return {
-        listBooks, hasBook, createBook, updateBook, deleteBook, createTransfer, statements, breakEven, cards, getStart, setStart, hasStart,
+        listBooks, hasBook, createBook, updateBook, deleteBook, createTransfer, statements, breakEven, cards, getStart, setStart, hasStart, setStock,
         setNeed, spendHistory, getSplit, setSplit, incomeByMonth, aggregate, isEnabled, setEnabled, getState, acceptConsent, syncPause, pauseExpired, listStates, getMovement, findByUid, findSuspect, createMovement, updateMovement, deleteMovement, listMovements, allMovements, countMovements,
         buy, saveReceipt, removeReceipt, getReceipt, summary, trend, listItems, itemsTotals, getItem, createItem, updateItem, deleteItem, addItemEvent, deleteItemEvent, allItems, listBudgets, setBudget, setBudgets, periodTotals, listGoals, getGoal, createGoal, updateGoal, deleteGoal, deleteAll, dataCounts,
     };

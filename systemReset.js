@@ -134,6 +134,7 @@ const TABLES = {
     ec_fin_books: { action: WIPE, group: 'captures' },
     ec_fin_cards: { action: WIPE, group: 'captures' },
     ec_fin_card_totals: { action: WIPE, group: 'captures' },
+    ec_fin_stock: { action: WIPE, group: 'captures' },
     ec_fin_movements: { action: WIPE, group: 'captures' },
     ec_fin_receipts: { action: WIPE, group: 'captures' },
     ec_fin_budgets: { action: WIPE, group: 'captures' },

@@ -139,7 +139,7 @@ const CAT_EN = { food: 'Groceries', eating_out: 'Ready-made food', transport: 'T
 CATS.forEach((c) => { TXT.es[`sp_c_${c}`] = CAT_ES[c]; TXT.en[`sp_c_${c}`] = CAT_EN[c]; });
 // «Finanzas completas», parte 6 (2026-12-26): por comprar juntos, cuenta compartida y gráficas del espacio
 Object.assign(TXT.es, {
-    sp_tab_buy: 'Por comprar', sp_tab_pot: 'Cuenta compartida', sp_tab_bal: 'Saldos', sp_tab_sum: 'Gráficas', sp_tabs_aria: 'Partes del espacio',
+    sp_tab_buy: 'Por comprar', sp_tab_pot: 'Cuenta compartida', sp_tab_bal: 'Saldos', sp_tab_sum: 'Análisis', sp_per_aria: 'De qué tiempo', sp_tabs_aria: 'Partes del espacio',
     sp_want_add: '＋ Agregar algo por comprar', sp_want_empty: 'Anoten aquí lo que quieren comprar juntos.', sp_want_all: 'Entre todos', sp_want_who: 'La compra: {name}', sp_want_fit: '✓ Alcanza con la cuenta', sp_want_short: 'Faltan {v} en la cuenta',
     sp_want_bought: 'Ya lo compré', sp_want_me: 'Yo la compro', sp_want_done: 'Ya comprado', sp_want_new_t: 'Algo por comprar', sp_want_edit_t: 'Cambiar', sp_want_name: '¿Qué quieren comprar?', sp_want_amount: '¿Cuánto cuesta? (opcional)', sp_want_buyer: '¿Quién la compra?',
     sp_wantbuy_t: 'Ya compré «{name}»', sp_wantbuy_from: '¿Con qué dinero?', sp_wantbuy_me: 'Lo pagué yo (se reparte entre todos)', sp_wantbuy_pot: 'De la cuenta compartida (hay {v})', sp_wantbuy_do: 'Guardar compra', sp_want_del_ask: '¿Borrar esto de la lista?',
@@ -151,7 +151,7 @@ Object.assign(TXT.es, {
     sp_e_POT_SHORT: 'En la cuenta compartida no alcanza para eso.', sp_e_WANT_DONE: 'Eso ya se compró.', sp_e_WANT_NAME: 'Escribe qué quieren comprar (máximo 40 letras).', sp_e_TOO_MANY_WANTS: 'La lista ya está llena.', sp_e_TOO_MANY_POT: 'La cuenta compartida ya tiene el máximo de movimientos.',
 });
 Object.assign(TXT.en, {
-    sp_tab_buy: 'To buy', sp_tab_pot: 'Shared account', sp_tab_bal: 'Balances', sp_tab_sum: 'Charts', sp_tabs_aria: 'Parts of the space',
+    sp_tab_buy: 'To buy', sp_tab_pot: 'Shared account', sp_tab_bal: 'Balances', sp_tab_sum: 'Analysis', sp_per_aria: 'Which period', sp_tabs_aria: 'Parts of the space',
     sp_want_add: '＋ Add something to buy', sp_want_empty: 'Write here what you want to buy together.', sp_want_all: 'All together', sp_want_who: 'Buyer: {name}', sp_want_fit: '✓ The account covers it', sp_want_short: '{v} short in the account',
     sp_want_bought: 'I bought it', sp_want_me: 'I will buy it', sp_want_done: 'Bought', sp_want_new_t: 'Something to buy', sp_want_edit_t: 'Change', sp_want_name: 'What do you want to buy?', sp_want_amount: 'How much is it? (optional)', sp_want_buyer: 'Who buys it?',
     sp_wantbuy_t: 'I bought “{name}”', sp_wantbuy_from: 'With what money?', sp_wantbuy_me: 'I paid (split among everyone)', sp_wantbuy_pot: 'From the shared account ({v} there)', sp_wantbuy_do: 'Save purchase', sp_want_del_ask: 'Delete this from the list?',
@@ -195,7 +195,10 @@ const COIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 window.MiSpace = function MiSpace(H) {
     const { S, T, esc } = H;
     H.addTexts('es', TXT.es); H.addTexts('en', TXT.en);
-    const P = { page: 'list', sub: 'exp', status: null, list: null, d: null, sid: 0, log: null, mine: null, minePending: false, erasure: null, error: '', seq: 0, expLimit: 100, f: null, notices: null };
+    // los estados del grupo (mi-space-st.js): si el archivo no cargó, la pestaña queda con sus gráficas de siempre
+    const ST = window.MiSpaceSt || null;
+    if (ST) { H.addTexts('es', ST.TXT.es); H.addTexts('en', ST.TXT.en); }
+    const P = { page: 'list', sub: 'exp', status: null, list: null, d: null, sid: 0, log: null, mine: null, minePending: false, erasure: null, error: '', seq: 0, expLimit: 100, f: null, notices: null, ana: 'g', range: 'm', off: 0, tAcc: 'pot', st: null, stKey: '', stBusy: '', stErr: '' };
     const sm = () => (S.me && S.me.spaces) || {};
     const visible = () => !!sm().visible;
     const paused = () => !!sm().paused;
@@ -221,7 +224,7 @@ window.MiSpace = function MiSpace(H) {
         if (e && ['SPACES_OFF', 'SPACES_UNAVAILABLE', 'SPACES_CONSENT'].includes(e.code)) { S.modal = null; S.view = ''; S.tab = 'home'; reset(); H.reloadMe(); return true; }
         return H.fail(e, true);
     }
-    function reset() { P.page = 'list'; P.sub = 'exp'; P.status = null; P.list = null; P.d = null; P.sid = 0; P.log = null; P.mine = null; P.minePending = false; P.erasure = null; P.error = ''; P.seq += 1; P.expLimit = 100; P.f = null; P.notices = null; if (CH) CH.reset(); }
+    function reset() { P.page = 'list'; P.sub = 'exp'; P.status = null; P.list = null; P.d = null; P.sid = 0; P.log = null; P.mine = null; P.minePending = false; P.erasure = null; P.error = ''; P.seq += 1; P.expLimit = 100; P.st = null; P.stKey = ''; P.stBusy = ''; P.stErr = ''; P.f = null; P.notices = null; if (CH) CH.reset(); }
     const fail = (e) => { if (bad(e)) return; if (P.f) { P.f.error = errMsg(e); P.f.busy = false; H.render(); } else H.toast(errMsg(e)); };
 
     // ---- datos ----
@@ -241,7 +244,7 @@ window.MiSpace = function MiSpace(H) {
         try {
             const out = await H.api('GET', `/space/${encodeURIComponent(P.sid)}?limit=${P.expLimit}`);
             if (seq !== P.seq) return;
-            P.d = out;
+            P.d = out; P.st = null; P.stBusy = '';
             if (!P.status || !P.list) { try { P.status = await H.api('GET', '/space'); P.list = P.status.spaces; } catch { /* se queda con lo que hay */ } }
             if (P.sub === 'log') await loadLog();
         } catch (e) {
@@ -254,7 +257,7 @@ window.MiSpace = function MiSpace(H) {
     }
     async function loadLog() { try { P.log = (await H.api('GET', `/space/${encodeURIComponent(P.sid)}/log?limit=200`)).log; } catch (e) { if (!bad(e)) P.log = []; } }
     function open() { S.view = 'space'; P.page = 'list'; H.render(); loadList(); window.scrollTo(0, 0); }
-    function openSpace(id, sub) { P.sid = Number(id); P.page = 'detail'; P.sub = sub === 'bal' || sub === 'goals' ? sub : 'exp'; P.d = null; P.log = null; P.expLimit = 100; S.view = 'space'; H.render(); loadDetail(); window.scrollTo(0, 0); }
+    function openSpace(id, sub) { P.sid = Number(id); P.page = 'detail'; P.sub = sub === 'bal' || sub === 'goals' ? sub : 'exp'; P.d = null; P.log = null; P.expLimit = 100; P.ana = 'g'; P.off = 0; P.tAcc = 'pot'; P.st = null; P.stBusy = ''; P.stErr = ''; S.view = 'space'; H.render(); loadDetail(); window.scrollTo(0, 0); }
     async function afterAction(msg) { if (msg) H.toast(msg); S.modal = null; P.f = null; if (P.page === 'detail') await loadDetail(true); else await loadList(); H.render(); }
 
     // «Yo»: lo que puedo descargar y borrar aunque el servicio esté apagado (rutas sin puerta)
@@ -405,6 +408,47 @@ window.MiSpace = function MiSpace(H) {
         return list.map(([name, cents]) => `<div class="frp-row"><div class="frp-top"><b>${esc(name)}</b><span>${esc(money(cents))}</span></div><div class="frp-bar" aria-hidden="true"><i class="${cls}" style="width:${Math.max(2, (cents / max) * 100).toFixed(1)}%"></i></div></div>`).join('');
     }
     const monthName = (ym) => { const m = /^(\d{4})-(\d{2})$/.exec(ym || ''); return m ? new Date(Date.UTC(+m[1], +m[2] - 1, 1)).toLocaleDateString(H.locale(), { month: 'long', year: 'numeric', timeZone: 'UTC' }) : ''; };
+    // ---- «Análisis» del grupo: las gráficas de siempre y, del periodo elegido, sus estados, cuentas T y el mínimo del mes ----
+    const BACK = { q: 23, m: 23, y: 4 };
+    function period(range = P.range, off = P.off) {
+        const now = new Date(); const y = now.getFullYear(); const m = now.getMonth();
+        const iso = (d) => localDate(d);
+        if (range === 'y') return { from: `${y + off}-01-01`, to: `${y + off}-12-31`, label: String(y + off) };
+        if (range === 'm') { const d = new Date(y, m + off, 1); return { from: iso(d), to: iso(new Date(d.getFullYear(), d.getMonth() + 1, 0)), label: monthName(iso(d).slice(0, 7)) }; }
+        const half = (now.getDate() > 15 ? 1 : 0) + (y * 12 + m) * 2 + off; const ym = Math.floor(half / 2); const second = half - ym * 2;
+        const d = new Date(Math.floor(ym / 12), ym % 12, second ? 16 : 1); const end = second ? new Date(d.getFullYear(), d.getMonth() + 1, 0) : new Date(d.getFullYear(), d.getMonth(), 15);
+        return { from: iso(d), to: iso(end), label: T('f_q_label', { a: d.getDate(), b: end.getDate(), month: monthName(iso(d).slice(0, 7)) }) };
+    }
+    async function loadSt(key, p) {
+        P.stBusy = key; P.stErr = '';
+        try {
+            const out = await H.api('GET', `/space/${encodeURIComponent(P.sid)}/statements?from=${p.from}&to=${p.to}&today=${localDate()}`);
+            if (P.stBusy !== key) return;
+            P.st = out; P.stKey = key;
+        } catch (e) { if (P.stBusy !== key) return; if (bad(e)) return; P.stErr = key; }
+        P.stBusy = '';
+        if (S.view === 'space') H.render();
+    }
+    function analysisTab() {
+        if (!ST) return sumTab();
+        const kinds = ['g', 'res', 'bal', 'flow', 't', 'min'];
+        const chips = `<div class="fin-chiprow" role="group" aria-label="${esc(T('sp_st_aria'))}" data-keepx="spana">${kinds.map((k) => `<button type="button" data-act="sp-ana" data-value="${k}" aria-pressed="${P.ana === k}">${esc(T(`sp_st_${k}`))}</button>`).join('')}</div>`;
+        // en «Gráficas» y «Mínimo» no se elige periodo: las tres cifras de arriba son las de este mes
+        const monthOnly = P.ana === 'g' || P.ana === 'min';
+        const p = monthOnly ? period('m', 0) : period(); const key = `${P.sid}|${p.from}|${p.to}`;
+        const c = { T, esc, money: (v) => money(v), name: memberName, catName, dateLabel: dayLabel, bars };
+        const ready = P.stKey === key && !!P.st;
+        const top = ready ? ST.kpis(P.st, c, myId(), monthOnly) : '';
+        if (!ready && P.stErr !== key && P.stBusy !== key) loadSt(key, p);
+        if (P.ana === 'g') return top + chips + sumTab();
+        const bar = P.ana === 'min' ? '' : `<div class="fin-chiprow" role="group" aria-label="${esc(T('sp_per_aria'))}">${['q', 'm', 'y'].map((r) => `<button type="button" data-act="sp-range" data-value="${r}" aria-pressed="${P.range === r}">${esc(T(`f_r_${r}`))}</button>`).join('')}</div>
+            <div class="fin-month"><button type="button" class="mi-icon-btn" data-act="sp-step" data-delta="-1" aria-label="${esc(T('f_prev'))}" ${P.off <= -BACK[P.range] ? 'disabled' : ''}>‹</button><strong aria-live="polite">${esc(p.label)}</strong><button type="button" class="mi-icon-btn" data-act="sp-step" data-delta="1" aria-label="${esc(T('f_next'))}" ${P.off >= 0 ? 'disabled' : ''}>›</button></div>`;
+        if (!ready) {
+            if (P.stErr === key) return `${chips}${bar}<p class="mi-err" role="alert">${esc(T('sp_load_err'))}</p><button type="button" class="mi-btn block" data-act="sp-refresh">${esc(T('sp_retry'))}</button>`;
+            return `${chips}${bar}${spinner()}`;
+        }
+        return `${top}${chips}${bar}${ST.view(P.ana, P.st, c, P.tAcc)}`;
+    }
     function sumTab() {
         const s = (P.d && P.d.stats) || { byCategory: [], byMonth: [], byPerson: [], totalCents: 0 };
         if (!s.totalCents && !s.byPerson.length) return `<section class="mi-card"><p class="mi-empty">${esc(T('sp_sum_empty'))}</p></section>`;
@@ -446,7 +490,7 @@ window.MiSpace = function MiSpace(H) {
         if (!d) return `<main class="mi-main sp">${head('sp-list', T('sp_title'))}${selector()}${P.error ? errBox() : spinner()}</main>`;
         const tabs = [['exp', 'sp_tab_exp'], ['buy', 'sp_tab_buy'], ['pot', 'sp_tab_pot'], ['bal', 'sp_tab_bal'], ['goals', 'sp_tab_goals'], ['sum', 'sp_tab_sum'], ['people', 'sp_tab_people'], ['log', 'sp_tab_log']].map(([id, key]) => `<button type="button" data-act="sp-sub" data-value="${id}" aria-pressed="${P.sub === id}">${esc(T(key))}</button>`).join('');
         const pendingMine = d.payments.filter((p) => p.canConfirm).length;
-        const body = { exp: expensesTab, buy: buyTab, pot: potTab, bal: balanceTab, goals: goalsTab, sum: sumTab, people: peopleTab, log: logTab }[P.sub]();
+        const body = { exp: expensesTab, buy: buyTab, pot: potTab, bal: balanceTab, goals: goalsTab, sum: analysisTab, people: peopleTab, log: logTab }[P.sub]();
         return `<main class="mi-main sp">${head('sp-list', T('sp_title'))}<div class="mi-card-title"><h1>${esc(d.space.name)}</h1>${pill(roleName(d.me.role))}</div>${selector()}${banner()}${offlineNote()}
             ${pendingMine && P.sub !== 'bal' ? `<div class="fin-warn" role="status"><b>${esc(T('sp_n_payment_pending'))}</b> <button type="button" class="mi-btn small" data-act="sp-sub" data-value="bal">${esc(T('sp_tab_bal'))}</button></div>` : ''}
             <div class="fin-chiprow sp-tabs" role="group" aria-label="${esc(T('sp_tabs_aria'))}" data-keepx="sptabs">${tabs}</div>${P.error ? errBox() : ''}${body}<p class="mi-muted sp-legal">${esc(T('sp_legal'))}</p></main>`;
@@ -628,6 +672,10 @@ window.MiSpace = function MiSpace(H) {
             case 'sp-open-space': openSpace(id); break;
             case 'sp-sub': P.sub = el.dataset.value; if (P.sub === 'log') { P.log = null; H.render(); await loadLog(); } H.render(); break;
             case 'sp-more': P.expLimit += 100; await loadDetail(true); break;
+            case 'sp-ana': P.ana = el.dataset.value; H.render(); break;
+            case 'sp-range': P.range = el.dataset.value; P.off = 0; H.render(); break;
+            case 'sp-step': P.off = Math.max(-BACK[P.range], Math.min(0, P.off + Number(el.dataset.delta))); H.render(); break;
+            case 'sp-t': P.tAcc = el.dataset.value; H.render(); break;
             case 'sp-new': openModal('sp-create', { name: '' }); break;
             case 'sp-join': openModal('sp-join', { code: '' }); break;
             case 'sp-restore': try { await H.api('POST', `/space/${encodeURIComponent(id)}/restore`, {}); H.toast(T('sp_toast_restored')); await loadList(); } catch (e) { if (!bad(e)) H.toast(errMsg(e)); } break;

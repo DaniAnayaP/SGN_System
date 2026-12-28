@@ -42,6 +42,7 @@ const ALLOW = [
     rule(['PUT', 'DELETE'], `/fin/(?:movements|goals|items)/${ID}`, 'editar o borrar un movimiento, meta o cuenta propia'),
     rule(['PUT'], '/fin/budgets', 'sus presupuestos'),
     rule(['PUT'], '/fin/opening', 'con cuánto empieza'),
+    rule(['PUT'], '/fin/stock', 'la mercancía que tiene un negocio'),
     rule(['POST'], `/fin/items/${ID}/events`, 'abonos de una cuenta propia'),
     rule(['DELETE'], `/fin/items/${ID}/events/${ID}`, 'borrar un abono propio'),
     // Consejos

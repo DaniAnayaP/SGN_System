@@ -590,6 +590,11 @@ button.mi-pill { cursor: pointer; }
 .fcd-owed { display: flex; align-items: baseline; justify-content: space-between; gap: .6rem; }
 .fcd-owed small { color: var(--mi-muted); font-weight: 700; }
 .fcd-owed b { font-size: 1.5rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.fcd-owed { flex-wrap: wrap; }
+.fcd-owed b + small { flex: 1 1 100%; font-weight: 600; font-size: .82rem; }
+/* atajos bajo «Anotar» */
+.fin-also { display: flex; flex-wrap: wrap; justify-content: center; gap: .2rem 1.2rem; }
+.fin-also .fc-link { width: auto; }
 .fcd-when { margin: 0; text-align: center; font-size: .8rem; }
 .fcd-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
 .fcd-kpis > div { display: grid; gap: .1rem; padding: .55rem .45rem; border-radius: 12px; background: var(--mi-soft); text-align: center; }

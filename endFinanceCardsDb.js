@@ -5,7 +5,7 @@
 // Lo arma endFinanceDb.js, que le presta sus funciones de movimientos.
 // ---------------------------------------------------------------------------
 module.exports = function endFinanceCardsDb(db, deps) {
-    const { ef, nowIso, createMovement, findByUid, countMovements, hasBook } = deps;
+    const { ef, nowIso, createMovement, findByUid, countMovements, hasBook, dropOne } = deps;
     db.exec(`
         CREATE TABLE IF NOT EXISTS ec_fin_cards (
             id         INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -38,10 +38,23 @@ module.exports = function endFinanceCardsDb(db, deps) {
     // Lo que se debe hoy de la tarjeta: cargos menos devoluciones y pagos
     const owedOf = (personId, id) => db.prepare("SELECT COALESCE(SUM(CASE kind WHEN 'expense' THEN amount_cents ELSE -amount_cents END), 0) AS c FROM ec_fin_movements WHERE person_id = ? AND card_id = ? AND account = 'credit' AND space_id IS NULL").get(pid(personId), id).c;
     // Los cargos de un periodo (menos devoluciones; los pagos a la tarjeta no son cargos)
-    const inCycle = (personId, id, from, to) => db.prepare("SELECT * FROM ec_fin_movements WHERE person_id = ? AND card_id = ? AND account = 'credit' AND space_id IS NULL AND category <> 'card_paid' AND occurred_on >= ? AND occurred_on <= ? ORDER BY occurred_on, id").all(pid(personId), id, from, to);
+    const inCycle = (personId, id, from, to) => db.prepare("SELECT * FROM ec_fin_movements WHERE person_id = ? AND card_id = ? AND account = 'credit' AND space_id IS NULL AND category NOT IN ('card_paid', 'opening') AND occurred_on >= ? AND occurred_on <= ? ORDER BY occurred_on, id").all(pid(personId), id, from, to);
     const signed = (m) => (m.kind === 'expense' ? m.amount_cents : -m.amount_cents);
     const totalOf = (id, cut) => { const r = db.prepare('SELECT total_cents AS c FROM ec_fin_card_totals WHERE card_id = ? AND cut_on = ?').get(id, cut); return r ? r.c : null; };
     const paidIn = (personId, id, after, upTo) => db.prepare("SELECT COALESCE(SUM(amount_cents), 0) AS c FROM ec_fin_movements WHERE person_id = ? AND card_id = ? AND category = 'card_paid' AND space_id IS NULL AND occurred_on > ? AND occurred_on <= ?").get(pid(personId), id, after, upTo).c;
+
+    // «Lo que ya debías»: un movimiento de saldo inicial en la tarjeta (cuenta en lo que se debe; no es un cargo del corte ni un gasto)
+    const openingRows = (personId, id) => db.prepare("SELECT id, kind, amount_cents FROM ec_fin_movements WHERE person_id = ? AND card_id = ? AND category = 'opening' AND space_id IS NULL").all(pid(personId), id);
+    const openingOf = (personId, id) => openingRows(personId, id).reduce((n, m) => n + (m.kind === 'expense' ? m.amount_cents : -m.amount_cents), 0);
+    function setOpening(personId, card, cents, today) {
+        if (cents === openingOf(personId, card.id)) return {};
+        openingRows(personId, card.id).forEach((m) => dropOne(pid(personId), m.id));
+        if (!cents) return {};
+        // queda dentro del último corte si todavía se puede pagar a tiempo (así la campana lo recuerda); si no, con fecha de hoy
+        const cycle = ef.cardCycle(card.cut_day, card.pay_day, ef.shiftCut(card.cut_day, ef.nextCut(card.cut_day, today), -1));
+        const made = createMovement(pid(personId), { uid: `cardopen_${card.id}_${Date.now()}`, kind: 'expense', amountCents: cents, category: ef.START_CATEGORY, account: 'credit', note: '', date: cycle.payOn >= today ? cycle.to : today, card: card.id });
+        return made.error ? { error: made.error } : {};
+    }
 
     // La lista con lo que se ve de cada una: lo que se debe y cómo va el cuadre del último corte cerrado
     function overview(personId, today) {
@@ -51,7 +64,7 @@ module.exports = function endFinanceCardsDb(db, deps) {
             const cycle = ef.cardCycle(r.cut_day, r.pay_day, last);
             const charges = inCycle(personId, r.id, cycle.from, cycle.to).reduce((n, m) => n + signed(m), 0);
             const total = totalOf(r.id, last);
-            return { ...plain(r), owedCents: owedOf(personId, r.id), lastCut: last, nextCut: open, payOn: cycle.payOn, lastCents: charges, totalCents: total, status: total !== null ? (total === charges ? 'ok' : 'diff') : charges > 0 ? 'todo' : '' };
+            return { ...plain(r), owedCents: owedOf(personId, r.id), openingCents: openingOf(personId, r.id), lastCut: last, nextCut: open, payOn: cycle.payOn, lastCents: charges, totalCents: total, status: total !== null ? (total === charges ? 'ok' : 'diff') : charges > 0 ? 'todo' : '' };
         });
     }
 
@@ -83,7 +96,7 @@ module.exports = function endFinanceCardsDb(db, deps) {
         const movements = inCycle(personId, r.id, cycle.from, cycle.to).map((m) => ({ id: m.id, date: m.occurred_on, cents: signed(m), category: m.category, kind: m.kind, note: m.note, ok: !!m.card_ok }));
         const chargesCents = movements.reduce((n, m) => n + m.cents, 0);
         return {
-            card: { ...plain(r), owedCents: owedOf(personId, r.id) },
+            card: { ...plain(r), owedCents: owedOf(personId, r.id), openingCents: openingOf(personId, r.id) },
             cycle: { ...cycle, closed: at < today },
             movements, chargesCents, checkedCents: movements.filter((m) => m.ok).reduce((n, m) => n + m.cents, 0), totalCents: totalOf(r.id, at),
             paidCents: paidIn(personId, r.id, cycle.to, ef.shiftCut(r.cut_day, at, 1)),
@@ -91,25 +104,30 @@ module.exports = function endFinanceCardsDb(db, deps) {
         };
     }
 
-    function create(personId, f) {
+    function create(personId, f, today = ef.todayUtc()) {
         if (rows(personId).length >= ef.MAX_CARDS) return { error: 'TOO_MANY_CARDS' };
         const id = db.prepare('INSERT INTO ec_fin_cards (person_id, name, bank, last4, cut_day, pay_day, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
             .run(pid(personId), f.name, f.bank || '', f.last4 || '', f.cutDay, f.payDay, nowIso()).lastInsertRowid;
+        if (f.owedCents) { const out = setOpening(personId, rowOf(personId, id), f.owedCents, today); if (out.error) return out; }
         return { id: Number(id), cards: list(personId) };
     }
-    function update(personId, id, f) {
+    function update(personId, id, f, today = ef.todayUtc()) {
         const cur = rowOf(personId, id);
         if (!cur) return { error: 'NOT_FOUND' };
         db.prepare('UPDATE ec_fin_cards SET name = ?, bank = ?, last4 = ?, cut_day = ?, pay_day = ?, updated_at = ? WHERE id = ?')
             .run(f.name !== undefined ? f.name : cur.name, f.bank !== undefined ? f.bank : cur.bank, f.last4 !== undefined ? f.last4 : cur.last4, f.cutDay || cur.cut_day, f.payDay || cur.pay_day, nowIso(), cur.id);
         // con otro día de corte, los totales anotados ya no corresponden a ningún periodo
         if (f.cutDay && f.cutDay !== cur.cut_day) db.prepare('DELETE FROM ec_fin_card_totals WHERE card_id = ?').run(cur.id);
+        if (f.owedCents !== undefined) { const out = setOpening(personId, rowOf(personId, cur.id), f.owedCents, today); if (out.error) return out; }
         return { id: cur.id, cards: list(personId) };
     }
     // Borrar una tarjeta NO borra sus movimientos (el dinero sí se gastó): solo dejan de decir de qué tarjeta son
     const remove = db.transaction((personId, id) => {
         const cur = rowOf(personId, id);
         if (!cur) return { error: 'NOT_FOUND' };
+        // sin pagos, «lo que ya debías» se va con la tarjeta; con pagos se queda, para que las cuentas sigan cuadrando
+        const paid = db.prepare("SELECT 1 FROM ec_fin_movements WHERE person_id = ? AND card_id = ? AND category = 'card_paid' LIMIT 1").get(pid(personId), cur.id);
+        if (!paid) openingRows(personId, cur.id).forEach((m) => dropOne(pid(personId), m.id));
         db.prepare('UPDATE ec_fin_movements SET card_id = 0, card_ok = 0 WHERE person_id = ? AND card_id = ?').run(pid(personId), cur.id);
         db.prepare('DELETE FROM ec_fin_card_totals WHERE card_id = ?').run(cur.id);
         db.prepare('DELETE FROM ec_fin_cards WHERE id = ?').run(cur.id);

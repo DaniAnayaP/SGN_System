@@ -241,6 +241,13 @@ Object.assign(TXT.es, {
     m_sp_want_me: 'Te apuntas como quien lo va a comprar.', m_sp_want_me_e: 'Tú pasas por el gas.',
     m_sp_want_buy: 'Marca que ya se compró y di con qué dinero.', m_sp_want_buy_e: 'Lo pagaste tú, o salió de la cuenta compartida.',
     m_sp_want_del: 'Quita eso de la lista.', m_sp_want_del_e: 'Ya no lo van a comprar.',
+    m_fin_stock: 'Anota cuánto vale la mercancía que tienes para vender; sale en el balance.', m_fin_stock_e: 'Cuentas lo que hay en tu puesto y escribes 2,500.',
+    m_fin_stock_cancel: 'Cierra sin guardar la mercancía.', m_fin_stock_cancel_e: 'Para volver al balance.',
+    m_fin_split_names: 'Abre los campos para ponerle tus propios nombres a las partes de tu reparto.', m_fin_split_names_e: 'Cambias «Gustos» por «Antojos».',
+    m_sp_ana: 'Cambia lo que ves del grupo: gráficas, resultados, balance, flujo, cuentas T o lo mínimo del mes.', m_sp_ana_e: 'Tocas «Balance» y ves cuánto tiene el grupo.',
+    m_sp_range: 'Elige de qué tiempo son las cifras: quincena, mes o año.', m_sp_range_e: 'Tocas «Año» y ves todo el año del grupo.',
+    m_sp_step: 'Va al periodo anterior o al siguiente.', m_sp_step_e: 'En «Mes», la flecha izquierda muestra el mes pasado.',
+    m_sp_t: 'Elige de quién es la cuenta T: la compartida o la de una persona.', m_sp_t_e: 'Tocas tu nombre y ves lo que pagaste y lo que te tocaba.',
     m_sp_pot_in: 'Anota dinero que pusiste en la cuenta compartida.', m_sp_pot_in_e: 'Cada quincena pones 1,000.',
     m_sp_pot_out: 'Anota algo que se pagó con la cuenta compartida.', m_sp_pot_out_e: 'La luz salió de la cuenta de la casa.',
     m_sp_pot_del: 'Borra ese movimiento de la cuenta.', m_sp_pot_del_e: 'Lo anotaste dos veces.',
@@ -266,6 +273,13 @@ Object.assign(TXT.en, {
     m_sp_want_me: 'You sign up as the buyer.', m_sp_want_me_e: 'You pick up the gas.',
     m_sp_want_buy: 'Marks it as bought and says with what money.', m_sp_want_buy_e: 'You paid, or it came from the shared account.',
     m_sp_want_del: 'Removes it from the list.', m_sp_want_del_e: 'You are not buying it anymore.',
+    m_fin_stock: 'Notes what the merchandise you have to sell is worth; it shows on the balance sheet.', m_fin_stock_e: 'You count your stand and type 2,500.',
+    m_fin_stock_cancel: 'Closes without saving the merchandise.', m_fin_stock_cancel_e: 'To go back to the balance sheet.',
+    m_fin_split_names: 'Opens the fields to give your own names to the parts of your split.', m_fin_split_names_e: 'You change “Treats” to “Snacks”.',
+    m_sp_ana: 'Changes what you see about the group: charts, results, balance, cash flow, T accounts or the monthly minimum.', m_sp_ana_e: 'Tap “Balance sheet” to see what the group has.',
+    m_sp_range: 'Picks the period of the figures: fortnight, month or year.', m_sp_range_e: 'Tap “Year” to see the whole year of the group.',
+    m_sp_step: 'Goes to the previous or next period.', m_sp_step_e: 'In “Month”, the left arrow shows last month.',
+    m_sp_t: 'Picks whose T account to see: the shared one or a person’s.', m_sp_t_e: 'Tap your name to see what you paid and your share.',
     m_sp_pot_in: 'Records money you put into the shared account.', m_sp_pot_in_e: 'You add 1,000 every two weeks.',
     m_sp_pot_out: 'Records something paid from the shared account.', m_sp_pot_out_e: 'The power bill came out of the home account.',
     m_sp_pot_del: 'Deletes that account movement.', m_sp_pot_del_e: 'You recorded it twice.',
@@ -518,6 +532,10 @@ const NAV = new Set(['home-sh-go', 'av-open', 'av-cancel', 'tab', 'me-open', 'me
 ['lib-open', 'lib-an-open', 'lib-umbral', 'lib-tab', 'lib-back', 'lib-shared', 'lib-copy', 'lib-report'].forEach((a) => NAV.add(a));
 // «Finanzas completas» partes 3 a 6
 ['fin-split-use', 'fin-card-open', 'fin-card-back', 'fin-card-cut', 'fin-card-ok', 'fin-card-missing', 'fin-card-payopen', 'fin-card-payacc', 'fin-card-paycancel', 'fin-card-add', 'fin-card-edit', 'fin-card-cancel', 'fin-card-pick', 'sp-want-new', 'sp-want-edit', 'sp-want-me', 'sp-want-buy', 'sp-pot-in', 'sp-pot-out'].forEach((a) => { BY_ACT[a] = a.replace(/-/g, '_'); });
+Object.assign(BY_ACT, { 'fin-stock': 'fin_stock', 'fin-stock-cancel': 'fin_stock_cancel', 'fin-split-names': 'fin_split_names' });
+['fin-stock', 'fin-stock-cancel', 'fin-split-names'].forEach((a) => NAV.add(a)); // Finanzas (2026-12-27): solo abren o cierran un campo
+Object.assign(BY_ACT, { 'sp-ana': 'sp_ana', 'sp-range': 'sp_range', 'sp-step': 'sp_step', 'sp-t': 'sp_t' });
+['sp-ana', 'sp-range', 'sp-step', 'sp-t'].forEach((a) => NAV.add(a)); // Espacios › Análisis: solo cambian lo que se ve
 Object.assign(BY_ACT, { 'fin-card-del-ask': 'fin_card_del', 'fin-card-del-do': 'fin_card_del', 'sp-want-del': 'sp_want_del', 'sp-wantdel-do': 'sp_want_del', 'sp-pot-del': 'sp_pot_del', 'sp-potdel-do': 'sp_pot_del' });
 ['fin-card-open', 'fin-card-back', 'fin-card-cut', 'fin-card-add', 'fin-card-edit', 'fin-card-missing'].forEach((a) => NAV.add(a));
 ['inv-biz', 'inv-biz-open', 'inv-biz-back', 'inv-biz-add', 'inv-biz-exp'].forEach((a) => NAV.add(a));

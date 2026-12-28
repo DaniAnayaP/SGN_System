@@ -13,18 +13,25 @@ module.exports = function registerEndFinancePlanRoutes(app, deps) {
         res.json(fin.breakEven(personId(req), todayOf(req.query.today), ef.readBookView(req.query.book)));
     });
 
+    // «Mercancía que tengo» de un negocio (para el balance); no mueve dinero
+    app.put('/api/public/mi/fin/stock', ...midWrite(), (req, res) => {
+        const parsed = ef.readStock(req.body);
+        if (parsed.code) return bad(res, parsed.code);
+        return done(res, fin.setStock(personId(req), parsed.fields.book, parsed.fields.cents, todayOf((req.body || {}).today)));
+    });
+
     app.get('/api/public/mi/fin/cards', ...mid(), (req, res) => {
         res.json({ cards: fin.cards.overview(personId(req), todayOf(req.query.today)) });
     });
     app.post('/api/public/mi/fin/cards', ...midWrite(), (req, res) => {
         const parsed = ef.readCard(req.body);
         if (parsed.code) return bad(res, parsed.code);
-        return done(res, fin.cards.create(personId(req), parsed.fields), 201);
+        return done(res, fin.cards.create(personId(req), parsed.fields, todayOf((req.body || {}).today)), 201);
     });
     app.put('/api/public/mi/fin/cards/:id', ...midWrite(), (req, res) => {
         const parsed = ef.readCard(req.body, { partial: true });
         if (parsed.code) return bad(res, parsed.code);
-        return done(res, fin.cards.update(personId(req), idOf(req.params.id), parsed.fields));
+        return done(res, fin.cards.update(personId(req), idOf(req.params.id), parsed.fields, todayOf((req.body || {}).today)));
     });
     app.delete('/api/public/mi/fin/cards/:id', ...read, writeLimiter, gate(), (req, res) => done(res, fin.cards.remove(personId(req), idOf(req.params.id))));
 

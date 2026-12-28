@@ -118,6 +118,13 @@ module.exports = function registerEndSpacesRoutes(app, deps) {
         if (n.code) return bad(res, n.code, 400);
         return asBody(spaces.renameSpace(personId(req), spaceId(req), n.name), res);
     });
+    app.get('/api/public/mi/space/:id/statements', ...mid(), (req, res) => {
+        const range = ef.readRange(req.query.from, req.query.to);
+        if (!range) return bad(res, 'DATE', 400);
+        const today = ef.readRange(req.query.today, req.query.today) ? req.query.today : '';
+        const out = spaces.statements(personId(req), spaceId(req), range, today);
+        return out ? res.json(out) : bad(res, 'NOT_FOUND', 404);
+    });
     app.get('/api/public/mi/space/:id/log', ...mid(), (req, res) => {
         const rows = spaces.listLog(personId(req), spaceId(req), req.query.limit);
         return rows ? res.json({ log: rows }) : bad(res, 'NOT_FOUND', 404);

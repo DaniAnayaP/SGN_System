@@ -865,6 +865,12 @@ module.exports = function createEndSpacesDb(db, { endPersons }) {
     }
 
     const chartsX = require('./endSpacesChartsDb')(db, { pid, listSpaces });
+    // los estados del grupo (endSpacesStatementsDb.js): solo para quien está ACTIVA en ese espacio
+    const statementsX = require('./endSpacesStatementsDb')(db, { pid });
+    function statements(personId, spaceId, range, today) {
+        const a = activeMember(spaceId, personId);
+        return a ? statementsX.statements(a.space.id, range, today, activeMembers(a.space.id).map((m) => m.person_id)) : null;
+    }
 
     return {
         tx, isEnabled, setEnabled, getLimits, setLimits, notice, unseenCount, listNotices, markNoticesSeen, createSpace, renameSpace, listSpaces, createInvite, listInvites, cancelInvite, acceptInvite, setRole, removeMember, transferOwnership, leave, restoreSpace,
@@ -873,6 +879,6 @@ module.exports = function createEndSpacesDb(db, { endPersons }) {
         // para las pruebas y para el chat de Conecta (lote 2): quién sigue dentro del espacio y con qué nombre lo ven los demás
         balanceMap, getExpense, getPayment, activeMember, activeMembers, nameOfMember,
         // GRÁFICOS DE INICIO (2026-12-22, solo lectura, sin tablas): la lectura única que dibuja «Mis espacios» vive en endSpacesChartsDb.js
-        overview: chartsX.overview,
+        overview: chartsX.overview, statements,
     };
 };
