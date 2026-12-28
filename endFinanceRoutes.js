@@ -330,6 +330,13 @@ module.exports = function registerEndFinanceRoutes(app, deps) {
         res.send(ef.buildItemsCsv(fin.listItems(personId(req)), lang));
     });
 
+    // La proyección y las tandas: también son suyas, así que se pueden bajar siempre que haya sesión (igual que los movimientos)
+    app.get('/api/public/mi/fin/export-plan', ...read, exportLimiter, (req, res) => {
+        const lang = String(req.query.lang || '').toLowerCase().startsWith('en') ? 'en' : 'es';
+        res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="${lang === 'en' ? 'my-projection' : 'mi-proyeccion'}.csv"`, 'X-Content-Type-Options': 'nosniff' });
+        res.send(ef.buildPlanCsv(fin.proj.listPlan(personId(req)), fin.proj.listTandas(personId(req)), lang));
+    });
+
     // ---- descargar mis movimientos (CSV para Excel; las celdas que empiezan con = + - @ van protegidas contra fórmulas) ----
     // SIN la puerta del servicio (Pulido de Mi cartera): es SU dato, así que se puede descargar SIEMPRE que haya sesión, aunque el interruptor global esté apagado, el servicio en pausa o no haya aceptado el aviso (capturar y ver siguen cerrados).
     app.get('/api/public/mi/fin/export', ...read, exportLimiter, (req, res) => {

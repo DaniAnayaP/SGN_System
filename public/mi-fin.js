@@ -54,7 +54,7 @@ const TXT = {
         f_consent_legal: '[POR CONFIRMAR con abogado] Aquí irá el aviso de privacidad de Finanzas personales.', f_consent_link: 'Ver el aviso de privacidad de SGN', f_consent_check: 'Leí y acepto', f_consent_btn: 'Aceptar y empezar',
         f_inc_by_cat: 'De dónde entró', f_no_exp: 'No hay gastos en este mes.', f_filter_label: 'Mostrar', f_filter_all: 'Todos', f_filter_inc: 'Ingresos', f_filter_exp: 'Gastos', f_pending_tag: 'Pendiente de enviar',
         f_acc_cash: 'Efectivo', f_acc_debit: 'Débito', f_acc_credit: 'Tarjeta de crédito',
-        f_mov_none: 'No hay movimientos en este periodo.', f_edit: 'Editar', f_del: 'Borrar', f_ticket: 'Ticket', f_docs: 'Documentos', f_with_ticket: 'con ticket', f_download: 'Descargar mis movimientos', f_downloaded: 'Descarga lista.',
+        f_mov_none: 'No hay movimientos en este periodo.', f_edit: 'Editar', f_del: 'Borrar', f_ticket: 'Ticket', f_docs: 'Documentos', f_with_ticket: 'con ticket', f_download_plan: 'Descargar mi proyección y tandas', f_download: 'Descargar mis movimientos', f_downloaded: 'Descarga lista.',
         f_del_ask: '¿Borrar este movimiento? No se puede deshacer.', f_del_yes: 'Sí, borrar', f_deleted: 'Movimiento borrado.',
         f_edit_title: 'Editar movimiento', f_kind_exp: 'Gasto', f_kind_inc: 'Ingreso', f_kind_pay: 'Abonar', f_kind_label: 'Qué vas a anotar',
         f_amount: 'Monto', f_in_q: '¿En qué?', f_from_q: '¿De qué?', f_paid_with: '¿Con qué pagaste?', f_went_to: '¿A dónde entró?',
@@ -171,7 +171,7 @@ const TXT = {
         f_consent_legal: '[POR CONFIRMAR con abogado] The Personal finances privacy notice will go here.', f_consent_link: 'See the SGN privacy notice', f_consent_check: 'I have read and accept', f_consent_btn: 'Accept and start',
         f_inc_by_cat: 'Where it came from', f_no_exp: 'There are no expenses this month.', f_filter_label: 'Show', f_filter_all: 'All', f_filter_inc: 'Income', f_filter_exp: 'Expenses', f_pending_tag: 'Waiting to send',
         f_acc_cash: 'Cash', f_acc_debit: 'Debit', f_acc_credit: 'Credit card',
-        f_mov_none: 'There are no entries in this period.', f_edit: 'Edit', f_del: 'Delete', f_ticket: 'Receipt', f_docs: 'Documents', f_with_ticket: 'with receipt', f_download: 'Download my entries', f_downloaded: 'Download ready.',
+        f_mov_none: 'There are no entries in this period.', f_edit: 'Edit', f_del: 'Delete', f_ticket: 'Receipt', f_docs: 'Documents', f_with_ticket: 'with receipt', f_download_plan: 'Download my projection and savings circles', f_download: 'Download my entries', f_downloaded: 'Download ready.',
         f_del_ask: 'Delete this entry? It cannot be undone.', f_del_yes: 'Yes, delete', f_deleted: 'Entry deleted.',
         f_edit_title: 'Edit entry', f_kind_exp: 'Expense', f_kind_inc: 'Income', f_kind_pay: 'Pay or add', f_kind_label: 'What you are going to note',
         f_amount: 'Amount', f_in_q: 'What on?', f_from_q: 'From what?', f_paid_with: 'How did you pay?', f_went_to: 'Where did it go?',
@@ -1181,7 +1181,7 @@ window.MiFin = function MiFin(H) {
     }
     function dataView() {
         const data = dget('items', 'all');
-        return `${backRow('fin-pf-back', T('back'), T('f_mydata_title'))}<section class="mi-card"><p class="mi-muted" style="margin:0">${esc(T('f_data_hint'))}</p><button type="button" class="mi-btn ghost block" data-act="fin-download">${esc(T('f_download'))}</button>${data && data.items.length ? `<button type="button" class="mi-btn ghost block" data-act="fin-download-items">${esc(T('f_d_download'))}</button>` : ''}<button type="button" class="mi-btn danger block" data-act="fin-data-ask">${esc(T('f_del_data'))}</button></section>`;
+        return `${backRow('fin-pf-back', T('back'), T('f_mydata_title'))}<section class="mi-card"><p class="mi-muted" style="margin:0">${esc(T('f_data_hint'))}</p><button type="button" class="mi-btn ghost block" data-act="fin-download">${esc(T('f_download'))}</button><button type="button" class="mi-btn ghost block" data-act="fin-download-plan">${esc(T('f_download_plan'))}</button>${data && data.items.length ? `<button type="button" class="mi-btn ghost block" data-act="fin-download-items">${esc(T('f_d_download'))}</button>` : ''}<button type="button" class="mi-btn danger block" data-act="fin-data-ask">${esc(T('f_del_data'))}</button></section>`;
     }
     // ---- «Mis libros»: Personal siempre está; los demás se agregan, se cambian o se borran aquí ----
     function booksView() {
@@ -1727,6 +1727,7 @@ window.MiFin = function MiFin(H) {
             case 'fin-goal-del-do': S.modal = null; try { await H.api('DELETE', `/fin/goals/${encodeURIComponent(id)}`); H.toast(T('f_goal_deleted')); } catch (e) { if (bad(e)) return; } changed(); break;
             case 'fin-download': await downloadFile('/fin/export', 'mis-movimientos.csv', 'my-movements.csv'); break;
             case 'fin-download-items': await downloadFile('/fin/export-items', 'mis-deudas-e-inversiones.csv', 'my-debts-and-investments.csv'); break;
+            case 'fin-download-plan': await downloadFile('/fin/export-plan', 'mi-proyeccion.csv', 'my-projection.csv'); break;
             case 'fin-item-open': F.item = { id: Number(id), data: null, err: '', ev: null, val: null }; F.page = 'item'; H.render(); window.scrollTo(0, 0); loadItem(); break;
             case 'fin-item-retry': if (F.item) { F.item.err = ''; H.render(); loadItem(); } break;
             case 'fin-item-back': F.item = null; F.page = 'main'; H.render(); window.scrollTo(0, 0); break;

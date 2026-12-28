@@ -464,6 +464,23 @@ function buildItemsCsv(items, lang) {
     }
     return `\uFEFF${lines.join('\r\n')}\r\n`;
 }
+// La proyección (partidas) y las tandas, para «Descargar»: son datos de la persona
+const PLAN_HEADERS = {
+    es: ['Qué es', 'Nombre', 'Entra o sale', 'Monto', 'Cada cuándo', 'Desde', 'Hasta', 'Quién paga', 'Mi parte (%)', 'Turnos', 'Mi turno'],
+    en: ['What it is', 'Name', 'In or out', 'Amount', 'How often', 'From', 'Until', 'Who pays', 'My share (%)', 'Turns', 'My turn'],
+};
+const PLAN_WORDS = {
+    es: { item: 'Partida', tanda: 'Tanda', in: 'Entra', out: 'Sale', me: 'Yo', other: 'La otra persona', both: 'Entre los dos', month: 'Cada mes', fortnight: 'Quincena', week: 'Semana', biweek: 'Cada dos semanas', days: 'Días del mes', bymonth: 'Según el mes', nth: 'Un día de la semana del mes', year: 'Cada año', once: 'Una sola vez' },
+    en: { item: 'Item', tanda: 'Savings circle', in: 'In', out: 'Out', me: 'Me', other: 'The other person', both: 'Both of us', month: 'Every month', fortnight: 'Twice a month', week: 'Every week', biweek: 'Every two weeks', days: 'Days of the month', bymonth: 'Depends on the month', nth: 'A weekday of the month', year: 'Every year', once: 'Just once' },
+};
+function buildPlanCsv(items, tandas, lang) {
+    const L = lang === 'en' ? 'en' : 'es';
+    const w = PLAN_WORDS[L];
+    const lines = [PLAN_HEADERS[L].map(csvCell).join(',')];
+    for (const it of items) lines.push([w.item, it.name, w[it.dir] || it.dir, centsText(it.amountCents), w[it.freq] || it.freq, it.start, it.end, it.dir === 'out' ? w[it.who] || it.who : '', it.who === 'both' ? it.pct : '', '', ''].map(csvCell).join(','));
+    for (const t of tandas) lines.push([w.tanda, t.name, '', centsText(t.amountCents), w[t.freq] || t.freq, t.dates && t.dates[0] ? t.dates[0].date : '', '', '', '', t.turns, t.myTurn].map(csvCell).join(','));
+    return `\uFEFF${lines.join('\r\n')}\r\n`;
+}
 function buildCsv(rows, lang, books = []) {
     const L = lang === 'en' ? 'en' : 'es';
     const w = CSV_WORDS[L];
@@ -482,5 +499,5 @@ module.exports = {
     NEEDS, NEED_CATEGORIES, needOf, SPLIT_DEFAULT, SPLIT_PRESETS, readSplit, UID_RE, oneLine, chars, categoriesOf, looksLikeCardNumber, parseAmount, todayUtc, dateInRange, readMovement, readBudget, readBudgets, readRange, RANGE_MAX_DAYS, readGoal, readMonth,readMonthOrAll, readKindFilter, TREND_MIN, TREND_MAX, TREND_DEFAULT, readTrendMonths, readTrendTo, monthShift, trendMonths, parseReceipt, csvCell, centsText, buildCsv,
     MAX_CARDS, CARD_NAME_MAX, CARD_CATEGORIES, dayIn, shiftCut, nextCut, payOnAfter, cardCycle, readCard, readCardPay, readCardTotal,
     START_CATEGORY, ITEM_OPEN, ITEM_MOVES, NOT_FLOW_CATEGORIES, FIXED_CATEGORIES, readStart, readStock, SPLIT_NAME_MAX,
-    CSV_WORDS, ITEM_KINDS, ITEM_ROLES, ROLE_MOVEMENT, LINKED_EXPENSE, LINKED_INCOME, ITEM_NAME_MAX, ITEM_WHO_MAX, MAX_ITEMS, readItem, readItemEvent, buildItemsCsv,
+    CSV_WORDS, ITEM_KINDS, ITEM_ROLES, ROLE_MOVEMENT, LINKED_EXPENSE, LINKED_INCOME, ITEM_NAME_MAX, ITEM_WHO_MAX, MAX_ITEMS, readItem, readItemEvent, buildItemsCsv, buildPlanCsv,
 };
