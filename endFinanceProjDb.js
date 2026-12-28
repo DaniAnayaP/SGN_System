@@ -1,0 +1,268 @@
+// ---------------------------------------------------------------------------
+// Finanzas personales (App 2, Umbral), 2026-12-28: las tablas de «Mi reparto y clasificaciones», la proyección del mes y las tandas.
+// Todo es SOLO de la persona. Los nombres de «la otra persona» son texto libre: no se vincula ninguna cuenta ni se le avisa a nadie.
+// Lo arma endFinanceDb.js, que le presta sus funciones de movimientos. «Ya pasó» y las aportaciones de una tanda crean un movimiento normal (así el dinero se anota una sola vez).
+// ---------------------------------------------------------------------------
+const pj = require('./endFinanceProj');
+
+module.exports = function endFinanceProjDb(db, deps) {
+    const { ef, nowIso, createMovement, getMovement, countMovements, dropOne, getSplit, setSplit, hasStart, listItems, cards } = deps;
+    db.exec(`
+        CREATE TABLE IF NOT EXISTS ec_fin_proj_cfg (
+            person_id  INTEGER PRIMARY KEY REFERENCES ec_persons(id) ON DELETE CASCADE,
+            config     TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS ec_fin_proj_items (
+            id           INTEGER PRIMARY KEY AUTOINCREMENT,
+            person_id    INTEGER NOT NULL REFERENCES ec_persons(id) ON DELETE CASCADE,
+            dir          TEXT NOT NULL,
+            name         TEXT NOT NULL,
+            class_id     TEXT NOT NULL DEFAULT '',
+            type         TEXT NOT NULL,
+            amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),
+            freq         TEXT NOT NULL,
+            rule         TEXT NOT NULL DEFAULT '{}',
+            start_on     TEXT NOT NULL DEFAULT '',
+            end_on       TEXT NOT NULL DEFAULT '',
+            adjust       TEXT NOT NULL DEFAULT 'prev',
+            who          TEXT NOT NULL DEFAULT 'me',
+            my_pct       INTEGER NOT NULL DEFAULT 100,
+            created_at   TEXT NOT NULL,
+            updated_at   TEXT
+        );
+        CREATE INDEX IF NOT EXISTS idx_ec_fin_proj_items_person ON ec_fin_proj_items(person_id);
+        CREATE TABLE IF NOT EXISTS ec_fin_proj_marks (
+            person_id    INTEGER NOT NULL REFERENCES ec_persons(id) ON DELETE CASCADE,
+            item_id      INTEGER NOT NULL,
+            base_on      TEXT NOT NULL,
+            amount_cents INTEGER,
+            skip         INTEGER NOT NULL DEFAULT 0,
+            movement_id  INTEGER NOT NULL DEFAULT 0,
+            updated_at   TEXT NOT NULL,
+            PRIMARY KEY (person_id, item_id, base_on)
+        );
+        CREATE TABLE IF NOT EXISTS ec_fin_tandas (
+            id           INTEGER PRIMARY KEY AUTOINCREMENT,
+            person_id    INTEGER NOT NULL REFERENCES ec_persons(id) ON DELETE CASCADE,
+            name         TEXT NOT NULL,
+            note         TEXT NOT NULL DEFAULT '',
+            amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),
+            freq         TEXT NOT NULL,
+            turns        INTEGER NOT NULL,
+            my_turn      INTEGER NOT NULL,
+            start_on     TEXT NOT NULL,
+            created_at   TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_ec_fin_tandas_person ON ec_fin_tandas(person_id);
+        CREATE TABLE IF NOT EXISTS ec_fin_tanda_events (
+            tanda_id    INTEGER NOT NULL REFERENCES ec_fin_tandas(id) ON DELETE CASCADE,
+            person_id   INTEGER NOT NULL REFERENCES ec_persons(id) ON DELETE CASCADE,
+            kind        TEXT NOT NULL,
+            turn        INTEGER NOT NULL,
+            movement_id INTEGER NOT NULL,
+            created_at  TEXT NOT NULL,
+            PRIMARY KEY (tanda_id, kind, turn)
+        );
+    `);
+    const pid = (v) => Number(v) || 0;
+    const json = (s, fallback) => { try { const v = JSON.parse(s); return v && typeof v === 'object' ? v : fallback; } catch { return fallback; } };
+
+    // ---- reparto y clasificaciones ----
+    const rawConfig = (personId) => { const r = db.prepare('SELECT config FROM ec_fin_proj_cfg WHERE person_id = ?').get(pid(personId)); return r ? json(r.config, null) : null; };
+    const writeConfig = (personId, cfg) => db.prepare('INSERT INTO ec_fin_proj_cfg (person_id, config, updated_at) VALUES (?, ?, ?) ON CONFLICT(person_id) DO UPDATE SET config = excluded.config, updated_at = excluded.updated_at').run(pid(personId), JSON.stringify(cfg), nowIso());
+    function getConfig(personId) {
+        const split = getSplit(personId);
+        const saved = rawConfig(personId);
+        if (!saved || !Array.isArray(saved.dists)) return { ...pj.defaultConfig(split), opening: (saved && saved.opening) || {}, custom: false, incomeCents: split.incomeCents || null };
+        const names = split.names || {};
+        const dists = saved.dists.map((d) => (pj.BASES.includes(d.id) ? { ...d, name: names[d.id] || d.name || '' } : d));
+        return { ...pj.reconcile({ partner: '', opening: {}, ...saved, dists }, split), custom: true, incomeCents: split.incomeCents || null };
+    }
+    // Un solo «Guardar»: las distribuciones y clasificaciones, lo que gana al mes y, de paso, «Mi reparto» (las cuatro de siempre son la suma de su grupo)
+    const saveConfig = db.transaction((personId, fields, incomeCents) => {
+        const cur = rawConfig(personId) || {};
+        writeConfig(personId, { ...fields, opening: cur.opening || {} });
+        const names = Object.fromEntries(pj.BASES.map((b) => [b, (fields.dists.find((d) => d.id === b) || {}).name || '']));
+        setSplit(personId, { ...pj.splitFrom(fields.dists), incomeCents, names });
+        return getConfig(personId);
+    });
+    function setOpening(personId, month, cents) {
+        const cur = rawConfig(personId) || {};
+        const opening = { ...(cur.opening || {}) };
+        if (cents === null) delete opening[month]; else opening[month] = cents;
+        for (const m of Object.keys(opening).sort().slice(0, -36)) delete opening[m]; // con 36 meses basta
+        writeConfig(personId, { ...cur, opening });
+    }
+
+    // ---- partidas ----
+    const mapItem = (r) => ({ id: r.id, dir: r.dir, name: r.name, classId: r.class_id, type: r.type, amountCents: r.amount_cents, freq: r.freq, rule: json(r.rule, {}), start: r.start_on, end: r.end_on, adjust: r.adjust, who: r.who, pct: r.my_pct });
+    const listPlan = (personId) => db.prepare('SELECT * FROM ec_fin_proj_items WHERE person_id = ? ORDER BY dir, name, id').all(pid(personId)).map(mapItem);
+    const getPlan = (personId, id) => { const r = db.prepare('SELECT * FROM ec_fin_proj_items WHERE person_id = ? AND id = ?').get(pid(personId), pid(id)); return r ? mapItem(r) : null; };
+    const values = (f) => [f.dir, f.name, f.classId, f.type, f.amountCents, f.freq, JSON.stringify(f.rule), f.start, f.end, f.adjust, f.who, f.pct];
+    function createPlan(personId, f) {
+        if (db.prepare('SELECT COUNT(*) AS n FROM ec_fin_proj_items WHERE person_id = ?').get(pid(personId)).n >= pj.MAX_ITEMS) return { error: 'PJ_TOO_MANY' };
+        const id = db.prepare('INSERT INTO ec_fin_proj_items (person_id, dir, name, class_id, type, amount_cents, freq, rule, start_on, end_on, adjust, who, my_pct, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').run(pid(personId), ...values(f), nowIso()).lastInsertRowid;
+        return { item: getPlan(personId, id) };
+    }
+    function updatePlan(personId, id, f) {
+        if (!getPlan(personId, id)) return { error: 'NOT_FOUND' };
+        db.prepare('UPDATE ec_fin_proj_items SET dir = ?, name = ?, class_id = ?, type = ?, amount_cents = ?, freq = ?, rule = ?, start_on = ?, end_on = ?, adjust = ?, who = ?, my_pct = ?, updated_at = ? WHERE person_id = ? AND id = ?').run(...values(f), nowIso(), pid(personId), pid(id));
+        return { item: getPlan(personId, id) };
+    }
+    // Quitar una partida no borra lo que ya se anotó con ella en Mis movimientos
+    const deletePlan = db.transaction((personId, id) => {
+        if (!getPlan(personId, id)) return { error: 'NOT_FOUND' };
+        db.prepare('DELETE FROM ec_fin_proj_marks WHERE person_id = ? AND item_id = ?').run(pid(personId), pid(id));
+        db.prepare('DELETE FROM ec_fin_proj_items WHERE person_id = ? AND id = ?').run(pid(personId), pid(id));
+        return { ok: true };
+    });
+
+    // ---- un día en especial: otro monto, no aplica, o «Ya pasó» ----
+    const marksOf = (personId) => new Map(db.prepare(`SELECT k.item_id, k.base_on, k.amount_cents, k.skip, m.id AS movement_id FROM ec_fin_proj_marks k LEFT JOIN ec_fin_movements m ON m.id = k.movement_id AND m.person_id = k.person_id WHERE k.person_id = ?`)
+        .all(pid(personId)).map((r) => [`${r.item_id}|${r.base_on}`, { amountCents: r.amount_cents, skip: !!r.skip, movementId: r.movement_id || 0 }]));
+    function writeMark(personId, itemId, base, mark) {
+        if (mark.amountCents === null && !mark.skip && !mark.movementId) { db.prepare('DELETE FROM ec_fin_proj_marks WHERE person_id = ? AND item_id = ? AND base_on = ?').run(pid(personId), pid(itemId), base); return; }
+        db.prepare('INSERT INTO ec_fin_proj_marks (person_id, item_id, base_on, amount_cents, skip, movement_id, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(person_id, item_id, base_on) DO UPDATE SET amount_cents = excluded.amount_cents, skip = excluded.skip, movement_id = excluded.movement_id, updated_at = excluded.updated_at')
+            .run(pid(personId), pid(itemId), base, mark.amountCents, mark.skip ? 1 : 0, mark.movementId || 0, nowIso());
+    }
+    const markOf = (personId, itemId, base) => marksOf(personId).get(`${pid(itemId)}|${base}`) || { amountCents: null, skip: false, movementId: 0 };
+    // ¿Ese día de verdad le toca a esa partida?
+    const hasDay = (item, base) => pj.isDate(base) && pj.occurrences(item, base, base).length > 0;
+    function setDay(personId, itemId, base, change) {
+        const item = getPlan(personId, itemId);
+        if (!item || !hasDay(item, base)) return { error: 'NOT_FOUND' };
+        const cur = markOf(personId, item.id, base);
+        writeMark(personId, item.id, base, { ...cur, ...change });
+        return { ok: true };
+    }
+    const markDone = db.transaction((personId, itemId, base, { account, date }) => {
+        const item = getPlan(personId, itemId);
+        if (!item || !hasDay(item, base)) return { error: 'NOT_FOUND' };
+        const cur = markOf(personId, item.id, base);
+        if (cur.movementId) return { ok: true, already: true };
+        const mine = pj.shareOf(cur.amountCents !== null ? cur.amountCents : item.amountCents, item.who, item.pct).mineCents;
+        if (!mine) return { error: 'PJ_NOT_MINE' };
+        const cfg = getConfig(personId);
+        const cls = cfg.classes.find((c) => c.id === item.classId);
+        const dist = cls && cfg.dists.find((d) => d.id === cls.dist);
+        const made = createMovement(pid(personId), { uid: `projday-${String(item.id).padStart(8, '0')}-${base}`, kind: item.dir === 'in' ? 'income' : 'expense', amountCents: mine, category: pj.movementCategory(item.dir, cls, dist), account, note: item.name, date, book: 0 });
+        if (made.error) return { error: made.error };
+        writeMark(personId, item.id, base, { ...cur, skip: false, movementId: made.movement.id });
+        return { ok: true };
+    });
+    function undoDone(personId, itemId, base) {
+        const cur = markOf(personId, itemId, base);
+        if (!cur.movementId || !getMovement(pid(personId), cur.movementId)) return { error: 'NOT_FOUND' };
+        dropOne(pid(personId), cur.movementId); // dropOne también le quita la marca (dropMovement)
+        return { ok: true };
+    }
+
+    // ---- tandas ----
+    const eventsOf = (personId) => db.prepare('SELECT e.tanda_id, e.kind, e.turn, m.id AS movement_id, m.amount_cents, m.occurred_on FROM ec_fin_tanda_events e JOIN ec_fin_movements m ON m.id = e.movement_id AND m.person_id = e.person_id WHERE e.person_id = ?').all(pid(personId));
+    const mapTanda = (r, events) => {
+        const t = { id: r.id, name: r.name, note: r.note, amountCents: r.amount_cents, freq: r.freq, turns: r.turns, myTurn: r.my_turn, start: r.start_on };
+        const mine = events.filter((e) => e.tanda_id === r.id);
+        const paid = new Set(mine.filter((e) => e.kind === 'put').map((e) => e.turn));
+        const got = mine.find((e) => e.kind === 'get');
+        const dates = pj.tandaDates(t).map((d) => ({ turn: d.turn, date: d.date, paid: paid.has(d.turn) }));
+        const next = dates.find((d) => !d.paid);
+        return { ...t, potCents: t.amountCents * t.turns, dates, paidCount: paid.size, putCents: mine.filter((e) => e.kind === 'put').reduce((n, e) => n + e.amount_cents, 0), gotCents: got ? got.amount_cents : 0, next: next || null, myDate: dates[t.myTurn - 1].date, closed: !next && !!got };
+    };
+    function listTandas(personId) {
+        const events = eventsOf(personId);
+        return db.prepare('SELECT * FROM ec_fin_tandas WHERE person_id = ? ORDER BY id').all(pid(personId)).map((r) => mapTanda(r, events));
+    }
+    const getTanda = (personId, id) => listTandas(personId).find((t) => t.id === pid(id)) || null;
+    function createTanda(personId, f) {
+        if (db.prepare('SELECT COUNT(*) AS n FROM ec_fin_tandas WHERE person_id = ?').get(pid(personId)).n >= pj.MAX_TANDAS) return { error: 'PJ_TOO_MANY' };
+        const id = db.prepare('INSERT INTO ec_fin_tandas (person_id, name, note, amount_cents, freq, turns, my_turn, start_on, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)').run(pid(personId), f.name, f.note, f.amountCents, f.freq, f.turns, f.myTurn, f.start, nowIso()).lastInsertRowid;
+        return { tanda: getTanda(personId, id) };
+    }
+    // Quitar una tanda no borra lo que ya se anotó de ella en Mis movimientos
+    const deleteTanda = db.transaction((personId, id) => {
+        if (!getTanda(personId, id)) return { error: 'NOT_FOUND' };
+        db.prepare('DELETE FROM ec_fin_tanda_events WHERE person_id = ? AND tanda_id = ?').run(pid(personId), pid(id));
+        db.prepare('DELETE FROM ec_fin_tandas WHERE person_id = ? AND id = ?').run(pid(personId), pid(id));
+        return { ok: true };
+    });
+    // «Aporté» (put) sale de su dinero; «Ya me tocó» (get) entra: se anotan como ahorro que se guarda y que regresa
+    const tandaEvent = db.transaction((personId, id, { kind, turn, account, date }) => {
+        const t = getTanda(personId, id);
+        if (!t) return { error: 'NOT_FOUND' };
+        const n = kind === 'get' ? t.myTurn : turn;
+        if (!(n >= 1 && n <= t.turns)) return { error: 'PJ_TURNS' };
+        if (kind === 'get' ? t.gotCents > 0 : t.dates[n - 1].paid) return { tanda: t, already: true };
+        if (countMovements(pid(personId)) >= ef.MAX_MOVEMENTS) return { error: 'TOO_MANY_MOVEMENTS' };
+        db.prepare('DELETE FROM ec_fin_tanda_events WHERE person_id = ? AND tanda_id = ? AND kind = ? AND turn = ?').run(pid(personId), t.id, kind, n);
+        const made = createMovement(pid(personId), { uid: `tandaev-${String(t.id).padStart(8, '0')}-${kind}-${String(n).padStart(2, '0')}`, kind: kind === 'get' ? 'income' : 'expense', amountCents: kind === 'get' ? t.potCents : t.amountCents, category: kind === 'get' ? 'invest_out' : 'invest', account, note: t.name, date, book: 0 });
+        if (made.error) return { error: made.error };
+        db.prepare('INSERT INTO ec_fin_tanda_events (tanda_id, person_id, kind, turn, movement_id, created_at) VALUES (?, ?, ?, ?, ?, ?)').run(t.id, pid(personId), kind, n, made.movement.id, nowIso());
+        return { tanda: getTanda(personId, t.id) };
+    });
+
+    // ---- el mes proyectado ----
+    // Lo que se trae a la proyección sin capturarlo dos veces: tandas, pago de tarjetas y deudas o préstamos con fecha límite
+    function automatic(personId, month, today) {
+        const out = [];
+        const add = (e) => { if (e.date.slice(0, 7) === month && e.amountCents > 0) out.push(e); };
+        for (const t of listTandas(personId)) {
+            const got = t.gotCents > 0;
+            for (const d of pj.tandaDates(t)) add({ key: `t${t.id}:${d.turn}`, src: 'tanda', id: t.id, base: d.base, date: d.date, dir: 'out', name: t.name, amountCents: t.amountCents, done: t.dates[d.turn - 1].paid });
+            const mine = pj.tandaDates(t)[t.myTurn - 1];
+            add({ key: `g${t.id}`, src: 'tanda', id: t.id, base: mine.base, date: mine.date, dir: 'in', name: t.name, amountCents: t.potCents, done: got });
+        }
+        for (const c of cards.dueList(pid(personId), today)) {
+            const card = cards.list(pid(personId)).find((x) => x.id === c.id);
+            add({ key: `c${c.id}:${c.payOn}`, src: 'card', id: c.id, base: c.payOn, date: pj.adjustDate(c.payOn, 'prev'), dir: 'out', name: card ? card.name : '', amountCents: c.pendingCents });
+        }
+        for (const it of listItems(pid(personId))) {
+            if (it.closed || it.kind === 'invest' || !it.due) continue;
+            const late = it.due < today && month === today.slice(0, 7);
+            add({ key: `d${it.id}`, src: it.kind === 'loan_out' ? 'owed' : 'debt', id: it.id, base: it.due, date: late ? today : pj.adjustDate(it.due, 'prev'), dir: it.kind === 'loan_out' ? 'in' : 'out', name: it.name, amountCents: it.remainingCents, late });
+        }
+        return out;
+    }
+    // Lo que tenía en efectivo y débito (libro Personal) antes de que empezara el mes: solo si ya dijo «Con cuánto empiezo»
+    function balanceBefore(personId, month) {
+        if (!hasStart(personId)) return 0;
+        return db.prepare("SELECT COALESCE(SUM(CASE kind WHEN 'income' THEN amount_cents ELSE -amount_cents END), 0) AS c FROM ec_fin_movements WHERE person_id = ? AND space_id IS NULL AND book_id = 0 AND account IN ('cash', 'debit') AND (occurred_on < ? OR category = ?)")
+            .get(pid(personId), `${month}-01`, ef.START_CATEGORY).c;
+    }
+    function monthView(personId, month, today) {
+        const cfg = getConfig(personId);
+        const items = listPlan(personId);
+        const marks = marksOf(personId);
+        const nowMonth = today.slice(0, 7);
+        const build = (m, openingCents) => pj.buildMonth({ month: m, items, marks, extra: automatic(personId, m, today), openingCents });
+        const openingOf = (m, carried) => (cfg.opening[m] !== undefined ? cfg.opening[m] : carried);
+        let view;
+        if (month <= nowMonth) view = build(month, openingOf(month, balanceBefore(personId, month)));
+        else {
+            // un mes que viene empieza con lo que quedaría al cierre del anterior
+            let m = nowMonth; view = build(m, openingOf(m, balanceBefore(personId, m)));
+            while (m < month) { m = pj.monthShift(m, 1); view = build(m, openingOf(m, view.closingCents)); }
+        }
+        return { ...view, openingSet: cfg.opening[month] !== undefined, items, config: cfg, spentOk: hasStart(personId) };
+    }
+
+    // ---- para Mis movimientos y para borrar ----
+    // Los movimientos que vienen de una tanda (o de «Ya pasó» como ahorro) se cambian donde se anotaron, no con «Editar»
+    function movementMarks(ids) {
+        const out = new Map(); if (!ids.length) return out;
+        const holes = ids.map(() => '?').join(',');
+        db.prepare(`SELECT e.movement_id, t.id, t.name FROM ec_fin_tanda_events e JOIN ec_fin_tandas t ON t.id = e.tanda_id WHERE e.movement_id IN (${holes})`).all(...ids).forEach((r) => out.set(r.movement_id, { id: r.id, name: r.name, kind: 'tanda' }));
+        db.prepare(`SELECT k.movement_id, i.id, i.name FROM ec_fin_proj_marks k JOIN ec_fin_proj_items i ON i.id = k.item_id JOIN ec_fin_movements m ON m.id = k.movement_id AND m.category = 'invest' WHERE k.movement_id IN (${holes})`).all(...ids).forEach((r) => out.set(r.movement_id, { id: r.id, name: r.name, kind: 'proj' }));
+        return out;
+    }
+    function dropMovement(personId, movementId) {
+        db.prepare('DELETE FROM ec_fin_tanda_events WHERE movement_id = ? AND person_id = ?').run(movementId, pid(personId));
+        db.prepare('UPDATE ec_fin_proj_marks SET movement_id = 0 WHERE movement_id = ? AND person_id = ?').run(movementId, pid(personId));
+    }
+    const count = (personId) => db.prepare('SELECT (SELECT COUNT(*) FROM ec_fin_proj_items WHERE person_id = ?) + (SELECT COUNT(*) FROM ec_fin_tandas WHERE person_id = ?) + (SELECT COUNT(*) FROM ec_fin_proj_cfg WHERE person_id = ?) AS n').get(pid(personId), pid(personId), pid(personId)).n;
+    function deleteAll(personId) {
+        for (const table of ['ec_fin_tanda_events', 'ec_fin_tandas', 'ec_fin_proj_marks', 'ec_fin_proj_items', 'ec_fin_proj_cfg']) db.prepare(`DELETE FROM ${table} WHERE person_id = ?`).run(pid(personId));
+    }
+
+    return { getConfig, saveConfig, setOpening, listPlan, getPlan, createPlan, updatePlan, deletePlan, setDay, markDone, undoDone, listTandas, getTanda, createTanda, deleteTanda, tandaEvent, monthView, movementMarks, dropMovement, count, deleteAll };
+};

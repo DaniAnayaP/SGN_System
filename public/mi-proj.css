@@ -1,0 +1,64 @@
+/* Finanzas personales (App 2, Umbral): la fila de «Anotar», tandas, proyección del mes y «Mi reparto y clasificaciones» · mi-proj.js (2026-12-28) */
+
+/* «Anotar»: una sola fila que se desliza (ya no se reparten el ancho) */
+.fin-seg.fpj-seg { grid-auto-columns: max-content; justify-content: start; min-width: 0; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; position: relative; }
+.fin-seg.fpj-seg::-webkit-scrollbar { display: none; }
+.fin-seg.fpj-seg button { padding: .25rem .85rem; white-space: nowrap; }
+
+.fpj-small { margin: 0; color: var(--mi-muted); font-size: .84rem; overflow-wrap: anywhere; }
+.fpj-inc { color: var(--fc-in-ink); font-weight: 800; }
+.fpj-neg { color: var(--mi-bad) !important; }
+.fpj-auto { width: auto; justify-self: start; text-align: start; padding-inline: 0; }
+.fpj-link { padding: 0; border: 0; background: transparent; color: var(--fc-in-ink); font: inherit; font-weight: 800; cursor: pointer; }
+.fpj-card { gap: .55rem; }
+.fpj-acts { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
+.fpj-acts .fc-link { width: auto; margin-inline-start: auto; }
+.fpj-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; align-items: end; }
+.fpj-noic .mi-wr + .mi-wr::before { left: .95rem; }
+
+/* un día distinto cada mes: 12 casillas */
+.fpj-months { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .45rem; }
+.fpj-months label { display: grid; gap: .15rem; font-size: .76rem; font-weight: 700; color: var(--mi-muted); text-transform: capitalize; }
+.fpj-months input { width: 100%; min-width: 0; min-height: 2.6rem; padding: .3rem; border: 1px solid var(--mi-line); border-radius: 10px; background: var(--mi-bg); color: var(--mi-text); font-size: 1rem; text-align: center; }
+
+/* quién paga */
+.fpj-people { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; }
+.fpj-person { display: grid; gap: .25rem; align-content: start; min-width: 0; }
+.fpj-person + .fpj-person { border-inline-start: 1px solid var(--mi-line); padding-inline-start: .9rem; }
+.fpj-person b { overflow-wrap: anywhere; }
+.fpj-person p { margin: 0; display: grid; }
+.fpj-person p span { color: var(--mi-muted); font-size: .78rem; font-weight: 700; }
+.fpj-person p strong { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+
+/* por reparto */
+.fpj-dist { display: grid; gap: .3rem; }
+.fpj-dist p { margin: 0; display: flex; justify-content: space-between; flex-wrap: wrap; gap: .2rem .6rem; font-size: .88rem; }
+.fpj-dist strong { font-variant-numeric: tabular-nums; }
+
+/* la lista del mes, con saldo corrido */
+.fpj-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: .4rem; }
+.fpj-list .fin-lbl { margin: .45rem 0 0; }
+.fpj-row { background: var(--mi-card); border: 1px solid var(--mi-line); border-radius: var(--mi-radius); box-shadow: var(--mi-shadow); overflow: hidden; }
+.fpj-row.off { opacity: .6; }
+.fpj-row.off .fpj-amt strong { text-decoration: line-through; }
+.fpj-line { display: flex; align-items: flex-start; justify-content: space-between; gap: .7rem; width: 100%; min-height: 3.4rem; padding: .6rem .8rem; border: 0; background: transparent; color: var(--mi-text); font: inherit; text-align: start; cursor: pointer; }
+.fpj-line:focus-visible, .fpj-link:focus-visible, .fpj-chips button:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: -2px; }
+.fpj-main { display: grid; gap: .1rem; min-width: 0; }
+.fpj-main b { font-weight: 700; overflow-wrap: anywhere; }
+.fpj-main small { color: var(--mi-muted); font-size: .78rem; overflow-wrap: anywhere; }
+.fpj-amt { display: grid; justify-items: end; flex: 0 0 auto; font-variant-numeric: tabular-nums; }
+.fpj-amt small { color: var(--mi-muted); font-size: .74rem; }
+.fpj-row > .fpj-acts, .fpj-row > .fin-panel, .fpj-open { padding: .65rem .8rem .8rem; }
+.fpj-row > .fin-panel { border-radius: 0; }
+.fpj-open { display: grid; grid-template-columns: minmax(0, 1fr); gap: .55rem; border-top: 1px solid var(--mi-line); }
+
+/* mi reparto y clasificaciones */
+.fpj-distrow { display: flex; align-items: center; gap: .6rem; }
+.fpj-distrow > input { flex: 1 1 auto; min-width: 0; min-height: 2.6rem; padding: .3rem .5rem; border: 1px solid transparent; border-bottom-color: var(--mi-line); border-radius: 8px; background: transparent; color: var(--mi-text); font-size: 1.05rem; font-weight: 800; }
+.fpj-distrow > input::placeholder { color: var(--mi-text); opacity: 1; }
+.fpj-distrow label { display: flex; align-items: center; gap: .25rem; flex: 0 0 auto; font-weight: 800; }
+.fpj-distrow label input { width: 4rem; min-height: 2.6rem; padding: .3rem; border: 1px solid var(--mi-line); border-radius: 10px; background: var(--mi-bg); color: var(--mi-text); font-size: 1.05rem; font-weight: 800; text-align: end; }
+.fpj-chips { display: flex; flex-wrap: wrap; gap: .35rem; }
+.fpj-chips button { min-height: 2.3rem; padding: .2rem .75rem; border: 1px solid var(--mi-line); border-radius: 999px; background: var(--mi-card); color: var(--mi-text); font: inherit; font-size: .84rem; font-weight: 700; cursor: pointer; }
+.fpj-chips button[aria-pressed="true"] { border-color: var(--fin-on); color: var(--fin-on); box-shadow: inset 0 0 0 1px var(--fin-on); }
+.fpj-chips button.add { min-width: 2.3rem; border-style: dashed; color: var(--fc-in-ink); }

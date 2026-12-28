@@ -36,6 +36,9 @@
 .sh-form { display: flex; flex-direction: column; gap: .5rem; min-width: 0; margin: 0; }
 .sh-form .mi-err { margin: 0; }
 .sh-seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; background: var(--mi-soft); padding: 4px; border-radius: 12px; }
+.sh-seg.many { display: flex; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+.sh-seg.many::-webkit-scrollbar { display: none; }
+.sh .sh-seg.many button { flex: 0 0 auto; padding-inline: .95rem; white-space: nowrap; }
 .sh .sh-seg button { border: 0; background: transparent; border-radius: 9px; min-height: 2.3rem; font-weight: 800; color: var(--mi-muted); text-align: center; }
 .sh .sh-seg button[aria-pressed="true"] { background: var(--mi-card); color: var(--mi-text); box-shadow: 0 1px 3px rgba(0, 0, 0, .18); }
 .sh-amt { display: flex; gap: .5rem; align-items: stretch; }

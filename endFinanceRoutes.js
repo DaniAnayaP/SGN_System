@@ -357,6 +357,8 @@ module.exports = function registerEndFinanceRoutes(app, deps) {
     require('./endFinanceBuyRoutes')(app, { fin, read, gate, mid, midWrite, limiter, bad, idOf, personId, reader: require('./endConstanciaReader') });
     // Punto de equilibrio y tarjetas con su cuadre (partes 3 y 5 de «Finanzas completas»; endFinancePlanRoutes.js), con la misma puerta
     require('./endFinancePlanRoutes')(app, { fin, read, gate, mid, midWrite, writeLimiter, bad, idOf, personId });
+    // «Mi reparto y clasificaciones», proyección del mes y tandas (endFinanceProjRoutes.js), con la misma puerta
+    require('./endFinanceProjRoutes')(app, { fin, read, gate, mid, midWrite, writeLimiter, bad, idOf, personId });
     // «Tienda» (2026-12-26): comprar directo a los aliados; lleva la misma puerta de Finanzas (endStorePersonRoutes.js)
     const shopRoutes = endStore ? require('./endStorePersonRoutes')(app, { shop: endStore, fin, persons, endCustomers, ecApi, places, info, mid, midWrite, limiter, bad, idOf, personId }) : null;
 

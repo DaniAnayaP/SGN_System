@@ -95,6 +95,7 @@ window.MiSheet = function MiSheet(C) {
     // ---------- Finanzas ----------
     const short = (cents) => Math.abs(cents) >= 10000000; // de $100,000 en adelante va acortado, para que quepan las tres cifras
     const cash = (cents, cur) => C.amt(cents, cur, short(cents));
+    const MORE_KINDS = ['loan_in', 'loan_out', 'invest', 'card', 'debt', 'tanda'];
     const finKpis = (f) => [kpi(T('sh_in'), cash(f.income, f.cur), 'in'), kpi(T('sh_out'), cash(f.expense, f.cur), 'out'), kpi(T('sh_left'), cash(f.balance, f.cur))].join('');
     function finForm(f) {
         const kit = H.fin.quickKit; const income = Q.kind === 'income'; const cat = Q.cat[Q.kind];
@@ -103,7 +104,7 @@ window.MiSheet = function MiSheet(C) {
         const accounts = kit.accounts().map((a) => `<button type="button" data-act="home-sh-acc" data-v="${a}" aria-pressed="${Q.account === a}">${esc(kit.accName(a))}</button>`).join('');
         const dup = Q.dup ? `<div class="sh-warn" role="alert"><p><b>${esc(T('f_dup_title'))}</b> ${esc(T('f_dup_text', { amount: C.money(Q.dup.amountCents, f.cur), cat: H.fin.catName(Q.dup.category) }))}</p><div><button type="button" data-act="home-sh-dup" data-v="same">${esc(T('f_dup_same'))}</button><button type="button" class="on" data-act="home-sh-dup" data-v="other">${esc(T('f_dup_other'))}</button></div></div>` : '';
         const n = H.fin.pendingCount();
-        return `<form class="sh-form" id="mi-sh-form" novalidate><div class="sh-seg" role="group" aria-label="${esc(T('sh_kind_q'))}">${seg('expense', 'sh_exp')}${seg('income', 'sh_inc')}<button type="button" data-act="home-sh-go" data-go="fin-pay">${esc(T('sh_pay'))}</button></div>`
+        return `<form class="sh-form" id="mi-sh-form" novalidate><div class="sh-seg many" role="group" aria-label="${esc(T('sh_kind_q'))}">${seg('expense', 'sh_exp')}${seg('income', 'sh_inc')}<button type="button" data-act="home-sh-go" data-go="fin-pay">${esc(T('sh_pay'))}</button>${MORE_KINDS.map((k) => `<button type="button" data-act="home-sh-go" data-go="fin-add-${k}">${esc(T(`fpj_t_${k}`))}</button>`).join('')}</div>`
             + `<div class="sh-amt"><label for="mi-sh-amt"><span aria-hidden="true">$</span><input id="mi-sh-amt" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" maxlength="20" placeholder="0" value="${esc(Q.amount)}" aria-label="${esc(T('sh_amount'))}"></label>`
             + `<button type="submit" class="sh-save" data-act="home-sh-save"${!Q.busy && okAmount(Q.amount) ? '' : ' disabled'}>${IC.check}<span>${esc(T(Q.busy ? 'sh_saving' : 'sh_save'))}</span></button></div>`
             + `<div class="sh-chips" role="group" aria-label="${esc(T(income ? 'sh_cat_inc' : 'sh_cat_exp'))}">${cats}</div><div class="sh-chips sh-accs" role="group" aria-label="${esc(T(income ? 'sh_acc_inc' : 'sh_acc_exp'))}">${accounts}</div>`
@@ -245,6 +246,7 @@ window.MiSheet = function MiSheet(C) {
     const press = (open, then, data) => { H.press(open); if (then) H.press(then, data); };
     const GO = {
         'fin-pay': () => H.fin.open({ sec: 'add', tab: 'pay' }),
+        ...Object.fromEntries(MORE_KINDS.map((k) => [`fin-add-${k}`, () => H.fin.open({ sec: 'add', tab: k })])), // lo demás de «Anotar» (mi-proj.js)
         'inv-main': () => press('inv-open'), 'inv-alerts': () => press('inv-open', 'inv-alerts'), 'inv-biz': () => press('inv-open', 'inv-biz'), 'inv-add': () => H.inv.quickAdd(),
         'cal-month': () => press('cal-open', 'cal-tab', { screen: 'month' }), 'cal-agenda': () => press('cal-open', 'cal-tab', { screen: 'agenda' }), 'cal-layers': () => press('cal-open', 'cal-tab', { screen: 'layers' }), 'cal-new': () => press('cal-open', 'cal-new'),
         'nt-list': () => press('nt-open'), 'nt-cats': () => press('nt-open', 'nt-tab', { screen: 'cats' }), 'nt-new': () => press('nt-open', 'nt-new'),

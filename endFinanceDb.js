@@ -194,6 +194,7 @@ module.exports = function createEndFinanceDb(db, { endPersons }) {
         const by = new Map(rows.map((r) => [r.movement_id, { id: r.id, name: r.name, kind: r.kind }]));
         db.prepare(`SELECT open_movement_id AS movement_id, id, name, kind FROM ec_fin_items WHERE open_movement_id IN (${ids.map(() => '?').join(',')})`).all(...ids).forEach((r) => by.set(r.movement_id, { id: r.id, name: r.name, kind: r.kind }));
         for (const m of items) m.item = by.get(m.id) || null;
+        for (const [movementId, mark] of proj.movementMarks(ids)) for (const m of items) if (m.id === movementId && !m.item) m.item = mark; // de una tanda o de la proyección
         // de qué tarjeta es (si es de alguna)
         for (const m of items) {
             if (!m.card) continue;
@@ -240,6 +241,7 @@ module.exports = function createEndFinanceDb(db, { endPersons }) {
         db.prepare('DELETE FROM ec_fin_item_events WHERE movement_id = ? AND person_id = ?').run(id, personId);
         db.prepare('UPDATE ec_fin_items SET open_movement_id = 0 WHERE open_movement_id = ? AND person_id = ?').run(id, personId);
         buy.dropMovement(personId, id);
+        proj.dropMovement(personId, id);
         db.prepare('DELETE FROM ec_fin_movements WHERE id = ? AND person_id = ?').run(id, personId);
     }
     const deleteMovement = db.transaction((personId, id) => {
@@ -772,13 +774,15 @@ module.exports = function createEndFinanceDb(db, { endPersons }) {
         const wants = buy.countWants(id);
         const books = one('SELECT COUNT(*) AS n FROM ec_fin_books WHERE person_id = ?');
         const cardCount = cards.count(id);
-        return { movements, budgets, goals, items, wants, books, cards: cardCount, total: movements + budgets + goals + items + wants + books + cardCount };
+        const plan = proj.count(id);   // partidas de la proyección, tandas y su reparto propio
+        return { movements, budgets, goals, items, wants, books, cards: cardCount, plan, total: movements + budgets + goals + items + wants + books + cardCount + plan };
     }
 
     // ---- borrar todo lo de Finanzas de una persona (movimientos, tickets, topes, metas y su estado) ----
     const deleteAll = db.transaction((personId) => {
         buy.deleteAll(personId);
         cards.deleteAll(personId);
+        proj.deleteAll(personId);
         db.prepare('DELETE FROM ec_fin_receipts WHERE person_id = ?').run(personId);
         db.prepare('DELETE FROM ec_fin_item_events WHERE person_id = ?').run(personId);
         db.prepare('DELETE FROM ec_fin_items WHERE person_id = ?').run(personId);
@@ -817,9 +821,11 @@ module.exports = function createEndFinanceDb(db, { endPersons }) {
 
     // parte 5: las tarjetas y su cuadre (endFinanceCardsDb.js)
     const cards = require('./endFinanceCardsDb')(db, { ef, ec, nowIso, createMovement, findByUid, countMovements, hasBook, dropOne });
+    // «Mi reparto y clasificaciones», la proyección del mes y las tandas (endFinanceProjDb.js)
+    const proj = require('./endFinanceProjDb')(db, { ef, nowIso, createMovement, getMovement, countMovements, dropOne, getSplit, setSplit, hasStart: (id) => hasStart(id), listItems, cards });
 
     return {
-        listBooks, hasBook, createBook, updateBook, deleteBook, createTransfer, statements, breakEven, cards, getStart, setStart, hasStart, setStock,
+        proj, listBooks, hasBook, createBook, updateBook, deleteBook, createTransfer, statements, breakEven, cards, getStart, setStart, hasStart, setStock,
         setNeed, spendHistory, getSplit, setSplit, incomeByMonth, aggregate, isEnabled, setEnabled, getState, acceptConsent, syncPause, pauseExpired, listStates, getMovement, findByUid, findSuspect, createMovement, updateMovement, deleteMovement, listMovements, allMovements, countMovements,
         buy, saveReceipt, removeReceipt, getReceipt, summary, trend, listItems, itemsTotals, getItem, createItem, updateItem, deleteItem, addItemEvent, deleteItemEvent, allItems, listBudgets, setBudget, setBudgets, periodTotals, listGoals, getGoal, createGoal, updateGoal, deleteGoal, deleteAll, dataCounts,
     };

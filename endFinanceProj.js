@@ -1,0 +1,283 @@
+// ---------------------------------------------------------------------------
+// Finanzas personales (App 2, Umbral), 2026-12-28: «Mi reparto y clasificaciones», «Proyección del mes» (con quién paga cada cosa) y «Tandas».
+// Aquí solo hay funciones puras (sin base de datos): revisar lo que llega, calcular las fechas, el saldo corrido y el calendario de una tanda.
+// Dinero en centavos enteros. Fechas 'AAAA-MM-DD' de calendario (sin horas). Nada se conecta a un banco ni guarda números de tarjeta o de cuenta.
+// Las tablas están en endFinanceProjDb.js y las rutas en endFinanceProjRoutes.js.
+// ---------------------------------------------------------------------------
+const ef = require('./endFinance');
+const { officialDays } = require('./endChecadorPlan'); // descansos obligatorios (art. 74 de la LFT), los mismos del checador
+
+const TYPES = ['fixed', 'variable', 'occasional', 'once'];
+const FREQS = ['month', 'fortnight', 'week', 'biweek', 'days', 'bymonth', 'nth', 'year', 'once'];
+const ADJUST = ['prev', 'same', 'next'];   // si cae en fin de semana o festivo: un día hábil antes · se queda · el siguiente hábil
+const WHO = ['me', 'other', 'both'];
+const BASES = ['need', 'want', 'save', 'invest']; // las cuatro de «Mi reparto»: cada distribución propia cuenta dentro de una
+const TANDA_FREQS = ['week', 'fortnight', 'month'];
+const MAX_ITEMS = 80; const MAX_DISTS = 8; const MAX_CLASSES = 60; const MAX_TANDAS = 12; const MAX_TURNS = 60;
+const NAME_MAX = 40; const CLASS_NAME_MAX = 30; const DIST_NAME_MAX = 24; const PARTNER_MAX = 24; const AHEAD_MONTHS = 12;
+
+// Las clasificaciones sugeridas. `key` = su nombre lo pone la pantalla en el idioma de la persona (si la persona le pone otro, se guarda); `cat` = con qué categoría se anota en Mis movimientos
+const SUGGESTED = [
+    ['s_rent', 'rent', 'need', 'home'], ['s_util', 'utilities', 'need', 'home'], ['s_phone', 'phone', 'need', 'home'], ['s_food', 'food', 'need', 'food'],
+    ['s_trans', 'transport', 'need', 'transport'], ['s_health', 'health', 'need', 'health'], ['s_school', 'school', 'need', 'education'], ['s_insur', 'insurance', 'need', 'other_exp'],
+    ['s_eatout', 'eatout', 'want', 'eating_out'], ['s_fun', 'fun', 'want', 'fun'], ['s_clothes', 'clothes', 'want', 'clothes'], ['s_subs', 'subs', 'want', 'fun'],
+    ['s_rainy', 'rainy', 'save', ''], ['s_goals', 'goals', 'save', ''],
+    ['s_debts', 'debts', 'invest', 'other_exp'], ['s_invest', 'invest', 'invest', ''],
+].map(([id, key, dist, cat]) => ({ id, key, name: '', dist, dir: 'out', cat }));
+const SUGGESTED_IN = [['s_salary', 'salary', 'salary'], ['s_extra', 'extra', 'extra'], ['s_rentin', 'rentin', 'other_inc'], ['s_otherin', 'otherin', 'other_inc']]
+    .map(([id, key, cat]) => ({ id, key, name: '', dist: '', dir: 'in', cat }));
+
+// ---- fechas ----
+const parts = (date) => String(date).split('-').map(Number);
+const ymd = (y, m, d) => new Date(Date.UTC(y, m - 1, d)).toISOString().slice(0, 10);
+const addDays = (date, n) => { const [y, m, d] = parts(date); return ymd(y, m, d + n); };
+const dowOf = (date) => { const [y, m, d] = parts(date); return new Date(Date.UTC(y, m - 1, d)).getUTCDay(); };
+const daysBetween = (a, b) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86400000);
+const lastDayOf = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
+const onDay = (y, m, day) => ymd(y, m, Math.min(day, lastDayOf(y, m)));   // el 31 = el último día de ese mes
+const monthShift = (month, delta) => { const [y, m] = parts(month); return ymd(y, m + delta, 1).slice(0, 7); };
+const isDate = (t) => typeof t === 'string' && /^(19|20)\d{2}-\d{2}-\d{2}$/.test(t) && ymd(...parts(t)) === t;
+const isMonth = (t) => typeof t === 'string' && /^(19|20)\d{2}-(0[1-9]|1[0-2])$/.test(t);
+
+const holidayCache = new Map();
+const holidaysOf = (year) => { if (!holidayCache.has(year)) holidayCache.set(year, new Set(officialDays(year))); return holidayCache.get(year); };
+const isOff = (date) => { const w = dowOf(date); return w === 0 || w === 6 || holidaysOf(date.slice(0, 4)).has(date); };
+function adjustDate(date, mode) {
+    if (mode === 'same') return date;
+    let d = date; const step = mode === 'next' ? 1 : -1;
+    for (let i = 0; i < 15 && isOff(d); i += 1) d = addDays(d, step);
+    return d;
+}
+// El n-ésimo (1 a 4) o el último (-1) «viernes» (weekday 0 = domingo) de un mes
+function nthOfMonth(y, m, nth, weekday) {
+    if (nth === -1) { let d = onDay(y, m, 31); while (dowOf(d) !== weekday) d = addDays(d, -1); return d; }
+    let d = ymd(y, m, 1); while (dowOf(d) !== weekday) d = addDays(d, 1);
+    return addDays(d, 7 * (nth - 1));
+}
+
+// Las fechas «de calendario» (sin recorrer) de una partida entre `from` y `to`
+function occurrences(item, from, to) {
+    const rule = item.rule || {};
+    const lo = item.start && item.start > from ? item.start : from;
+    const hi = item.end && item.end < to ? item.end : to;
+    const out = new Set();
+    if (lo > hi) return [];
+    const add = (d) => { if (d >= lo && d <= hi) out.add(d); };
+    if (item.freq === 'once') add(rule.date);
+    else if (item.freq === 'week') { let d = lo; while (dowOf(d) !== rule.weekday) d = addDays(d, 1); for (; d <= hi; d = addDays(d, 7)) add(d); }
+    else if (item.freq === 'biweek') {
+        if (!item.start) return [];
+        let d = item.start; if (d < lo) d = addDays(d, Math.ceil(daysBetween(d, lo) / 14) * 14);
+        for (; d <= hi; d = addDays(d, 14)) add(d);
+    } else {
+        let [y, m] = parts(lo); const [hy, hm] = parts(hi);
+        while (y < hy || (y === hy && m <= hm)) {
+            if (item.freq === 'month') add(onDay(y, m, rule.day));
+            else if (item.freq === 'fortnight' || item.freq === 'days') (rule.days || []).forEach((day) => add(onDay(y, m, day)));
+            else if (item.freq === 'bymonth') { const day = (rule.months || [])[m - 1]; if (day) add(onDay(y, m, day)); }
+            else if (item.freq === 'nth') add(nthOfMonth(y, m, rule.nth, rule.weekday));
+            else if (item.freq === 'year' && m === rule.month) add(onDay(y, m, rule.day));
+            m += 1; if (m > 12) { m = 1; y += 1; }
+        }
+    }
+    return Array.from(out).sort();
+}
+// Las que CAEN en ese mes ya recorridas: un sueldo del día 1 que se adelanta cuenta en el mes anterior
+function monthDates(item, month) {
+    const [y, m] = parts(month);
+    return occurrences(item, addDays(`${month}-01`, -10), addDays(onDay(y, m, 31), 10))
+        .map((base) => ({ base, date: adjustDate(base, item.adjust) }))
+        .filter((x) => x.date.slice(0, 7) === month);
+}
+
+// Quién paga (o recibe): lo mío y lo de la otra persona, sin perder un centavo
+function shareOf(cents, who, pct) {
+    const mine = who === 'other' ? 0 : who === 'both' ? Math.round(cents * pct / 100) : cents;
+    return { mineCents: mine, otherCents: cents - mine };
+}
+
+// ---- el mes proyectado ----
+// items = partidas; marks = Map «id|fecha» → { amountCents, skip, movementId }; extra = renglones automáticos ya armados (tanda, tarjeta, deudas)
+function buildMonth({ month, items, marks = new Map(), extra = [], openingCents = 0 }) {
+    const entries = [];
+    for (const item of items) {
+        for (const { base, date } of monthDates(item, month)) {
+            const mark = marks.get(`${item.id}|${base}`) || {};
+            const changed = mark.amountCents !== null && mark.amountCents !== undefined;
+            const amountCents = changed ? mark.amountCents : item.amountCents;
+            entries.push({
+                key: `i${item.id}:${base}`, src: 'item', id: item.id, base, date, dir: item.dir, name: item.name, type: item.type, classId: item.classId || '', amountCents,
+                estimate: item.type === 'variable' && !changed, changed, moved: date !== base, who: item.who, pct: item.pct, ...shareOf(amountCents, item.who, item.pct),
+                done: !!mark.movementId, skipped: !!mark.skip,
+            });
+        }
+    }
+    for (const e of extra) entries.push({ type: 'fixed', classId: '', estimate: false, changed: false, moved: e.date !== e.base, who: 'me', pct: 100, done: false, skipped: false, ...e, ...shareOf(e.amountCents, 'me', 100) });
+    // dentro de un mismo día primero entra y luego sale: el saldo no se ve en negativo por el puro orden
+    entries.sort((a, b) => a.date.localeCompare(b.date) || (a.dir === b.dir ? 0 : a.dir === 'in' ? -1 : 1) || a.name.localeCompare(b.name) || a.key.localeCompare(b.key));
+    const totals = { inCents: 0, outCents: 0, otherInCents: 0, otherOutCents: 0, bothCents: 0 };
+    let balance = openingCents; let short = null; const byClass = {}; let shared = false;
+    for (const e of entries) {
+        if (e.who !== 'me') shared = true;
+        if (!e.skipped) {
+            const inn = e.dir === 'in';
+            totals[inn ? 'inCents' : 'outCents'] += e.mineCents;
+            totals[inn ? 'otherInCents' : 'otherOutCents'] += e.otherCents;
+            if (!inn && e.who === 'both') totals.bothCents += e.amountCents;
+            if (!inn) byClass[e.classId] = (byClass[e.classId] || 0) + e.mineCents;
+            balance += inn ? e.mineCents : -e.mineCents;
+        }
+        e.balanceCents = balance;
+        if (balance < 0 && !short) short = { date: e.date, cents: -balance };
+    }
+    return { month, entries, openingCents, closingCents: balance, totals, short, shared, byClass };
+}
+
+// ---- clasificación ----
+// Lo sugerido, partiendo de «Mi reparto» que la persona ya tenga (no se captura dos veces)
+function defaultConfig(split) {
+    const names = (split && split.names) || {};
+    return {
+        dists: BASES.map((b) => ({ id: b, base: b, name: names[b] || '', pct: split ? split[b] : ef.SPLIT_DEFAULT[b] })),
+        classes: SUGGESTED.concat(SUGGESTED_IN).map((c) => ({ ...c })), partner: '', opening: {},
+    };
+}
+const splitFrom = (dists) => Object.fromEntries(BASES.map((b) => [b, dists.filter((d) => d.base === b).reduce((n, d) => n + d.pct, 0)]));
+// Si «Mi reparto» cambió desde otro lado (p. ej. se escogió 50-30-20), las distribuciones se acomodan en la misma proporción dentro de cada grupo
+function reconcile(cfg, split) {
+    const dists = cfg.dists.map((d) => ({ ...d }));
+    for (const b of BASES) {
+        const group = dists.filter((d) => d.base === b); const have = group.reduce((n, d) => n + d.pct, 0); const want = split[b];
+        if (have === want || !group.length) continue;
+        const main = group.find((d) => d.id === b) || group[0];
+        for (const d of group) d.pct = have ? Math.floor(d.pct * want / have) : 0;
+        main.pct += want - group.reduce((n, d) => n + d.pct, 0);
+    }
+    return { ...cfg, dists };
+}
+
+const fail = (code) => ({ code });
+const text = (raw, max) => { if (typeof raw !== 'string') return raw === undefined || raw === null ? '' : null; const s = ef.oneLine(raw); return ef.chars(s) > max ? null : s; };
+const int = (raw, min, max) => (/^-?\d{1,4}$/.test(String(raw)) && Number(raw) >= min && Number(raw) <= max ? Number(raw) : null);
+
+// Guardar «Mi reparto y clasificaciones» completo: { dists: [...], classes: [...], partner }
+function readConfig(input) {
+    const b = input && typeof input === 'object' ? input : {};
+    if (!Array.isArray(b.dists) || !Array.isArray(b.classes) || b.dists.length > MAX_DISTS || b.classes.length > MAX_CLASSES) return fail('PJ_CONFIG');
+    const dists = []; const seen = new Set();
+    for (const raw of b.dists) {
+        const d = raw && typeof raw === 'object' ? raw : {};
+        const id = typeof d.id === 'string' && /^[a-z0-9_]{1,12}$/.test(d.id) ? d.id : '';
+        const base = BASES.includes(id) ? id : BASES.includes(d.base) ? d.base : '';
+        const name = text(d.name, DIST_NAME_MAX); const pct = int(d.pct, 0, 100);
+        if (!id || !base || seen.has(id)) return fail('PJ_CONFIG');
+        if (name === null || (!name && !BASES.includes(id))) return fail('PJ_DIST_NAME');
+        if (ef.looksLikeCardNumber(name)) return fail('CARD_NUMBER');
+        if (pct === null) return fail('PJ_PCT');
+        seen.add(id); dists.push({ id, base, name, pct });
+    }
+    if (!BASES.every((id) => seen.has(id))) return fail('PJ_CONFIG');
+    if (dists.reduce((n, d) => n + d.pct, 0) !== 100) return fail('PJ_PCT');
+    const classes = []; const ids = new Set();
+    const known = new Map(SUGGESTED.concat(SUGGESTED_IN).map((c) => [c.id, c]));
+    for (const raw of b.classes) {
+        const c = raw && typeof raw === 'object' ? raw : {};
+        const id = typeof c.id === 'string' && /^[a-z0-9_]{1,16}$/.test(c.id) ? c.id : '';
+        const dir = c.dir === 'in' ? 'in' : 'out'; const name = text(c.name, CLASS_NAME_MAX); const base = known.get(id);
+        if (!id || ids.has(id)) return fail('PJ_CONFIG');
+        if (name === null || (!name && !base)) return fail('PJ_CLASS_NAME');
+        if (ef.looksLikeCardNumber(name)) return fail('CARD_NUMBER');
+        const dist = dir === 'in' ? '' : String(c.dist || '');
+        if (dir === 'out' && !seen.has(dist)) return fail('PJ_CONFIG');
+        const cats = dir === 'in' ? ef.INCOME_CATEGORIES : ef.EXPENSE_CATEGORIES;
+        ids.add(id); classes.push({ id, key: base ? base.key : '', name, dist, dir, cat: cats.includes(c.cat) ? c.cat : '' });
+    }
+    const partner = text(b.partner, PARTNER_MAX);
+    if (partner === null) return fail('PJ_PARTNER');
+    if (ef.looksLikeCardNumber(partner)) return fail('CARD_NUMBER');
+    return { fields: { dists, classes, partner } };
+}
+
+// Una partida de la proyección
+function readItem(input) {
+    const b = input && typeof input === 'object' ? input : {};
+    if (b.dir !== 'in' && b.dir !== 'out') return fail('PJ_DIR');
+    const name = text(b.name, NAME_MAX);
+    if (!name) return fail('PJ_NAME');
+    if (ef.looksLikeCardNumber(name)) return fail('CARD_NUMBER');
+    const amountCents = ef.parseAmount(b.amount);
+    if (amountCents === null) return fail('AMOUNT');
+    if (!TYPES.includes(b.type)) return fail('PJ_TYPE');
+    const freq = b.type === 'once' ? 'once' : b.freq;
+    if (!FREQS.includes(freq)) return fail('PJ_FREQ');
+    const day = (raw) => int(raw, 1, 31);
+    let rule = {};
+    if (freq === 'month') { const d = day(b.day); if (d === null) return fail('PJ_DAY'); rule = { day: d }; }
+    else if (freq === 'fortnight') { const a = day(b.day); const c = day(b.day2); if (a === null || c === null || a === c) return fail('PJ_DAY'); rule = { days: [a, c].sort((x, y) => x - y) }; }
+    else if (freq === 'week') { const w = int(b.weekday, 0, 6); if (w === null) return fail('PJ_DAY'); rule = { weekday: w }; }
+    else if (freq === 'days') {
+        const list = String(b.days || '').split(/[\s,;]+/).filter(Boolean).map(day);
+        if (!list.length || list.length > 12 || list.includes(null)) return fail('PJ_DAYS');
+        rule = { days: Array.from(new Set(list)).sort((x, y) => x - y) };
+    } else if (freq === 'bymonth') {
+        if (!Array.isArray(b.months) || b.months.length !== 12) return fail('PJ_MONTHS');
+        const list = b.months.map((v) => (v === '' || v === null || v === 0 || v === undefined ? 0 : day(v)));
+        if (list.includes(null) || !list.some(Boolean)) return fail('PJ_MONTHS');
+        rule = { months: list };
+    } else if (freq === 'nth') { const n = int(b.nth, -1, 4); const w = int(b.weekday, 0, 6); if (n === null || n === 0 || w === null) return fail('PJ_DAY'); rule = { nth: n, weekday: w }; }
+    else if (freq === 'year') { const m = int(b.month, 1, 12); const d = day(b.day); if (m === null || d === null || d > lastDayOf(2024, m)) return fail('PJ_DAY'); rule = { month: m, day: d }; }
+    else if (freq === 'once') { if (!isDate(b.date)) return fail('PJ_DATE'); rule = { date: b.date }; }
+    const start = b.start ? b.start : ''; const end = b.end ? b.end : '';
+    if ((start && !isDate(start)) || (end && !isDate(end)) || (start && end && end < start)) return fail('PJ_DATE');
+    if (freq === 'biweek' && !start) return fail('PJ_START');
+    const adjust = b.adjust === undefined || b.adjust === '' ? 'prev' : b.adjust;
+    if (!ADJUST.includes(adjust)) return fail('PJ_ADJUST');
+    const who = b.who === undefined || b.who === '' ? 'me' : b.who;
+    if (!WHO.includes(who)) return fail('PJ_WHO');
+    const pct = who === 'both' ? int(b.pct === undefined || b.pct === '' ? 50 : b.pct, 0, 100) : who === 'me' ? 100 : 0;
+    if (pct === null) return fail('PJ_SHARE');
+    const classId = typeof b.classId === 'string' && /^[a-z0-9_]{1,16}$/.test(b.classId) ? b.classId : '';
+    return { fields: { dir: b.dir, name, amountCents, type: b.type, freq, rule, start: freq === 'once' ? '' : start, end: freq === 'once' ? '' : end, adjust, who, pct, classId } };
+}
+
+// Con qué categoría se anota en Mis movimientos lo que se marcó como «Ya pasó»
+function movementCategory(dir, cls, dist) {
+    if (dir === 'in') return cls && ef.INCOME_CATEGORIES.includes(cls.cat) ? cls.cat : 'other_inc';
+    if (cls && ef.EXPENSE_CATEGORIES.includes(cls.cat)) return cls.cat;
+    return dist && (dist.base === 'save' || dist.base === 'invest') ? 'invest' : 'other_exp';
+}
+
+// ---- tandas ----
+function readTanda(input) {
+    const b = input && typeof input === 'object' ? input : {};
+    const name = text(b.name, NAME_MAX);
+    if (!name) return fail('PJ_NAME');
+    const note = text(b.note, ef.NOTE_MAX);
+    if (note === null) return fail('NOTE');
+    if (ef.looksLikeCardNumber(name) || ef.looksLikeCardNumber(note)) return fail('CARD_NUMBER');
+    const amountCents = ef.parseAmount(b.amount);
+    if (amountCents === null) return fail('AMOUNT');
+    if (!TANDA_FREQS.includes(b.freq)) return fail('PJ_FREQ');
+    const turns = int(b.turns, 2, MAX_TURNS); const myTurn = int(b.myTurn, 1, MAX_TURNS);
+    if (turns === null || myTurn === null || myTurn > turns) return fail('PJ_TURNS');
+    if (amountCents * turns > ef.AMOUNT_MAX_CENTS) return fail('AMOUNT');
+    if (!isDate(b.start)) return fail('PJ_DATE');
+    return { fields: { name, note, amountCents, freq: b.freq, turns, myTurn, start: b.start } };
+}
+// Las fechas de cada turno: cada 7 días, cada quincena (día 15 y último) o cada mes el mismo día; en fin de semana o festivo, el hábil anterior
+function tandaDates(t) {
+    const out = []; let d = t.start; const [sy, sm, sd] = parts(t.start);
+    for (let k = 0; k < t.turns; k += 1) {
+        out.push({ turn: k + 1, base: d, date: adjustDate(d, 'prev') });
+        if (t.freq === 'week') d = addDays(t.start, 7 * (k + 1));
+        else if (t.freq === 'month') { const [y, m] = parts(monthShift(`${sy}-${String(sm).padStart(2, '0')}`, k + 1)); d = onDay(y, m, sd); }
+        else { const [y, m, day] = parts(d); if (day <= 15 && d !== onDay(y, m, 31)) d = onDay(y, m, 31); else { const [ny, nm] = parts(monthShift(d.slice(0, 7), 1)); d = onDay(ny, nm, 15); } }
+    }
+    return out;
+}
+
+module.exports = {
+    TYPES, FREQS, ADJUST, WHO, BASES, TANDA_FREQS, MAX_ITEMS, MAX_DISTS, MAX_CLASSES, MAX_TANDAS, MAX_TURNS, NAME_MAX, CLASS_NAME_MAX, DIST_NAME_MAX, PARTNER_MAX, AHEAD_MONTHS, SUGGESTED, SUGGESTED_IN,
+    addDays, dowOf, onDay, monthShift, isDate, isMonth, isOff, adjustDate, nthOfMonth, occurrences, monthDates, shareOf, buildMonth,
+    defaultConfig, splitFrom, reconcile, readConfig, readItem, movementCategory, readTanda, tandaDates,
+};

@@ -24,7 +24,7 @@ const ITEM_NAME_MAX = 40;
 const NOTE_MAX = 120; const GOAL_NAME_MAX = 40; const MAX_CENTS = 9999999999; const KEEP_DAYS = 90;
 const BACK = { q: 119, m: 59, y: 4 };   // cuánto se puede ir atrás (la captura acepta hasta 5 años)
 const DAY_MAX = 200;                    // movimientos de un día que se piden al abrirlo
-const PARTS = ['books', 'start', 'bud', 'split', 'cards', 'met', 'debt', 'owed', 'inv', 'data'];
+const PARTS = ['books', 'start', 'proj', 'bud', 'split', 'cards', 'met', 'debt', 'owed', 'inv', 'data'];
 const SPLIT_KEYS = ['need', 'want', 'save', 'invest'];
 // «Mis libros» (Daniel, 2026-12-26): en un libro de negocio cada «¿En qué?» ya trae su clase (costo, operación, administración o financiero); igual que endFinance.js
 const BIZ_CLASS = { merch: 'cost', rent: 'oper', payroll: 'oper', utilities: 'oper', shipping: 'oper', ads: 'oper', other_oper: 'oper', accounting: 'admin', office: 'admin', taxes: 'admin', interest: 'fin' };
@@ -323,7 +323,7 @@ const IC = {
     start: svg('<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>'),
     book: svg('<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11M9 8h6"/>'),
 };
-const PF_ICON = { books: IC.book, start: IC.start, bud: IC.wallet, cards: IC.card, split: IC.data, met: IC.target, debt: IC.out, owed: IC.in, inv: IC.trend, data: IC.data };
+const PF_ICON = { proj: IC.cal, books: IC.book, start: IC.start, bud: IC.wallet, cards: IC.card, split: IC.data, met: IC.target, debt: IC.out, owed: IC.in, inv: IC.trend, data: IC.data };
 
 // ---- reglas de captura que el servidor vuelve a revisar (aquí solo ayudan a avisar antes) ----
 // COMA DECIMAL (Pulido de Mi cartera): «12,50» vale 12.50 (UNA coma, 1 o 2 dígitos al final y sin punto). «1,250» sigue siendo mil doscientos cincuenta; «1.250,50» y «1,2,3» se rechazan. Igual que endFinance.js parseAmount.
@@ -376,6 +376,7 @@ window.MiFin = function MiFin(H) {
     H.addTexts('es', TXT.es); H.addTexts('en', TXT.en);
     const MORE = window.MiFinMore;   // equilibrio, reparto y tarjetas (mi-fin-more.js)
     if (MORE) { H.addTexts('es', MORE.TXT.es); H.addTexts('en', MORE.TXT.en); }
+    let PJ = null; // proyección, tandas y lo nuevo de «Anotar» (mi-proj.js): se arma al final, con lo de este archivo
     const PF_VIEW = 'me-pf-fin'; // «Mi perfil › Finanzas personales»: se pinta como parte de la cuenta
     const here = () => S.view === 'fin' || S.view === PF_VIEW;
     const F = {
@@ -482,6 +483,7 @@ window.MiFin = function MiFin(H) {
         const items = () => list.push(['items', 'all', '/fin/items']);
         if (F.page === 'pay') { if (F.pay && F.pay.type === 'goal') goals(); return list; }
         if (F.page !== 'main') return list;
+        if (PJ && PJ.wants(list)) return list;
         if (F.sec === 'ana') {
             if (F.ana === 'gen') { per(); const t = trendAsk(p); list.push(['trend', t.key, t.url, true]); if (p.range === 'm') bookSum(p.month); statements(true); }
             else if (F.ana === 'st' || F.ana === 't') statements(false);
@@ -568,6 +570,7 @@ window.MiFin = function MiFin(H) {
         if (prof) Object.assign(S, { view: PF_VIEW, tab: 'me', secOpen: false, modal: null }); else S.view = 'fin';
         Object.assign(F, { cardId: 0, cardCut: '', cardForm: null, cardUi: blankCardUi(), sec: o.sec || 'ana', ana: 'gen', part: (prof && o.part) || '', from: prof ? from : null, direct: !!(prof && o.part), page: 'main', range: 'm', off: 0, catMonth: curMonth(), filter: 'all', openDays: {}, openMonths: {}, form: null, addTab: o.tab || 'expense', panel: '', item: null, itemForm: null, pay: null, goalNew: null, goalAdd: null, bud: null, split: null, start: null, startBook: 0, error: '', book: 'all', bookForm: null, bookAfter: '', mv: null, stock: null });
         Object.keys(keptX).forEach((k) => delete keptX[k]);
+        if (PJ) PJ.leave();
         invalidate(); loadQueue();
         if (o.sec === 'buy' && H.buy && H.buy()) H.buy().enter();
         const c = cachedStatus();
@@ -615,7 +618,7 @@ window.MiFin = function MiFin(H) {
         else if (here()) H.render();
     }
     function afterMe() { if (visible()) { loadQueue(); if (F.queue.items.length) sync(); } }
-    function reset() { Object.assign(F, { cardId: 0, cardCut: '', cardForm: null, cardUi: blankCardUi(), book: 'all', lastBook: 0, bookForm: null, bookAfter: '', mv: null, setup: null, from: null, direct: false, status: null, data: {}, busy: {}, form: null, item: null, itemForm: null, pay: null, goalNew: null, goalAdd: null, bud: null, split: null, sec: 'ana', ana: 'gen', part: '', page: 'main', openDays: {}, openMonths: {}, queue: { items: [], failed: [] }, error: '' }); F.seq += 1; }
+    function reset() { Object.assign(F, { cardId: 0, cardCut: '', cardForm: null, cardUi: blankCardUi(), book: 'all', lastBook: 0, bookForm: null, bookAfter: '', mv: null, setup: null, from: null, direct: false, status: null, data: {}, busy: {}, form: null, item: null, itemForm: null, pay: null, goalNew: null, goalAdd: null, bud: null, split: null, sec: 'ana', ana: 'gen', part: '', page: 'main', openDays: {}, openMonths: {}, queue: { items: [], failed: [] }, error: '' }); F.seq += 1; if (PJ) PJ.reset(); }
     function purgeLocal(key) { const k = key || phoneKey(); if (k) { H.store.del(`finq.${k}`); H.store.del(`fin.status.${k}`); } }
     // Cuántos movimientos guardados sin internet siguen sin enviarse (se lee del aparato: sirve aunque Finanzas no se haya abierto en esta sesión). Cerrar sesión los borra, así que antes se avisa.
     function pendingCount() { loadQueue(); return F.queue.items.length; }
@@ -866,9 +869,9 @@ window.MiFin = function MiFin(H) {
     }
 
     function anaView() {
-        const chips = chipRow('fin-ana', [['gen', T('f_a_gen')], ['st', T('f_a_st')], ['t', T('f_a_t')], ['pe', T('f_a_pe')], ['rep', T('f_a_rep')], ['card', T('f_a_card')], ['cat', T('f_a_cat')], ['have', T('f_a_have')]], F.ana, T('f_ana_aria'), 'ana');
+        const chips = chipRow('fin-ana', [['gen', T('f_a_gen')], ...(PJ ? [['proj', T('fpj_tab')]] : []), ['st', T('f_a_st')], ['t', T('f_a_t')], ['pe', T('f_a_pe')], ['rep', T('f_a_rep')], ['card', T('f_a_card')], ['cat', T('f_a_cat')], ['have', T('f_a_have')]], F.ana, T('f_ana_aria'), 'ana');
         const spaces = H.spaceEntry ? H.spaceEntry() : '';
-        return `${headRow(T('f_sec_ana'), `${spaces}${repBtn()}${profBtn()}`)}${chips}${F.ana === 'cat' ? catView() : F.ana === 'have' ? haveView() : F.ana === 'st' || F.ana === 't' ? stView(F.ana) : F.ana === 'pe' ? peView() : F.ana === 'rep' ? repView() : F.ana === 'card' ? cardsView() : genView()}`;
+        return `${headRow(T('f_sec_ana'), `${spaces}${repBtn()}${profBtn()}`)}${chips}${F.ana === 'proj' && PJ ? PJ.monthView() : F.ana === 'cat' ? catView() : F.ana === 'have' ? haveView() : F.ana === 'st' || F.ana === 't' ? stView(F.ana) : F.ana === 'pe' ? peView() : F.ana === 'rep' ? repView() : F.ana === 'card' ? cardsView() : genView()}`;
     }
 
     // ============ MIS MOVIMIENTOS: el historial, con los días cerrados ============
@@ -1015,8 +1018,9 @@ window.MiFin = function MiFin(H) {
         const head = editing ? backRow('fin-add-back', T('back'), T('f_edit_title')) : headRow(T('f_sec_add'), profBtn());
         if (paused()) return head; // el aviso de arriba ya lo explica
         const tab = editing ? F.form.kind : F.addTab;
-        const tabs = [['expense', 'f_kind_exp'], ['income', 'f_kind_inc']].concat(editing ? [] : [['pay', 'f_kind_pay']], !editing && books().length ? [['move', 'f_kind_move']] : []);
-        const seg = `<div class="fin-seg n${tabs.length}" role="group" aria-label="${esc(T('f_kind_label'))}">${tabs.map(([id, key]) => `<button type="button" data-act="fin-kind" data-value="${id}" aria-pressed="${tab === id}">${esc(T(key))}</button>`).join('')}</div>`;
+        const tabs = [['expense', 'f_kind_exp'], ['income', 'f_kind_inc']].concat(editing ? [] : [['pay', 'f_kind_pay']], !editing && books().length ? [['move', 'f_kind_move']] : [], PJ && !editing ? PJ.tabs() : []);
+        const seg = `<div class="fin-seg n${tabs.length}${PJ && !editing ? ' fpj-seg" data-keepx="kind' : ''}" role="group" aria-label="${esc(T('f_kind_label'))}">${tabs.map(([id, key]) => `<button type="button" data-act="fin-kind" data-value="${id}" aria-pressed="${tab === id}">${esc(T(key))}</button>`).join('')}</div>`;
+        if (PJ && PJ.has(tab)) return `${head}${seg}${PJ.addView(tab)}`;
         if (tab === 'pay') return `${head}${seg}${payList()}`;
         if (tab === 'move') return `${head}${seg}${moveForm()}`;
         if (!F.form) F.form = blankForm(F.addTab === 'income' ? 'income' : 'expense');
@@ -1070,7 +1074,8 @@ window.MiFin = function MiFin(H) {
             cards: !cards().length ? T('fcd_pf_sub0') : cards().length === 1 ? T('fcd_pf_sub1') : T('fcd_pf_sub', { n: cards().length }),
             books: books().length ? T('f_pf_books_sub', { n: books().length }) : T('f_pf_books_sub0'),
         };
-        const titles = { books: T('f_pf_books'), start: T('f_pf_start'), bud: T('f_pf_bud'), split: T('f_pf_split'), cards: T('fcd_mine'), met: T('f_goal_title'), debt: T('f_d_owe'), owed: T('f_d_owed'), inv: T('f_ab_inv'), data: T('f_mydata_title') };
+        if (PJ) subs.proj = PJ.pfSub();
+        const titles = { proj: T('fpj_pf'), books: T('f_pf_books'), start: T('f_pf_start'), bud: T('f_pf_bud'), split: T(PJ ? 'fpj_cfg' : 'f_pf_split'), cards: T('fcd_mine'), met: T('f_goal_title'), debt: T('f_d_owe'), owed: T('f_d_owed'), inv: T('f_ab_inv'), data: T('f_mydata_title') };
         const rows = PARTS.map((id) => `<button type="button" class="mi-wr" data-act="fin-pf" data-value="${id}"><i class="mi-wi" aria-hidden="true">${PF_ICON[id]}</i><span class="mi-wt"><b>${esc(titles[id])}</b><small>${esc(subs[id])}</small></span><i class="mi-chv" aria-hidden="true">${IC.chev}</i></button>`).join('');
         return `${backRow('fin-pf-back', T('back'))}<h1 class="fin-h">${esc(T('f_pf_title'))}</h1><div class="mi-wl">${rows}</div><p class="mi-muted" style="margin:0">${esc(T('f_pf_note'))}</p>`;
     }
@@ -1225,7 +1230,7 @@ window.MiFin = function MiFin(H) {
         } catch (e) { if (bad(e)) return; }
         changed();
     }
-    const profView = () => (!F.part ? pfList() : F.part === 'books' ? booksView() : F.part === 'start' ? startView() : F.part === 'bud' ? budView() : F.part === 'split' ? splitView() : F.part === 'cards' ? cardsPart() : F.part === 'met' ? metView() : F.part === 'data' ? dataView() : itemsView(F.part));
+    const profView = () => (!F.part ? pfList() : F.part === 'books' ? booksView() : F.part === 'start' ? startView() : F.part === 'bud' ? budView() : F.part === 'proj' && PJ ? PJ.partidasView() : F.part === 'split' ? (PJ ? PJ.classView() : splitView()) : F.part === 'cards' ? cardsPart() : F.part === 'met' ? metView() : F.part === 'data' ? dataView() : itemsView(F.part));
 
     function mainView() {
         const st = F.status; const prov = st && st.provider ? st.provider.name : '';
@@ -1285,9 +1290,13 @@ window.MiFin = function MiFin(H) {
         F.page = 'itemform'; H.render(); window.scrollTo(0, 0);
     }
     function itemFormView() {
-        const f = F.itemForm; const kind = f.kind; const inv = kind === 'invest';
+        const f = F.itemForm; const kind = f.kind;
         return `<main class="mi-main"><div class="mi-card-title"><h1>${esc(T(f.id ? 'f_d_form_edit' : `f_d_form_${kind}`))}</h1><button type="button" class="mi-btn ghost small" data-act="fin-item-form-back">${esc(T('back'))}</button></div>
-            <form class="mi-card" id="mi-fin-item-form" novalidate>
+            ${itemFormHtml()}</main>`;
+    }
+    function itemFormHtml() {
+        const f = F.itemForm; const kind = f.kind; const inv = kind === 'invest';
+        return `<form class="mi-card" id="mi-fin-item-form" novalidate>
                 ${books().length ? bookSelect('iBook', f.book, { add: false, label: 'f_d_book' }) : ''}
                 <div class="mi-field"><label for="mi-fin-i-name">${esc(T('f_d_name'))}</label><input id="mi-fin-i-name" type="text" data-ff="iName" maxlength="${ITEM_NAME_MAX}" autocomplete="off" value="${esc(f.name)}"><span class="mi-muted">${esc(T('f_d_name_hint'))}</span></div>
                 <div class="mi-field"><label for="mi-fin-i-who">${esc(T(`f_d_who_l_${kind}`))}</label><input id="mi-fin-i-who" type="text" data-ff="iWho" maxlength="${ITEM_NAME_MAX}" autocomplete="off" value="${esc(f.who)}"></div>
@@ -1299,7 +1308,7 @@ window.MiFin = function MiFin(H) {
                 ${inv ? `<div class="mi-field"><label for="mi-fin-i-value">${esc(T('f_d_value_l'))}</label><input id="mi-fin-i-value" type="text" inputmode="decimal" data-ff="iValue" placeholder="$0" autocomplete="off" maxlength="20" value="${esc(f.value)}"><span class="mi-muted">${esc(T('f_d_value_form_hint'))}</span></div>` : `<div class="mi-field"><label for="mi-fin-i-due">${esc(T('f_d_due_l'))}</label><input id="mi-fin-i-due" type="date" data-ff="iDue" min="1990-01-01" max="2100-12-31" value="${esc(f.due)}"></div>`}
                 <div class="mi-field"><label for="mi-fin-i-note">${esc(T('f_d_note_l'))}</label><input id="mi-fin-i-note" type="text" data-ff="iNote" maxlength="${NOTE_MAX}" autocomplete="off" value="${esc(f.note)}"><span class="mi-muted">${esc(T('f_d_nocard'))}</span></div>
                 <p class="mi-muted" style="margin:0">${esc(T('f_d_form_hint'))}</p>${f.error ? `<p class="mi-err" role="alert">${esc(f.error)}</p>` : ''}
-                <button type="submit" class="mi-btn block" ${f.busy ? 'disabled' : ''}>${esc(T(f.busy ? 'f_saving' : 'f_d_save'))}</button></form></main>`;
+                <button type="submit" class="mi-btn block" ${f.busy ? 'disabled' : ''}>${esc(T(f.busy ? 'f_saving' : 'f_d_save'))}</button></form>`;
     }
     async function submitItem() {
         const f = F.itemForm; if (!f || f.busy) return;
@@ -1322,6 +1331,7 @@ window.MiFin = function MiFin(H) {
         try {
             const out = await H.api(f.id ? 'PUT' : 'POST', f.id ? `/fin/items/${encodeURIComponent(f.id)}` : '/fin/items', body);
             F.itemForm = null; H.toast(T(f.id ? 'f_d_updated' : 'f_d_created'));
+            if (f.inline) { if (PJ) PJ.saved(f.kind); changed(); return undefined; } // se anotó desde «Anotar»: ahí se queda
             if (f.id && F.item) { F.item.data = out; F.page = 'item'; } else { enterProfile(); F.page = 'main'; F.sec = 'prof'; F.part = partOfKind(f.kind); }
             changed();
         } catch (e) { if (bad(e, true)) return; f.busy = false; f.error = H.errText(e); H.render(); }
@@ -1395,6 +1405,7 @@ window.MiFin = function MiFin(H) {
 
     // ---- ventanas ----
     function modal(m) {
+        if (PJ && m.type.startsWith('fin-pj')) return PJ.modal(m);
         const shell = (inner) => `<div class="mi-modal-bg" role="presentation"><div class="mi-modal" role="dialog" aria-modal="true">${inner}</div></div>`;
         if (m.type === 'fin-bookdel') return shell(`<h2>${esc(T('f_b_del_ask', { name: m.name }))}</h2><p class="mi-muted" style="margin:0">${esc(m.n ? T('f_b_del_body', { n: m.n }) : T('f_b_del_empty'))}${m.i ? ` ${esc(T('f_b_del_items', { n: m.i }))}` : ''}</p><div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('cancel'))}</button><button type="button" class="mi-btn danger" data-act="fin-book-del-do" data-id="${esc(m.id)}">${esc(T('f_del_yes'))}</button></div>`);
         if (m.type === 'fin-carddel') return shell(`<h2>${esc(T('fcd_del_ask', { n: m.name }))}</h2><p class="mi-muted" style="margin:0">${esc(T('fcd_del_body'))}</p><div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('cancel'))}</button><button type="button" class="mi-btn danger" data-act="fin-card-del-do" data-id="${esc(m.id)}">${esc(T('f_del_yes'))}</button></div>`);
@@ -1597,6 +1608,7 @@ window.MiFin = function MiFin(H) {
         if (F.form && (F.form.id || !F.form.amount)) F.form = null; // una edición a medias o una captura sin monto se deja (así «Anotar» toma el libro que está mirando)
         Object.assign(F, { page: 'main', item: null, itemForm: null, pay: null, goalNew: null, goalAdd: null, bud: null, split: null, start: null, part: '', panel: '', direct: false, bookForm: null, bookAfter: '', stock: null, cardForm: null, cardId: 0, cardCut: '', sec });
         if (sec === 'buy' && H.buy && H.buy()) H.buy().enter();
+        if (PJ) PJ.leave();
         H.render(); window.scrollTo(0, 0);
     }
     // Entra a «Mi perfil › Finanzas personales» desde donde se esté (el servicio, un enlace de Compras…), recordando a dónde regresar
@@ -1609,6 +1621,7 @@ window.MiFin = function MiFin(H) {
     function openPart(part) {
         if (S.view !== PF_VIEW) { enterProfile(); F.direct = true; }
         Object.assign(F, { sec: 'prof', part, page: 'main', bud: null, split: null, start: null, goalNew: null, cardForm: null });
+        if (PJ) PJ.leave();
         H.render(); window.scrollTo(0, 0);
     }
     // Sale de Mi perfil: a la parte del servicio, a la pestaña o a la lista desde donde se entró
@@ -1672,8 +1685,8 @@ window.MiFin = function MiFin(H) {
             case 'fin-pf': openPart(v); break;
             case 'fin-pf-back': profileBack(); break;
             case 'fin-kind':
-                F.addTab = v;
-                if (v !== 'pay' && v !== 'move') {
+                F.addTab = v; if (PJ) PJ.tabChanged();
+                if (v === 'expense' || v === 'income') {
                     if (!F.form) F.form = blankForm(v);
                     else if (F.form.kind !== v) Object.assign(F.form, { kind: v, category: firstCat(v, F.form.book), dup: null, error: '', qNote: '' });
                 }
@@ -1731,7 +1744,7 @@ window.MiFin = function MiFin(H) {
             case 'fin-queue-discard': S.modal = { type: 'fin-queue' }; H.render(); break;
             case 'fin-queue-discard-do': F.queue.items = []; saveQueue(); S.modal = null; H.render(); break;
             case 'fin-failed-discard': F.queue.failed.splice(Number(id), 1); saveQueue(); H.render(); break;
-            default: break;
+            default: if (PJ) await PJ.click(act, el); break;
         }
     }
     function submit(form) {
@@ -1752,6 +1765,7 @@ window.MiFin = function MiFin(H) {
         else if (form.id === 'mi-fin-data-form') submitData();
         else if (form.id === 'mi-fin-book-form') submitBook();
         else if (form.id === 'mi-fin-mv-form') submitMove();
+        else if (PJ) PJ.submit(form);
     }
     // Se eligió un libro en un desplegable (o «＋ Agregar libro»)
     function pickBook(ff, v) {
@@ -1778,6 +1792,7 @@ window.MiFin = function MiFin(H) {
         if (el.id === 'mi-fin-data-pin') { el.value = el.value.replace(/\D+/g, '').slice(0, 6); return true; }
         const ff = el.dataset && el.dataset.ff;
         if (!ff) return false;
+        if (PJ && ff.startsWith('pj')) return PJ.field(ff, el);
         if (el.tagName === 'SELECT') { pickBook(ff, el.value); return true; }
         const cash = () => { el.value = el.value.replace(/[^\d.,$\s]/g, '').slice(0, 20); return el.value; };
         const big = () => { const text = cash(); if (el.parentElement && el.parentElement.classList.contains('fin-amount')) el.style.width = `${amountWidth(text)}ch`; return text; };
@@ -1814,6 +1829,9 @@ window.MiFin = function MiFin(H) {
     // al volver la señal: si lo que se veía venía de la memoria del aparato, se vuelve a preguntar
     window.addEventListener('online', () => { if (S.token && visible()) { loadQueue(); sync(); if (here()) { if (F.status && F.status.offlineCache) refresh(); else H.render(); } } });
     window.addEventListener('offline', () => { if (here()) H.render(); });
+    // lo que mi-proj.js usa de Finanzas (el mismo dinero, las mismas pantallas)
+    const seeMonth = () => { const from = F.from || {}; if (S.view === PF_VIEW) { S.view = 'fin'; S.tab = from.view === 'fin' ? from.tab : 'home'; } Object.assign(F, { from: null, part: '', direct: false, page: 'main', sec: 'ana', ana: 'proj' }); H.render(); window.scrollTo(0, 0); };
+    if (window.MiProj) PJ = window.MiProj({ S, T, esc, H, F, MORE, curMonth, localDate, money, monthShift, monthLabel, monthName, dateLabel, catName, accName, shortText, parseAmount, normAmount, looksLikeCard, dget, waiting, paused, offline, bad, invalidate, backRow, openPart, leaveProfile, leavePart, goSec, seeMonth, blankForm, blankItemForm, itemFormHtml, blankCardUi, moreCtx });
     // lo que «Por comprar» (mi-buy.js) usa de Finanzas: el mismo dinero, las mismas categorías y cuentas; `touched` = algo cambió (lo cargado se vuelve a pedir)
     const kit = { money, accName, dateLabel, dayLabel, monthName, monthShort, catIcon: (c) => CAT_IC[c] || '', expenseCats: () => EXPENSE.slice(), accounts: () => ACCOUNTS.slice(), shortAmount: (cents) => shortText(cents), parseAmount, normAmount, newUid: () => newUid(), goSec, touched: invalidate };
     return { visible, tile, logo, view, modal, click, submit, after, catName, input: (event) => (event.target.tagName === 'SELECT' && event.target.dataset.ff ? true : field(event.target)), change: (event) => field(event.target), afterMe, reset, purgeLocal, open, openProfile, quickAdd, quickSave, quickKit, sync, pendingCount, dataCard, navState, setupState, setupLoad, ...kit };
