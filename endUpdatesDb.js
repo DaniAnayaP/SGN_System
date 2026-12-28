@@ -1715,6 +1715,18 @@ const SEEDS = [
             en: ["You see the group’s money as clearly as your own.", "Your business balance sheet includes what you have to sell.", "What you sell on credit counts as a sale when you are paid.", "Your split speaks in your own words.", "Your reports no longer count loans or starting balances as income or expense."],
         },
     },
+    {
+        key: 'compras-buscador-2026-12-27', authorizedAt: '2026-12-28T01:40:00Z', liveAt: '2026-12-28T01:43:00Z', scopes: ['web', 'app2'],
+        title: { es: "Compras: busca lo que quieres y ve si te alcanza", en: "Shopping: search what you want and see if it fits" },
+        what: {
+            es: "En Umbral, Finanzas personales › Compras empieza con un buscador: lo que venden tus aliados y accesos a Mercado Libre, Amazon y Google, con categorías y subcategorías. Antes de decidir ves cómo queda tu presupuesto y escoges «Comprar ya» o «Al carrito». Si viste un precio en internet, lo anotas y se mide igual. En la Tienda de la Web, el negocio escoge la subcategoría de cada producto. Cierra la app y vuelve a abrirla.",
+            en: "In Umbral, Personal finances › To buy now starts with a search box: what your allies sell plus shortcuts to Mercado Libre, Amazon and Google, with categories and subcategories. Before deciding you see how your budget would look and choose “Buy now” or “Add to cart”. If you saw a price online, note it and it is measured the same way. In the web Store, the business picks a subcategory for each product. Close the app and open it again.",
+        },
+        benefits: {
+            es: ["Buscas en un solo lugar; con comas buscas varias cosas.", "Sabes si te cabe antes de comprar.", "Compras directo o lo dejas en tu carrito.", "El precio de internet también cuenta contra tu presupuesto.", "El negocio que pone subcategoría se encuentra más fácil."],
+            en: ["You search in one place; commas search several things.", "You know if it fits before buying.", "Buy it right away or leave it in your cart.", "Online prices also count against your budget.", "A business that sets a subcategory is easier to find."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
