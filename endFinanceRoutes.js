@@ -80,6 +80,16 @@ module.exports = function registerEndFinanceRoutes(app, deps) {
         res.json({ ...fin.summary(personId(req), month, ef.readBookView(req.query.book)), currency: req.fin.state.currency });
     });
 
+    // ---- «Resumen»: cómo estoy hoy y cómo llego al cierre (mismo permiso y mismo límite que el resumen del mes; solo lectura) ----
+    app.get('/api/public/mi/fin/outlook', ...mid(), (req, res) => {
+        const today = ef.readRange(req.query.today, req.query.today) ? String(req.query.today) : '';
+        if (!today) return bad(res, 'DATE');
+        const month = /^(19|20)\d{2}-(0[1-9]|1[0-2])$/.test(String(req.query.month)) ? String(req.query.month) : today.slice(0, 7);
+        const out = fin.outlook(personId(req), { month, today, endDay: req.query.end === '15' ? 15 : 0 });
+        if (!out) return bad(res, 'DATE'); // un mes que todavía no llega se ve en «Proyección»
+        res.json({ ...out, currency: req.fin.state.currency });
+    });
+
     // ---- últimos meses para el gráfico del Resumen (solo lectura; misma puerta y mismo límite que el resumen) ----
     app.get('/api/public/mi/fin/trend', ...mid(), (req, res) => {
         const to = ef.readTrendTo(req.query.to);

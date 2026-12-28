@@ -41,7 +41,7 @@ const PART_KINDS = { debt: ['debt', 'loan_in'], owed: ['loan_out'], inv: ['inves
 const TXT = {
     es: {
         f_title: 'Finanzas personales', f_tile_sub: 'Tus ingresos, gastos, presupuesto y metas', f_tile_paused: 'En pausa: solo puedes ver y descargar', f_offered_by: 'Lo ofrece {name}',
-        f_sec_ana: 'Análisis', f_sec_add: 'Anotar', f_sec_mov: 'Mis movimientos', f_a_gen: 'General', f_a_more: 'Más vistas', f_a_st_short: 'Estados', f_a_cat: 'En qué gasto', f_a_have: 'Tengo y debo', f_ana_aria: 'Qué quieres ver',
+        f_sec_ana: 'Análisis', f_sec_add: 'Anotar', f_sec_mov: 'Mis movimientos', f_a_gen: 'Resumen', f_res_mine: 'Tu dinero personal', f_flow: 'Entró menos salió', f_a_more: 'Más vistas', f_a_st_short: 'Estados', f_a_cat: 'En qué gasto', f_a_have: 'Tengo y debo', f_ana_aria: 'Qué quieres ver',
         f_r_aria: 'Periodo', f_r_q: 'Quincena', f_r_m: 'Mes', f_r_y: 'Año', f_prev: 'Anterior', f_next_m: 'Siguiente', f_q_label: '{a} al {b} de {month}',
         f_left_m: 'Te quedan este mes', f_left_q: 'Te quedan esta quincena', f_left_y: 'Te quedan este año', f_left_past: 'Te quedaron', f_short: 'Salió más de lo que entró',
         f_none_period: 'No hay nada anotado en este periodo.', f_go_add: 'Anotar', f_set_budget: 'Poner mi presupuesto', f_change_budget: 'Cambiar mis topes', f_report: 'Reporte', f_profile: 'Mi perfil',
@@ -158,7 +158,7 @@ const TXT = {
     },
     en: {
         f_title: 'Personal finances', f_tile_sub: 'Your income, expenses, budget and goals', f_tile_paused: 'Paused: you can only view and download', f_offered_by: 'Offered by {name}',
-        f_sec_ana: 'Analysis', f_sec_add: 'Add', f_sec_mov: 'My entries', f_a_gen: 'Overview', f_a_more: 'More views', f_a_st_short: 'Statements', f_a_cat: 'Where it goes', f_a_have: 'Have and owe', f_ana_aria: 'What you want to see',
+        f_sec_ana: 'Analysis', f_sec_add: 'Add', f_sec_mov: 'My entries', f_a_gen: 'Summary', f_res_mine: 'Your personal money', f_flow: 'In minus out', f_a_more: 'More views', f_a_st_short: 'Statements', f_a_cat: 'Where it goes', f_a_have: 'Have and owe', f_ana_aria: 'What you want to see',
         f_r_aria: 'Period', f_r_q: 'Half month', f_r_m: 'Month', f_r_y: 'Year', f_prev: 'Previous', f_next_m: 'Next', f_q_label: '{month}, {a}–{b}',
         f_left_m: 'Left this month', f_left_q: 'Left this half month', f_left_y: 'Left this year', f_left_past: 'You had left', f_short: 'More went out than came in',
         f_none_period: 'Nothing noted in this period.', f_go_add: 'Add an entry', f_set_budget: 'Set my budget', f_change_budget: 'Change my caps', f_report: 'Report', f_profile: 'My profile',
@@ -450,6 +450,7 @@ window.MiFin = function MiFin(H) {
     const catName = (key) => T(`f_c_${key}`);
     const accName = (key) => T(`f_acc_${key}`);
     // Lo que mi-fin-charts.js necesita para dibujar: textos, dinero y meses en el idioma de la persona
+    const RES = window.MiRes ? window.MiRes(H) : null; // «Resumen»: cómo estoy hoy y cómo llego al cierre
     const CH = window.MiFinCharts;
     const ST = window.MiFinSt;   // estados financieros, cuentas T e indicadores (mi-fin-st.js)
     const numText = (n) => { try { return new Intl.NumberFormat(H.locale(), { maximumFractionDigits: 1 }).format(n); } catch { return String(n); } };
@@ -485,6 +486,16 @@ window.MiFin = function MiFin(H) {
     const period = () => periodOf(F.range, F.off, localDate());
     const perKey = (p) => `${p.from}_${p.to}`;
     const trendAsk = (p) => { const months = p.range === 'y' ? 12 : 6; const to = p.range === 'y' ? `${p.year}-12` : p.month; return { key: `${months}_${to}${bk()}`, url: `/fin/trend?months=${months}&to=${to}${bq()}` }; };
+    // El «Resumen» (mi-res.js): solo del dinero personal y de un mes o una quincena (en «Año» no se pinta)
+    const resAsk = (p) => {
+        if (!RES || p.range === 'y' || !(viewBook() === 'all' || viewBook() === 0)) return null;
+        const half = p.range === 'q' && Number(p.from.slice(8)) === 1;
+        return { key: `${p.month}_${half ? 15 : 0}_${localDate()}`, url: `/fin/outlook?month=${p.month}&today=${localDate()}${half ? '&end=15' : ''}` };
+    };
+    const resView = () => {
+        const r = resAsk(period()); const d = r && dget('res', r.key);
+        return d && !(d.past && !d.inCents && !d.outCents) ? RES.analysis(d, { money }, { actKind: 'fin-res-kind', actGo: 'fin-res-go', mine: viewBook() === 'all' && books().length ? T('f_res_mine') : '' }) : '';
+    };
     const dayUrl = (date) => `/fin/movements?from=${date}&to=${date}&kind=${F.filter === 'all' ? '' : F.filter}&limit=${DAY_MAX}&offset=0${bq()}`;
     const dget = (name, key) => { const d = F.data[name]; return d && d.key === key ? d.value : null; };
     // Lo que la pantalla de ahora necesita: [nombre, llave, dirección, si puede faltar]
@@ -500,7 +511,7 @@ window.MiFin = function MiFin(H) {
         if (F.page !== 'main') return list;
         if (PJ && PJ.wants(list)) return list;
         if (F.sec === 'ana') {
-            if (F.ana === 'gen') { per(); const t = trendAsk(p); list.push(['trend', t.key, t.url, true]); if (p.range === 'm') bookSum(p.month); statements(true); }
+            if (F.ana === 'gen') { const r = resAsk(p); if (r) list.push(['res', r.key, r.url, true]); per(); const t = trendAsk(p); list.push(['trend', t.key, t.url, true]); if (p.range === 'm') bookSum(p.month); statements(true); }
             else if (F.ana === 'st' || F.ana === 't') statements(false);
             else if (F.ana === 'cat') bookSum(F.catMonth);
             else if (F.ana === 'pe') list.push(['be', localDate() + bk(), `/fin/breakeven?today=${localDate()}${bq()}`]);
@@ -741,11 +752,11 @@ window.MiFin = function MiFin(H) {
     }
     function genView() {
         const p = period(); const key = perKey(p) + bk(); const per = dget('per', key); const when = anaWhen();
-        if (!per || !CH) return when + waiting('per', key);
-        const c = chartCtx(); const biz = bizView();
+        if (!per || !CH) return when + resView() + waiting('per', key);
+        const c = chartCtx(); const biz = bizView(); const res = resView();
         const sumOf = (map, keys) => keys.reduce((n, k) => n + (map[k] || 0), 0);
         const inc = per.totals.incomeCents - (biz ? sumOf(per.earned, ['move_in', 'loan_back', 'invest_out']) : 0); const exp = per.totals.expenseCents - (biz ? sumOf(per.spent, ['move_out', 'debt_pay', 'invest']) : 0);
-        const label = biz ? (inc - exp < 0 ? T('f_loss') : T(F.off === 0 ? `f_profit_${p.range}` : 'f_profit_past')) : inc - exp < 0 ? T('f_short') : T(F.off === 0 ? `f_left_${p.range}` : 'f_left_past');
+        const label = biz ? (inc - exp < 0 ? T('f_loss') : T(F.off === 0 ? `f_profit_${p.range}` : 'f_profit_past')) : inc - exp < 0 ? T('f_short') : res ? T('f_flow') : T(F.off === 0 ? `f_left_${p.range}` : 'f_left_past'); // con el «Resumen» arriba, dos «te quedan» distintos confunden
         const top = inc || exp ? CH.keptCard({ label, incomeCents: inc, expenseCents: exp }, c)
             : CH.emptyCard({ title: T(per.movementCount ? 'f_none_period' : 'fg_empty_title'), body: per.movementCount ? '' : T('fg_empty_body'), button: paused() ? '' : T(per.movementCount ? 'f_go_add' : 'fg_empty_btn') }, c);
         let budget = '';
@@ -755,7 +766,7 @@ window.MiFin = function MiFin(H) {
         const earned = { ...per.earned }; if (biz) { delete earned.move_in; delete earned.loan_back; delete earned.invest_out; }
         // «Cómo voy» (indicadores) y «De cada $100» salen de los mismos datos que los estados financieros
         const st = dget('st', key); const control = st && ST ? `${ST.controlCard(st, stCtx())}${ST.hundredCard(st, stCtx())}` : '';
-        return `${when}${top}${control}${budget}${trend ? CH.trendCard(trend, c, { table: F.trendTable, title: p.range === 'y' ? T('fg_trend_year', { year: p.year }) : '' }) : ''}${CH.incomeCard(earned, c, INCOME_ORDER)}`;
+        return `${when}${res}${top}${control}${budget}${trend ? CH.trendCard(trend, c, { table: F.trendTable, title: p.range === 'y' ? T('fg_trend_year', { year: p.year }) : '' }) : ''}${CH.incomeCard(earned, c, INCOME_ORDER)}`;
     }
     function catView() {
         const month = F.catMonth; const sum = dget('sum', month + bk());
@@ -1720,6 +1731,12 @@ window.MiFin = function MiFin(H) {
             case 'fin-cards-go': open(); F.ana = 'card'; H.render(); break; // «Abrir Finanzas» del aviso del pago de la tarjeta
             case 'fin-imove': if (F.itemForm) { Object.assign(F.itemForm, { move: v, error: '' }); H.render(); } break;
             case 'fin-pf': openPart(v); break;
+            case 'fin-res-kind': if (RES) RES.setKind(v); H.render(); break;
+            case 'fin-res-go': // un renglón del «Resumen»: lleva a su detalle
+                if (v === 'start' || v === 'bud') openPart(v);
+                else if (v === 'partidas') openPart('proj');
+                else { F.ana = v === 'proj' && !PJ ? 'have' : v; F.anaMore = false; H.render(); window.scrollTo(0, 0); }
+                break;
             case 'fin-pf-back': profileBack(); break;
             case 'fin-kind':
                 F.addTab = v; if (PJ) PJ.tabChanged();

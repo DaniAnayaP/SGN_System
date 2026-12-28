@@ -15,6 +15,8 @@
 // ---------------------------------------------------------------------------
 const ef = require('./endFinance');
 const ec = require('./endCustomers');
+const pj = require('./endFinanceProj');
+const { buildOutlook } = require('./endFinanceOutlook');
 
 const SWITCH_KEY = 'mi_finance_enabled';
 
@@ -824,8 +826,32 @@ module.exports = function createEndFinanceDb(db, { endPersons }) {
     // «Mi reparto y clasificaciones», la proyección del mes y las tandas (endFinanceProjDb.js)
     const proj = require('./endFinanceProjDb')(db, { ef, nowIso, createMovement, getMovement, countMovements, dropOne, getSplit, setSplit, hasStart: (id) => hasStart(id), listItems, cards });
 
+    // «Resumen» (2026-12-28): cómo está hoy y cómo llega al cierre del mes o de la quincena. Junta lo que ya existe (movimientos, proyección, presupuesto);
+    // las cuentas están en endFinanceOutlook.js. Solo el dinero del libro Personal en efectivo y débito. No guarda nada.
+    function outlook(personId, { month, today, endDay = 0 }) {
+        const id = Number(personId) || 0;
+        const mine = "person_id = ? AND space_id IS NULL AND book_id = 0 AND account IN ('cash', 'debit')";
+        const started = hasStart(id);
+        const startCents = started ? db.prepare(`SELECT COALESCE(SUM(CASE kind WHEN 'income' THEN amount_cents ELSE -amount_cents END), 0) AS c FROM ec_fin_movements WHERE ${mine} AND (occurred_on < ? OR category = ?)`).get(id, `${month}-01`, ef.START_CATEGORY).c : 0;
+        const moves = db.prepare(`SELECT occurred_on AS date, kind, amount_cents AS cents FROM ec_fin_movements WHERE ${mine} AND category <> ? AND substr(occurred_on, 1, 7) = ?`).all(id, ef.START_CATEGORY, month);
+        const view = proj.monthView(id, month, today);
+        const classes = (view.config && view.config.classes) || []; const dists = (view.config && view.config.dists) || [];
+        const categoryOf = (e) => { if (e.src !== 'item' || e.dir !== 'out') return ''; const cls = classes.find((c) => c.id === e.classId); return pj.movementCategory('out', cls, cls && dists.find((d) => d.id === cls.dist)); };
+        const entries = view.entries.map((e) => ({ date: e.date, dir: e.dir, mineCents: e.mineCents, done: e.done, skipped: e.skipped, late: !!e.late, category: categoryOf(e) }));
+        const budgets = listBudgets(id).map((b) => ({ category: b.category, cents: b.amountCents }));
+        const spent = Object.fromEntries(summary(id, month, 0).categories.map((c) => [c.category, c.spentCents]));
+        const plannedSpent = Object.fromEntries(db.prepare("SELECT m.category, SUM(m.amount_cents) AS c FROM ec_fin_proj_marks k JOIN ec_fin_movements m ON m.id = k.movement_id AND m.person_id = k.person_id WHERE k.person_id = ? AND m.kind = 'expense' AND substr(m.occurred_on, 1, 7) = ? GROUP BY m.category").all(id, month).map((r) => [r.category, r.c]));
+        const setup = {
+            start: started,
+            income: view.items.some((i) => i.dir === 'in'),
+            fixed: view.items.some((i) => i.dir === 'out') || view.entries.some((e) => e.src !== 'item' && e.dir === 'out'),
+            budget: budgets.some((b) => b.cents > 0),
+        };
+        return buildOutlook({ month, today, endDay, startCents, moves, entries, budgets, spent, plannedSpent, setup });
+    }
+
     return {
-        proj, listBooks, hasBook, createBook, updateBook, deleteBook, createTransfer, statements, breakEven, cards, getStart, setStart, hasStart, setStock,
+        outlook, proj, listBooks, hasBook, createBook, updateBook, deleteBook, createTransfer, statements, breakEven, cards, getStart, setStart, hasStart, setStock,
         setNeed, spendHistory, getSplit, setSplit, incomeByMonth, aggregate, isEnabled, setEnabled, getState, acceptConsent, syncPause, pauseExpired, listStates, getMovement, findByUid, findSuspect, createMovement, updateMovement, deleteMovement, listMovements, allMovements, countMovements,
         buy, saveReceipt, removeReceipt, getReceipt, summary, trend, listItems, itemsTotals, getItem, createItem, updateItem, deleteItem, addItemEvent, deleteItemEvent, allItems, listBudgets, setBudget, setBudgets, periodTotals, listGoals, getGoal, createGoal, updateGoal, deleteGoal, deleteAll, dataCounts,
     };

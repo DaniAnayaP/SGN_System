@@ -137,6 +137,7 @@ window.MiHome = function MiHome(H) {
     const VIEWS = ['a', 'b', 'c'];
     const viewMode = () => { if (HM.view === null) { const v = H.store.get('homeView', 'b'); HM.view = VIEWS.includes(v) ? v : 'b'; } return HM.view; };
     const lang = () => H.locale();
+    const RES = window.MiRes ? window.MiRes(H) : null; // el «Resumen» de Finanzas (mi-res.js)
     const money = (cents, cur) => { try { return new Intl.NumberFormat(lang(), { style: 'currency', currency: cur || 'MXN', minimumFractionDigits: cents % 100 === 0 ? 0 : 2, maximumFractionDigits: cents % 100 === 0 ? 0 : 2 }).format(cents / 100); } catch { return `$${(cents / 100).toFixed(2)}`; } };
     const moneyC = (cents, cur) => { const big = Math.abs(cents) >= 1000000; try { return new Intl.NumberFormat(lang(), { style: 'currency', currency: cur || 'MXN', ...(big ? { notation: 'compact', maximumFractionDigits: 1 } : { minimumFractionDigits: 0, maximumFractionDigits: 0 }) }).format(cents / 100); } catch { return money(cents, cur); } }; // en el centro de la dona van pesos redondos y, desde $10,000, acortados ($12.3K), para que quepan
     const amt = (cents, cur, short) => `<span class="hm-amt"${hidden() ? ' aria-hidden="true"' : ''}>${esc(short ? moneyC(cents, cur) : money(cents, cur))}</span>`;
@@ -152,6 +153,7 @@ window.MiHome = function MiHome(H) {
         try {
             const s = await H.api('GET', `/fin/summary?month=${today.slice(0, 7)}`);
             HM.fin = { ok: true, month: today.slice(0, 7), income: s.incomeCents, expense: s.expenseCents, balance: s.balanceCents, budgetTotal: s.budgetTotalCents, budgetLeft: s.budgetLeftCents, cur: s.currency || 'MXN', cats: (s.categories || []).filter((c) => c.spentCents > 0).map((c) => ({ c: c.category, v: c.spentCents })).sort((a, b) => b.v - a.v), moves: (s.movementCount !== undefined ? s.movementCount : s.incomeCents + s.expenseCents), monthCount: Number(s.monthCount) || 0 }; // monthCount y pay: los cuadros de la hoja («N este mes», «1 deuda · 2 metas»)
+            try { if (window.MiRes) HM.fin.res = await H.api('GET', `/fin/outlook?today=${today}`); } catch { /* sin el «Resumen»: queda la tarjeta de siempre */ }
             const pc = (s.position && s.position.counts) || {}; HM.fin.pay = { debt: (Number(pc.debt) || 0) + (Number(pc.loan_in) || 0), owed: Number(pc.loan_out) || 0, invest: Number(pc.invest) || 0, goals: Number(s.openGoals) || 0 };
         } catch (e) {
             if (H.fail(e, true)) return false;
@@ -785,14 +787,21 @@ window.MiHome = function MiHome(H) {
                 body = trialBig(u, stateOnly ? phrase : (plain || phrase)); bar = '';
             } else body = plain ? `<span class="hm-kg">${plain}</span>` : (d.openAttrs ? '' : `<span class="hm-kg"><span class="hm-sub">${esc(T('hm_k_noopen'))}</span></span>`);
         }
+        // Daniel, 2026-12-28: en la tarjeta de Finanzas va el «Resumen» (cómo estoy hoy y cómo llego a fin de mes), en «Línea» o «Barra»
+        let resTop = '';
+        if (svc === 'finance' && RES && HM.fin && HM.fin.ok && HM.fin.res) {
+            const cur = HM.fin.cur;
+            const r = RES.home(HM.fin.res, { money: (v) => amt(v, cur), plain: (v) => (hidden() ? '••••' : money(v, cur)) }, 'home-res-kind');
+            resTop = r.top; body = r.body;
+        }
         const st = `--svc:${COLOR[svc]}`;
         if (!d.openAttrs) return `<div class="hm-tile hm-kc hm-kc-d" style="${st}">${body}${bar}<button type="button" class="hm-kopen hm-kinfo" data-act="um-info" data-svc="${svc}">${esc(T('hm_sheet_info'))}${ICON.chev}</button></div>`;
         // Daniel, 2026-12-28: en lugar de «Abrir …» (que abría la hoja), DOS botones: «Ir» entra directo al servicio y «Registro rápido» anota sin entrar. El gráfico también entra directo.
         // Checador con varios registros: el filtro va fuera (un botón no puede llevar botones dentro)
-        const flt = svc === 'checador' ? ckChips() : '';
+        const flt = svc === 'checador' ? ckChips() : resTop; // los botones de arriba van fuera: un botón no puede llevar botones dentro
         const go = `data-act="home-ir" data-svc="${svc}"`;
         const quick = quickOf(svc) ? `<button type="button" class="hm-kq" data-act="home-quick" data-svc="${svc}" aria-label="${esc(T('hm_k_quick_aria', { svc: d.title }))}">${ICON.plus}<span>${esc(T('hm_k_quick'))}</span></button>` : '';
-        return `<div class="hm-tile hm-kc hm-kc-go${flt ? ' hm-ck-mix' : ''}" style="${st}">${flt}<button type="button" class="hm-kbody" ${go}>${body}${bar}</button><div class="hm-kbtns"><button type="button" class="hm-kir" ${go} aria-label="${esc(T('hm_k_go_aria', { svc: d.title }))}"><span>${esc(T('hm_k_go'))}</span>${ICON.chev}</button>${quick}</div></div>`;
+        return `<div class="hm-tile hm-kc hm-kc-go${svc === 'checador' && flt ? ' hm-ck-mix' : ''}" style="${st}">${flt}<button type="button" class="hm-kbody" ${go}>${body}${bar}</button><div class="hm-kbtns"><button type="button" class="hm-kir" ${go} aria-label="${esc(T('hm_k_go_aria', { svc: d.title }))}"><span>${esc(T('hm_k_go'))}</span>${ICON.chev}</button>${quick}</div></div>`;
     }
     // «Registro rápido»: lo que cada servicio sabe anotar (null = no hay qué anotar y solo sale «Ir»). Finanzas y Checador lo hacen en su hoja; los demás abren de una vez su formulario de siempre.
     function quickOf(svc) {
@@ -1311,6 +1320,7 @@ window.MiHome = function MiHome(H) {
             case 'home-close': closeSheet(); break;
             case 'home-ir': { const d = H.defs().find((x) => x.id === el.dataset.svc); if (!d || !d.openAttrs) break; const gs = goSvc(d.openAttrs); S.modal = null; H.press(goAct(d.openAttrs), gs ? { svc: gs } : {}); break; }
             case 'home-quick': { const q = quickOf(el.dataset.svc); if (q) q(); break; }
+            case 'home-res-kind': if (RES) RES.setKind(el.dataset.value); H.render(); break;
             case 'home-ck-f': { HM.ckF = el.dataset.v; H.store.set('homeCkF', HM.ckF); H.render(); const b = document.querySelector(`.hm-ck-flt [data-v="${HM.ckF}"]`); if (b) b.focus({ preventScroll: true }); break; }
             case 'home-ck': { const q = ckQuick(); const tab = el.dataset.tab === 'log' ? 'log' : 'sum'; S.modal = null; if (q) await q.open(tab); break; }
             case 'home-go': { const go = el.dataset.go; const gs = el.dataset.gsvc; S.modal = null; H.press(go, gs ? { svc: gs } : {}); break; }
