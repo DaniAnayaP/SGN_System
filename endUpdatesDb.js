@@ -1823,6 +1823,18 @@ const SEEDS = [
             en: ["Decide on the spot, without going around.", "Everything you want to buy is in one place.", "“Add” is only for recording."],
         },
     },
+    {
+        key: 'umbral-analisis-encabezado-2026-12-28', authorizedAt: '2026-12-28T15:08:40Z', liveAt: '2026-12-28T15:09:24Z', scopes: ['app2'],
+        title: { es: "Análisis de Finanzas, más ordenado", en: "A cleaner Finance Analysis" },
+        what: {
+            es: "En Umbral, Finanzas personales › Análisis, las vistas ahora son dibujos y solo la que estás viendo dice su nombre; Estados financieros, Cuentas T, Equilibrio, Reparto y Tarjetas están en «⋯». La fecha, el periodo («15» es quincena) y el libro van en un solo renglón, y Compartido, reporte y perfil quedan juntos arriba. Cierra la app y vuelve a abrirla.",
+            en: "In Umbral, Personal finances › Analysis, views are now pictures and only the one you are on shows its name; Financial statements, T accounts, Break-even, Split and Cards are under “⋯”. Date, period (“15” is half a month) and book share one row, and Shared, report and profile sit together at the top. Close the app and open it again.",
+        },
+        benefits: {
+            es: ["Ves tu resultado sin bajar la pantalla.", "Menos botones a la vista.", "Sabes qué libro estás viendo."],
+            en: ["You see your result without scrolling.", "Fewer buttons on screen.", "You know which book you are looking at."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
