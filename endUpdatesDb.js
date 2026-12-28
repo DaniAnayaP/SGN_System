@@ -1835,6 +1835,27 @@ const SEEDS = [
             en: ["You see your result without scrolling.", "Fewer buttons on screen.", "You know which book you are looking at."],
         },
     },
+    {
+        key: 'umbral-pantalla-corrida-2026-12-28', authorizedAt: '2026-12-28T15:36:35Z', liveAt: '2026-12-28T15:37:47Z', scopes: ['app2'],
+        title: { es: "Finanzas ya no se corre de lado en iPhone", en: "Finance no longer slides sideways on iPhone" },
+        what: {
+            es: "En Umbral, Finanzas personales, la pantalla se podía mover de lado en iPhone y se veía cortada. Ya quedó fija. Cierra la app y vuelve a abrirla.",
+            en: "In Umbral, Personal finances, the screen could be dragged sideways on iPhone and looked cut off. It now stays put. Close the app and open it again.",
+        },
+        benefits: { es: ["La pantalla se queda en su lugar."], en: ["The screen stays in place."] },
+    },
+    {
+        key: 'umbral-compras-pasos-2026-12-28', authorizedAt: '2026-12-28T15:36:35Z', liveAt: '2026-12-28T15:53:37Z', scopes: ['app2'],
+        title: { es: "Compras: primero tu presupuesto y luego tres pasos", en: "Shopping: your budget first, then three steps" },
+        what: {
+            es: "En Umbral, Finanzas personales › Compras, primero ves cuánto te queda; abajo, en dibujos: Categorías, Posibles compras (antes «carrito»), Historial y Facturas. Toca una categoría o «Quiero comprar»: dices qué, dónde y decides. Antes de comprar te dice con cuánto te quedarías. Cierra la app y vuelve a abrirla.",
+            en: "In Umbral, Personal finances › Shopping, you first see what you have left; below, as pictures: Categories, Maybe list (formerly “cart”), History and Invoices. Tap a category or “I want to buy”: say what, where, and decide. Before buying it tells you what you would have left. Close the app and open it again.",
+        },
+        benefits: {
+            es: ["Ves tu presupuesto antes de gastar.", "Sabes con cuánto te quedas si lo compras.", "Comparas tus aliados y tiendas de fuera en el mismo paso."],
+            en: ["You see your budget before spending.", "You know what you would have left if you buy it.", "Compare your partners and outside stores in one step."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
