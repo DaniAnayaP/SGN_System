@@ -1751,6 +1751,30 @@ const SEEDS = [
             en: ["See your shift without opening the app.", "One tap takes you to punch.", "Two sizes: medium and small.", "It shows no amounts or names."],
         },
     },
+    {
+        key: 'umbral-avisos-al-abrir-2026-12-28', authorizedAt: '2026-12-28T07:26:00Z', liveAt: '2026-12-28T07:34:00Z', scopes: ['app2'],
+        title: { es: "Umbral: al abrir la app eliges tus avisos", en: "Umbral: you choose your notifications when you open the app" },
+        what: {
+            es: "Si en este teléfono todavía no elegiste, al abrir Umbral aparece una pantalla para activar los avisos o seguir sin ellos. No se puede saltar: hay que elegir una. La elección se cambia en tu perfil, en Notificaciones. Sale en la app instalada en la pantalla de inicio.",
+            en: "If you have not chosen on this phone yet, opening Umbral shows a screen to turn notifications on or continue without them. It cannot be skipped: you pick one. You can change it in your profile, under Notifications. It appears in the app installed on the home screen.",
+        },
+        benefits: {
+            es: ["No te quedas sin avisos por descuido.", "Seguir sin avisos también es una opción.", "Solo se pregunta hasta que eliges."],
+            en: ["You will not miss notifications by accident.", "Continuing without them is also an option.", "It only asks until you choose."],
+        },
+    },
+    {
+        key: 'frases-imagen-estilos-categorias-2026-12-28', authorizedAt: '2026-12-28T07:36:00Z', liveAt: '2026-12-28T07:45:00Z', scopes: ['web', 'app2'],
+        title: { es: "Frases: por categoría y como imagen en cinco estilos", en: "Quotes: by category and as an image in five styles" },
+        what: {
+            es: "Cada frase tiene su categoría (liderazgo, convivencia, finanzas, familia, sociedad y más). Al compartir se arma una imagen con la marca Umbral · SGN en el estilo que elijas: ilustrada, elegante, cómica, del autor o seria o casi. En la Web, al escribir una frase del día se elige su categoría y se puede filtrar por ella.",
+            en: "Every quote has its category (leadership, living together, money, family, society and more). Sharing builds an image with the Umbral · SGN mark in the style you pick: illustrated, elegant, comic, author or serious-ish. On the Web you choose the category of each phrase of the day and can filter by it.",
+        },
+        benefits: {
+            es: ["Eliges el tono según a quién se la mandes.", "Varias versiones de cada estilo.", "Encuentras frases por tema.", "Se arma en tu teléfono; también puedes mandar solo el texto."],
+            en: ["Pick the tone for whoever you send it to.", "Several versions of each style.", "Find quotes by topic.", "Built on your phone; you can also send just the text."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
