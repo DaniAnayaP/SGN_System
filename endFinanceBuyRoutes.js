@@ -16,6 +16,8 @@ const NAME_MAX = 80;
 const RECENT_DAYS = 90;
 const READ_KINDS = ['ticket_buy', 'ticket_pay', 'pdf', 'xml'];
 const DUE_AHEAD_DAYS = 800;
+const URL_MAX = 600;
+const PHOTO_MAX = 40000; // la foto chica del artículo, como texto
 
 module.exports = function registerEndFinanceBuyRoutes(app, { fin, read, gate, mid, midWrite, limiter, bad, idOf, personId, reader }) {
     const buy = fin.buy;
@@ -37,7 +39,21 @@ module.exports = function registerEndFinanceBuyRoutes(app, { fin, read, gate, mi
         const due = b.due === undefined || b.due === null ? '' : b.due;
         if (due !== '' && (typeof due !== 'string' || !ec.isValidDate(due) || due < daysAgo(DUE_AHEAD_DAYS) || due > ec.addDays(todayUtc(), DUE_AHEAD_DAYS))) return { code: 'DATE' };
         if (!ef.EXPENSE_CATEGORIES.includes(b.category)) return { code: 'CATEGORY' };
-        return { fields: { name, amountCents, due, category: b.category, need: ef.NEEDS.includes(b.need) ? b.need : '' } };
+        const url = linkOf(b.url); if (url === null) return { code: 'LINK' };
+        const photo = photoOf(b.photo); if (photo === null) return { code: 'DOC_BAD' };
+        return { fields: { name, amountCents, due, category: b.category, need: ef.NEEDS.includes(b.need) ? b.need : '', url, photo } };
+    }
+    // el enlace: solo http/https, sin usuario ni contraseña. undefined = no se mandó (se deja como estaba); null = no sirve
+    function linkOf(v) {
+        if (v === undefined) return undefined;
+        if (v === null || v === '') return '';
+        if (typeof v !== 'string' || v.length > URL_MAX) return null;
+        try { const u = new URL(v); return (u.protocol === 'https:' || u.protocol === 'http:') && !u.username && !u.password ? u.href : null; } catch { return null; }
+    }
+    function photoOf(v) {
+        if (v === undefined) return undefined;
+        if (v === null || v === '') return '';
+        return typeof v === 'string' && v.length <= PHOTO_MAX && /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(v) ? v : null;
     }
 
     // ---- la lista y las compras recientes ----
@@ -123,6 +139,7 @@ module.exports = function registerEndFinanceBuyRoutes(app, { fin, read, gate, mi
             movement = made.movement; already = !!made.already;
         }
         const saved = buy.saveBuy(id, movement.id, { item, merchant, time, last4: f.account === 'cash' ? '' : last4, wantId });
+        buy.todoAdd(id, movement.id); // lo que falte de sus evidencias se queda en «Por completar»
         res.status(already ? 200 : 201).json({ movement, buy: saved, docsReady: buy.docsReady() });
     });
     app.get('/api/public/mi/fin/buy/buys/:id', ...mid(), (req, res) => {
@@ -140,6 +157,39 @@ module.exports = function registerEndFinanceBuyRoutes(app, { fin, read, gate, mi
         res.json(out);
     });
 
+    // ---- «Por completar» (2026-12-28): lo anotado que todavía no tiene sus evidencias y los datos del ticket ----
+    app.get('/api/public/mi/fin/buy/todo', ...mid(), (req, res) => {
+        res.json({ ...buy.todoList(personId(req)), docsReady: buy.docsReady() });
+    });
+    app.get('/api/public/mi/fin/buy/todo/:id', ...mid(), (req, res) => {
+        const id = personId(req);
+        const item = buy.todoGet(id, idOf(req.params.id));
+        if (!item) return bad(res, 'NOT_FOUND', 404);
+        res.json({ item, places: buy.todoPlaces(id), docsReady: buy.docsReady(), read: reader.available() });
+    });
+    app.put('/api/public/mi/fin/buy/todo/:id', ...midWrite(), (req, res) => {
+        const b = req.body && typeof req.body === 'object' ? req.body : {};
+        let out;
+        if (typeof b.closed === 'boolean') out = buy.todoClose(personId(req), idOf(req.params.id), b.closed);
+        else if (typeof b.kind === 'string' && typeof b.none === 'boolean') out = buy.todoMark(personId(req), idOf(req.params.id), b.kind, b.none);
+        else return bad(res, 'NOTHING');
+        if (out.error) return bad(res, out.error, out.error === 'NOT_FOUND' ? 404 : 400);
+        res.json(out);
+    });
+    app.put('/api/public/mi/fin/buy/todo/:id/data', ...midWrite(), (req, res) => {
+        const b = req.body && typeof req.body === 'object' ? req.body : {};
+        const item = textOf(b.item, NAME_MAX); const merchant = textOf(b.merchant, ticket.MERCHANT_MAX);
+        if (item === null) return bad(res, ef.looksLikeCardNumber(b.item) ? 'CARD_NUMBER' : 'BUY_ITEM');
+        if (merchant === null) return bad(res, ef.looksLikeCardNumber(b.merchant) ? 'CARD_NUMBER' : 'MERCHANT');
+        const time = b.time === undefined || b.time === null ? '' : b.time;
+        if (time !== '' && !(typeof time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(time))) return bad(res, 'TIME');
+        const last4 = b.last4 === undefined || b.last4 === null ? '' : b.last4;
+        if (last4 !== '' && !(typeof last4 === 'string' && /^\d{4}$/.test(last4))) return bad(res, 'CARD_LAST4');
+        const out = buy.todoBuy(personId(req), idOf(req.params.id), { item, merchant, time, last4 });
+        if (out.error) return bad(res, out.error, 404);
+        res.json(out);
+    });
+
     // ---- los documentos de una compra ----
     app.put('/api/public/mi/fin/buy/buys/:id/docs/:kind', ...read, docLimiter, gate({ write: true }), rawBody, (req, res) => {
         const kind = String(req.params.kind || ''); const buf = req.body;
@@ -147,14 +197,19 @@ module.exports = function registerEndFinanceBuyRoutes(app, { fin, read, gate, mi
         if (!Buffer.isBuffer(buf) || !buf.length) return bad(res, 'DOC_BAD');
         let mime;
         if (kind === 'xml') { const out = iv.readCfdi(buf); if (out.code) return bad(res, out.code); mime = iv.DOC_MIMES.xml; } else { const out = iv.checkDoc(kind, buf); if (out.code) return bad(res, out.code); mime = out.mime; }
-        const out = buy.docPut(personId(req), idOf(req.params.id), kind, buf, mime);
+        const id = personId(req); const movementId = idOf(req.params.id);
+        // un gasto anotado que aún no tiene «compra» la estrena con su primer documento (solo si está en «Por completar» y el archivo ya pasó la revisión)
+        if (!buy.getBuy(id, movementId) && buy.todoGet(id, movementId)) buy.todoBuy(id, movementId);
+        const out = buy.docPut(id, movementId, kind, buf, mime);
         if (out.error) return bad(res, out.error, out.error === 'NOT_FOUND' ? 404 : 409);
+        buy.todoFinish(id, movementId);
         res.json(out);
     });
     app.get('/api/public/mi/fin/buy/buys/:id/docs/:kind', ...mid(), (req, res) => {
         const kind = String(req.params.kind || '');
         let doc = null;
         try { doc = buy.docGet(personId(req), idOf(req.params.id), kind); } catch { return bad(res, 'DOC_BAD', 500); }
+        if (!doc && kind === 'ticket_buy') doc = fin.getReceipt(personId(req), idOf(req.params.id)); // la foto que puso al anotar
         if (!doc) return bad(res, 'NO_FILE', 404);
         const lang = String(req.query.lang || '').toLowerCase().startsWith('en') ? 'en' : 'es';
         res.set({ 'Content-Type': doc.mime, 'Content-Disposition': `${kind === 'xml' ? 'attachment' : 'inline'}; filename="${iv.docFileName(kind, 1, doc.mime, lang)}"`, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, no-store' });

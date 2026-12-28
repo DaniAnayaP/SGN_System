@@ -124,3 +124,44 @@
 .by-tg.need { background: color-mix(in srgb, var(--by-need) 15%, var(--mi-card)); color: color-mix(in srgb, var(--by-need) 70%, var(--mi-text)); }
 .by-tg.want { background: color-mix(in srgb, var(--by-want) 17%, var(--mi-card)); color: color-mix(in srgb, var(--by-want) 62%, var(--mi-text)); }
 .mi-card .by-docs, .by-docs.mi-card { margin: 0; }
+
+/* «Por completar» (2026-12-28): el gasto anotado que aún no tiene sus evidencias */
+.by-todo { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+.by-todo h3 { margin: 0; font-size: .95rem; }
+.by-todo h3 em { margin-left: .3rem; padding: .05rem .5rem; border-radius: 99px; background: color-mix(in srgb, var(--mi-warn) 16%, var(--mi-card)); color: var(--mi-warn); font-size: .78rem; font-style: normal; font-weight: 800; }
+.by-todo > .fc-link { justify-self: center; }
+.by-todo-row { flex-wrap: wrap; row-gap: .35rem; }
+.by-todo-row .by-body { flex-basis: 0; }
+.by-todo-row .by-body b, .by-todo-row .by-body small, .by-todo-miss { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.by-todo-miss { flex: 0 0 100%; min-width: 0; font-size: .76rem; color: var(--mi-muted); }
+.by-todo-n { display: grid; justify-items: end; gap: .1rem; flex: 0 0 auto; }
+.by-todo-n small { color: var(--mi-warn); font-size: .76rem; font-weight: 800; white-space: nowrap; }
+.by-todo-undo { display: flex; align-items: center; justify-content: space-between; gap: .6rem; margin: 0; font-size: .82rem; color: var(--mi-muted); }
+.by-todo-undo span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.by-todo-undo button { flex: 0 0 auto; width: auto; }
+.by-todo-top { display: grid; grid-template-columns: minmax(0, 1fr); gap: .55rem; }
+.by-todo-h { display: flex; align-items: center; gap: .7rem; min-width: 0; }
+.by-bar { height: .5rem; overflow: hidden; border-radius: 99px; background: var(--mi-soft); }
+.by-bar i { display: block; height: 100%; border-radius: inherit; background: var(--mi-ok); }
+.by-evs { display: grid; grid-template-columns: minmax(0, 1fr); gap: .45rem; }
+.by-ev { display: flex; align-items: center; gap: .65rem; min-width: 0; min-height: 3.6rem; padding: .45rem .6rem; border: 1px dashed var(--mi-line); border-radius: 14px; }
+.by-ev .by-body { justify-items: start; }
+.by-ev .by-ic { background: var(--mi-soft); width: 2.2rem; height: 2.2rem; }
+.by-ev-sub { display: flex; align-items: center; flex-wrap: wrap; gap: 0 .7rem; min-width: 0; }
+.by-ev small { font-weight: 700; }
+.by-ev .fc-link { width: auto; min-height: 2rem; margin: 0; padding: 0 .1rem; font-size: .82rem; text-align: left; }
+.by-ev > .mi-btn { display: inline-flex; align-items: center; justify-content: center; gap: .25rem; flex: 0 0 auto; width: auto; padding: 0 .65rem; font-size: .84rem; white-space: nowrap; }
+.by-ev > .mi-btn svg { width: .95rem; height: .95rem; }
+.by-ev.have { border-style: solid; border-color: color-mix(in srgb, var(--mi-ok) 30%, var(--mi-line)); background: color-mix(in srgb, var(--mi-ok) 8%, var(--mi-card)); }
+.by-ev.have small { color: var(--mi-ok); }
+.by-ev.none { opacity: .72; }
+/* en teléfonos angostos se quita el icono: así el nombre y «No tengo» caben sin partirse */
+@media (max-width: 360px) {
+  .by-ev > .by-ic { display: none; }
+  .by-ev-sub { gap: 0 .5rem; }
+}
+.by-form input[type="time"] { -webkit-appearance: none; appearance: none; }
+.by-none { justify-self: center; }
+.by-ic img.by-pic { width: 100%; height: 100%; object-fit: cover; }
+.by-photo { justify-self: start; width: 6.5rem; height: 6.5rem; border-radius: 14px; object-fit: cover; }
+.by-web { justify-self: start; text-decoration: none; }

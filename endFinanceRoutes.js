@@ -122,6 +122,7 @@ module.exports = function registerEndFinanceRoutes(app, deps) {
         }
         const made = fin.createMovement(personId(req), f);
         if (made.error) return bad(res, made.error, 409);
+        if (f.kind === 'expense' && !made.already) fin.buy.todoAdd(personId(req), made.movement.id); // queda en «Por completar» (sus evidencias y los datos del ticket)
         res.status(made.already ? 200 : 201).json({ movement: movementJson(made.movement), already: !!made.already });
     });
     app.put('/api/public/mi/fin/movements/:id', ...midWrite(), (req, res) => {

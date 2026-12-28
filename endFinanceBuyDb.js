@@ -4,12 +4,14 @@
 //   ec_fin_wants      lo que la persona quiere comprar: qué, más o menos cuánto (puede ir vacío), para cuándo (fecha o vacío = «Después») y en qué categoría. Al comprarlo se liga a su movimiento y sale de la lista
 //   ec_fin_buys       lo que Finanzas no guarda en el movimiento: dónde, a qué hora, ÚLTIMOS 4 de la tarjeta (jamás el número completo), qué era y si ya no va a pedir factura
 //   ec_fin_buy_files  los 5 documentos (ticket de compra, ticket de pago, factura PDF, XML y foto), uno de cada uno, CIFRADOS enteros con la misma llave de Facturas (INVOICES_ENC_KEY). Sin llave no se guarda ninguno
+//   ec_fin_buy_todo   «Por completar»: el gasto recién anotado, hasta tener sus 5 evidencias (o «No tengo») y los datos del ticket. Solo lo que se anota desde que existe esto (la fila se crea al anotar)
 // Todo es de la PERSONA: ninguna ruta de un negocio, de administración o de SaaS lee estas tablas. Toda lectura y escritura filtra por su id. Borrar el movimiento borra su compra y sus documentos.
 // ---------------------------------------------------------------------------
 const { fromEnv } = require('./fieldCrypto');
 const ef = require('./endFinance');
 
 const MAX_OPEN_WANTS = 200;
+const TODO_SHOW = 60; // cuántos pendientes se mandan al teléfono
 const STORAGE_MAX_BYTES = 150 * 1024 * 1024; // documentos de compras por persona
 const KINDS = ['ticket_buy', 'ticket_pay', 'pdf', 'xml', 'photo'];
 const FILES = 'ec_fin_buy_files';
@@ -51,8 +53,20 @@ module.exports = function createEndFinanceBuyDb(db, { crypto: override } = {}) {
             created_at  TEXT NOT NULL,
             PRIMARY KEY (movement_id, kind)
         );
+        CREATE TABLE IF NOT EXISTS ec_fin_buy_todo (
+            movement_id INTEGER PRIMARY KEY REFERENCES ec_fin_movements(id) ON DELETE CASCADE,
+            person_id   INTEGER NOT NULL REFERENCES ec_persons(id) ON DELETE CASCADE,
+            none_kinds  TEXT NOT NULL DEFAULT '',
+            done_at     TEXT NOT NULL DEFAULT '',
+            created_at  TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_ec_fin_buy_todo_person ON ec_fin_buy_todo(person_id, done_at, movement_id);
     `);
-    if (!db.prepare('PRAGMA table_info(ec_fin_wants)').all().some((c) => c.name === 'need')) db.exec("ALTER TABLE ec_fin_wants ADD COLUMN need TEXT NOT NULL DEFAULT ''");
+    const hasCol = (table, col) => db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === col);
+    if (!hasCol('ec_fin_wants', 'need')) db.exec("ALTER TABLE ec_fin_wants ADD COLUMN need TEXT NOT NULL DEFAULT ''");
+    // el enlace del producto que encontró en internet y la foto chica que tomó (2026-12-28)
+    if (!hasCol('ec_fin_wants', 'url')) db.exec("ALTER TABLE ec_fin_wants ADD COLUMN url TEXT NOT NULL DEFAULT ''");
+    if (!hasCol('ec_fin_wants', 'photo')) db.exec("ALTER TABLE ec_fin_wants ADD COLUMN photo TEXT NOT NULL DEFAULT ''");
     const fc = override || fromEnv('INVOICES_ENC_KEY');
     const aad = (kind, movementId) => `${FILES}|${kind}|${movementId}`;
     const nowIso = () => new Date().toISOString().replace('T', ' ').slice(0, 19);
@@ -70,20 +84,21 @@ module.exports = function createEndFinanceBuyDb(db, { crypto: override } = {}) {
     }
 
     // ---- la lista ----
-    const mapWant = (r) => (r ? { id: r.id, uid: r.uid, name: r.name, amountCents: r.amount_cents, due: r.due_on || '', category: r.category, need: ef.needOf(r.category, r.need), createdAt: r.created_at } : null);
+    const mapWant = (r) => (r ? { id: r.id, uid: r.uid, name: r.name, amountCents: r.amount_cents, due: r.due_on || '', category: r.category, need: ef.needOf(r.category, r.need), url: r.url || '', photo: r.photo || '', createdAt: r.created_at } : null);
     const listWants = (personId) => db.prepare("SELECT * FROM ec_fin_wants WHERE person_id = ? AND movement_id IS NULL ORDER BY CASE WHEN due_on = '' THEN 1 ELSE 0 END, due_on, id").all(pid(personId)).map(mapWant);
     const getWant = (personId, id) => mapWant(db.prepare('SELECT * FROM ec_fin_wants WHERE person_id = ? AND id = ? AND movement_id IS NULL').get(pid(personId), pid(id)));
     function createWant(personId, f) {
         const same = db.prepare('SELECT * FROM ec_fin_wants WHERE person_id = ? AND uid = ?').get(pid(personId), f.uid);
         if (same) return { want: mapWant(same), already: true };
         if (db.prepare('SELECT COUNT(*) AS n FROM ec_fin_wants WHERE person_id = ? AND movement_id IS NULL').get(pid(personId)).n >= MAX_OPEN_WANTS) return { error: 'TOO_MANY_WANTS' };
-        const id = db.prepare('INSERT INTO ec_fin_wants (person_id, uid, name, amount_cents, due_on, category, need, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(pid(personId), f.uid, f.name, f.amountCents, f.due, f.category, f.need || '', nowIso()).lastInsertRowid;
+        const id = db.prepare('INSERT INTO ec_fin_wants (person_id, uid, name, amount_cents, due_on, category, need, url, photo, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').run(pid(personId), f.uid, f.name, f.amountCents, f.due, f.category, f.need || '', f.url || '', f.photo || '', nowIso()).lastInsertRowid;
         return { want: getWant(personId, id) };
     }
     function updateWant(personId, id, f) {
         const cur = getWant(personId, id);
         if (!cur) return { error: 'NOT_FOUND' };
-        db.prepare('UPDATE ec_fin_wants SET name = ?, amount_cents = ?, due_on = ?, category = ?, need = ?, updated_at = ? WHERE person_id = ? AND id = ?').run(f.name, f.amountCents, f.due, f.category, f.need || '', nowIso(), pid(personId), cur.id);
+        // el enlace y la foto se quedan como estaban si no se mandan (editar el nombre o el precio no los borra)
+        db.prepare('UPDATE ec_fin_wants SET name = ?, amount_cents = ?, due_on = ?, category = ?, need = ?, url = ?, photo = ?, updated_at = ? WHERE person_id = ? AND id = ?').run(f.name, f.amountCents, f.due, f.category, f.need || '', f.url === undefined ? cur.url : f.url, f.photo === undefined ? cur.photo : f.photo, nowIso(), pid(personId), cur.id);
         return { want: getWant(personId, cur.id) };
     }
     function deleteWant(personId, id) {
@@ -160,21 +175,101 @@ module.exports = function createEndFinanceBuyDb(db, { crypto: override } = {}) {
         return out.changes ? { buy: getBuy(personId, movementId) } : { error: 'NO_FILE' };
     }
 
+    // ---- «Por completar»: el gasto anotado que todavía no tiene sus evidencias y los datos del ticket ----
+    const kindsOf = (text) => String(text || '').split(',').filter((k) => KINDS.includes(k));
+    const TODO_SQL = `SELECT t.movement_id, t.none_kinds, t.done_at, m.amount_cents AS cents, m.occurred_on AS date, m.category, m.account, m.note, m.has_receipt, b.item, b.merchant, b.bought_time, b.card_last4
+        FROM ec_fin_buy_todo t JOIN ec_fin_movements m ON m.id = t.movement_id AND m.person_id = t.person_id AND m.kind = 'expense'
+        LEFT JOIN ec_fin_buys b ON b.movement_id = t.movement_id AND b.person_id = t.person_id`;
+    function todoState(personId, r) {
+        const saved = docsOf(personId, r.movement_id).map((d) => d.kind);
+        // la foto del ticket que ya puso al anotar cuenta como «ticket de compra»: no se le pide dos veces
+        const have = KINDS.filter((k) => saved.includes(k) || (k === 'ticket_buy' && !!r.has_receipt));
+        const none = kindsOf(r.none_kinds).filter((k) => !have.includes(k));
+        const item = r.item || r.note || ''; const merchant = r.merchant || '';
+        return { movementId: r.movement_id, amountCents: r.cents, date: r.date, category: r.category, account: r.account, item, merchant, time: r.bought_time || '', last4: r.card_last4 || '',
+            have, none, receipt: !!r.has_receipt && !saved.includes('ticket_buy'), settled: have.length + none.length, total: KINDS.length, dataMissing: !item || !merchant, closed: !!r.done_at };
+    }
+    const todoComplete = (s) => s.settled === s.total && !s.dataMissing;
+    const todoDone = (personId, movementId, on) => db.prepare('UPDATE ec_fin_buy_todo SET done_at = ? WHERE person_id = ? AND movement_id = ?').run(on ? nowIso() : '', pid(personId), pid(movementId));
+    const noInvoiceMark = (personId, movementId, on) => db.prepare('UPDATE ec_fin_buys SET no_invoice = ? WHERE person_id = ? AND movement_id = ?').run(on ? 1 : 0, pid(personId), pid(movementId));
+    // al anotar un gasto: queda pendiente. Solo gastos propios; nunca el ajuste de saldo ni el pago de la tarjeta
+    function todoAdd(personId, movementId) {
+        db.prepare("INSERT OR IGNORE INTO ec_fin_buy_todo (movement_id, person_id, created_at) SELECT id, person_id, ? FROM ec_fin_movements WHERE id = ? AND person_id = ? AND kind = 'expense' AND category NOT IN ('opening', 'card_paid')").run(nowIso(), pid(movementId), pid(personId));
+    }
+    function todoGet(personId, movementId) {
+        const r = db.prepare(`${TODO_SQL} WHERE t.person_id = ? AND t.movement_id = ?`).get(pid(personId), pid(movementId));
+        return r ? todoState(personId, r) : null;
+    }
+    // si ya quedó completo (aquí o desde Compras), sale de la lista
+    function todoFinish(personId, movementId) {
+        const s = todoGet(personId, movementId);
+        if (!s) return null;
+        if (!s.closed && todoComplete(s)) { todoDone(personId, movementId, true); return { ...s, closed: true }; }
+        return s;
+    }
+    function todoList(personId) {
+        const rows = db.prepare(`${TODO_SQL} WHERE t.person_id = ? AND t.done_at = '' ORDER BY m.occurred_on DESC, t.movement_id DESC`).all(pid(personId));
+        const items = [];
+        for (const r of rows) {
+            const s = todoState(personId, r);
+            if (todoComplete(s)) todoDone(personId, r.movement_id, true); else items.push(s);
+        }
+        return { items: items.slice(0, TODO_SHOW), total: items.length };
+    }
+    // «No tengo» (o deshacerlo) en una evidencia; si no tiene ni PDF ni XML, ya no se le recuerda la factura
+    function todoMark(personId, movementId, kind, on) {
+        const s = todoGet(personId, movementId);
+        if (!s) return { error: 'NOT_FOUND' };
+        if (!KINDS.includes(kind)) return { error: 'DOC_KIND' };
+        const set = new Set(s.none); if (on) set.add(kind); else set.delete(kind);
+        db.prepare('UPDATE ec_fin_buy_todo SET none_kinds = ?, done_at = ? WHERE person_id = ? AND movement_id = ?').run(KINDS.filter((k) => set.has(k)).join(','), '', pid(personId), pid(movementId));
+        if (kind === 'pdf' || kind === 'xml') noInvoiceMark(personId, movementId, set.has('pdf') && set.has('xml'));
+        return { item: todoFinish(personId, movementId) };
+    }
+    // «No tengo nada más» (se cierra como esté) y «Volver a abrir»
+    function todoClose(personId, movementId, on) {
+        const s = todoGet(personId, movementId);
+        if (!s) return { error: 'NOT_FOUND' };
+        todoDone(personId, movementId, on);
+        const hasInvoice = s.have.includes('pdf') || s.have.includes('xml');
+        if (!hasInvoice) noInvoiceMark(personId, movementId, on || (s.none.includes('pdf') && s.none.includes('xml')));
+        return { item: todoGet(personId, movementId) };
+    }
+    // antes de guardar un dato o un documento de un gasto anotado, se crea su «compra» (si no la tiene)
+    function todoBuy(personId, movementId, f) {
+        const s = todoGet(personId, movementId);
+        if (!s) return { error: 'NOT_FOUND' };
+        const data = f || { item: s.item, merchant: '', time: '', last4: '' };
+        saveBuy(personId, movementId, { item: data.item || s.item, merchant: data.merchant, time: data.time, last4: s.account === 'debit' || s.account === 'credit' ? data.last4 : '' });
+        if (s.none.includes('pdf') && s.none.includes('xml')) noInvoiceMark(personId, movementId, true);
+        return { item: todoFinish(personId, movementId) };
+    }
+    // los lugares de compras anteriores, para elegirlos sin volver a escribir
+    function todoPlaces(personId) {
+        const rows = db.prepare(`SELECT b.merchant, b.item FROM ec_fin_buys b JOIN ec_fin_movements m ON m.id = b.movement_id AND m.person_id = b.person_id
+            WHERE b.person_id = ? AND b.merchant <> '' ORDER BY m.occurred_on DESC, b.movement_id DESC LIMIT 80`).all(pid(personId));
+        const seen = new Set(); const out = [];
+        for (const r of rows) { const k = r.merchant.toLowerCase(); if (!seen.has(k)) { seen.add(k); out.push({ merchant: r.merchant, item: r.item }); } if (out.length >= 10) break; }
+        return out;
+    }
+
     // ---- borrado ----
     // al borrar un movimiento: su compra, sus documentos, y lo que se había marcado como comprado con él regresa a la lista (no se pierde lo que quería)
     function dropMovement(personId, movementId) {
         db.prepare(`DELETE FROM ${FILES} WHERE movement_id = ? AND person_id = ?`).run(pid(movementId), pid(personId));
         db.prepare('DELETE FROM ec_fin_buys WHERE movement_id = ? AND person_id = ?').run(pid(movementId), pid(personId));
+        db.prepare('DELETE FROM ec_fin_buy_todo WHERE movement_id = ? AND person_id = ?').run(pid(movementId), pid(personId));
         db.prepare('UPDATE ec_fin_wants SET movement_id = NULL, updated_at = ? WHERE movement_id = ? AND person_id = ?').run(nowIso(), pid(movementId), pid(personId));
     }
     function deleteAll(personId) {
         db.prepare(`DELETE FROM ${FILES} WHERE person_id = ?`).run(pid(personId));
         db.prepare('DELETE FROM ec_fin_buys WHERE person_id = ?').run(pid(personId));
+        db.prepare('DELETE FROM ec_fin_buy_todo WHERE person_id = ?').run(pid(personId));
         db.prepare('DELETE FROM ec_fin_wants WHERE person_id = ?').run(pid(personId));
     }
     const countWants = (personId) => db.prepare('SELECT COUNT(*) AS n FROM ec_fin_wants WHERE person_id = ?').get(pid(personId)).n;
 
-    return { listWants, getWant, createWant, updateWant, deleteWant, getBuy, saveBuy, recent, missingInvoice, setNoInvoice, marks, docsReady: () => fc.ready(), docPut, docGet, docDelete, used, dropMovement, deleteAll, countWants };
+    return { listWants, getWant, createWant, updateWant, deleteWant, getBuy, saveBuy, recent, missingInvoice, setNoInvoice, marks, docsReady: () => fc.ready(), docPut, docGet, docDelete, used, dropMovement, deleteAll, countWants, todoAdd, todoGet, todoList, todoMark, todoClose, todoBuy, todoFinish, todoPlaces };
 };
 module.exports.KINDS = KINDS;
 module.exports.STORAGE_MAX_BYTES = STORAGE_MAX_BYTES;

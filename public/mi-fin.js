@@ -1021,7 +1021,8 @@ window.MiFin = function MiFin(H) {
         if (tab === 'move') return `${head}${seg}${moveForm()}`;
         if (!F.form) F.form = blankForm(F.addTab === 'income' ? 'income' : 'expense');
         const also = editing ? '' : `<div class="fin-also"><button type="button" class="fc-link" data-act="fin-sec" data-value="buy">${esc(T('f_add_want'))}</button>${cards().length ? `<button type="button" class="fc-link" data-act="fin-sec" data-value="ana" data-ana="card">${esc(T('f_add_card'))}</button>` : ''}</div>`;
-        return `${head}${pendingBox()}${seg}${formHtml()}${also}`;
+        const todo = !editing && tab === 'expense' && H.buy && H.buy() ? H.buy().todoCard() : ''; // «Por completar» (mi-buy.js): lo anotado que aún no tiene sus evidencias
+        return `${head}${pendingBox()}${seg}${formHtml()}${todo}${also}`;
     }
 
     // ---- la pantalla chica de un abono: a qué, cuánto y Guardar ----
@@ -1628,7 +1629,7 @@ window.MiFin = function MiFin(H) {
 
     // ---- eventos que mi-app.js nos pasa (devuelven true si los atendieron) ----
     // Para la barra de abajo del servicio (mi-svcnav.js): si ya aceptó el aviso y en qué parte está
-    const navState = () => ({ ready: !!(F.status && F.status.consent), sec: F.sec });
+    const navState = () => ({ ready: !!(F.status && F.status.consent), sec: F.sec, tab: F.sec === 'buy' && H.buy && H.buy() && H.buy().inTodo() ? 'add' : F.sec }); // completar un gasto se abre desde «Anotar»: abajo sigue marcado «Anotar»
     async function click(act, el) {
         const v = el.dataset.value; const id = el.dataset.id;
         switch (act) {

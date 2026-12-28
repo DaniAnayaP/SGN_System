@@ -5,6 +5,8 @@
 //   · BUSCAR: lo de los aliados (productos, servicios y ofertas), lo ya comprado y, para internet, un toque que abre la búsqueda en la tienda. SGN no trae precios de otras tiendas: la persona anota el que vio.
 //   · ANTES DE DECIDIR: cómo queda el presupuesto si se compra; «Al carrito» o «Comprar ya» (el pedido directo al negocio aliado, con la misma forma de entrega de siempre).
 //   · LO DE INTERNET (lo que la persona anotó) vive en el teléfono, como el carrito; a nadie se le manda.
+//   · CON FOTO (2026-12-28): se lee el código de barras EN EL TELÉFONO (el lector del navegador o ZXing de public/vendor; la foto no sale). Sin código, la foto se queda con el artículo. Ningún servicio de reconocimiento.
+//   · EL ENLACE: después de buscar en internet se pega la dirección del producto y se escoge «Mi lista» o «Carrito». De la tienda no se trae nada: del propio enlace salen el nombre y la tienda.
 // Todo texto de la persona o del servidor se escapa con esc() antes de pintarse.
 // ---------------------------------------------------------------------------
 (function () {
@@ -20,13 +22,22 @@ const TXT = {
         fd_sub: 'Subcategoría', fd_sub_all: 'Todo', fd_h_allies: 'De tus aliados', fd_h_services: 'Servicios y ofertas', fd_h_web: 'En internet', fd_h_done: 'Lo que ya compraste',
         fd_ally: 'Aliado', fd_web: 'Internet', fd_none_allies: 'Tus aliados no tienen «{q}» por ahora.', fd_none_cat: 'Tus aliados todavía no venden nada de esto.', fd_none_done: 'No lo has comprado antes.',
         fd_fits: '✓ Cabe', fd_passes: '▲ Pasa {v}', fd_cart_add: '＋ Carrito', fd_now: 'Comprar ya', fd_to_cart: 'Al carrito', fd_added: 'En tu carrito',
-        fd_web_hint: 'Se abre fuera de Umbral.', fd_web_pick: 'Escoge una subcategoría o escribe algo para buscarlo en internet.', fd_saw: '¿Ya viste el precio?', fd_saw_2: 'Anótalo y lo mido.', fd_price_btn: 'Anotar precio', fd_web_open: 'Buscar «{q}» en {s}',
+        fd_web_hint: 'Se abre fuera de Umbral.', fd_web_pick: 'Escoge una subcategoría o escribe algo para buscarlo en internet.', fd_saw: '¿Encontraste uno?', fd_saw_2: 'Pega su enlace o anota el precio.', fd_price_btn: 'Anotar precio', fd_web_open: 'Buscar «{q}» en {s}',
+        fd_photo: 'Foto', fd_photo_q: 'Buscar con foto', fd_ph_read: 'Leyendo la foto…', fd_ph_code: 'Leí el código {code}. Búscalo en internet, o escribe qué es y me acuerdo.', fd_ph_known: 'Ya lo conozco (código {code}).', fd_ph_none: 'No trae código de barras. Escribe qué es: la foto se queda con el artículo.', fd_ph_add: 'Agregar', fd_ph_rm: 'Quitar foto', fd_ph_alt: 'Tu foto',
+        fd_again: 'Comprar otra vez', fd_link: 'Pegar enlace', fd_link_home: 'Pegar el enlace de un producto', fd_net_url: 'Enlace del producto', fd_paste: 'Pegar', fd_paste_no: 'No pude leer lo copiado: mantén presionado el campo y toca «Pegar».', fd_paste_none: 'En lo copiado no hay un enlace.', fd_net_list: 'Mi lista', fd_listed: 'Guardado en tu lista', fd_net_opt: 'Para Mi lista puede ir vacío',
         fd_qty: 'Cuántos', fd_less: 'Uno menos', fd_more: 'Uno más', fd_after: 'Así queda tu {g}', fd_cap: 'Tope {v}', fd_ok: '✓ Te cabe: te quedarían {v}', fd_bad: '▲ Te pasas por {v}', fd_nolimit: 'No tienes tope en {c}.',
         fd_last: 'La última vez pagaste {v}{w}.', fd_at: ' en {m}', fd_next: 'Si la dejas para {m}, te cabe.', fd_pay_biz: '«Comprar ya» le manda el pedido al negocio. Le pagas a él.', fd_gone: 'Eso ya no está a la venta.',
-        fd_net_h: 'Anotar un precio', fd_net_what: '¿Qué es?', fd_net_price: '¿Cuánto cuesta?', fd_net_store: '¿Dónde lo viste?', fd_net_store_ph: 'Ej. Mercado Libre', fd_net_cat: '¿En qué entra?', fd_net_add: 'Al carrito', fd_net_got: 'Ya lo compré',
+        fd_net_h: 'Agregar artículo', fd_net_what: '¿Qué es?', fd_net_price: '¿Cuánto cuesta?', fd_net_store: '¿Dónde lo viste?', fd_net_store_ph: 'Ej. Mercado Libre', fd_net_cat: '¿En qué entra?', fd_net_add: 'Al carrito', fd_net_got: 'Ya lo compré',
         fd_net_open: 'Abrir tienda ↗', fd_net_note: 'Precio que tú anotaste.', fd_net_other: 'Internet', fd_net_del: 'Quitar {n} del carrito', fd_net_full: 'Ya son muchas cosas de internet: quita alguna.',
         fd_cart_h: 'Carrito', fd_cart_left: 'Con tu carrito te quedan', fd_cart_over: 'Con tu carrito te pasas por',
         e_FD_NAME: 'Escribe qué es (hasta 80 letras).', e_FD_CARD: 'No escribas números de tarjeta ni de cuenta.',
+        m_buy_f_photo: 'Toma o elige una foto: si trae código de barras, lo lee en tu teléfono; si no, la foto se queda con el artículo.', m_buy_f_photo_e: 'Fotografías el código de la caja de cereal.',
+        m_buy_f_photo_add: 'Guarda ese artículo en «Mi lista» o en el carrito, con su foto.', m_buy_f_photo_add_e: 'Le pones nombre y va a tu lista.',
+        m_buy_f_photo_clear: 'Quita la foto que tomaste.', m_buy_f_photo_clear_e: 'Salió borrosa.',
+        m_buy_f_again: 'Busca otra vez algo que ya compraste.', m_buy_f_again_e: 'Tocas «Café» y ves dónde comprarlo.',
+        m_buy_f_link: 'Pega la dirección del producto que viste en internet para agregarlo.', m_buy_f_link_e: 'Copias el enlace en la tienda y lo pegas aquí.',
+        m_buy_f_paste: 'Pega lo que copiaste en la caja del enlace.', m_buy_f_paste_e: 'Se llenan la tienda y el nombre.',
+        m_buy_f_netlist: 'Lo guarda en «Mi lista», con su enlace y su foto, para comprarlo después.', m_buy_f_netlist_e: 'Unos audífonos para la quincena.',
         m_buy_f_cat: 'Abre esa categoría: lo que te queda y lo que venden tus aliados.', m_buy_f_cat_e: 'Tocas «Transporte» para ver llantas y aceite.',
         m_buy_f_sub: 'Deja solo lo de esa parte de la categoría.', m_buy_f_sub_e: '«Llantas» dentro de Transporte.',
         m_buy_f_src: 'Escoge dónde buscar: tus aliados, internet o lo que ya compraste.', m_buy_f_src_e: '«Internet» deja solo las otras tiendas.',
@@ -53,13 +64,22 @@ const TXT = {
         fd_sub: 'Subcategory', fd_sub_all: 'All', fd_h_allies: 'From your allies', fd_h_services: 'Services and offers', fd_h_web: 'On the internet', fd_h_done: 'What you already bought',
         fd_ally: 'Ally', fd_web: 'Internet', fd_none_allies: 'Your allies do not have “{q}” for now.', fd_none_cat: 'Your allies are not selling anything of this yet.', fd_none_done: 'You have not bought it before.',
         fd_fits: '✓ Fits', fd_passes: '▲ Over {v}', fd_cart_add: '＋ Cart', fd_now: 'Buy now', fd_to_cart: 'To cart', fd_added: 'In your cart',
-        fd_web_hint: 'Opens outside Umbral.', fd_web_pick: 'Choose a subcategory or type something to search it on the internet.', fd_saw: 'Saw the price?', fd_saw_2: 'Write it down and I measure it.', fd_price_btn: 'Write price', fd_web_open: 'Search “{q}” on {s}',
+        fd_web_hint: 'Opens outside Umbral.', fd_web_pick: 'Choose a subcategory or type something to search it on the internet.', fd_saw: 'Found one?', fd_saw_2: 'Paste its link or write the price.', fd_price_btn: 'Write price', fd_web_open: 'Search “{q}” on {s}',
+        fd_photo: 'Photo', fd_photo_q: 'Search with a photo', fd_ph_read: 'Reading the photo…', fd_ph_code: 'I read code {code}. Search it online, or type what it is and I will remember.', fd_ph_known: 'I know this one (code {code}).', fd_ph_none: 'No barcode there. Type what it is: the photo stays with the item.', fd_ph_add: 'Add', fd_ph_rm: 'Remove photo', fd_ph_alt: 'Your photo',
+        fd_again: 'Buy again', fd_link: 'Paste link', fd_link_home: 'Paste a product link', fd_net_url: 'Product link', fd_paste: 'Paste', fd_paste_no: 'I could not read the clipboard: press and hold the field and tap “Paste”.', fd_paste_none: 'There is no link in what you copied.', fd_net_list: 'My list', fd_listed: 'Saved to your list', fd_net_opt: 'Can be empty for My list',
         fd_qty: 'How many', fd_less: 'One less', fd_more: 'One more', fd_after: 'Your {g} would be', fd_cap: 'Limit {v}', fd_ok: '✓ It fits: you would have {v} left', fd_bad: '▲ You go {v} over', fd_nolimit: 'You have no limit in {c}.',
         fd_last: 'Last time you paid {v}{w}.', fd_at: ' at {m}', fd_next: 'If you leave it for {m}, it fits.', fd_pay_biz: '“Buy now” sends the order to the business. You pay them.', fd_gone: 'That is no longer for sale.',
-        fd_net_h: 'Write a price', fd_net_what: 'What is it?', fd_net_price: 'How much is it?', fd_net_store: 'Where did you see it?', fd_net_store_ph: 'E.g. Mercado Libre', fd_net_cat: 'Which category?', fd_net_add: 'To cart', fd_net_got: 'I bought it',
+        fd_net_h: 'Add an item', fd_net_what: 'What is it?', fd_net_price: 'How much is it?', fd_net_store: 'Where did you see it?', fd_net_store_ph: 'E.g. Mercado Libre', fd_net_cat: 'Which category?', fd_net_add: 'To cart', fd_net_got: 'I bought it',
         fd_net_open: 'Open store ↗', fd_net_note: 'Price you wrote down.', fd_net_other: 'Internet', fd_net_del: 'Remove {n} from the cart', fd_net_full: 'That is a lot of internet things: remove some.',
         fd_cart_h: 'Cart', fd_cart_left: 'With your cart you have left', fd_cart_over: 'With your cart you are over by',
         e_FD_NAME: 'Write what it is (up to 80 letters).', e_FD_CARD: 'Do not type card or account numbers.',
+        m_buy_f_photo: 'Take or choose a photo: if it has a barcode, your phone reads it; if not, the photo stays with the item.', m_buy_f_photo_e: 'You photograph the code on a cereal box.',
+        m_buy_f_photo_add: 'Saves that item to My list or to the cart, with its photo.', m_buy_f_photo_add_e: 'You name it and it goes to your list.',
+        m_buy_f_photo_clear: 'Removes the photo you took.', m_buy_f_photo_clear_e: 'It came out blurry.',
+        m_buy_f_again: 'Searches again for something you already bought.', m_buy_f_again_e: 'You tap “Coffee” and see where to buy it.',
+        m_buy_f_link: 'Paste the address of the product you saw online to add it.', m_buy_f_link_e: 'Copy the link in the store and paste it here.',
+        m_buy_f_paste: 'Pastes what you copied into the link box.', m_buy_f_paste_e: 'The store and name fill in.',
+        m_buy_f_netlist: 'Saves it to My list, with its link and photo, to buy later.', m_buy_f_netlist_e: 'Headphones for payday.',
         m_buy_f_cat: 'Opens that category: what you have left and what your allies sell.', m_buy_f_cat_e: 'You tap “Transport” to see tires and oil.',
         m_buy_f_sub: 'Shows only that part of the category.', m_buy_f_sub_e: '“Tires” inside Transport.',
         m_buy_f_src: 'Choose where to search: your allies, the internet or what you already bought.', m_buy_f_src_e: '“Internet” leaves only other stores.',
@@ -85,6 +105,8 @@ const IC = {
     x: svg('<path d="M6 6l12 12M18 6 6 18"/>'),
     list: svg('<path d="M9 6h12M9 12h12M9 18h12"/><path d="M4 6h.01M4 12h.01M4 18h.01"/>'),
     chart: svg('<path d="M5 20V10M12 20V4M19 20v-7"/>'),
+    cam: svg('<path d="M4 8h3l1.5-2.5h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.2"/>'),
+    link: svg('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'),
 };
 // las tiendas de internet: solo se abre SU búsqueda (nada se trae de ellas ni se les manda más que lo que la persona busca, y solo cuando toca)
 const WEB = [
@@ -96,10 +118,66 @@ const NET_MAX = 30;
 const CARD_RE = /\d(?:[ -]?\d){12,}/;
 const pct = (n) => `${Math.max(0, Math.min(100, n)).toFixed(1)}%`;
 
+// ---- la foto: el código de barras se lee en el teléfono ----
+const CODE_FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf'];
+const ZXING_URL = '/vendor/zxing/zxing-library.min.js';
+let zxingLoad = null;
+function loadZxing() {
+    if (window.ZXing) return Promise.resolve(window.ZXing);
+    if (!zxingLoad) zxingLoad = new Promise((ok, no) => { const el = document.createElement('script'); el.src = ZXING_URL; el.onload = () => (window.ZXing ? ok(window.ZXing) : no(new Error('zxing'))); el.onerror = () => { el.remove(); zxingLoad = null; no(new Error('zxing')); }; document.head.appendChild(el); });
+    return zxingLoad;
+}
+function canvasOf(img, max, turned) {
+    const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight)); const w = Math.max(1, Math.round(img.naturalWidth * k)); const h = Math.max(1, Math.round(img.naturalHeight * k));
+    const cv = document.createElement('canvas'); cv.width = turned ? h : w; cv.height = turned ? w : h;
+    const cx = cv.getContext('2d', { willReadFrequently: true }); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
+    if (turned) { cx.translate(h, 0); cx.rotate(Math.PI / 2); }
+    cx.drawImage(img, 0, 0, w, h);
+    return cv;
+}
+const cleanCode = (text) => String(text || '').trim().replace(/[^0-9A-Za-z-]/g, '').slice(0, 32);
+async function readBarcode(img) {
+    if ('BarcodeDetector' in window) {
+        try { const found = await new window.BarcodeDetector({ formats: CODE_FORMATS }).detect(canvasOf(img, 1600)); if (found && found[0]) return cleanCode(found[0].rawValue); } catch { /* se intenta con ZXing */ }
+    }
+    try {
+        const ZX = await loadZxing();
+        const hints = new Map();
+        hints.set(ZX.DecodeHintType.POSSIBLE_FORMATS, CODE_FORMATS.map((f) => ZX.BarcodeFormat[f.toUpperCase()]));
+        hints.set(ZX.DecodeHintType.TRY_HARDER, true);
+        const reader = new ZX.MultiFormatReader(); reader.setHints(hints);
+        for (const [max, turned] of [[1600, false], [1000, false], [640, false], [1600, true], [1000, true]]) {
+            try { const result = reader.decodeWithState(new ZX.BinaryBitmap(new ZX.HybridBinarizer(new ZX.HTMLCanvasElementLuminanceSource(canvasOf(img, max, turned))))); if (result) return cleanCode(result.getText()); } catch { /* con este tamaño no se lee */ }
+        }
+    } catch { /* sin lector: la foto se queda con el artículo */ }
+    return '';
+}
+// como `data:` (la política de la página no deja cargar imágenes `blob:`)
+const imageOf = (file) => new Promise((ok, no) => { const fr = new FileReader(); fr.onerror = () => no(new Error('file')); fr.onload = () => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('img')); i.src = fr.result; }; fr.readAsDataURL(file); });
+
+// ---- el enlace del producto: de la propia dirección salen la tienda y el nombre (no se abre ni se trae nada) ----
+const STORES = [[/mercadolibre|mercadolivre|meli\.la/, 'Mercado Libre'], [/amazon\.|amzn\./, 'Amazon'], [/walmart/, 'Walmart'], [/liverpool/, 'Liverpool'], [/coppel/, 'Coppel'], [/homedepot/, 'Home Depot'], [/aliexpress/, 'AliExpress'], [/temu\./, 'Temu'], [/shein/, 'Shein'], [/(^|\.)google\./, 'Google']];
+function cleanLink(text) {
+    const found = String(text || '').match(/https?:\/\/[^\s<>"']+/i);
+    if (!found) return null;
+    try { const u = new URL(found[0]); if (u.username || u.password) return null; if (u.href.length > 600) u.search = ''; u.hash = ''; return u.href.length > 600 ? null : u; } catch { return null; }
+}
+const storeOfLink = (u) => { const host = u.hostname.toLowerCase(); const known = STORES.find(([re]) => re.test(host)); return (known ? known[1] : host.replace(/^www\./, '')).slice(0, 40); };
+function nameOfLink(u) {
+    const parts = u.pathname.split('/').map((p) => { try { return decodeURIComponent(p); } catch { return p; } });
+    const dp = parts.indexOf('dp');
+    const pick = dp > 1 ? parts[dp - 1] : parts.filter((p) => p.includes('-')).sort((a, b) => b.length - a.length)[0] || '';
+    const words = pick.replace(/\.(html?|aspx?|php)$/i, '').replace(/^ML[A-Z]-?\d+-?/i, '').replace(/_JM$/i, '').replace(/[-_+]+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (words.length < 3 || !/[a-záéíóúñ]{3}/i.test(words)) return '';
+    return (words.charAt(0).toUpperCase() + words.slice(1)).slice(0, 80);
+}
+const isCode = (text) => /^\d{8,14}$/.test(String(text || '').trim());
+
 window.MiFind = function MiFind(H, K) {
     const { S, T, esc } = H;
     H.addTexts('es', TXT.es); H.addTexts('en', TXT.en);
-    const fresh = () => ({ q: '', src: 'all', cat: '', sub: '', prod: null, net: null, ret: 'home', store: '' });
+    const fresh = () => ({ q: '', src: 'all', cat: '', sub: '', prod: null, net: null, ret: 'home', store: '', photo: null });
+    let photoRun = 0;
     let X = fresh();
     const F = () => H.fin();
     const sum = () => K.sum();
@@ -120,6 +198,10 @@ window.MiFind = function MiFind(H, K) {
     const removeNet = (id) => write('netcart', netItems().filter((i) => i.id !== id));
     const needs = () => read('shopneed', {});
     const setNeedOf = (key, value) => { const m = needs(); if (value) m[key] = value; else delete m[key]; write('shopneed', m); };
+
+    // los códigos que la persona ya nombró (para reconocerlos la próxima vez)
+    const codes = () => read('barcodes', {});
+    const remember = (code, name) => { if (!code || !name || isCode(name)) return; const m = codes(); m[code] = String(name).slice(0, 80); const keys = Object.keys(m); if (keys.length > 200) delete m[keys[0]]; write('barcodes', m); };
 
     // ---- cuentas contra el presupuesto ----
     const catRow = (c) => { const s = sum(); return s && s.categories ? s.categories.find((x) => x.category === c) : null; };
@@ -155,7 +237,19 @@ window.MiFind = function MiFind(H, K) {
     // ---- piezas comunes ----
     const back = (label) => `<div class="fin-head"><button type="button" class="mi-btn ghost small fd-backb" data-act="buy-back">‹ ${esc(label || T('fd_back'))}</button></div>`;
     const from = () => (X.ret === 'cat' && X.cat ? catName(X.cat) : X.q.trim() ? `«${X.q.trim()}»` : ''); // desde dónde se abrió la ficha
-    const search = (placeholder) => `<form class="fd-search" id="mi-buy-find-go" role="search" novalidate>${IC.find}<input type="search" id="mi-find-q" data-bf="fq" maxlength="80" autocomplete="off" enterkeyhint="search" value="${esc(X.q)}" placeholder="${esc(placeholder)}" aria-label="${esc(placeholder)}">${X.q ? `<button type="button" data-act="buy-f-clear" aria-label="${esc(T('fd_clear'))}">${IC.x}</button>` : ''}</form>`;
+    const search = (placeholder) => `<form class="fd-search" id="mi-buy-find-go" role="search" novalidate>${IC.find}<input type="search" id="mi-find-q" data-bf="fq" maxlength="80" autocomplete="off" enterkeyhint="search" value="${esc(X.q)}" placeholder="${esc(placeholder)}" aria-label="${esc(placeholder)}">${X.q ? `<button type="button" data-act="buy-f-clear" aria-label="${esc(T('fd_clear'))}">${IC.x}</button>` : ''}<button type="button" class="fd-cam" data-act="buy-f-photo" aria-label="${esc(T('fd_photo_q'))}">${IC.cam}<span>${esc(T('fd_photo'))}</span></button></form>`;
+    function photoCard() {
+        const p = X.photo; if (!p) return '';
+        const pic = p.thumb ? `<img src="${esc(p.thumb)}" alt="${esc(T('fd_ph_alt'))}">` : `<span class="fd-ph-wait">${IC.cam}</span>`;
+        if (p.busy) return `<section class="mi-card fd-photo">${pic}<p class="mi-muted" role="status">${esc(T('fd_ph_read'))}</p></section>`;
+        const note = p.code ? T(p.known ? 'fd_ph_known' : 'fd_ph_code', { code: p.code }) : T('fd_ph_none');
+        return `<section class="mi-card fd-photo">${pic}<div class="fd-ph-body"><small>${esc(note)}</small><div class="fd-ph-acts"><button type="button" class="mi-btn small" data-act="buy-f-photo-add">${esc(T('fd_ph_add'))}</button><button type="button" class="fc-link" data-act="buy-f-photo-clear">${esc(T('fd_ph_rm'))}</button></div></div></section>`;
+    }
+    function againRow() {
+        const past = K.past(); if (!past.length) return '';
+        return `<div class="fd-again"><span class="fd-lbl">${esc(T('fd_again'))}</span><div class="fin-chiprow" data-keepx="fd-again">${past.map((name) => `<button type="button" data-act="buy-f-again" data-q="${esc(name)}">${esc(name)}</button>`).join('')}</div></div>`;
+    }
+    const linkBtn = (key, cls) => `<button type="button" class="${cls}" data-act="buy-f-link">${IC.link}<span>${esc(T(key))}</span></button>`;
     const seg = (values) => `<div class="fd-src" role="group" aria-label="${esc(T('fd_src'))}">${values.map((v) => `<button type="button" data-act="buy-f-src" data-value="${v}" aria-pressed="${X.src === v}">${esc(T(`fd_src_${v}`))}</button>`).join('')}</div>`;
     const sec = (key) => `<h2 class="by-group">${esc(T(key))}</h2>`;
     function cartBar() {
@@ -192,7 +286,7 @@ window.MiFind = function MiFind(H, K) {
     const terms = () => X.q.split(',').map((t) => t.replace(/^\s*[$@]+/, '').trim()).filter(Boolean).slice(0, 3);
     function webCard(list) {
         const row = (q) => `<div class="fd-webrow">${list.length > 1 ? `<span class="fd-term">${esc(q)}</span>` : ''}<div class="fin-chiprow" data-keepx="fd-web-${esc(q)}">${WEB.map((w) => `<a class="fd-web" href="${esc(w.url(q))}" target="_blank" rel="noopener noreferrer" data-act="buy-f-web" data-value="${w.id}" data-q="${esc(q)}" aria-label="${esc(T('fd_web_open', { q, s: w.name }))}">${esc(w.name)} ↗</a>`).join('')}</div></div>`;
-        const price = `<div class="fd-saw"><small class="mi-muted">${esc(T('fd_saw'))}<br>${esc(T('fd_saw_2'))}</small><button type="button" class="mi-btn small ghost" data-act="buy-f-price">${esc(T('fd_price_btn'))}</button></div>`;
+        const price = `<div class="fd-saw col"><small class="mi-muted">${esc(T('fd_saw'))} ${esc(T('fd_saw_2'))}</small><div class="fd-saw-acts">${linkBtn('fd_link', 'mi-btn small ghost fd-linkb')}<button type="button" class="mi-btn small ghost" data-act="buy-f-price">${esc(T('fd_price_btn'))}</button></div></div>`;
         return `<section class="mi-card fd-webc">${list.length ? `${list.map(row).join('')}<small class="mi-muted">${esc(T('fd_web_hint'))}</small>` : `<p class="mi-muted">${esc(T('fd_web_pick'))}</p>`}${price}</section>`;
     }
 
@@ -208,9 +302,9 @@ window.MiFind = function MiFind(H, K) {
             }).join('') : '';
             const wants = K.wants().length;
             const duo = `<div class="fd-duo"><button type="button" data-act="buy-f-list">${IC.list}<span>${esc(T('fd_list'))}</span><small>${wants || ''} ›</small></button>${K.hasHist() ? `<button type="button" data-act="buy-hist">${IC.chart}<span>${esc(T('fd_hist'))}</span><small>›</small></button>` : ''}</div>`;
-            return `<p class="fd-hint">${esc(T('fd_hint'))}</p>${budgetCard(false)}${K.pending()}<h2 class="mi-sr">${esc(T('fd_cats'))}</h2><div class="fd-grid">${tiles}</div>${duo}${cartBar()}`;
+            return `${X.photo ? photoCard() : `<p class="fd-hint">${esc(T('fd_hint'))}</p>`}${againRow()}${budgetCard(false)}${K.pending()}<h2 class="mi-sr">${esc(T('fd_cats'))}</h2><div class="fd-grid">${tiles}</div>${duo}${linkBtn('fd_link_home', 'fc-link fd-linkh')}${cartBar()}`;
         }
-        const q = X.q.trim(); const by = cartByCat(); let out = seg(['all', 'allies', 'web', 'done']);
+        const q = X.q.trim(); const by = cartByCat(); let out = photoCard() + seg(['all', 'allies', 'web', 'done']);
         if (X.src === 'all' || X.src === 'allies') {
             const list = products(q, '', ''); const al = H.allies(); const svc = al ? al.wantHtml(terms().join(' '), T('by_ask_svc')) : '';
             out += sec('fd_h_allies') + (list.length ? `<div class="mi-card fd-list">${list.map((x) => productRow(x, by)).join('')}</div>` : `<p class="mi-muted">${esc(T('fd_none_allies', { q }))}</p>`);
@@ -229,7 +323,7 @@ window.MiFind = function MiFind(H, K) {
             ? `<section class="mi-card fd-budget"><div class="fd-line"><span class="fd-lbl">${esc(T(left < 0 ? 'fd_over_h' : 'fd_left_h'))}</span><strong class="${left < 0 ? 'bad' : ''}">${esc(money(Math.abs(left)))} <small>${esc(left < 0 ? T('fd_cap', { v: money(row.budgetCents) }) : T('fd_left_of', { v: money(row.budgetCents) }))}</small></strong></div>${meter(row.budgetCents, [['sp', row.spentCents], ['ca', by[c] || 0]], catName(c))}</section>`
             : `<section class="mi-card fd-budget"><p class="mi-muted">${esc(T('fd_nolimit', { c: catName(c) }))}</p><button type="button" class="fc-link" data-act="fin-pf" data-value="bud">${esc(T('fd_set_budget'))}</button></section>`;
         const chips = `<div class="fin-chiprow" role="group" aria-label="${esc(T('fd_sub'))}" data-keepx="fd-sub-${c}">${['', ...subsOf(c)].map((s) => `<button type="button" data-act="buy-f-sub" data-value="${s}" aria-pressed="${X.sub === s}">${esc(s ? subName(s) : T('fd_sub_all'))}</button>`).join('')}</div>`;
-        const q = X.q.trim(); let out = `${card}${chips}${seg(['all', 'allies', 'web'])}`;
+        const q = X.q.trim(); let out = `${photoCard()}${card}${chips}${seg(['all', 'allies', 'web'])}`;
         if (X.src !== 'web') {
             const list = products(q, c, X.sub);
             out += list.length ? `<div class="mi-card fd-list">${list.map((x) => productRow(x, by)).join('')}</div>` : `<p class="mi-muted">${esc(q ? T('fd_none_allies', { q }) : T('fd_none_cat'))}</p>`;
@@ -277,26 +371,30 @@ window.MiFind = function MiFind(H, K) {
         const f = X.net; if (!f) return back();
         const cats = `<div class="fin-chiprow" role="group" aria-label="${esc(T('fd_net_cat'))}" data-keepx="fd-ncat">${F().expenseCats().map((c) => `<button type="button" data-act="buy-cat" data-value="${c}" aria-pressed="${f.category === c}"><span class="by-ci">${F().catIcon(c)}</span>${esc(catName(c))}</button>`).join('')}</div>`;
         const field = (id, key, value, extra) => `<div class="mi-field"><label for="mi-find-${id}">${esc(T(key))}</label><input id="mi-find-${id}" type="text" data-bf="fn_${id}" value="${esc(value)}" autocomplete="off" ${extra}></div>`;
-        return `${back(from())}<form class="by-flow" id="mi-buy-find-net" novalidate><section class="mi-card by-form"><h2>${esc(T('fd_net_h'))}</h2>
-            ${field('name', 'fd_net_what', f.name, 'maxlength="80"')}${field('price', 'fd_net_price', f.price, 'inputmode="decimal" maxlength="14"')}${field('store', 'fd_net_store', f.store, `maxlength="40" placeholder="${esc(T('fd_net_store_ph'))}"`)}
+        const link = `<div class="mi-field"><label for="mi-find-url">${esc(T('fd_net_url'))}</label><div class="fd-urlrow"><input id="mi-find-url" type="text" inputmode="url" data-bf="fn_url" value="${esc(f.url)}" maxlength="900" placeholder="https://…" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="mi-btn small ghost" data-act="buy-f-paste">${esc(T('fd_paste'))}</button></div></div>`;
+        const pic = f.photo ? `<img class="by-photo" src="${esc(f.photo)}" alt="${esc(T('fd_ph_alt'))}">` : '';
+        return `${back(from())}<form class="by-flow" id="mi-buy-find-net" novalidate><section class="mi-card by-form"><h2>${esc(T('fd_net_h'))}</h2>${pic}${link}
+            ${field('name', 'fd_net_what', f.name, 'maxlength="80"')}${field('price', 'fd_net_price', f.price, `inputmode="decimal" maxlength="14" placeholder="${esc(T('fd_net_opt'))}"`)}${field('store', 'fd_net_store', f.store, `maxlength="40" placeholder="${esc(T('fd_net_store_ph'))}"`)}
             <div class="mi-field"><span class="by-lbl">${esc(T('fd_net_cat'))}</span>${cats}</div></section>
             <div id="mi-find-netfit">${netFit()}</div>${K.needSeg(K.needOf(f.category, f.need))}${f.error ? `<p class="mi-err" role="alert">${esc(f.error)}</p>` : ''}
-            <div class="fd-end"><button type="submit" class="mi-btn ghost" data-act="buy-f-netadd">${esc(T('fd_net_add'))}</button><button type="button" class="mi-btn" data-act="buy-f-got">${esc(T('fd_net_got'))}</button></div></form>`;
+            <div class="fd-end"><button type="button" class="mi-btn ghost" data-act="buy-f-netlist">${esc(T('fd_net_list'))}</button><button type="submit" class="mi-btn" data-act="buy-f-netadd">${esc(T('fd_net_add'))}</button></div><button type="button" class="fc-link fd-got" data-act="buy-f-got">${esc(T('fd_net_got'))}</button></form>`;
     }
-    function checkNet() {
+    function checkNet(forList) {
         const f = X.net; const name = f.name.trim(); const store = f.store.trim();
-        f.error = !name ? T('e_FD_NAME') : CARD_RE.test(`${name} ${store}`) ? T('e_FD_CARD') : F().parseAmount(f.price) === null ? T('e_AMOUNT') : '';
-        return f.error ? null : { id: F().newUid(), name, store: store || '', priceCents: F().parseAmount(f.price), category: f.category, need: f.need, wantId: 0 };
+        const link = f.url.trim() ? cleanLink(f.url) : null;
+        const price = f.price.trim() ? F().parseAmount(f.price) : null;
+        f.error = !name ? T('e_FD_NAME') : CARD_RE.test(`${name} ${store}`) ? T('e_FD_CARD') : f.url.trim() && !link ? T('e_LINK') : (price === null && (!forList || f.price.trim())) ? T('e_AMOUNT') : '';
+        return f.error ? null : { id: F().newUid(), name, store: store || '', priceCents: price, category: f.category, need: f.need, wantId: 0, url: link ? link.href : '', photo: f.photo || '' };
     }
 
     // ---- lo que el carrito enseña además de los aliados ----
     const cartTop = () => `${back()}<h1 class="mi-sr">${esc(T('fd_cart_h'))}</h1>${budgetCard(true)}`;
-    const webUrlFor = (item) => { const w = WEB.find((x) => x.name.toLowerCase() === item.store.toLowerCase()); return w ? w.url(item.name) : WEB[2].url(item.store ? `${item.name} ${item.store}` : item.name); };
+    const webUrlFor = (item) => { if (item.url) return item.url; const w = WEB.find((x) => x.name.toLowerCase() === item.store.toLowerCase()); return w ? w.url(item.name) : WEB[2].url(item.store ? `${item.name} ${item.store}` : item.name); };
     function cartExtra() {
         const items = netItems(); if (!items.length) return { html: '', n: 0 };
         const by = new Map(); items.forEach((i) => { const k = i.store || T('fd_net_other'); if (!by.has(k)) by.set(k, []); by.get(k).push(i); });
         const html = Array.from(by).map(([store, list]) => `<section class="mi-card shop-group fd-net"><h2>${esc(store)} <em class="fd-tag net">${esc(T('fd_web'))}</em></h2>
-            ${list.map((i) => `<div class="fd-netline"><div class="fd-line"><span class="by-body"><b>${esc(i.name)}</b><small>${esc(catName(i.category))}</small></span><span class="by-amt">${esc(money(i.priceCents))}</span><button type="button" class="by-x" data-act="buy-f-del" data-value="${esc(i.id)}" aria-label="${esc(T('fd_net_del', { n: i.name }))}">${IC.x}</button></div>
+            ${list.map((i) => `<div class="fd-netline"><div class="fd-line">${i.photo ? `<img class="fd-netpic" src="${esc(i.photo)}" alt="">` : ''}<span class="by-body"><b>${esc(i.name)}</b><small>${esc(catName(i.category))}</small></span><span class="by-amt">${esc(money(i.priceCents))}</span><button type="button" class="by-x" data-act="buy-f-del" data-value="${esc(i.id)}" aria-label="${esc(T('fd_net_del', { n: i.name }))}">${IC.x}</button></div>
                 <div class="fd-acts"><a class="mi-btn small ghost" href="${esc(webUrlFor(i))}" target="_blank" rel="noopener noreferrer" data-act="buy-f-seenweb">${esc(T('fd_net_open'))}</a><button type="button" class="mi-btn small" data-act="buy-f-got" data-value="${esc(i.id)}">${esc(T('fd_net_got'))}</button></div></div>`).join('')}
             <small class="mi-muted">${esc(T('fd_net_note'))}</small></section>`).join('');
         return { html, n: items.length };
@@ -315,13 +413,17 @@ window.MiFind = function MiFind(H, K) {
         body.innerHTML = page === 'cat' ? catBody() : homeBody();
         const box = body.parentNode.querySelector('.fd-search'); if (!box) return;
         const clear = box.querySelector('[data-act="buy-f-clear"]');
-        if (X.q && !clear) box.insertAdjacentHTML('beforeend', `<button type="button" data-act="buy-f-clear" aria-label="${esc(T('fd_clear'))}">${IC.x}</button>`); else if (!X.q && clear) clear.remove();
+        if (X.q && !clear) box.querySelector('.fd-cam').insertAdjacentHTML('beforebegin', `<button type="button" data-act="buy-f-clear" aria-label="${esc(T('fd_clear'))}">${IC.x}</button>`); else if (!X.q && clear) clear.remove();
     }
     function input(el, page) {
         const bf = el.dataset.bf;
         if (bf === 'fq') { if (el.value === X.q) return; X.q = el.value; if (!X.q.trim()) X.src = 'all'; refresh(page); return; }
         const f = X.net; if (!f || el.value === f[bf.slice(3)]) return;
-        if (bf === 'fn_name') f.name = el.value;
+        if (bf === 'fn_url') {
+            f.url = el.value; const u = cleanLink(el.value);
+            if (u) { fillFrom(u); const put = (id, v) => { const x = document.getElementById(`mi-find-${id}`); if (x && x !== el) x.value = v; }; put('name', f.name); put('store', f.store); }
+        }
+        else if (bf === 'fn_name') f.name = el.value;
         else if (bf === 'fn_store') f.store = el.value;
         else if (bf === 'fn_price') { el.value = el.value.replace(/[^\d.,$\s]/g, '').slice(0, 14); f.price = el.value; const box = document.getElementById('mi-find-netfit'); if (box) box.innerHTML = netFit(); }
         f.error = '';
@@ -334,23 +436,69 @@ window.MiFind = function MiFind(H, K) {
         X.prod = { linkId, productId, qty: inCart || 1, now: !!now }; X.ret = from === 'prod' ? X.ret : from;
     }
     function openNet(from) {
-        const term = terms()[0] || (X.sub ? subName(X.sub) : '');
+        const first = terms()[0] || (X.sub ? subName(X.sub) : '');
+        const term = isCode(first) ? '' : first; // un código de barras no es el nombre del artículo
         const like = term ? products(term, '', '')[0] || K.similar(term)[0] : null; // la categoría se adivina de lo que venden sus aliados o de lo que ya compró
-        X.net = { name: term, price: '', store: X.store, category: from === 'cat' ? X.cat : like ? (like.p ? like.p.category : like.category) : 'other_exp', need: '', error: '' };
+        const photo = X.photo && !X.photo.busy ? X.photo : null;
+        X.net = { name: term, price: '', store: X.store, url: '', photo: photo ? photo.thumb : '', code: photo ? photo.code : '', category: from === 'cat' ? X.cat : like ? (like.p ? like.p.category : like.category) : 'other_exp', need: '', error: '' };
         X.ret = from;
     }
+    // lo que dice el enlace: la tienda y el nombre (sin pisar lo que la persona ya escribió)
+    function fillFrom(u) {
+        const f = X.net; if (!f) return;
+        if (!f.store.trim() || f.store === f.autoStore) { f.store = storeOfLink(u); f.autoStore = f.store; }
+        if (!f.name.trim() || f.name === f.autoName) { const name = nameOfLink(u); if (name) { f.name = name; f.autoName = name; } }
+    }
+    // «Pegar»: lo copiado en la tienda (se pide dentro del toque de la persona; si el teléfono no deja, se pega a mano)
+    async function paste() {
+        let text;
+        try { text = await navigator.clipboard.readText(); } catch { return 'no'; }
+        const u = cleanLink(text); if (!u) return 'none';
+        if (!X.net) return 'ok';
+        X.net.url = u.href; X.net.error = ''; fillFrom(u);
+        return 'ok';
+    }
+    // la foto: se elige, se reduce y se le busca el código de barras, todo en el teléfono
+    function pickPhoto(done) {
+        const el = document.createElement('input'); el.type = 'file'; el.accept = 'image/*'; el.hidden = true;
+        el.addEventListener('change', () => { const file = el.files && el.files[0]; el.remove(); if (file) usePhoto(file, done); });
+        document.body.appendChild(el); el.click();
+    }
+    async function usePhoto(file, done) {
+        const run = ++photoRun; X.photo = { busy: true, thumb: '', code: '', known: false }; done();
+        let img;
+        try { img = await imageOf(file); } catch { if (run !== photoRun) return; X.photo = null; H.toast(T('e_DOC_BAD')); done(); return; }
+        if (run !== photoRun || !X.photo) return;
+        const thumb = canvasOf(img, 240).toDataURL('image/jpeg', 0.65);
+        X.photo.thumb = thumb; done();
+        const code = await readBarcode(img);
+        if (run !== photoRun || !X.photo) return;
+        const known = code ? codes()[code] || '' : '';
+        X.photo = { busy: false, thumb, code, known: !!known };
+        if (code) { X.q = known || code; X.src = 'all'; }
+        done(!code);
+    }
+    const clearPhoto = () => { photoRun += 1; if (X.photo && X.photo.code && X.q === X.photo.code) X.q = ''; X.photo = null; };
+    // ya quedó guardado: se recuerda el código con su nombre y la foto sale del buscador
+    const keep = (item) => { remember(X.net && X.net.code, item.name); X.photo = null; photoRun += 1; if (isCode(X.q)) X.q = ''; };
     function setNeed(page, value) {
         if (page === 'net' && X.net) X.net.need = value;
         else if (page === 'prod' && X.prod) setNeedOf(`${X.prod.linkId}:${X.prod.productId}`, value);
     }
     function setCategory(value) { if (X.net) { X.net.category = value; X.net.error = ''; } }
     const addNet = () => {
-        const item = checkNet(); if (!item) return false;
+        const item = checkNet(false); if (!item) return false;
         const list = netItems(); if (list.length >= NET_MAX) { X.net.error = T('fd_net_full'); return false; }
-        write('netcart', list.concat(item)); X.net = null; return true;
+        keep(item); write('netcart', list.concat(item)); X.net = null; return true;
     };
+    // «Mi lista»: lo que se manda al servidor (el precio puede ir vacío). Devuelve null si falta algo
+    const listBody = () => {
+        const item = checkNet(true); if (!item) return null;
+        return { uid: item.id, name: item.name, amount: item.priceCents === null ? '' : F().normAmount(X.net.price), due: '', category: item.category, need: item.need, url: item.url, photo: item.photo };
+    };
+    const listed = (body) => { keep(body); X.net = null; };
     // «Ya lo compré» de algo de internet: desde el carrito (ya guardado) o desde la forma (todavía no)
-    const bought = (id) => (id ? netItems().find((i) => i.id === id) || null : X.net ? checkNet() : null);
+    const bought = (id) => (id ? netItems().find((i) => i.id === id) || null : X.net ? checkNet(false) : null);
     // al mandar un pedido se recuerda si era necesario o gusto, para ponérselo al gasto cuando se reciba
     function sent(order, linkId, lines) {
         const m = needs(); const top = [...lines].sort((a, b) => b.priceCents * b.qty - a.priceCents * a.qty)[0];
@@ -364,7 +512,10 @@ window.MiFind = function MiFind(H, K) {
         others: (linkId) => cartByCat(`${linkId}:`),
         hasCart: () => Object.keys(cartByCat()).length > 0,
         view, refresh, input, openCat, openProd, openNet, setNeed, setCategory, addNet, removeNet, bought, sent, receivedNeed, cartTop, cartExtra,
-        clear() { X.q = ''; X.src = 'all'; },
+        pickPhoto, clearPhoto, paste, listBody, listed, q: () => X.q,
+        netError(text) { if (X.net) X.net.error = text; },
+        again(name) { X.q = String(name || '').replace(/,/g, ' ').replace(/\s+/g, ' ').trim(); X.src = 'all'; },
+        clear() { X.q = ''; X.src = 'all'; if (X.photo && X.photo.code) X.photo = null; },
         src(v) { X.src = v; }, sub(v) { X.sub = v; },
         qty(delta) { if (X.prod) X.prod.qty = Math.max(1, Math.min(99, X.prod.qty + delta)); },
         now() { if (X.prod) X.prod.now = !X.prod.now; },

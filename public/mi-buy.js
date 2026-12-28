@@ -29,6 +29,20 @@ const TXT = {
         by_dup_h: '¿Es la misma compra?', by_dup: 'Ya tenías un gasto de {v} en {cat} ese día.', by_dup_same: 'Sí, es ese: ponle estos documentos', by_dup_other: 'No, es otra compra',
         by_saved: 'Compra guardada', by_saved_inv: 'Compra guardada, también en Facturas', by_inv_rfc: 'Para guardarla en Facturas primero pon tu RFC.', by_inv_fail: 'La compra quedó; no se pudo pasar a Facturas.', by_doc_fail: 'La compra quedó, pero faltó subir: {d}',
         by_buy_acc: '{a} ····{n}', by_view: 'Ver', by_del_doc: 'Quitar', by_del_doc_ask: '¿Quitar {d}?', by_del_doc_yes: 'Sí, quitar', by_noinv: 'No voy a pedir factura', by_noinv_on: 'Sin factura (no te lo recordamos). Tocar para recordármelo', by_close: 'Cerrar', by_download: 'Descargar', by_open_pdf: 'Abrir PDF',
+        by_todo_h: 'Por completar', by_todo_n: '{n} de {t}', by_todo_miss: 'Falta: {list}', by_todo_data: 'Faltan datos del ticket', by_todo_all: 'Ver todas ({n})', by_todo_back: 'Anotar', by_todo_docs: 'Evidencias', by_todo_have: '✓ Listo', by_todo_photo: '✓ La foto que pusiste', by_todo_nostate: 'No lo tengo', by_todo_no: 'No tengo', by_todo_undo: 'Sí lo tengo', by_todo_rm: 'Quitar', by_todo_none: 'No tengo nada más', by_todo_ticket: 'Datos del ticket', by_todo_places: 'De compras anteriores', by_todo_save: 'Guardar datos', by_todo_saved: 'Datos guardados', by_todo_done: 'Listo: ya está completo', by_todo_closed: 'Cerraste «{n}»', by_todo_reopen: 'Volver a abrir', by_todo_read: 'Leí estos datos de tu documento: revísalos y guarda.', by_todo_reading: 'Leyendo…', by_todo_up: 'Subiendo…', by_todo_prog: '{n} de {t} evidencias',
+        by_s_ticket_buy: 'ticket', by_s_ticket_pay: 'pago', by_s_pdf: 'factura', by_s_xml: 'XML', by_s_photo: 'foto',
+        m_buy_todo_open: 'Abre ese gasto para subir lo que le falta.', m_buy_todo_open_e: 'Anotaste la gasolina; en la tarde subes el ticket.',
+        m_buy_todo_more: 'Muestra todos los pendientes o solo los últimos.', m_buy_todo_more_e: 'Para encontrar uno de la semana pasada.',
+        m_buy_todo_back: 'Regresa a «Anotar».', m_buy_todo_back_e: 'Sin perder lo que ya subiste.',
+        m_buy_todo_add: 'Sube esa evidencia: foto, PDF o XML según el renglón.', m_buy_todo_add_e: 'Tomas la foto del ticket de pago.',
+        m_buy_todo_view: 'Abre lo que ya subiste.', m_buy_todo_view_e: 'Para revisar que se lea bien.',
+        m_buy_todo_no: 'Di que esa evidencia no la tienes: ya no se te pide en este gasto.', m_buy_todo_no_e: 'En el mercado no dan factura: «No tengo».',
+        m_buy_todo_undo: 'La vuelve a pedir.', m_buy_todo_undo_e: 'Siempre sí encontraste el ticket.',
+        m_buy_todo_place: 'Usa el lugar de una compra anterior, sin escribirlo.', m_buy_todo_place_e: 'Pagaste en efectivo donde siempre: lo tocas.',
+        m_buy_todo_save: 'Guarda el lugar, qué compraste y la hora de este gasto.', m_buy_todo_save_e: 'Sin ticket, escribes dónde fue.',
+        m_buy_todo_none: 'Lo cierra como está y sale de «Por completar». El gasto se queda.', m_buy_todo_none_e: 'Ya no vas a conseguir nada más de esa compra.',
+        m_buy_todo_reopen: 'Regresa a «Por completar» lo que acabas de cerrar.', m_buy_todo_reopen_e: 'Lo cerraste sin querer.',
+        e_BUY_ITEM: 'Revisa «¿Qué compraste?» (hasta 80 letras).', e_LINK: 'Ese enlace no sirve: pega la dirección completa (https://…).',
         by_pend_h1: 'A una compra le falta la factura', by_pend_h: 'A {n} compras les falta la factura', by_ndocs1: '1 documento', by_ndocs: '{n} documentos', by_nodocs: 'sin documentos', by_offline: 'Sin internet: tu lista se ve, pero para cambiarla necesitas señal.', by_retry: 'Reintentar',
         m_buy_docs_toggle: 'Muestra u oculta los documentos de esta compra.', m_buy_docs_toggle_e: 'Para ver el ticket.',
         m_buy_add: 'Agrega algo a tu lista de por comprar.', m_buy_add_e: 'Anotas «llantas, más o menos 4,800, este mes».',
@@ -76,6 +90,20 @@ const TXT = {
         by_dup_h: 'Is it the same purchase?', by_dup: 'You already had an expense of {v} in {cat} that day.', by_dup_same: 'Yes, it is that one: add these documents', by_dup_other: 'No, it is another purchase',
         by_saved: 'Purchase saved', by_saved_inv: 'Purchase saved, also in Invoices', by_inv_rfc: 'To save it in Invoices, add your tax ID first.', by_inv_fail: 'The purchase was saved; it could not be passed to Invoices.', by_doc_fail: 'The purchase was saved, but these did not upload: {d}',
         by_buy_acc: '{a} ····{n}', by_view: 'View', by_del_doc: 'Remove', by_del_doc_ask: 'Remove {d}?', by_del_doc_yes: 'Yes, remove', by_noinv: 'I will not ask for an invoice', by_noinv_on: 'No invoice (we will not remind you). Tap to be reminded', by_close: 'Close', by_download: 'Download', by_open_pdf: 'Open PDF',
+        by_todo_h: 'To complete', by_todo_n: '{n} of {t}', by_todo_miss: 'Missing: {list}', by_todo_data: 'Receipt details missing', by_todo_all: 'See all ({n})', by_todo_back: 'Add', by_todo_docs: 'Proof', by_todo_have: '✓ Ready', by_todo_photo: '✓ The photo you added', by_todo_nostate: 'I do not have it', by_todo_no: 'I don’t have it', by_todo_undo: 'I do have it', by_todo_rm: 'Remove', by_todo_none: 'I have nothing else', by_todo_ticket: 'Receipt details', by_todo_places: 'From earlier purchases', by_todo_save: 'Save details', by_todo_saved: 'Details saved', by_todo_done: 'Done: it is complete', by_todo_closed: 'You closed “{n}”', by_todo_reopen: 'Open again', by_todo_read: 'I read these details from your file: check and save.', by_todo_reading: 'Reading…', by_todo_up: 'Uploading…', by_todo_prog: '{n} of {t} proofs',
+        by_s_ticket_buy: 'receipt', by_s_ticket_pay: 'payment', by_s_pdf: 'invoice', by_s_xml: 'XML', by_s_photo: 'photo',
+        m_buy_todo_open: 'Opens that expense to upload what is missing.', m_buy_todo_open_e: 'You noted the gas; later you upload the receipt.',
+        m_buy_todo_more: 'Shows all pending ones or only the latest.', m_buy_todo_more_e: 'To find one from last week.',
+        m_buy_todo_back: 'Goes back to “Add”.', m_buy_todo_back_e: 'Without losing what you uploaded.',
+        m_buy_todo_add: 'Uploads that proof: photo, PDF or XML depending on the row.', m_buy_todo_add_e: 'You take a photo of the payment receipt.',
+        m_buy_todo_view: 'Opens what you already uploaded.', m_buy_todo_view_e: 'To check it can be read.',
+        m_buy_todo_no: 'Say you do not have that proof: it is no longer asked for this expense.', m_buy_todo_no_e: 'The market gives no invoice: “I don’t have it”.',
+        m_buy_todo_undo: 'Asks for it again.', m_buy_todo_undo_e: 'You found the receipt after all.',
+        m_buy_todo_place: 'Uses the place of an earlier purchase, without typing.', m_buy_todo_place_e: 'You paid cash at your usual place: tap it.',
+        m_buy_todo_save: 'Saves the place, what you bought and the time for this expense.', m_buy_todo_save_e: 'No receipt, you type where it was.',
+        m_buy_todo_none: 'Closes it as it is and removes it from “To complete”. The expense stays.', m_buy_todo_none_e: 'You will not get anything else for that purchase.',
+        m_buy_todo_reopen: 'Brings back what you just closed.', m_buy_todo_reopen_e: 'You closed it by mistake.',
+        e_BUY_ITEM: 'Check “What did you buy?” (up to 80 letters).', e_LINK: 'That link does not work: paste the full address (https://…).',
         by_pend_h1: 'A purchase is missing its invoice', by_pend_h: '{n} purchases are missing their invoice', by_ndocs1: '1 document', by_ndocs: '{n} documents', by_nodocs: 'no documents', by_offline: 'No internet: you can see your list, but you need signal to change it.', by_retry: 'Try again',
         m_buy_docs_toggle: 'Shows or hides the documents of this purchase.', m_buy_docs_toggle_e: 'To see the receipt.',
         m_buy_add: 'Add something to your to-buy list.', m_buy_add_e: 'You note “tires, about 4,800, this month”.',
@@ -136,7 +164,7 @@ const whenOf = (due) => { const g = groupOf(due); return g === 'late' ? 'week' :
 window.MiBuy = function MiBuy(H) {
     const { S, T, esc } = H;
     H.addTexts('es', TXT.es); H.addTexts('en', TXT.en);
-    const fresh = () => ({ page: 'home', base: 'home', netId: '', netMerchant: '', netNeed: '', data: null, sum: null, loading: false, error: '', seq: 0, run: 0, wantName: '', wantCategory: 'other_exp', wantAmount: null, form: null, wantId: 0, allDone: false, docs: {}, reading: '', review: null, dup: null, saving: false, buyId: 0, buy: null, view: null, stale: true, hist: { months: 6, filter: 'all', q: '', month: '', shown: 30 }, from: 'list', mvId: 0, offersOpen: false, docsOpen: false });
+    const fresh = () => ({ page: 'home', base: 'home', netId: '', netMerchant: '', netNeed: '', data: null, sum: null, loading: false, error: '', seq: 0, run: 0, wantName: '', wantCategory: 'other_exp', wantAmount: null, form: null, wantId: 0, allDone: false, docs: {}, reading: '', review: null, dup: null, saving: false, buyId: 0, buy: null, view: null, stale: true, hist: { months: 6, filter: 'all', q: '', month: '', shown: 30 }, from: 'list', mvId: 0, offersOpen: false, docsOpen: false, todo: { data: null, stale: true, loading: false, seq: 0, all: false, closed: null }, tk: null });
     let B = fresh();
     const F = () => H.fin();
     const money = (cents) => F().money(cents);
@@ -146,7 +174,7 @@ window.MiBuy = function MiBuy(H) {
     const onScreen = () => S.view === 'fin' && F().navState().sec === 'buy';
     const typing = () => { const el = document.activeElement; return B.page === 'form' && el && (el.id === 'mi-buy-what' || el.id === 'mi-buy-amount'); };
     // escribiendo en el buscador o en «Anotar un precio»: se rehace solo lo de abajo, sin perder el cursor
-    const holding = () => { const el = document.activeElement; const bf = (el && el.dataset && el.dataset.bf) || ''; if (bf === 'fq') { X.refresh(B.page); return true; } return bf.startsWith('fn_'); };
+    const holding = () => { const el = document.activeElement; const bf = (el && el.dataset && el.dataset.bf) || ''; if (bf === 'fq') { X.refresh(B.page); return true; } return bf.startsWith('fn_') || bf.startsWith('td_'); };
     const paint = () => { if (!onScreen() || S.modal) return; if (typing()) refreshForm(); else if (holding()) return; else if (SH && SH.typing()) SH.refresh(); else H.render(); };
     const offline = () => navigator.onLine === false;
     // «Tiendas · Carrito · Mi pedido» (mi-shop.js): comprar directo a los aliados. Solo se ve cuando alguno publicó productos.
@@ -160,6 +188,8 @@ window.MiBuy = function MiBuy(H) {
     const X = window.MiFind(H, { sum: () => B.sum, shop: () => SH, wants: () => wants(), similar: (name) => A.similar(name), needOf: (c, stored) => A.needOf(c, stored), needSeg: (need) => A.seg(need), limit: (c, need) => A.limit(c, need), hasHist: () => !!A.hist().length,
         nextMonth: () => { const d = new Date(); return F().monthName(iso(new Date(d.getFullYear(), d.getMonth() + 1, 1)).slice(0, 7)); },
         pending: () => (B.data ? pendingSlim(B.data.buys || []) : '') + (offline() ? `<p class="mi-note" role="status">${esc(T('by_offline'))}</p>` : '') + errLine(B.error) + (B.error ? `<button type="button" class="mi-btn small ghost" data-act="buy-retry">${esc(T('by_retry'))}</button>` : ''),
+        // «Comprar otra vez»: los nombres de lo último que compró
+        past: () => { const seen = new Set(); return A.hist().map((e) => String(e.name || '').trim()).filter((n) => n && !seen.has(n.toLowerCase()) && seen.add(n.toLowerCase())).slice(0, 10); },
         historyRows: (q) => { const terms = q.split(',').map((t) => t.trim()).filter(Boolean); const seen = new Set(); return terms.flatMap((t) => A.similar(t)).filter((e) => (seen.has(e.id) ? false : seen.add(e.id))).slice(0, 8).map(A.histRow).join(''); } });
 
     // ---- datos ----
@@ -175,8 +205,8 @@ window.MiBuy = function MiBuy(H) {
         } catch (e) { if (seq !== B.seq) return; if (!H.fail(e, true)) B.error = H.errText(e); } finally { if (seq === B.seq) { B.loading = false; paint(); } }
         if (seq === B.seq && H.allies()) { const ok = await H.allies().ensure(); if (ok && seq === B.seq && ['home', 'list', 'item', 'form', 'cat'].includes(B.page)) paint(); }
     }
-    const stale = () => { B.stale = true; };
-    function enter() { Object.assign(B, { page: 'home', base: 'home', netId: '', netMerchant: '', netNeed: '', form: null, wantId: 0, docs: {}, review: null, dup: null, buy: null, buyId: 0, reading: '', stale: true, error: '', from: 'list', mvId: 0 }); X.enter(); if (SH) SH.enter(); }
+    const stale = () => { B.stale = true; B.todo.stale = true; };
+    function enter() { Object.assign(B, { page: 'home', base: 'home', netId: '', netMerchant: '', netNeed: '', form: null, wantId: 0, docs: {}, review: null, dup: null, buy: null, buyId: 0, reading: '', stale: true, error: '', from: 'list', mvId: 0, tk: null }); X.enter(); if (SH) SH.enter(); }
     function reset() { B = fresh(); X.reset(); if (SH) SH.reset(); }
     function after() { if (onScreen() && B.stale && !B.loading) load(); if (SH) SH.after(); }
 
@@ -229,7 +259,7 @@ window.MiBuy = function MiBuy(H) {
         return `<section class="mi-card by-pend"><h3>${esc(miss.length === 1 ? T('by_pend_h1') : T('by_pend_h', { n: miss.length }))}</h3>${miss.slice(0, 3).map((b) => buyRow(b, ' data-docs="1"')).join('')}</section>`;
     }
     const buyRow = (b, extra) => `<button type="button" class="by-row" data-act="buy-open-buy" data-id="${b.movementId}"${typeof extra === 'string' ? extra : ''}><span class="by-body"><b>${esc(b.item)}</b><small>${esc([b.merchant, F().dateLabel(b.date), b.docs.length ? T(b.docs.length === 1 ? 'by_ndocs1' : 'by_ndocs', { n: b.docs.length }) : T('by_nodocs')].filter(Boolean).join(' · '))}</small></span><span class="by-amt">${esc(money(b.amountCents))}</span></button>`;
-    const wantRow = (w) => `<button type="button" class="by-row" data-act="buy-open-item" data-id="${w.id}"><span class="by-ic">${F().catIcon(w.category)}</span><span class="by-body"><b>${esc(w.name)}</b><small>${esc(catName(w.category))}</small>${(SH && SH.chip(w)) || allyChip(w.name)}</span><span class="by-amt">${w.amountCents === null ? '' : esc(money(w.amountCents))}</span></button>`;
+    const wantRow = (w) => `<button type="button" class="by-row" data-act="buy-open-item" data-id="${w.id}"><span class="by-ic">${w.photo ? `<img class="by-pic" src="${esc(w.photo)}" alt="">` : F().catIcon(w.category)}</span><span class="by-body"><b>${esc(w.name)}</b><small>${esc(catName(w.category))}</small>${(SH && SH.chip(w)) || allyChip(w.name)}</span><span class="by-amt">${w.amountCents === null ? '' : esc(money(w.amountCents))}</span></button>`;
 
     function listView() {
         const addBtn = `<button type="button" class="mi-btn small by-add" data-act="buy-add">${IC.plus}<span>${esc(T('by_add'))}</span></button>`;
@@ -292,7 +322,8 @@ window.MiBuy = function MiBuy(H) {
         const info = [w.amountCents === null ? '' : money(w.amountCents), catName(w.category), T(`by_g_${groupOf(w.due)}`)].filter(Boolean).join(' · ');
         const need = A.needOf(w.category, w.need);
         const shop = SH ? SH.itemBlock(w) : { html: '', found: false };
-        return back('') + `<section class="mi-card by-item"><h2>${esc(w.name)}</h2><p class="mi-muted">${esc(info)}</p><button type="button" class="mi-btn block${shop.ordered ? ' ghost' : ''}" data-act="buy-bought">${esc(T(shop.ordered ? 'by_bought_else' : 'by_bought'))}</button></section>${shop.html}${A.seg(need)}${A.fitCard({ amountCents: w.amountCents, category: w.category, need }).html}${A.onCard(w.name)}
+        const web = w.url ? `<a class="mi-btn small ghost by-web" href="${esc(w.url)}" target="_blank" rel="noopener noreferrer" data-act="buy-f-seenweb">${esc(T('fd_net_open'))}</a>` : '';
+        return back('') + `<section class="mi-card by-item">${w.photo ? `<img class="by-photo" src="${esc(w.photo)}" alt="">` : ''}<h2>${esc(w.name)}</h2><p class="mi-muted">${esc(info)}</p>${web}<button type="button" class="mi-btn block${shop.ordered ? ' ghost' : ''}" data-act="buy-bought">${esc(T(shop.ordered ? 'by_bought_else' : 'by_bought'))}</button></section>${shop.html}${A.seg(need)}${A.fitCard({ amountCents: w.amountCents, category: w.category, need }).html}${A.onCard(w.name)}
             ${shop.found && !html ? '' : `<h2 class="by-group">${esc(T('by_allies'))}</h2>${html ? `<div class="al-off-list">${html}</div>` : `<p class="mi-muted">${esc(T(waiting ? 'by_allies_wait' : 'by_allies_none'))}</p>`}`}<p class="mi-muted by-priv">${esc(T('by_private'))}</p>
             <div class="by-actions"><button type="button" class="mi-btn small ghost" data-act="buy-edit">${esc(T('by_edit'))}</button><button type="button" class="mi-btn small ghost" data-act="buy-del-ask">${esc(T('by_remove'))}</button></div>`;
     }
@@ -342,9 +373,10 @@ window.MiBuy = function MiBuy(H) {
         const b = v.buy; const m = v.movement;
         const paid = b.last4 ? T('by_buy_acc', { a: F().accName(m.account), n: b.last4 }) : F().accName(m.account);
         const by = Object.fromEntries(b.docs.map((d) => [d.kind, d]));
+        if (!by.ticket_buy && m.hasReceipt) by.ticket_buy = { kind: 'ticket_buy', receipt: true }; // la foto que puso al anotar
         const rows = KINDS.map((kind) => {
             const d = by[kind]; const name = T(`by_d_${kind}`);
-            const extra = d ? `<span class="by-acts"><button type="button" class="mi-btn small ghost" data-act="buy-doc-view" data-value="${kind}">${esc(T('by_view'))}</button><button type="button" class="by-x" data-act="buy-doc-del-ask" data-value="${kind}" aria-label="${esc(`${T('by_del_doc')} ${name}`)}">${IC.x}</button></span>`
+            const extra = d ? `<span class="by-acts"><button type="button" class="mi-btn small ghost" data-act="buy-doc-view" data-value="${kind}">${esc(T('by_view'))}</button>${d.receipt ? '' : `<button type="button" class="by-x" data-act="buy-doc-del-ask" data-value="${kind}" aria-label="${esc(`${T('by_del_doc')} ${name}`)}">${IC.x}</button>`}</span>`
                 : v.docsReady ? `<button type="button" class="mi-btn small ghost" data-act="buy-doc-add" data-value="${kind}" aria-label="${esc(T('by_doc_add', { d: name }))}">${esc(T('by_add'))}</button>` : '';
             return docRow(kind, !!d, '', extra);
         }).join('');
@@ -370,6 +402,128 @@ window.MiBuy = function MiBuy(H) {
         return head2 + `<div class="by-flow">${A.historyView(B.hist)}</div>`;
     }
 
+    // ---- «Por completar» (2026-12-28): el gasto ya cuenta; lo que le falta se queda abajo de «Guardar gasto» hasta tenerlo ----
+    const missingOf = (it) => KINDS.filter((k) => !it.have.includes(k) && !it.none.includes(k));
+    function todoRow(it) {
+        const miss = missingOf(it); const name = it.item || catName(it.category);
+        const sub = miss.length ? T('by_todo_miss', { list: miss.map((k) => T(`by_s_${k}`)).join(', ') }) : T('by_todo_data');
+        return `<button type="button" class="by-row by-todo-row" data-act="buy-todo-open" data-id="${it.movementId}"><span class="by-ic">${F().catIcon(it.category)}</span><span class="by-body"><b>${esc(name)}</b><small>${esc(F().dayLabel(it.date))}</small></span><span class="by-todo-n"><span class="by-amt">${esc(money(it.amountCents))}</span><small>${esc(T('by_todo_n', { n: it.settled, t: it.total }))}</small></span><small class="by-todo-miss">${esc(sub)}</small></button>`;
+    }
+    function todoInner() {
+        const t = B.todo; const d = t.data; if (!d || !d.docsReady) return '';
+        const undo = t.closed ? `<p class="by-todo-undo"><span>${esc(T('by_todo_closed', { n: t.closed.name }))}</span><button type="button" class="fc-link" data-act="buy-todo-reopen" data-id="${t.closed.id}">${esc(T('by_todo_reopen'))}</button></p>` : '';
+        if (!d.items.length) return undo ? `<section class="mi-card by-todo">${undo}</section>` : '';
+        const list = t.all ? d.items : d.items.slice(0, 3);
+        const more = d.items.length > 3 ? `<button type="button" class="fc-link" data-act="buy-todo-more" aria-expanded="${t.all}">${esc(t.all ? T('by_less') : T('by_todo_all', { n: d.total }))}</button>` : '';
+        return `<section class="mi-card by-todo"><h3>${esc(T('by_todo_h'))} <em>${d.total}</em></h3>${list.map(todoRow).join('')}${more}${undo}</section>`;
+    }
+    // se pide solo y se pone en su hueco, sin volver a pintar la pantalla (así no se pierde lo que se está escribiendo arriba)
+    async function loadTodo() {
+        const t = B.todo; if (t.loading || offline()) return;
+        t.loading = true; t.stale = false; const seq = ++t.seq; let ok = false;
+        try { const out = await H.api('GET', '/fin/buy/todo'); if (seq === t.seq && B.todo === t) { t.data = out; ok = true; } } catch (e) { if (H.fail(e, true)) return; }
+        t.loading = false;
+        const box = ok && document.getElementById('mi-buy-todo'); if (box) box.innerHTML = todoInner();
+        if (ok && t.stale) loadTodo();
+    }
+    function todoCard() {
+        if (B.todo.stale) loadTodo();
+        return `<div id="mi-buy-todo">${todoInner()}</div>`;
+    }
+    const tkForm = (it) => ({ merchant: it.merchant, item: it.item, time: it.time, last4: it.last4 });
+    async function openTodo(id) {
+        B.buyId = id; B.tk = { id, item: null, places: [], form: null, error: '', note: '', reading: false, busy: false, up: '' }; B.page = 'todo'; B.error = ''; paint(); window.scrollTo(0, 0);
+        await refreshTodo();
+    }
+    async function refreshTodo() {
+        const t = B.tk; if (!t) return;
+        try { const out = await H.api('GET', `/fin/buy/todo/${t.id}`); if (B.tk !== t) return; t.places = out.places; t.ready = out.docsReady; t.read = out.read; applyTodo(out.item); }
+        catch (e) { if (H.fail(e, true) || B.tk !== t) return; t.error = H.errText(e); paint(); }
+    }
+    // lo que contesta el servidor: si ya quedó completo, se regresa a «Anotar»
+    function applyTodo(item) {
+        const t = B.tk; const was = t.item; t.item = item; t.error = '';
+        if (!t.form) t.form = tkForm(item);
+        B.todo.stale = true; B.stale = true;
+        if (item.closed && was && !was.closed) { H.toast(T('by_todo_done')); B.tk = null; F().touched(); F().goSec('add'); return; }
+        paint();
+    }
+    async function todoAct(body) {
+        const t = B.tk; if (!t || t.busy) return;
+        t.busy = true;
+        try { const out = await H.api('PUT', `/fin/buy/todo/${t.id}`, body); if (B.tk !== t) return; t.busy = false; applyTodo(out.item); }
+        catch (e) { t.busy = false; if (H.fail(e, true) || B.tk !== t) return; t.error = H.errText(e); paint(); }
+    }
+    async function closeTodo() {
+        const t = B.tk; if (!t || !t.item || t.busy) return;
+        t.busy = true;
+        try {
+            await H.api('PUT', `/fin/buy/todo/${t.id}`, { closed: true });
+            B.todo.closed = { id: t.id, name: t.item.item || catName(t.item.category) }; B.todo.stale = true; B.stale = true; B.tk = null; F().touched(); F().goSec('add');
+        } catch (e) { t.busy = false; if (H.fail(e, true) || B.tk !== t) return; t.error = H.errText(e); paint(); }
+    }
+    async function reopenTodo(id) {
+        try { await H.api('PUT', `/fin/buy/todo/${id}`, { closed: false }); B.todo.closed = null; F().touched(); B.todo.stale = true; H.render(); }
+        catch (e) { if (H.fail(e)) return; H.render(); }
+    }
+    async function saveTodo() {
+        const t = B.tk; if (!t || !t.form || t.busy) return;
+        const box = document.activeElement; if (box && box.blur) box.blur(); // con «Enter» el teclado sigue abierto y no se vería lo que conteste
+        t.busy = true; t.error = ''; paint();
+        const f = t.form;
+        try {
+            const out = await H.api('PUT', `/fin/buy/todo/${t.id}/data`, { merchant: f.merchant, item: f.item, time: f.time, last4: f.last4 });
+            if (B.tk !== t) return; t.busy = false; t.note = '';
+            if (!out.item.closed) H.toast(T('by_todo_saved'));
+            F().touched(); applyTodo(out.item);
+            if (B.tk === t) { t.form = tkForm(out.item); paint(); }
+        } catch (e) { t.busy = false; if (H.fail(e, true) || B.tk !== t) return; t.error = H.errText(e); paint(); }
+    }
+    // al subir un ticket o la factura se leen y se llenan solo los huecos (la persona revisa y guarda)
+    async function readInto(t, kind, d) {
+        if (!t.read || !READABLE.includes(kind) || !t.form) return;
+        const f = t.form; if (f.merchant && f.time) return;
+        t.reading = true; paint();
+        try {
+            const out = await H.api('POST', `/fin/buy/read?kind=${kind}`, d.blob, d.type); if (B.tk !== t) return;
+            const x = out.fields || {}; const card = t.item.account === 'debit' || t.item.account === 'credit'; let any = false;
+            const put = (key, value) => { if (value && !f[key]) { f[key] = String(value); any = true; } };
+            put('merchant', x.merchant); put('time', x.time); if (card) put('last4', x.last4);
+            if (any) t.note = T('by_todo_read');
+        } catch { /* se escribe a mano */ }
+        if (B.tk !== t) return; t.reading = false; paint();
+    }
+    function addTodoDoc(kind) {
+        const t = B.tk; if (!t) return;
+        pickFile(kind, async (d) => {
+            if (B.tk !== t) return;
+            t.busy = true; t.up = kind; t.error = ''; paint();
+            try {
+                await H.api('PUT', `/fin/buy/buys/${t.id}/docs/${kind}`, d.blob, d.type); if (B.tk !== t) return;
+                t.busy = false; t.up = ''; F().touched(); B.stale = true;
+                await refreshTodo(); if (B.tk === t) await readInto(t, kind, d);
+            } catch (e) { t.busy = false; t.up = ''; if (H.fail(e, true) || B.tk !== t) return; t.error = H.errText(e); paint(); }
+        });
+    }
+    function todoView() {
+        const t = B.tk; const head = `<div class="fin-head"><button type="button" class="mi-btn ghost small" data-act="buy-todo-back">‹ ${esc(T('by_todo_back'))}</button></div>`;
+        if (!t || !t.item) return head + (t && t.error ? errLine(t.error) : spin());
+        const it = t.item; const f = t.form; const card = it.account === 'debit' || it.account === 'credit';
+        const top = `<section class="mi-card by-todo-top"><div class="by-todo-h"><span class="by-ic">${F().catIcon(it.category)}</span><span class="by-body"><b>${esc(it.item || catName(it.category))}</b><small>${esc(`${F().dateLabel(it.date)} · ${F().accName(it.account)}`)}</small></span><span class="by-amt">${esc(money(it.amountCents))}</span></div><div class="by-bar" aria-hidden="true"><i style="width:${Math.round((it.settled / it.total) * 100)}%"></i></div><small class="mi-muted">${esc(T('by_todo_prog', { n: it.settled, t: it.total }))}</small></section>`;
+        const rows = KINDS.map((kind) => {
+            const have = it.have.includes(kind); const none = it.none.includes(kind); const name = T(`by_d_${kind}`); const fromNote = kind === 'ticket_buy' && it.receipt;
+            const state = t.up === kind ? T('by_todo_up') : have ? T(fromNote ? 'by_todo_photo' : 'by_todo_have') : none ? T('by_todo_nostate') : T('by_missing');
+            const link = have ? (fromNote ? '' : `<button type="button" class="fc-link" data-act="buy-doc-del-ask" data-value="${kind}">${esc(T('by_todo_rm'))}</button>`) : `<button type="button" class="fc-link" data-act="${none ? 'buy-todo-undo' : 'buy-todo-no'}" data-value="${kind}">${esc(T(none ? 'by_todo_undo' : 'by_todo_no'))}</button>`;
+            const side = have ? `<button type="button" class="mi-btn small ghost" data-act="buy-todo-view" data-value="${kind}">${esc(T('by_view'))}</button>` : t.ready && !none ? `<button type="button" class="mi-btn small ghost" data-act="buy-todo-add" data-value="${kind}" aria-label="${esc(T('by_doc_add', { d: name }))}">${IC.plus}<span>${esc(T('by_add'))}</span></button>` : '';
+            return `<div class="by-ev${have ? ' have' : ''}${none ? ' none' : ''}"><span class="by-ic">${IC[kind]}</span><span class="by-body"><b>${esc(name)}</b><span class="by-ev-sub"><small>${esc(state)}</small>${link}</span></span>${side}</div>`;
+        }).join('');
+        const places = t.places.length ? `<span class="by-lbl">${esc(T('by_todo_places'))}</span><div class="fin-chiprow" data-keepx="by-places">${t.places.map((p, i) => `<button type="button" data-act="buy-todo-place" data-value="${i}" aria-pressed="${f.merchant === p.merchant}">${esc(p.merchant)}</button>`).join('')}</div>` : '';
+        const field = (id, key, label, attrs) => `<div class="mi-field"><label for="mi-buy-td-${id}">${esc(T(label))}</label><input id="mi-buy-td-${id}" data-bf="td_${id}" value="${esc(f[key])}" autocomplete="off" ${attrs}></div>`;
+        const extra = `<div class="by-two">${field('time', 'time', 'by_f_time', 'type="time"')}${card ? field('last4', 'last4', 'by_f_last4', 'type="text" inputmode="numeric" maxlength="4"') : ''}</div>`;
+        const data = `<form class="mi-card by-form" id="mi-buy-todo-form" novalidate><h2>${esc(T('by_todo_ticket'))}</h2>${t.reading ? `<p class="mi-muted" role="status">${esc(T('by_todo_reading'))}</p>` : t.note ? `<p class="mi-muted" role="status">${esc(t.note)}</p>` : ''}${places}${field('merchant', 'merchant', 'by_f_merchant', 'type="text" maxlength="60"')}${field('item', 'item', 'by_f_item', 'type="text" maxlength="80"')}${extra}<button type="submit" class="mi-btn" data-act="buy-todo-save" ${t.busy ? 'disabled' : ''}>${esc(T('by_todo_save'))}</button></form>`;
+        return `${head}${top}${errLine(t.error)}<h2 class="by-group">${esc(T('by_todo_docs'))}</h2><section class="mi-card by-evs">${rows}</section>${data}<button type="button" class="mi-btn ghost by-none" data-act="buy-todo-none" ${t.busy ? 'disabled' : ''}>${esc(T('by_todo_none'))}</button>`;
+    }
+
     function homeView() {
         if (!B.data && !B.error && !offline()) return `<h1 class="mi-sr">${esc(T('fd_back'))}</h1>${spin()}`;
         return X.view('home');
@@ -382,6 +536,7 @@ window.MiBuy = function MiBuy(H) {
         if (B.page === 'docs') return docsView();
         if (B.page === 'review' && B.review) return reviewView();
         if (B.page === 'buy') return buyView();
+        if (B.page === 'todo') return todoView();
         if (B.page === 'hist') return histView();
         if (B.page === 'mv') return mvView();
         if (B.page === 'cat' || B.page === 'prod' || B.page === 'net') return X.view(B.page);
@@ -573,7 +728,7 @@ window.MiBuy = function MiBuy(H) {
         if (SH && act === 'buy-s-open') { F().open({ sec: 'buy' }); SH.openOrder(id); return; } // desde la campana
         if (SH && /^buy-s-/.test(act)) { SH.click(act, el); return; }
         const top = () => window.scrollTo(0, 0);
-        const toPage = (page) => { if (SH) SH.close(); B.page = page; paint(); top(); };
+        const toPage = (page) => { const a = document.activeElement; if (a && a.blur) a.blur(); if (SH) SH.close(); B.page = page; paint(); top(); }; // sin soltar la caja donde se escribe no se cambiaría de pantalla
         if (act === 'buy-back') {
             if (SH && SH.tab() === 'cart') { SH.close(); paint(); top(); return; }
             if (B.page === 'cat' || B.page === 'list') { B.base = 'home'; toPage('home'); return; }
@@ -596,6 +751,13 @@ window.MiBuy = function MiBuy(H) {
             case 'buy-f-add': { const d = X.prod(); if (!d || !SH) break; SH.put(d.linkId, d.productId, d.qty); H.toast(T('fd_added')); toPage(X.ret()); break; }
             case 'buy-f-web': X.seen(v); break; // el enlace se abre solo; no se vuelve a pintar para no estorbarle
             case 'buy-f-price': X.openNet(B.page); toPage('net'); break;
+            case 'buy-f-photo': X.pickPhoto(showPhoto); break;
+            case 'buy-f-photo-clear': X.clearPhoto(); H.render(); break;
+            case 'buy-f-photo-add': X.openNet(B.page); toPage('net'); break;
+            case 'buy-f-again': X.again(el.dataset.q || ''); H.render(); top(); break;
+            case 'buy-f-link': X.openNet(B.page); toPage('net'); pasteLink(); break;
+            case 'buy-f-paste': pasteLink(); break;
+            case 'buy-f-netlist': listFromNet(); break;
             case 'buy-f-del': X.removeNet(v); paint(); break;
             case 'buy-f-got': {
                 const item = X.bought(v); if (!item) { paint(); break; }
@@ -604,6 +766,16 @@ window.MiBuy = function MiBuy(H) {
                 B.page = 'docs'; paint(); top(); break;
             }
             case 'buy-open': F().open({ sec: 'buy' }); break; // desde la campana
+            case 'buy-todo-open': if (!onScreen()) F().goSec('buy'); if (SH) SH.close(); openTodo(id); break; // desde «Anotar»
+            case 'buy-todo-back': B.tk = null; F().goSec('add'); break;
+            case 'buy-todo-more': B.todo.all = !B.todo.all; H.render(); break;
+            case 'buy-todo-reopen': reopenTodo(id); break;
+            case 'buy-todo-add': addTodoDoc(v); break;
+            case 'buy-todo-view': viewDoc(v); break;
+            case 'buy-todo-no': todoAct({ kind: v, none: true }); break;
+            case 'buy-todo-undo': todoAct({ kind: v, none: false }); break;
+            case 'buy-todo-none': closeTodo(); break;
+            case 'buy-todo-place': { const t = B.tk; const place = t && t.places[Number(v)]; if (!place || !t.form) break; t.form.merchant = place.merchant; if (!t.form.item) t.form.item = place.item; paint(); break; }
             case 'buy-open-buy': if (!onScreen()) F().goSec('buy'); B.from = 'list'; openBuy(id, el.dataset.docs === '1'); break; // desde «Movimientos» o desde la lista
             case 'buy-retry': B.error = ''; load(true); paint(); break;
             case 'buy-more': B.allDone = !B.allDone; paint(); break;
@@ -638,21 +810,50 @@ window.MiBuy = function MiBuy(H) {
             case 'buy-doc-add': addSavedDoc(v); break;
             case 'buy-doc-view': viewDoc(v); break;
             case 'buy-doc-del-ask': S.modal = { type: 'buy-docdel', kind: v }; H.render(); break;
-            case 'buy-doc-del-do': S.modal = null; try { const out = await H.api('DELETE', `/fin/buy/buys/${B.buyId}/docs/${v}`); if (B.buy) B.buy.buy = out.buy; B.stale = true; F().touched(); } catch (e) { if (H.fail(e)) return; } H.render(); break;
+            case 'buy-doc-del-do': S.modal = null; try { const out = await H.api('DELETE', `/fin/buy/buys/${B.buyId}/docs/${v}`); if (B.buy) B.buy.buy = out.buy; B.stale = true; F().touched(); if (B.page === 'todo') await refreshTodo(); } catch (e) { if (H.fail(e)) return; } H.render(); break;
             case 'buy-noinv': if (B.buy) { try { const out = await H.api('PUT', `/fin/buy/buys/${B.buyId}`, { noInvoice: !B.buy.buy.noInvoice }); B.buy.buy = out.buy; B.stale = true; } catch (e) { if (H.fail(e)) return; } paint(); } break;
             default: break;
         }
     }
+    // la foto va cambiando (leyendo → código): el buscador y lo de abajo se ponen al día; sin código, se deja listo para escribir qué es
+    function showPhoto(write) {
+        if (!onScreen() || S.modal || !['home', 'cat'].includes(B.page)) return;
+        H.render();
+        const box = document.getElementById('mi-find-q'); if (box && box.value !== X.q()) box.value = X.q();
+        if (write && box) box.focus();
+    }
+    // se llama dentro del toque: el teléfono solo deja leer lo copiado así
+    function pasteLink() {
+        X.paste().then((r) => {
+            if (B.page !== 'net') return;
+            if (r !== 'ok') { H.toast(T(r === 'none' ? 'fd_paste_none' : 'fd_paste_no')); const i = document.getElementById('mi-find-url'); if (i && r === 'no') i.focus(); return; }
+            H.render();
+        });
+    }
+    async function listFromNet() {
+        const el = document.activeElement; if (el && el.blur) el.blur();
+        const body = X.listBody(); if (!body) { paint(); return; }
+        try {
+            const out = await H.api('POST', '/fin/buy/wants', body);
+            if (B.data) B.data.wants = B.data.wants.filter((w) => w.id !== out.want.id).concat(out.want);
+            X.listed(body); B.page = X.ret(); B.stale = true; H.toast(T('fd_listed')); H.render(); window.scrollTo(0, 0); load(true);
+        } catch (e) { if (H.fail(e, true)) return; X.netError(H.errText(e)); H.render(); }
+    }
     function submit(form) {
-        if (form.id === 'mi-buy-form') submitForm(); else if (form.id === 'mi-buy-review') submitBuy(); else if (SH && form.id === 'mi-buy-shop-recv') SH.save();
+        if (form.id === 'mi-buy-form') submitForm(); else if (form.id === 'mi-buy-review') submitBuy(); else if (form.id === 'mi-buy-todo-form') saveTodo(); else if (SH && form.id === 'mi-buy-shop-recv') SH.save();
         else if (form.id === 'mi-buy-find-go') { const el = document.activeElement; if (el && el.blur) el.blur(); } // «buscar» en el teclado: solo lo cierra
-        else if (form.id === 'mi-buy-find-net') { if (X.addNet()) { H.toast(T('fd_added')); B.page = X.ret(); paint(); window.scrollTo(0, 0); } else paint(); }
+        else if (form.id === 'mi-buy-find-net') { const el = document.activeElement; if (el && el.blur) el.blur(); if (X.addNet()) { H.toast(T('fd_added')); B.page = X.ret(); paint(); window.scrollTo(0, 0); } else paint(); } // sin soltar la caja no se vería lo que conteste
     }
     // al escribir solo se guarda el dato (sin repintar, así no se pierde el cursor)
     function input(event) {
         const el = event.target; const bf = el.dataset && el.dataset.bf; if (!bf) return false;
         if (SH && (bf === 'sq' || bf === 'spaid' || bf === 'saddr' || bf === 'sclear')) { SH.input(el); return true; }
         if (bf === 'fq' || bf.startsWith('fn_')) { X.input(el, B.page); return true; }
+        if (bf.startsWith('td_')) {
+            const t = B.tk; if (!t || !t.form) return true;
+            if (bf === 'td_last4') el.value = el.value.replace(/\D+/g, '').slice(0, 4);
+            t.form[bf.slice(3)] = el.value; return true;
+        }
         const cash = () => { el.value = el.value.replace(/[^\d.,$\s]/g, '').slice(0, 20); return el.value; };
         const f = B.form; const r = B.review;
         if (B.page === 'form' && f) {
@@ -670,6 +871,6 @@ window.MiBuy = function MiBuy(H) {
         return true;
     }
 
-    return { view, after, enter, stale, reset, click, submit, input, change: input, modal };
+    return { view, after, enter, stale, reset, click, submit, input, change: input, modal, todoCard, inTodo: () => B.page === 'todo' };
 };
 })();

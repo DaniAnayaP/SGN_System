@@ -82,7 +82,7 @@ window.MiSvcNav = function MiSvcNav(H) {
         if (svc === 'fin') {
             // Análisis · Anotar · Compras («Por comprar», 2026-12-26) · Movimientos (Daniel, 2026-12-25): lo que se llena una sola vez vive en Mi perfil, desde el botón de arriba
             const st = x.fin.navState();
-            const sec = (id, key, icon) => ({ act: 'fin-sec', data: { value: id }, label: T(key), icon, current: st.sec === id });
+            const sec = (id, key, icon) => ({ act: 'fin-sec', data: { value: id }, label: T(key), icon, current: (st.tab || st.sec) === id });
             if (!st.ready) return { name: T('svn_fin'), items: [{ ...sec('ana', 'svn_fin_ana', IC.summary), current: true }] };
             const items = [sec('ana', 'svn_fin_ana', IC.summary), sec('add', 'svn_fin_add', IC.plus), sec('buy', 'svn_fin_buy', IC.bag), sec('mov', 'svn_fin_mov', IC.list)];
             return { name: T('svn_fin'), items: x.buy ? items : items.filter((i) => i.data.value !== 'buy') };

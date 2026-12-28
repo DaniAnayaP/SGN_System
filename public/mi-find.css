@@ -114,3 +114,27 @@ button.fd-main { cursor: pointer; }
 .fd-netline a.mi-btn { display: inline-flex; align-items: center; text-decoration: none; }
 
 .fd-search button:focus-visible, .fd-cat:focus-visible, .fd-duo button:focus-visible, .fd-src button:focus-visible, .fd-main:focus-visible, .fd-web:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+
+/* buscar con foto, «Comprar otra vez» y el enlace del producto (2026-12-28) */
+.fd-search button.fd-cam { display: inline-flex; align-items: center; justify-content: center; gap: .3rem; width: auto; min-width: 2.6rem; padding: 0 .55rem; color: var(--fin-on); font: inherit; font-size: .8rem; font-weight: 800; }
+@media (max-width: 360px) { .fd-search { gap: .4rem; padding-left: .7rem; } .fd-search input { font-size: .95rem; } .fd-search button.fd-cam { padding: 0 .3rem; } }
+.fd-photo { display: flex; align-items: center; gap: .8rem; min-width: 0; }
+.fd-photo p { margin: 0; }
+.fd-photo img, .fd-ph-wait { flex: 0 0 auto; width: 4.6rem; height: 4.6rem; border-radius: 12px; object-fit: cover; }
+.fd-ph-wait { display: grid; place-items: center; background: var(--mi-soft); }
+.fd-ph-wait svg { width: 1.6rem; height: 1.6rem; color: var(--mi-muted); }
+.fd-ph-body { display: grid; gap: .4rem; min-width: 0; }
+.fd-ph-body small { color: var(--mi-muted); }
+.fd-ph-acts { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; }
+.fd-again { display: grid; gap: .3rem; min-width: 0; }
+.fd-saw.col { display: grid; grid-template-columns: minmax(0, 1fr); gap: .45rem; }
+.fd-saw-acts { display: flex; gap: .5rem; flex-wrap: wrap; }
+.fd-saw-acts .mi-btn, .fd-linkh { display: inline-flex; align-items: center; gap: .35rem; }
+.fd-linkb svg, .fd-linkh svg { width: 1.05rem; height: 1.05rem; flex: 0 0 auto; }
+.fd-linkh { justify-content: center; width: auto; margin: 0 auto; }
+.fd-urlrow { display: flex; align-items: center; gap: .5rem; min-width: 0; }
+.fd-urlrow input { flex: 1 1 auto; min-width: 0; }
+.fd-urlrow .mi-btn { flex: 0 0 auto; }
+.fd-got { justify-self: center; width: auto; }
+.fd-ph-acts .fc-link { width: auto; }
+.fd-netpic { flex: 0 0 auto; width: 2.6rem; height: 2.6rem; border-radius: 9px; object-fit: cover; }
