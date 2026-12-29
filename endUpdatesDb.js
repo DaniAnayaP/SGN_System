@@ -1998,6 +1998,11 @@ const SEEDS = [
         what: { es: 'En Umbral, dentro de cada servicio: la barra de arriba muestra el apartado (por ejemplo Categorías, Lista o Mis checadas), «Reporte» está junto a la campana y el nombre del servicio va chiquito debajo del menú.', en: 'In Umbral, inside each service: the top bar shows the part you are in (for example Categories, List or My punches), “Report” sits next to the bell and the service name is small below the menu.' },
         benefits: { es: ['Sabes de un vistazo en qué servicio y apartado estás.', 'Ves antes tu información: se quitó el renglón de «Reporte».'], en: ['You see at a glance which service and part you are in.', 'Your information shows sooner: the “Report” row was removed.'] },
     },
+    { key: 'umbral-proyeccion-en-anotar-2026-12-29', authorizedAt: '2026-12-29T23:02:00Z', liveAt: '2026-12-29T23:27:00Z', scopes: ['app2'],
+        title: { es: 'Tu proyección del mes, toda junta en Anotar', en: 'Your month plan, all together in Add' },
+        what: { es: 'En Umbral, Finanzas personales: en Anotar hay «Proyección» y «Ya pasó». La proyección va en orden: lo que te entra, cómo lo repartes, tus gastos y tu mes. El día que te cae un ingreso pregunta cuánto llegó, y en Análisis ves qué está pasando.', en: 'In Umbral, Personal finances: Add now has “Plan” and “Happened”. The plan goes in order: what comes in, how you split it, your expenses and your month. On income day it asks how much arrived, and Analysis shows what is happening.' },
+        benefits: { es: ['Haces tu plan en un solo lugar y en orden.', 'Traes de sugerencia las 7 partes con sus clasificaciones, y las cambias como quieras.', 'Nuevo: ingresos cada 2 meses.'], en: ['You make your plan in one place and in order.', 'It suggests the 7 parts with their classes, and you change them as you like.', 'New: income every 2 months.'] },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
