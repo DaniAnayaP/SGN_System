@@ -194,6 +194,7 @@ const TABLES = {
     umbral_service_settings: { action: KEEP, group: 'saasTeam' },
     umbral_service_access: { action: WIPE, group: 'captures' },
     umbral_invite_codes: { action: WIPE, group: 'captures' },     // «Invitar a un amigo»: el enlace de cada persona
+    umbral_invite_cards: { action: WIPE, group: 'captures' },     // la tarjeta-regalo de cada envío (mensaje, imagen y foto opcional)
     umbral_invites: { action: WIPE, group: 'captures' },          // quién llegó con el enlace de quién
     umbral_gifts: { action: WIPE, group: 'captures' },            // los meses gratis ganados y usados
     umbral_payment_account: { action: KEEP, group: 'saasTeam' },   // la cuenta de depósito que captura el equipo (como la configuración de cada servicio)

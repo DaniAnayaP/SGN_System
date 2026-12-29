@@ -68,6 +68,8 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
     // deja el marco con la carita triste; probado: `object-src 'none'` NO estorba, se queda como estaba). Nada más cambia en la política; las rutas de los archivos siguen con la suya (default-src 'none'; sandbox).
     const allowPdfFrames = (res) => { const csp = res.get('Content-Security-Policy'); if (typeof csp === 'string' && /(^|;)\s*frame-src\s/.test(csp)) res.set('Content-Security-Policy', csp.replace(/(^|;)(\s*)frame-src\s+([^;]*)/, '$1$2frame-src $3 blob:')); };
     app.get('/mi', pageLimiter, (req, res) => { allowPdfFrames(res); res.set({ ...SECURITY, 'Content-Type': 'text/html; charset=utf-8' }).send(pageHtml()); });
+    // La misma página para la liga de una invitación (/i/…, endUmbralInviteRoutes.js): con la vista previa del chat y los datos del regalo en la cabecera
+    const giftPage = (res, meta) => { allowPdfFrames(res); res.set({ ...SECURITY, 'Content-Type': 'text/html; charset=utf-8' }).send(pageHtml().replace('<meta name="robots"', () => `${meta}<meta name="robots"`)); };
     // La página con el NOMBRE y el ÍCONO de UNA persona ya puestos en la cabecera (Daniel, 2026-12-17: «me sigue descargando sin el nombre que le di»): el iPhone lee el manifiesto y el nombre cuando la página CARGA, y lo que la app cambiaba
     // después con JavaScript no le llegaba (proponía «Mi cartera» con el ícono propio). El token es el mismo de /mi/i/<token>/… y /mi/m/<token>.webmanifest (32 bytes al azar, solo lo trae la propia app de la persona); uno falso o viejo da la
     // página neutral de siempre, igual que /mi, sin distinguirse. Nada más cambia: la app arranca igual (entrar con celular y PIN) y su inicio sigue siendo /mi/.
@@ -237,7 +239,7 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
     let chkpRoutes = null; // Checador personal (Daniel, 2026-12-22): sus rutas se registran más abajo (el resumen de /me las pide con meSummary)
     let tipsRoutes = null; // Consejos: sus rutas se registran más abajo (el resumen de /me las pide con meSummary); su prueba y su contrato ya salen de endUmbral como los demás servicios
     const umbralRoutes = endUmbral ? require('./endUmbralServicesRoutes')(app, { rateLimit, endUmbral, endUmbralProspects, endProofReview, withPerson, secure, pageLimiter }) : null;
-    if (deps.endInvite && endUmbral) require('./endUmbralInviteRoutes')(app, { rateLimit, endInvite: deps.endInvite, endUmbral, withPerson, secure, pageLimiter, umbralSummary: (p) => umbralRoutes.meSummary(p) });
+    if (deps.endInvite && endUmbral) require('./endUmbralInviteRoutes')(app, { rateLimit, endInvite: deps.endInvite, endUmbral, withPerson, secure, pageLimiter, giftPage, umbralSummary: (p) => umbralRoutes.meSummary(p) });
     // «Próximamente» (Daniel, 2026-12-22): las fichas y la pantalla «Qué es» de los servicios que aún no abren y el «Avísame cuando esté»; sus rutas /api/public/mi/soon* viven en endSoonRoutes.js (los textos los escribe SGN en SaaS › UMBRAL › Servicios próximos)
     const soonRoutes = endSoon ? require('./endSoonRoutes')(app, { rateLimit, endSoon, withPerson, secure, pageLimiter }) : null;
     // Finanzas personales «Solo yo» (pieza 2): sus rutas /api/public/mi/fin/* viven en endFinanceRoutes.js y usan la misma sesión de persona

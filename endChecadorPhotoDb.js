@@ -29,7 +29,7 @@ const SOF = new Set([0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB,
 const isoOf = (ms) => new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z');
 
 // Recorre los segmentos del JPEG: comprueba que sea una imagen de tamaño razonable y QUITA los datos de la cámara (EXIF, ubicación, comentarios). null = no es una imagen que aceptemos.
-function cleanJpeg(buf) {
+function cleanJpeg(buf, lim = { min: MIN_SIDE, max: MAX_SIDE }) {
     const n = buf.length;
     if (n < 4 || buf[0] !== 0xFF || buf[1] !== 0xD8 || buf[n - 2] !== 0xFF || buf[n - 1] !== 0xD9) return null;
     const keep = [buf.subarray(0, 2)]; let i = 2; let sized = false;
@@ -44,7 +44,7 @@ function cleanJpeg(buf) {
         if (SOF.has(marker)) {
             if (len < 8) return null;
             const h = buf.readUInt16BE(i + 5); const w = buf.readUInt16BE(i + 7);
-            if (h < MIN_SIDE || w < MIN_SIDE || h > MAX_SIDE || w > MAX_SIDE) return null;
+            if (h < lim.min || w < lim.min || h > lim.max || w > lim.max) return null;
             sized = true;
         }
         if (!((marker >= 0xE1 && marker <= 0xEF) || marker === 0xFE)) keep.push(buf.subarray(i, i + 2 + len));

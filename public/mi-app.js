@@ -492,7 +492,7 @@ const priv = typeof window.MiPrivacy === 'function'
 // Invitar a un amigo y «Descubre Umbral» (Daniel, 2026-12-29): mi-amigo.js tampoco hace nada por su cuenta (sin él, «Invitar» no sale)
 const amg = typeof window.MiAmigo === 'function'
     ? window.MiAmigo({ S, T, esc, store, api, fail, errText, toast, render, addTexts: (code, texts) => Object.assign(D[code], texts), meScreen: (body) => meScreen(body), aSvg: (inner) => aSvg(inner), press: (act, data) => press(act, data),
-        openMe: (view) => openMe(view), copy: (text) => copyText(text), standalone: () => isStandalone(), locale: () => locale(), lang: () => lang, gotoTab: (tab) => gotoTab(tab), reloadMe: () => loadMe(true) })
+        openMe: (view) => openMe(view), copy: (text) => copyText(text), standalone: () => isStandalone(), locale: () => locale(), lang: () => lang, gotoTab: (tab) => gotoTab(tab), reloadMe: () => loadMe(true), tryDemo: () => (demo ? demo.click('demo-kind', { dataset: { kind: 'data' } }) : null) })
     : null;
 const sup = typeof window.MiSupport === 'function'
     ? window.MiSupport({ S, T, esc, api, fail, errText, toast, render, locale: () => locale(), addTexts: (code, texts) => Object.assign(D[code], texts) })
@@ -1416,6 +1416,7 @@ function render() {
         root.innerHTML = `<div class="mi-shell no-nav">${topBar()}${S.offline ? `<main class="mi-main"><p class="mi-empty">${esc(T('offline'))}</p><button type="button" class="mi-btn block" data-act="reload">${esc(T('retry'))}</button></main>` : `<div class="mi-loading"><div class="mi-spin" role="status" aria-label="${esc(T('loading'))}"></div></div>`}</div>`;
         return;
     }
+    if (!S.token && amg && amg.giftOn()) { if (!amg.giftShown(root)) root.innerHTML = `<div class="mi-shell no-nav mi-gf-shell">${amg.giftView()}</div>`; S.notice = ''; return; } // llegó con un regalo: la caja y el ejemplo, antes de la pantalla de entrar
     if (!S.token) { root.innerHTML = `<div class="mi-shell no-nav">${topBar()}${S.authMode === 'forgot' && vf && vf.forgotAvailable() ? vf.forgotView() : authView()}</div>${demo ? demo.dialog() : ''}${S.sessionAsk ? sessionAskView() : ''}`; S.notice = ''; if (S.sessionAsk) { const b = document.getElementById('mi-ses-here'); if (b) b.focus(); } if (S.authMode === 'forgot' && !(vf && vf.forgotAvailable())) S.authMode = 'login'; return; }
     if (S.me.mustChange) { root.innerHTML = `<div class="mi-shell no-nav">${topBar()}${pinChangeView()}</div>${modalView()}`; const el = (active && /^mi-/.test(active) && document.getElementById(active)) || document.getElementById('mi-newpin'); if (el && !S.modal) el.focus(); return; }
     if (legalPending().length) { root.innerHTML = `<div class="mi-shell no-nav">${topBar()}${legalGateView()}</div>`; return; } // «Acepto» (Pieza 2): con textos legales por aceptar, nada más hasta aceptar o cerrar sesión
@@ -1950,6 +1951,7 @@ root.addEventListener('submit', (event) => {
 root.addEventListener('input', (event) => {
     if (home && home.input(event)) return; // el monto de la hoja de Inicio
     if (ph && ph.input(event)) return;
+    if (amg && amg.input(event)) return; // el mensaje de la tarjeta-regalo
     if (upd && upd.input(event)) return; // el buscador de Actualizaciones
     if (av && av.input(event)) return; // barras y colores propios del constructor de avatar
     if (sp && sp.input(event)) return;

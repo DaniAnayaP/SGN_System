@@ -336,7 +336,7 @@ Object.assign(BY_ACT, { 'cal-detail': 'cal_detail', 'cal-detail-close': 'cal_det
 Object.assign(BY_ACT, { 'act-view': 'af_view', 'act-prev': 'af_prev', 'act-next': 'af_next', 'act-today': 'af_today', 'act-day': 'af_day', 'act-open-cal': 'af_opencal', 'act-cmp': 'af_cmp', 'act-cmp-year': 'af_cmpy', 'act-cmp-off': 'af_cmpoff', 'act-ym': 'af_ym', 'act-oy': 'af_oy', 'act-ty': 'af_ty', 'act-f-open': 'af_open', 'act-f-close': 'af_close', 'act-f-ty': 'af_fty', 'act-f-svc': 'af_fsvc', 'act-f-when': 'af_fwhen', 'act-f-st': 'af_fst', 'act-f-mo': 'af_fmo', 'act-f-clear': 'af_clear', 'act-f-apply': 'af_apply', 'act-f-saved': 'af_saved', 'act-f-saved-del': 'af_saved_del', 'act-f-save': 'af_save', 'act-f-save-do': 'af_save_do', 'act-f-save-cancel': 'af_save_cancel', 'cal-act-all': 'cal_actall' });
 // Próximamente (2026-12-22): la ficha del Inicio, la tarjeta de Servicios y los botones de la pantalla «Qué es» (mi-soon.js); sus explicaciones m_soon_* viven en ese archivo
 Object.assign(BY_ACT, { 'cal-importance': 'cal_importance', 'cal-qimp': 'cal_importance', 'nt-pick-imp': 'nt_pickimp' }); // «¿Qué tan importante es?» al crear un evento (Calendario) o una nota con fecha (Notas)
-['amg-send', 'amg-copy', 'amg-qr', 'amg-gift', 'amg-pick', 'amg-redeem', 'amg-start', 'amg-all', 'amg-try'].forEach((a) => { BY_ACT[a] = a.replace(/-/g, '_'); }); // Invitar a un amigo (textos m_amg_* en mi-amigo.js)
+['amg-send', 'amg-copy', 'amg-qr', 'amg-gift', 'amg-pick', 'amg-redeem', 'amg-start', 'amg-all', 'amg-try', 'amg-photo'].forEach((a) => { BY_ACT[a] = a.replace(/-/g, '_'); }); // Invitar a un amigo (textos m_amg_* en mi-amigo.js)
 BY_ACT['ap-tab'] = 'ap_tab'; // Apariencia: las cuatro fichas (2026-12-29)
 Object.assign(BY_ACT, { 'soon-open': 'soon_open', 'soon-notify': 'soon_notify', 'soon-unnotify': 'soon_unnotify', 'soon-close': 'soon_close', 'soon-retry': 'soon_retry' });
 // Mi perfil (Perfil único, 2026-12-20): los botones de mi-profile.js; sus explicaciones (m_pf_*) viven en ese archivo
@@ -551,7 +551,7 @@ Object.assign(BY_ACT, { 'pv-view': 'pv_view', 'pv-photo': 'pv_photo', 'pv-photo-
 Object.assign(BY_ACT, { 'pu-seg': 'pu_when', 'pu-win': 'pu_win', 'pu-win-add': 'pu_add', 'pu-win-tag': 'pu_tag', 'pu-day': 'pu_day', 'pu-win-save': 'pu_save', 'pu-win-del': 'pu_del', 'pu-close': 'pu_close', 'pu-own': 'pu_own', 'pu-own-seg': 'pu_own_seg', 'pu-over': 'pu_over', 'pu-ask-yes': 'pu_ask_yes', 'pu-ask-no': 'pu_ask_no', 'pu-view': 'pu_view', 'pu-type': 'pu_type', 'pu-type-mode': 'pu_type_mode', 'pu-mode': 'pu_mode', 'pu-test': 'pu_test', 'pu-retry': 'um_retry', 'pu-bell-retry': 'um_retry' }); // Cuenta › Notificaciones (mi-push.js)
 ['pu-win', 'pu-win-add', 'pu-view', 'pu-type', 'pu-close'].forEach((a) => NAV.add(a));
 NAV.add('ap-tab');
-['amg-retry', 'amg-chip', 'amg-close', 'amg-goal', 'amg-open'].forEach((a) => NAV.add(a));
+['amg-retry', 'amg-chip', 'amg-close', 'amg-goal', 'amg-open', 'amg-g-open', 'amg-g-keep', 'amg-g-look', 'amg-try-chip'].forEach((a) => NAV.add(a));
 NAV.add('home-ir'); // «Ir» solo lleva al servicio
 NAV.add('home-start'); // el renglón de «Con cuánto empiezo» solo lleva a ese campo
 NAV.add('home-offer-go'); // los puntitos de «Todavía no lo tienes» solo cambian de servicio
