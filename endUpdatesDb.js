@@ -1904,6 +1904,18 @@ const SEEDS = [
             en: ["You see your chart from the start.", "It no longer asks for a price you do not know yet.", "If you already know it, tap “I already know the price”."],
         },
     },
+    {
+        key: 'umbral-compras-categoria-sugerida-2026-12-28', authorizedAt: '2026-12-29T02:02:12Z', liveAt: '2026-12-29T02:05:00Z', scopes: ['app2'],
+        title: { es: "«Quiero comprar» sugiere mejor la categoría", en: "“I want to buy” suggests the category better" },
+        what: {
+            es: "En Umbral, Finanzas personales › Compras › «Quiero comprar»: al escribir cosas comunes, la categoría sale bien. Por ejemplo, pantalón en «Ropa y cuidado», llanta en «Transporte» y leche en «Mi súper». Si no es la que quieres, tocas «Cambiar». Cierra la app y vuelve a abrirla.",
+            en: "In Umbral, Personal finances › Purchases › “I want to buy”: when you type common things, the category comes out right. For example, trousers under “Clothes and care”, a tyre under “Transport” and milk under “Groceries”. If it is not the one you want, tap “Change”. Close the app and open it again.",
+        },
+        benefits: {
+            es: ["Menos cosas en «Otros gastos».", "El presupuesto se mide en la categoría correcta.", "No tienes que escogerla tú cada vez."],
+            en: ["Fewer things under “Other”.", "Your budget is measured in the right category.", "You do not have to pick it every time."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
