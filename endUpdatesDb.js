@@ -1993,6 +1993,11 @@ const SEEDS = [
         what: { es: 'En Umbral, Finanzas personales: la barra de arriba muestra Análisis, Anotar, Compras o Movimientos, con sus iconos a un lado. El nombre del servicio va chiquito debajo del menú.', en: 'In Umbral, Personal finances: the top bar shows Analysis, Add, To buy or Entries, with its icons next to it. The service name sits small below the menu.' },
         benefits: { es: ['Sabes de un vistazo en qué apartado estás.', 'Ves antes tu información: se quitó un renglón.'], en: ['You see at a glance which part you are in.', 'Your information shows sooner: one row was removed.'] },
     },
+    { key: 'umbral-apartado-arriba-servicios-2026-12-29', authorizedAt: '2026-12-29T16:54:00Z', liveAt: '2026-12-29T17:13:00Z', scopes: ['app2'],
+        title: { es: 'En todos los servicios, arriba dice en qué apartado estás', en: 'In every service, the top now says which part you are in' },
+        what: { es: 'En Umbral, dentro de cada servicio: la barra de arriba muestra el apartado (por ejemplo Categorías, Lista o Mis checadas), «Reporte» está junto a la campana y el nombre del servicio va chiquito debajo del menú.', en: 'In Umbral, inside each service: the top bar shows the part you are in (for example Categories, List or My punches), “Report” sits next to the bell and the service name is small below the menu.' },
+        benefits: { es: ['Sabes de un vistazo en qué servicio y apartado estás.', 'Ves antes tu información: se quitó el renglón de «Reporte».'], en: ['You see at a glance which service and part you are in.', 'Your information shows sooner: the “Report” row was removed.'] },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
