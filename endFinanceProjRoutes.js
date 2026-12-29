@@ -19,7 +19,7 @@ module.exports = function endFinanceProjRoutes(app, { fin, read, gate, mid, midW
         const now = today(req.query.today);
         const month = pj.isMonth(req.query.month) ? req.query.month : now.slice(0, 7);
         if (month > pj.monthShift(now.slice(0, 7), pj.AHEAD_MONTHS) || month < pj.monthShift(now.slice(0, 7), -24)) return bad(res, 'DATE');
-        res.json({ ...proj.monthView(personId(req), month, now), today: now, currency: req.fin.state.currency });
+        res.json({ ...fin.projView(personId(req), month, now), today: now, currency: req.fin.state.currency });
     });
     app.put(`${BASE}/proj/config`, ...midWrite(), (req, res) => {
         const parsed = pj.readConfig(req.body);

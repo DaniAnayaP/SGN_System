@@ -229,6 +229,11 @@ module.exports = function endFinanceProjDb(db, deps) {
         return db.prepare("SELECT COALESCE(SUM(CASE kind WHEN 'income' THEN amount_cents ELSE -amount_cents END), 0) AS c FROM ec_fin_movements WHERE person_id = ? AND space_id IS NULL AND book_id = 0 AND account IN ('cash', 'debit') AND (occurred_on < ? OR category = ?)")
             .get(pid(personId), `${month}-01`, ef.START_CATEGORY).c;
     }
+    // Los renglones de UN mes, sin arrastrar saldos desde hoy: es lo que usan las cuentas del «Resumen» (endFinanceDb.js)
+    function planMonth(personId, month, today) {
+        const items = listPlan(personId);
+        return { ...pj.buildMonth({ month, items, marks: marksOf(personId), extra: automatic(personId, month, today) }), items, config: getConfig(personId) };
+    }
     function monthView(personId, month, today) {
         const cfg = getConfig(personId);
         const items = listPlan(personId);
@@ -264,5 +269,5 @@ module.exports = function endFinanceProjDb(db, deps) {
         for (const table of ['ec_fin_tanda_events', 'ec_fin_tandas', 'ec_fin_proj_marks', 'ec_fin_proj_items', 'ec_fin_proj_cfg']) db.prepare(`DELETE FROM ${table} WHERE person_id = ?`).run(pid(personId));
     }
 
-    return { getConfig, saveConfig, setOpening, listPlan, getPlan, createPlan, updatePlan, deletePlan, setDay, markDone, undoDone, listTandas, getTanda, createTanda, deleteTanda, tandaEvent, monthView, movementMarks, dropMovement, count, deleteAll };
+    return { planMonth, getConfig, saveConfig, setOpening, listPlan, getPlan, createPlan, updatePlan, deletePlan, setDay, markDone, undoDone, listTandas, getTanda, createTanda, deleteTanda, tandaEvent, monthView, movementMarks, dropMovement, count, deleteAll };
 };
