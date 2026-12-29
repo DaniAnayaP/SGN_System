@@ -1983,6 +1983,11 @@ const SEEDS = [
         what: { es: 'En Umbral, «Invita y gana» arma una tarjeta que se ve en el chat: «Ana te regaló 30 días gratis». Quien la toca abre una caja de regalo, puede probar la app con un ejemplo antes de crear su cuenta, y lee tu mensaje. Puedes poner tu foto en la tarjeta.', en: 'In Umbral, “Invite & earn” builds a card that shows in the chat: “Ana gave you 30 days free”. Whoever taps it opens a gift box, can try the app with an example before creating an account, and reads your message. You can put your photo on the card.' },
         benefits: { es: ['Se ve como un regalo, no como un enlace largo.', 'Tu amigo prueba antes de registrarse.', 'Escribes tu propio mensaje y decides si va tu foto.'], en: ['It looks like a gift, not a long link.', 'Your friend tries it before signing up.', 'You write your own message and decide whether your photo goes in it.'] },
     },
+    { key: 'umbral-filtros-movimientos-2026-12-29', authorizedAt: '2026-12-29T16:29:00Z', liveAt: '2026-12-29T16:36:00Z', scopes: ['app2'],
+        title: { es: 'Filtros más chicos en Mis movimientos', en: 'Smaller filters in My entries' },
+        what: { es: 'En Umbral, Finanzas personales › Movimientos: el periodo (quincena, mes o año) y el tipo (todos, ingresos o gastos) ahora son pastillas de iconos; el elegido se rellena.', en: 'In Umbral, Personal finances › Entries: the period (half month, month or year) and the type (all, income or expenses) are now icon pills; the chosen one is filled.' },
+        benefits: { es: ['Ocupan menos y ves antes tus movimientos.', 'Se usan igual que los filtros de Inicio y del Checador.'], en: ['They take less room, so your entries show sooner.', 'They work like the filters in Home and the time clock.'] },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
