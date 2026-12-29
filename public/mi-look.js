@@ -28,7 +28,7 @@
             lookMore: 'Más colores', lookYours: 'Tu color {hex}', lookInkWhite: 'Letra de la barra: blanca (se escoge sola).', lookInkBlack: 'Letra de la barra: negra (se escoge sola).',
             lookTitle: 'Color de tu app', lookTheme: 'Colores del tema', lookStd: 'Colores estándar', lookRecent: 'Recientes', lookMoreBtn: 'Más colores…', lookReset: 'Restablecer', lookDone: 'Listo',
             lookDlgTitle: 'Más colores', lookTabStd: 'Estándar', lookTabCus: 'Personalizado', lookHue: 'Tono', lookNew: 'Nuevo', lookCur: 'Actual', lookOk: 'Aceptar', lookCancel: 'Cancelar',
-            lookDrop: 'Cuentagotas: tomar un color de la pantalla',
+            lookDrop: 'Cuentagotas: tomar un color de la pantalla', lookDropShort: 'Cuentagotas', lookMine: 'Sacarlo de mi foto',
             lookPhoto: 'Tomar el color de una foto', lookPhotoTitle: 'Color de una foto', lookPhotoHint: 'Toca la foto donde esté el color que quieres. También puedes arrastrar el dedo.',
             lookPhotoPrivacy: 'La foto se queda en tu teléfono: no se sube a ningún lado.', lookPhotoImg: 'Tu foto. Toca un punto para escoger su color; con las flechas del teclado también se mueve.',
             lookPhotoColors: 'Colores de la foto', lookPhotoAnother: 'Otra foto', lookPhotoUse: 'Usar este color', lookPhotoBad: 'No pudimos abrir esa foto. Prueba con otra imagen (JPG, PNG o WebP).',
@@ -38,7 +38,7 @@
             lookMore: 'More colors', lookYours: 'Your color {hex}', lookInkWhite: 'Bar text: white (chosen automatically).', lookInkBlack: 'Bar text: black (chosen automatically).',
             lookTitle: 'Your app color', lookTheme: 'Theme colors', lookStd: 'Standard colors', lookRecent: 'Recent', lookMoreBtn: 'More colors…', lookReset: 'Reset', lookDone: 'Done',
             lookDlgTitle: 'More colors', lookTabStd: 'Standard', lookTabCus: 'Custom', lookHue: 'Hue', lookNew: 'New', lookCur: 'Current', lookOk: 'OK', lookCancel: 'Cancel',
-            lookDrop: 'Eyedropper: pick a color from the screen',
+            lookDrop: 'Eyedropper: pick a color from the screen', lookDropShort: 'Eyedropper', lookMine: 'From my photo',
             lookPhoto: 'Pick a color from a photo', lookPhotoTitle: 'Color from a photo', lookPhotoHint: 'Tap the photo where the color you want is. You can also drag your finger.',
             lookPhotoPrivacy: 'The photo stays on your phone: it is not uploaded anywhere.', lookPhotoImg: 'Your photo. Tap a point to pick its color; the keyboard arrow keys move it too.',
             lookPhotoColors: 'Colors in the photo', lookPhotoAnother: 'Another photo', lookPhotoUse: 'Use this color', lookPhotoBad: 'We could not open that photo. Try another image (JPG, PNG or WebP).',
@@ -141,16 +141,25 @@
             const photo = `<button type="button" class="mi-color mi-color-drop mi-color-photo" data-act="look-photo" aria-label="${esc(T('lookPhoto'))}" title="${esc(T('lookPhoto'))}">${CAMERA}</button>`;
             return `<div class="mi-colors" role="group">${circles}${yours}${more}${drop}${photo}</div><span class="mi-muted">${esc(T(inkOn(hexOf(current)) === '#FFFFFF' ? 'lookInkWhite' : 'lookInkBlack'))}</span>`;
         }
-        function sizeField(p) {
+        // Apariencia (2026-12-29): los círculos en un renglón y, debajo, «Sacarlo de mi foto»; la vista previa ya enseña el color de la letra
+        function accentPanel(current) {
+            const ids = Object.keys(ACCENTS); const custom = !ids.includes(current);
+            const circles = ids.map((id) => `<button type="button" class="mi-color" data-act="pick-accent" data-value="${id}" style="background:${ACCENTS[id]}" aria-pressed="${current === id}" aria-label="${esc(T(`accent_${id}`))}"></button>`).join('');
+            const yours = custom ? `<button type="button" class="mi-color" data-act="look-open" style="background:${esc(hexOf(current))}" aria-pressed="true" aria-label="${esc(T('lookYours', { hex: hexOf(current) }))}"></button>` : '';
+            const more = `<button type="button" class="mi-color mi-color-more" data-act="look-open" aria-label="${esc(T('lookMore'))}"><span aria-hidden="true">+</span></button>`;
+            const drop = canDrop() ? `<button type="button" class="mi-ap-pill" data-act="look-drop" aria-label="${esc(T('lookDrop'))}">${DROPPER}<span>${esc(T('lookDropShort'))}</span></button>` : '';
+            return `<div class="mi-ap-cols" role="group">${circles}${yours}${more}</div><div class="mi-ap-pills"><button type="button" class="mi-ap-pill" data-act="look-photo">${CAMERA}<span>${esc(T('lookMine'))}</span></button>${drop}</div>`;
+        }
+        function sizeField(p, compact) {
             const pct = SIZES.includes(p.size) ? p.size : 100; const i = SIZES.indexOf(pct);
             const name = pct === 100 ? T('sizeNormal') : (pct < 100 ? T('sizeSmall') : T('sizeLarge'));
             const steps = SIZES.map((s) => `<i class="${s === pct ? 'cur' : (s < pct ? 'on' : '')}"></i>`).join('');
-            return `<div class="mi-field"><span class="mi-label">${esc(T('textSize'))}</span>
+            return `<div class="mi-field">${compact ? '' : `<span class="mi-label">${esc(T('textSize'))}</span>`}
                 <div class="mi-size-row"><button type="button" class="mi-size-btn" data-act="look-size" data-delta="-1" aria-label="${esc(T('sizeMinus'))}" ${i <= 0 ? 'disabled' : ''}>A−</button>
                 <div class="mi-size-mid" aria-live="polite"><strong>${pct} %</strong><span>${esc(name)}</span></div>
                 <button type="button" class="mi-size-btn" data-act="look-size" data-delta="1" aria-label="${esc(T('sizePlus'))}" ${i >= SIZES.length - 1 ? 'disabled' : ''}>A+</button></div>
                 <div class="mi-size-steps" aria-hidden="true">${steps}</div>
-                <p class="mi-size-sample">${esc(T('sizeSample'))}</p>
+                ${compact ? '' : `<p class="mi-size-sample">${esc(T('sizeSample'))}</p>`}
                 <button type="button" class="mi-linkbtn" data-act="look-size-reset" ${pct === 100 ? 'disabled' : ''}>${esc(T('sizeReset'))}</button></div>`;
         }
 
@@ -367,6 +376,6 @@
                 default: break;
             }
         }
-        return { accentRow, sizeField, modal, click, syncCustom };
+        return { accentRow, accentPanel, sizeField, modal, click, syncCustom };
     };
 })();

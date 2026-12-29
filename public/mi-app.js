@@ -66,7 +66,7 @@ const D = {
         phBtn: 'Guardadas', phSavedTitle: 'Mis fotos guardadas', phSavedHint: 'Lo que usaste antes se guarda aquí. Toca una para volver a usarla.', phCount: '{n} de {max}', phKindPhoto: 'Foto', phKindAvatar: 'Avatar', phInUse: 'en uso', phFree: 'libre', phPrivacy: 'Solo las ves tú. Ningún negocio las ve.', phFull: 'Ya tienes {max} guardadas. Al guardar una nueva se borra la más vieja que no estés usando.', phNone: 'Todavía no hay fotos guardadas. Cuando elijas una foto o crees un avatar, quedará aquí.', phErr: 'No se pudieron cargar tus fotos guardadas.', phSavedOn: 'Guardada el {date}', phUse: 'Usar esta foto', phDelete: 'Borrar de mis guardadas', phInUseNote: 'Es la que usas ahora. Para borrarla, primero quita tu foto o elige otra.', phDelAsk: '¿Borrar esta foto guardada?', phDelWarn: 'Desaparece de verdad y no se puede deshacer.', phDelYes: 'Sí, borrar', phClose: 'Cerrar', phUsed: 'Foto cambiada.', phDeleted: 'Foto borrada de tus guardadas.', e_IN_USE: 'Es la foto que usas ahora: primero quítala o elige otra.',
         realName: 'Tu nombre real', realNameHint: 'Los negocios ven este nombre.', nickname: 'Tu apodo', nicknameHint: 'Solo tú lo ves: así te saluda la app. Hasta 30 letras.', greeting: 'Cómo te saludamos', greetOptF: 'Bienvenida', greetOptM: 'Bienvenido', greetOptN: 'Hola', greetOptT: 'Según la hora',
         appName: 'Nombre de tu app', appNameHint: 'Hasta 16 letras. Es el nombre que ves dentro de la app y debajo de su ícono en tu pantalla de inicio (si ya la tenías instalada, bórrala y vuelve a agregarla para que lo tome).', accent: 'Color', theme: 'Apariencia', themeAuto: 'Automática', themeLight: 'Clara', themeDark: 'Oscura',
-        textSize: 'Tamaño del texto', sizeNormal: 'Normal', sizeLarge: 'Grande', showNext: 'Mostrar «Lo que sigue» en Inicio', orderTitle: 'Orden de tus servicios en Inicio', moveUp: 'Subir', moveDown: 'Bajar', visibleHome: 'Verlo en Inicio',
+        textSize: 'Tamaño del texto', sizeNormal: 'Normal', sizeLarge: 'Grande', showNext: 'Mostrar «Lo que sigue» en Inicio', orderTitle: 'Orden de tus servicios en Inicio', moveUp: 'Subir', moveDown: 'Bajar', visibleHome: 'Verlo en Inicio', apColor: 'Color', apTheme: 'Tema', apSize: 'Letra', apHome: 'Inicio', apHello: 'Hola, {name}', apSample: 'Pagar la luz', apExample: 'Ejemplo', apButton: 'Registrar', apAutoNote: 'Cambia sola, como tu celular.',
         accent_teal: 'Verde azulado', accent_blue: 'Azul', accent_violet: 'Violeta', accent_rose: 'Rosa', accent_amber: 'Ámbar', accent_green: 'Verde', liveHint: 'Los cambios se ven al instante y se guardan en tu cuenta.',
         wizTitle1: 'Ponle cara a tu app', wizSub1: 'Agrega tu foto (es opcional).', wizTitle2: 'Cuéntanos de ti', wizSub2: 'Así te vas a ver y así te saludamos.', wizTitle3: 'Hazla tuya', wizSub3: 'Elige el nombre y el color de tu app.', wizOrderLater: 'Cuando agregues servicios podrás ordenarlos desde «Personalizar mi app».', wizFinish: 'Terminar',
         giro_barber: 'Barbería', directoryNote: 'Estos negocios aceptaron aparecer aquí.',
@@ -119,7 +119,7 @@ const D = {
         phBtn: 'Saved', phSavedTitle: 'My saved photos', phSavedHint: 'What you used before is kept here. Tap one to use it again.', phCount: '{n} of {max}', phKindPhoto: 'Photo', phKindAvatar: 'Avatar', phInUse: 'in use', phFree: 'free', phPrivacy: 'Only you can see them. No business sees them.', phFull: 'You already have {max} saved. Saving a new one deletes the oldest one you are not using.', phNone: 'No saved photos yet. When you choose a photo or create an avatar, it will be kept here.', phErr: 'Your saved photos could not be loaded.', phSavedOn: 'Saved on {date}', phUse: 'Use this photo', phDelete: 'Delete from my saved', phInUseNote: 'This is the one you use now. To delete it, first remove your photo or choose another.', phDelAsk: 'Delete this saved photo?', phDelWarn: 'It disappears for good and cannot be undone.', phDelYes: 'Yes, delete', phClose: 'Close', phUsed: 'Photo changed.', phDeleted: 'Photo deleted from your saved ones.', e_IN_USE: 'This is the photo you use now: remove it or choose another first.',
         realName: 'Your real name', realNameHint: 'Businesses see this name.', nickname: 'Your nickname', nicknameHint: 'Only you see it: it is how the app greets you. Up to 30 letters.', greeting: 'How we greet you', greetOptF: 'Welcome (she)', greetOptM: 'Welcome (he)', greetOptN: 'Hi', greetOptT: 'By time of day',
         appName: 'Your app name', appNameHint: 'Up to 16 letters. It is the name you see inside the app and under its icon on your home screen (if you already had it installed, delete it and add it again so it takes the new name).', accent: 'Color', theme: 'Appearance', themeAuto: 'Automatic', themeLight: 'Light', themeDark: 'Dark',
-        textSize: 'Text size', sizeNormal: 'Normal', sizeLarge: 'Large', showNext: 'Show “Coming up” on Home', orderTitle: 'Order of your services on Home', moveUp: 'Move up', moveDown: 'Move down', visibleHome: 'Show on Home',
+        textSize: 'Text size', sizeNormal: 'Normal', sizeLarge: 'Large', showNext: 'Show “Coming up” on Home', orderTitle: 'Order of your services on Home', moveUp: 'Move up', moveDown: 'Move down', visibleHome: 'Show on Home', apColor: 'Color', apTheme: 'Theme', apSize: 'Text', apHome: 'Home', apHello: 'Hi, {name}', apSample: 'Pay the electric bill', apExample: 'Example', apButton: 'Add', apAutoNote: 'It changes on its own, like your phone.',
         accent_teal: 'Teal', accent_blue: 'Blue', accent_violet: 'Violet', accent_rose: 'Rose', accent_amber: 'Amber', accent_green: 'Green', liveHint: 'Changes show up right away and are saved to your account.',
         wizTitle1: 'Give your app a face', wizSub1: 'Add your photo (optional).', wizTitle2: 'Tell us about you', wizSub2: 'This is how you will look and how we greet you.', wizTitle3: 'Make it yours', wizSub3: 'Choose your app name and color.', wizOrderLater: 'When you add services you can sort them from “Customize my app”.', wizFinish: 'Finish',
         giro_barber: 'Barbershop', directoryNote: 'These businesses agreed to appear here.',
@@ -1144,17 +1144,34 @@ function profileView() {
             <div class="mi-field"><label for="mi-f-nick">${esc(T('nickname'))}</label><input id="mi-f-nick" type="text" data-field="nickname" maxlength="${lim.nickname}" autocomplete="off" value="${esc(p.nickname)}"><span class="mi-muted">${esc(T('nicknameHint'))}</span></div>
             <div class="mi-field"><span class="mi-label">${esc(T('greeting'))}</span>${seg('pick-greeting', p.greeting, [['f', T('greetOptF')], ['m', T('greetOptM')], ['n', T('greetOptN')], ['t', T('greetOptT')]])}</div></section>`, pf ? 'pf-back' : '');
 }
-// Apariencia: nombre de la app, color, tema, tamaño del texto, «Lo que sigue», orden de los servicios e ícono. Todo se ve al instante y se guarda en la cuenta.
+// Apariencia (Daniel, 2026-12-29: «fácil, práctico, intuitivo y un flujo eficiente»): arriba se ve cómo queda; abajo se escoge una cosa a la vez (Color · Tema · Letra · Inicio). Todo se ve al instante y se guarda en la cuenta.
+const AP_TABS = [['color', 'apColor', '<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11Z"/>'], ['theme', 'apTheme', '<path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500Z"/>'], ['size', 'apSize', '<path d="M5 7V5h14v2M12 5v14M9 19h6"/>'], ['home', 'apHome', '<path d="M4 11 12 4l8 7v9H4z"/>']];
+function apPreview(p) {
+    const name = String((p.nickname || p.name) || '').trim().split(/\s+/)[0] || '';
+    const links = visibleLinks().slice(0, 5);
+    return `<div class="mi-ap-mini" aria-hidden="true"><div class="mi-ap-mh">${avatar(false)}<b>${esc(T('apHello', { name }))}</b></div>
+        <div class="mi-ap-mb">${p.showNext ? `<div class="mi-ap-mc"><span><b>${esc(T('apSample'))}</b><small>${esc(T('apExample'))}</small></span><em>$480.00</em></div>` : ''}${links.length ? `<div class="mi-ap-ml">${links.map(svcLogo).join('')}</div>` : ''}<span class="mi-ap-mbtn">${esc(T('apButton'))}</span></div>
+        <div class="mi-ap-mf">${ICONS.home}${ICONS.services}${ICONS.me}</div></div>`;
+}
+function apPanel(p, tab) {
+    if (tab === 'theme') {
+        return `<div class="mi-ap-themes" role="group">${[['auto', 'themeAuto'], ['light', 'themeLight'], ['dark', 'themeDark']].map(([v, k]) => `<button type="button" class="mi-ap-theme" data-act="pick-theme" data-value="${v}" aria-pressed="${p.theme === v}"><i class="${v}" aria-hidden="true"><u></u><u></u></i><span>${esc(T(k))}</span></button>`).join('')}</div>${p.theme === 'auto' ? `<p class="mi-muted mi-ap-note">${esc(T('apAutoNote'))}</p>` : ''}`;
+    }
+    if (tab === 'size') return look ? look.sizeField(p, true) : seg('pick-size', p.size >= 120 ? 'large' : 'normal', [['normal', T('sizeNormal')], ['large', T('sizeLarge')]]);
+    if (tab === 'home') {
+        const links = orderedLinks();
+        return `<label class="mi-switch"><strong>${esc(T('showNext'))}</strong><input type="checkbox" data-field="showNext" ${p.showNext ? 'checked' : ''}></label>
+            ${links.length ? `<h3>${esc(T('orderTitle'))}</h3><div class="mi-list">${links.map((l, i) => `<div class="mi-svc">${svcLogo(l)}<div class="mi-svc-body"><strong>${esc(l.name)}</strong></div><div class="mi-svc-actions"><button type="button" class="mi-icon-btn" data-act="move-up" data-id="${l.id}" aria-label="${esc(T('moveUp'))}" ${i === 0 ? 'disabled' : ''}>↑</button><button type="button" class="mi-icon-btn" data-act="move-down" data-id="${l.id}" aria-label="${esc(T('moveDown'))}" ${i === links.length - 1 ? 'disabled' : ''}>↓</button><input type="checkbox" data-link-visible="${l.id}" aria-label="${esc(T('visibleHome'))}" ${p.hidden.includes(l.id) ? '' : 'checked'}></div></div>`).join('')}</div>` : ''}`;
+    }
+    return look ? look.accentPanel(p.accent) : accentRow(p.accent);
+}
 function lookView() {
-    const p = person(); const links = orderedLinks();
-    return meScreen(`<p class="mi-muted" style="margin:0">${esc(T('liveHint'))}</p>
-        <section class="mi-card">
-            <div class="mi-field"><span class="mi-label">${esc(T('accent'))}</span>${accentRow(p.accent)}</div>
-            <div class="mi-field"><span class="mi-label">${esc(T('theme'))}</span>${seg('pick-theme', p.theme, [['auto', T('themeAuto')], ['light', T('themeLight')], ['dark', T('themeDark')]])}</div>
-            ${look ? look.sizeField(p) : `<div class="mi-field"><span class="mi-label">${esc(T('textSize'))}</span>${seg('pick-size', p.size >= 120 ? 'large' : 'normal', [['normal', T('sizeNormal')], ['large', T('sizeLarge')]])}</div>`}</section>
-        <section class="mi-card"><label class="mi-switch"><strong>${esc(T('showNext'))}</strong><input type="checkbox" data-field="showNext" ${p.showNext ? 'checked' : ''}></label>
-            ${links.length ? `<h3>${esc(T('orderTitle'))}</h3><div class="mi-list">${links.map((l, i) => `<div class="mi-svc">${svcLogo(l)}<div class="mi-svc-body"><strong>${esc(l.name)}</strong></div><div class="mi-svc-actions"><button type="button" class="mi-icon-btn" data-act="move-up" data-id="${l.id}" aria-label="${esc(T('moveUp'))}" ${i === 0 ? 'disabled' : ''}>↑</button><button type="button" class="mi-icon-btn" data-act="move-down" data-id="${l.id}" aria-label="${esc(T('moveDown'))}" ${i === links.length - 1 ? 'disabled' : ''}>↓</button><input type="checkbox" data-link-visible="${l.id}" aria-label="${esc(T('visibleHome'))}" ${p.hidden.includes(l.id) ? '' : 'checked'}></div></div>`).join('')}</div>` : ''}</section>
-        <div class="mi-wl">${openRow('me-app', 'phone', T('lookFindT'), T('lookFindS'))}</div>`);
+    const p = person();
+    const tab = AP_TABS.some(([id]) => id === S.lookTab) ? S.lookTab : 'color';
+    return meScreen(`${apPreview(p)}
+        <div class="mi-ap-tabs" role="group">${AP_TABS.map(([id, key, d]) => `<button type="button" data-act="ap-tab" data-tab="${id}" aria-pressed="${tab === id}">${aSvg(d)}<span>${esc(T(key))}</span></button>`).join('')}</div>
+        <section class="mi-card">${apPanel(p, tab)}</section>
+        ${tab === 'home' ? `<div class="mi-wl">${openRow('me-app', 'phone', T('lookFindT'), T('lookFindS'))}</div>` : ''}`);
 }
 // Mi app en el celular (Daniel, 2026-12-20: «separar de Apariencia la app de descarga, se confunde con el diseño de la app»): lo de la app instalada en el celular —su nombre, su ícono con la banda «by Geipsa» y cómo instalarla—; Apariencia se queda con el diseño de adentro.
 function appView() {
@@ -1878,6 +1895,7 @@ root.addEventListener('click', async (event) => {
         case 'add-toggle': S.addOpen = !S.addOpen; render(); if (S.addOpen) { const f = document.getElementById('mi-add-code'); if (f) f.focus({ preventScroll: true }); } break;
         case 'owned-preview': await viewAsClient(el.dataset.id); break;
         case 'hide-toggle': toggleHidden(el.dataset.id, !person().hidden.includes(Number(el.dataset.id))); break;
+        case 'ap-tab': S.lookTab = el.dataset.tab; render(); break;
         case 'move-up': moveLink(el.dataset.id, -1); break;
         case 'move-down': moveLink(el.dataset.id, 1); break;
         case 'remove-ask': { const l = S.me.links.find((x) => String(x.id) === el.dataset.id); S.modal = { type: 'remove', id: el.dataset.id, name: l ? l.name : '' }; render(); break; }
