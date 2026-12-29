@@ -95,7 +95,7 @@ module.exports = function createPendingAlerts({ invite, access, calendarRoutes, 
         });
 
         // «Completa tu perfil»: un servicio contratado o en prueba al que le falta lo que se llena una sola vez (Facturas ya avisa su RFC arriba y el Checador su jornada)
-        safe('perfil de finanzas', () => { if (paid('finance') && finance && finance.listBudgets && !finance.listBudgets(person.id).length) add('pending', 'setup-budget', 'self', '', {}); });
+        safe('perfil de finanzas', () => { if (paid('finance') && finance && finance.listBudgets && !finance.listBudgets(person.id).length && !(finance.proj && finance.proj.listPlan(person.id).some((i) => i.dir === 'in'))) add('pending', 'setup-budget', 'self', '', {}); });
         safe('con cuánto empiezo', () => { if (paid('finance') && finance && finance.hasStart && !finance.hasStart(person.id)) add('pending', 'setup-start', 'self', '', {}); });
         safe('perfil de inversionista', () => { if (paid('invest') && opp && !opp.getProfile(person.id)) add('pending', 'setup-invest', 'self', '', {}); });
 

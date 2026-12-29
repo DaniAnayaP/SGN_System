@@ -470,8 +470,8 @@ const PLAN_HEADERS = {
     en: ['What it is', 'Name', 'In or out', 'Amount', 'How often', 'From', 'Until', 'Who pays', 'My share (%)', 'Turns', 'My turn'],
 };
 const PLAN_WORDS = {
-    es: { item: 'Partida', tanda: 'Tanda', in: 'Entra', out: 'Sale', me: 'Yo', other: 'La otra persona', both: 'Entre los dos', month: 'Cada mes', fortnight: 'Quincena', week: 'Semana', biweek: 'Cada dos semanas', days: 'Días del mes', bymonth: 'Según el mes', nth: 'Un día de la semana del mes', year: 'Cada año', once: 'Una sola vez' },
-    en: { item: 'Item', tanda: 'Savings circle', in: 'In', out: 'Out', me: 'Me', other: 'The other person', both: 'Both of us', month: 'Every month', fortnight: 'Twice a month', week: 'Every week', biweek: 'Every two weeks', days: 'Days of the month', bymonth: 'Depends on the month', nth: 'A weekday of the month', year: 'Every year', once: 'Just once' },
+    es: { item: 'Partida', tanda: 'Tanda', in: 'Entra', out: 'Sale', me: 'Yo', other: 'La otra persona', both: 'Entre los dos', month: 'Cada mes', fortnight: 'Quincena', week: 'Semana', biweek: 'Cada dos semanas', days: 'Días del mes', bymonth: 'Según el mes', nth: 'Un día de la semana del mes', year: 'Cada año', once: 'Una sola vez', bimonth: 'Cada 2 meses' },
+    en: { item: 'Item', tanda: 'Savings circle', in: 'In', out: 'Out', me: 'Me', other: 'The other person', both: 'Both of us', month: 'Every month', fortnight: 'Twice a month', week: 'Every week', biweek: 'Every two weeks', days: 'Days of the month', bymonth: 'Depends on the month', nth: 'A weekday of the month', year: 'Every year', once: 'Just once', bimonth: 'Every 2 months' },
 };
 function buildPlanCsv(items, tandas, lang) {
     const L = lang === 'en' ? 'en' : 'es';

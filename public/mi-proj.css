@@ -1,4 +1,4 @@
-/* Finanzas personales (App 2, Umbral): la fila de «Anotar», tandas, proyección del mes y «Mi reparto y clasificaciones» · mi-proj.js (2026-12-28) */
+/* Finanzas personales (App 2, Umbral): la fila de «Anotar», tandas y la proyección (plan del mes, reparto y clasificaciones) · mi-proj.js (2026-12-28) */
 
 /* «Anotar»: una sola fila que se desliza (ya no se reparten el ancho) */
 .fin-seg.fpj-seg { grid-auto-columns: max-content; justify-content: start; min-width: 0; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; position: relative; }
@@ -17,7 +17,6 @@
 .fpj-acts { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
 .fpj-acts .fc-link { width: auto; margin-inline-start: auto; }
 .fpj-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; align-items: end; }
-.fpj-noic .mi-wr + .mi-wr::before { left: .95rem; }
 
 /* un día distinto cada mes: 12 casillas */
 .fpj-months { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .45rem; }
@@ -32,11 +31,6 @@
 .fpj-person p { margin: 0; display: grid; }
 .fpj-person p span { color: var(--mi-muted); font-size: .78rem; font-weight: 700; }
 .fpj-person p strong { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-
-/* por reparto */
-.fpj-dist { display: grid; gap: .3rem; }
-.fpj-dist p { margin: 0; display: flex; justify-content: space-between; flex-wrap: wrap; gap: .2rem .6rem; font-size: .88rem; }
-.fpj-dist strong { font-variant-numeric: tabular-nums; }
 
 /* la lista del mes, con saldo corrido */
 .fpj-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: .4rem; }
@@ -55,13 +49,55 @@
 .fpj-row > .fin-panel { border-radius: 0; }
 .fpj-open { display: grid; grid-template-columns: minmax(0, 1fr); gap: .55rem; border-top: 1px solid var(--mi-line); }
 
-/* mi reparto y clasificaciones */
-.fpj-distrow { display: flex; align-items: center; gap: .6rem; }
-.fpj-distrow > input { flex: 1 1 auto; min-width: 0; min-height: 2.6rem; padding: .3rem .5rem; border: 1px solid transparent; border-bottom-color: var(--mi-line); border-radius: 8px; background: transparent; color: var(--mi-text); font-size: 1.05rem; font-weight: 800; }
-.fpj-distrow > input::placeholder { color: var(--mi-text); opacity: 1; }
-.fpj-distrow label { display: flex; align-items: center; gap: .25rem; flex: 0 0 auto; font-weight: 800; }
-.fpj-distrow label input { width: 4rem; min-height: 2.6rem; padding: .3rem; border: 1px solid var(--mi-line); border-radius: 10px; background: var(--mi-bg); color: var(--mi-text); font-size: 1.05rem; font-weight: 800; text-align: end; }
+/* clasificaciones */
 .fpj-chips { display: flex; flex-wrap: wrap; gap: .35rem; }
 .fpj-chips button { min-height: 2.3rem; padding: .2rem .75rem; border: 1px solid var(--mi-line); border-radius: 999px; background: var(--mi-card); color: var(--mi-text); font: inherit; font-size: .84rem; font-weight: 700; cursor: pointer; }
 .fpj-chips button[aria-pressed="true"] { border-color: var(--fin-on); color: var(--fin-on); box-shadow: inset 0 0 0 1px var(--fin-on); }
 .fpj-chips button.add { min-width: 2.3rem; border-style: dashed; color: var(--fc-in-ink); }
+
+/* ---- Anotar › Proyección (2026-12-29): interruptor, pasos, renglones, reparto y «qué está pasando» ---- */
+.fin-seg.fpj-mode button { min-height: 2.4rem; }
+.fpj-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .3rem; }
+.fpj-steps button { position: relative; min-width: 0; min-height: 2.6rem; padding: .5rem .1rem .2rem; border: 0; border-top: 4px solid var(--mi-line); background: transparent; color: var(--mi-muted); font: inherit; font-size: .8rem; font-weight: 800; white-space: nowrap; cursor: pointer; }
+.fpj-steps button.done { border-top-color: color-mix(in srgb, var(--mi-primary) 45%, var(--mi-line)); }
+.fpj-steps button[aria-pressed="true"] { border-top-color: var(--mi-primary); color: var(--mi-text); }
+.fpj-steps button:focus-visible, .fpj-li:focus-visible, .fpj-pname:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: -2px; }
+.fpj-hero { display: grid; justify-items: center; gap: .1rem; text-align: center; }
+.fpj-hero small { color: var(--mi-muted); font-weight: 700; font-size: .82rem; }
+.fpj-hero b { font-size: 2.3rem; font-weight: 800; line-height: 1.12; letter-spacing: -.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.fpj-box { display: grid; grid-template-columns: minmax(0, 1fr); background: var(--mi-card); border: 1px solid var(--mi-line); border-radius: var(--mi-radius); box-shadow: var(--mi-shadow); overflow: hidden; }
+.fpj-box > * + * { border-top: 1px solid var(--mi-line); }
+.fpj-li { display: flex; align-items: center; justify-content: space-between; gap: .7rem; width: 100%; min-height: 3.3rem; padding: .55rem .85rem; border: 0; background: transparent; color: var(--mi-text); font: inherit; text-align: start; }
+button.fpj-li { cursor: pointer; }
+.fpj-li.off { opacity: .6; }
+/* una parte del reparto */
+.fpj-part { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: .5rem; row-gap: .25rem; padding: .55rem .85rem .65rem; min-width: 0; }
+.fpj-part > .fin-bar, .fpj-part > .fpj-edit { grid-column: 1 / -1; }
+.fpj-part > .fin-bar { height: .4rem; }
+.fpj-pname { display: grid; gap: .05rem; min-width: 0; min-height: 2.4rem; padding: 0; border: 0; background: transparent; color: var(--mi-text); font: inherit; text-align: start; cursor: pointer; }
+.fpj-pname b { font-weight: 800; overflow-wrap: anywhere; }
+.fpj-pname small { color: var(--mi-muted); font-size: .76rem; }
+.fpj-pname.wide, .fpj-pname.two { grid-column: 1 / -1; }
+.fpj-pname.wide { display: flex; justify-content: space-between; align-items: center; }
+.fpj-pname.two { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .1rem .6rem; }
+.fpj-pname.two span { color: var(--mi-muted); font-size: .84rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.fpj-pct { display: flex; align-items: center; gap: .15rem; font-weight: 800; }
+.fpj-pct input { width: 3.2rem; min-height: 2.4rem; padding: .2rem .3rem; border: 1px solid var(--mi-line); border-radius: 10px; background: var(--mi-bg); color: var(--mi-text); font-size: 1rem; font-weight: 800; text-align: end; }
+.fpj-part > strong { min-width: 4.4rem; text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fpj-edit { display: grid; grid-template-columns: minmax(0, 1fr); gap: .55rem; margin-top: .25rem; min-width: 0; }
+.fpj-edit > .fpj-li { padding-inline: 0; border-top: 1px solid var(--mi-line); }
+.fpj-total { margin: 0; text-align: center; font-size: .86rem; font-weight: 800; }
+.fpj-total.ok { color: var(--fc-in-ink); }
+.fpj-total.bad { color: var(--mi-bad); }
+/* «¿Cuánto llegó?» */
+.fpj-ask { display: grid; gap: .5rem; padding: .65rem .8rem .8rem; border-top: 1px solid var(--mi-line); background: color-mix(in srgb, var(--mi-primary) 7%, var(--mi-card)); }
+.fpj-ask .fin-lbl { margin: 0; }
+/* qué está pasando */
+.fpj-say { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .7rem; align-items: start; padding: .65rem .85rem; }
+.fpj-say i { display: grid; place-items: center; width: 1.7rem; height: 1.7rem; border-radius: 999px; background: color-mix(in srgb, var(--mi-primary) 14%, var(--mi-card)); color: var(--mi-text); font-style: normal; font-weight: 800; font-size: .84rem; }
+.fpj-say i.w { background: color-mix(in srgb, var(--mi-warn) 20%, var(--mi-card)); color: var(--mi-warn); }
+.fpj-say div { display: grid; gap: .05rem; min-width: 0; }
+.fpj-say b { font-weight: 800; overflow-wrap: anywhere; }
+.fpj-say span { color: var(--mi-muted); font-size: .84rem; overflow-wrap: anywhere; }
+.fin-chiprow[data-keepx="pj-every"] > button { flex: 1 0 auto; padding-inline: .55rem; }
+@media (max-width: 22rem) { .fpj-hero b { font-size: 2rem; } .fpj-steps button { font-size: .72rem; } .fpj-part { padding-inline: .65rem; column-gap: .35rem; } .fpj-pct input { width: 2.8rem; } .fpj-part > strong { min-width: 3.8rem; font-size: .9rem; } }

@@ -462,7 +462,7 @@ window.MiBuy = function MiBuy(H) {
         const t = B.tk; const was = t.item; t.item = item; t.error = '';
         if (!t.form) t.form = tkForm(item);
         B.todo.stale = true; B.stale = true;
-        if (item.closed && was && !was.closed) { H.toast(T('by_todo_done')); B.tk = null; F().touched(); F().goSec('add'); return; }
+        if (item.closed && was && !was.closed) { H.toast(T('by_todo_done')); B.tk = null; F().touched(); F().goSec('add', 'done'); return; }
         paint();
     }
     async function todoAct(body) {
@@ -476,7 +476,7 @@ window.MiBuy = function MiBuy(H) {
         t.busy = true;
         try {
             await H.api('PUT', `/fin/buy/todo/${t.id}`, { closed: true });
-            B.todo.closed = { id: t.id, name: t.item.item || catName(t.item.category) }; B.todo.stale = true; B.stale = true; B.tk = null; F().touched(); F().goSec('add');
+            B.todo.closed = { id: t.id, name: t.item.item || catName(t.item.category) }; B.todo.stale = true; B.stale = true; B.tk = null; F().touched(); F().goSec('add', 'done');
         } catch (e) { t.busy = false; if (H.fail(e, true) || B.tk !== t) return; t.error = H.errText(e); paint(); }
     }
     async function reopenTodo(id) {
@@ -851,7 +851,7 @@ window.MiBuy = function MiBuy(H) {
             }
             case 'buy-open': F().open({ sec: 'buy' }); break; // desde la campana
             case 'buy-todo-open': if (!onScreen()) F().goSec('buy'); if (SH) SH.close(); openTodo(id); break; // desde «Anotar»
-            case 'buy-todo-back': B.tk = null; F().goSec('add'); break;
+            case 'buy-todo-back': B.tk = null; F().goSec('add', 'done'); break;
             case 'buy-todo-more': B.todo.all = !B.todo.all; H.render(); break;
             case 'buy-todo-reopen': reopenTodo(id); break;
             case 'buy-todo-add': addTodoDoc(v); break;

@@ -8,12 +8,12 @@ const ef = require('./endFinance');
 const { officialDays } = require('./endChecadorPlan'); // descansos obligatorios (art. 74 de la LFT), los mismos del checador
 
 const TYPES = ['fixed', 'variable', 'occasional', 'once'];
-const FREQS = ['month', 'fortnight', 'week', 'biweek', 'days', 'bymonth', 'nth', 'year', 'once'];
+const FREQS = ['month', 'fortnight', 'week', 'biweek', 'days', 'bymonth', 'nth', 'year', 'once', 'bimonth']; // bimonth = cada 2 meses (2026-12-29)
 const ADJUST = ['prev', 'same', 'next'];   // si cae en fin de semana o festivo: un día hábil antes · se queda · el siguiente hábil
 const WHO = ['me', 'other', 'both'];
 const BASES = ['need', 'want', 'save', 'invest']; // las cuatro de «Mi reparto»: cada distribución propia cuenta dentro de una
 const TANDA_FREQS = ['week', 'fortnight', 'month'];
-const MAX_ITEMS = 80; const MAX_DISTS = 8; const MAX_CLASSES = 60; const MAX_TANDAS = 12; const MAX_TURNS = 60;
+const MAX_ITEMS = 80; const MAX_DISTS = 12; const MAX_CLASSES = 100; const MAX_TANDAS = 12; const MAX_TURNS = 60;
 const NAME_MAX = 40; const CLASS_NAME_MAX = 30; const DIST_NAME_MAX = 24; const PARTNER_MAX = 24; const AHEAD_MONTHS = 12;
 
 // Las clasificaciones sugeridas. `key` = su nombre lo pone la pantalla en el idioma de la persona (si la persona le pone otro, se guarda); `cat` = con qué categoría se anota en Mis movimientos
@@ -27,6 +27,21 @@ const SUGGESTED = [
 const SUGGESTED_IN = [['s_salary', 'salary', 'salary'], ['s_extra', 'extra', 'extra'], ['s_rentin', 'rentin', 'other_inc'], ['s_otherin', 'otherin', 'other_inc']]
     .map(([id, key, cat]) => ({ id, key, name: '', dist: '', dir: 'in', cat }));
 
+// La plantilla (Daniel, 2026-12-29: «nuestro planteamiento es el que te pasé en el Excel»): 7 partes con su porcentaje y sus clasificaciones.
+// Quien no ha guardado nada la ve como sugerencia y la cambia o le agrega lo que quiera. Las de arriba (SUGGESTED) se quedan para lo que ya estaba anotado con ellas.
+const TEMPLATE_DISTS = [['need', 'need', 50], ['save', 'save', 8], ['dev', 'want', 15], ['want', 'want', 5], ['invest', 'invest', 7], ['give', 'want', 5], ['care', 'want', 10]]
+    .map(([id, base, pct]) => ({ id, base, name: '', pct, tpl: true }));
+const TPL_IDS = TEMPLATE_DISTS.map((d) => d.id);
+const TEMPLATE = [
+    ['need', [['t_serv', 'home'], ['t_food', 'food'], ['t_super', 'food'], ['t_trans', 'transport'], ['t_fuel', 'transport'], ['t_laundry', 'home'], ['t_phone', 'home']]],
+    ['save', [['t_emerg', ''], ['t_house', ''], ['t_car', ''], ['t_trip', '']]],
+    ['dev', [['t_edu', 'education'], ['t_books', 'education'], ['t_body', 'health'], ['t_skills', 'education'], ['t_tools', 'other_exp']]],
+    ['want', [['t_ent', 'fun'], ['t_vac', 'fun'], ['t_events', 'fun'], ['t_activ', 'fun'], ['t_hobby', 'fun'], ['t_subsent', 'fun'], ['t_date', 'fun'], ['t_social', 'fun'], ['t_gastro', 'eating_out'], ['t_party', 'fun'], ['t_culture', 'fun'], ['t_shop', 'other_exp']]],
+    ['invest', [['t_ownbiz', ''], ['t_thirdbiz', ''], ['t_fininv', '']]],
+    ['give', [['t_tips', 'other_exp'], ['t_help', 'other_exp'], ['t_charity', 'other_exp']]],
+    ['care', [['t_face', 'clothes'], ['t_bodyc', 'clothes'], ['t_hair', 'clothes'], ['t_beauty', 'clothes'], ['t_makeup', 'clothes'], ['t_dress', 'clothes'], ['t_acc', 'clothes'], ['t_perf', 'clothes'], ['t_wellf', 'health'], ['t_welle', 'health'], ['t_aesth', 'health']]],
+].flatMap(([dist, list]) => list.map(([id, cat]) => ({ id, key: id, name: '', dist, dir: 'out', cat })));
+
 // ---- fechas ----
 const parts = (date) => String(date).split('-').map(Number);
 const ymd = (y, m, d) => new Date(Date.UTC(y, m - 1, d)).toISOString().slice(0, 10);
@@ -38,6 +53,7 @@ const onDay = (y, m, day) => ymd(y, m, Math.min(day, lastDayOf(y, m)));   // el 
 const monthShift = (month, delta) => { const [y, m] = parts(month); return ymd(y, m + delta, 1).slice(0, 7); };
 const isDate = (t) => typeof t === 'string' && /^(19|20)\d{2}-\d{2}-\d{2}$/.test(t) && ymd(...parts(t)) === t;
 const isMonth = (t) => typeof t === 'string' && /^(19|20)\d{2}-(0[1-9]|1[0-2])$/.test(t);
+const monthIndex = (y, m) => y * 12 + m - 1;   // para «cada 2 meses»: los meses pares o nones contados de corrido
 
 const holidayCache = new Map();
 const holidaysOf = (year) => { if (!holidayCache.has(year)) holidayCache.set(year, new Set(officialDays(year))); return holidayCache.get(year); };
@@ -64,6 +80,13 @@ function occurrences(item, from, to) {
     if (lo > hi) return [];
     const add = (d) => { if (d >= lo && d <= hi) out.add(d); };
     if (item.freq === 'once') add(rule.date);
+    else if (item.freq === 'bimonth') {
+        let [y, m] = parts(lo); const [hy, hm] = parts(hi);
+        while (y < hy || (y === hy && m <= hm)) {
+            if (monthIndex(y, m) % 2 === rule.parity) add(onDay(y, m, rule.day));
+            m += 1; if (m > 12) { m = 1; y += 1; }
+        }
+    }
     else if (item.freq === 'week') { let d = lo; while (dowOf(d) !== rule.weekday) d = addDays(d, 1); for (; d <= hi; d = addDays(d, 7)) add(d); }
     else if (item.freq === 'biweek') {
         if (!item.start) return [];
@@ -137,10 +160,12 @@ function buildMonth({ month, items, marks = new Map(), extra = [], openingCents 
 // Lo sugerido, partiendo de «Mi reparto» que la persona ya tenga (no se captura dos veces)
 function defaultConfig(split) {
     const names = (split && split.names) || {};
-    return {
-        dists: BASES.map((b) => ({ id: b, base: b, name: names[b] || '', pct: split ? split[b] : ef.SPLIT_DEFAULT[b] })),
-        classes: SUGGESTED.concat(SUGGESTED_IN).map((c) => ({ ...c })), partner: '', opening: {},
-    };
+    // si ya había escogido su reparto de cuatro, se respeta (y sus clasificaciones caen en esas cuatro); si no, las 7 partes de la plantilla
+    const own = !!(split && split.custom);
+    const dists = own ? BASES.map((b) => ({ id: b, base: b, name: names[b] || '', pct: split[b] })) : TEMPLATE_DISTS.map((d) => ({ ...d }));
+    const baseOf = Object.fromEntries(TEMPLATE_DISTS.map((d) => [d.id, d.base]));
+    const classes = TEMPLATE.map((c) => ({ ...c, dist: own ? baseOf[c.dist] : c.dist }));
+    return { dists, classes: classes.concat(SUGGESTED_IN.map((c) => ({ ...c }))), partner: '', opening: {} };
 }
 const splitFrom = (dists) => Object.fromEntries(BASES.map((b) => [b, dists.filter((d) => d.base === b).reduce((n, d) => n + d.pct, 0)]));
 // Si «Mi reparto» cambió desde otro lado (p. ej. se escogió 50-30-20), las distribuciones se acomodan en la misma proporción dentro de cada grupo
@@ -170,16 +195,17 @@ function readConfig(input) {
         const id = typeof d.id === 'string' && /^[a-z0-9_]{1,12}$/.test(d.id) ? d.id : '';
         const base = BASES.includes(id) ? id : BASES.includes(d.base) ? d.base : '';
         const name = text(d.name, DIST_NAME_MAX); const pct = int(d.pct, 0, 100);
+        const tpl = d.tpl === true && TPL_IDS.includes(id);   // una parte de la plantilla puede ir sin nombre: se lo pone la pantalla en su idioma
         if (!id || !base || seen.has(id)) return fail('PJ_CONFIG');
-        if (name === null || (!name && !BASES.includes(id))) return fail('PJ_DIST_NAME');
+        if (name === null || (!name && !tpl && !BASES.includes(id))) return fail('PJ_DIST_NAME');
         if (ef.looksLikeCardNumber(name)) return fail('CARD_NUMBER');
         if (pct === null) return fail('PJ_PCT');
-        seen.add(id); dists.push({ id, base, name, pct });
+        seen.add(id); dists.push(tpl ? { id, base, name, pct, tpl } : { id, base, name, pct });
     }
     if (!BASES.every((id) => seen.has(id))) return fail('PJ_CONFIG');
     if (dists.reduce((n, d) => n + d.pct, 0) !== 100) return fail('PJ_PCT');
     const classes = []; const ids = new Set();
-    const known = new Map(SUGGESTED.concat(SUGGESTED_IN).map((c) => [c.id, c]));
+    const known = new Map(SUGGESTED.concat(SUGGESTED_IN, TEMPLATE).map((c) => [c.id, c]));
     for (const raw of b.classes) {
         const c = raw && typeof raw === 'object' ? raw : {};
         const id = typeof c.id === 'string' && /^[a-z0-9_]{1,16}$/.test(c.id) ? c.id : '';
@@ -227,6 +253,7 @@ function readItem(input) {
     } else if (freq === 'nth') { const n = int(b.nth, -1, 4); const w = int(b.weekday, 0, 6); if (n === null || n === 0 || w === null) return fail('PJ_DAY'); rule = { nth: n, weekday: w }; }
     else if (freq === 'year') { const m = int(b.month, 1, 12); const d = day(b.day); if (m === null || d === null || d > lastDayOf(2024, m)) return fail('PJ_DAY'); rule = { month: m, day: d }; }
     else if (freq === 'once') { if (!isDate(b.date)) return fail('PJ_DATE'); rule = { date: b.date }; }
+    else if (freq === 'bimonth') { const d = day(b.day); if (d === null) return fail('PJ_DAY'); if (!isMonth(b.first)) return fail('PJ_DATE'); const [y, m] = parts(b.first); rule = { day: d, parity: monthIndex(y, m) % 2 }; }
     const start = b.start ? b.start : ''; const end = b.end ? b.end : '';
     if ((start && !isDate(start)) || (end && !isDate(end)) || (start && end && end < start)) return fail('PJ_DATE');
     if (freq === 'biweek' && !start) return fail('PJ_START');
@@ -277,7 +304,7 @@ function tandaDates(t) {
 }
 
 module.exports = {
-    TYPES, FREQS, ADJUST, WHO, BASES, TANDA_FREQS, MAX_ITEMS, MAX_DISTS, MAX_CLASSES, MAX_TANDAS, MAX_TURNS, NAME_MAX, CLASS_NAME_MAX, DIST_NAME_MAX, PARTNER_MAX, AHEAD_MONTHS, SUGGESTED, SUGGESTED_IN,
+    TYPES, FREQS, ADJUST, WHO, BASES, TANDA_FREQS, MAX_ITEMS, MAX_DISTS, MAX_CLASSES, MAX_TANDAS, MAX_TURNS, NAME_MAX, CLASS_NAME_MAX, DIST_NAME_MAX, PARTNER_MAX, AHEAD_MONTHS, SUGGESTED, SUGGESTED_IN, TEMPLATE, TEMPLATE_DISTS,
     addDays, dowOf, onDay, monthShift, isDate, isMonth, isOff, adjustDate, nthOfMonth, occurrences, monthDates, shareOf, buildMonth,
     defaultConfig, splitFrom, reconcile, readConfig, readItem, movementCategory, readTanda, tandaDates,
 };

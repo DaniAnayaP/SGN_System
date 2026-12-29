@@ -175,13 +175,13 @@
             const more = (go, key) => (act ? `<button type="button" class="rs-link" data-act="${act}" data-value="${go}">${esc(T(key))} ›</button>` : '');
             if (unm) out.push(`<span class="rs-tip"><span>${esc(unm)}</span>${more('proj', 'review')}</span>`);
             const lack = lacking(d);
-            if (lack.length) out.push(`<span class="rs-tip"><span>${esc(T('lack', { list: lack.map((k) => T(`lack_${k}`)).join(', ') }))}</span>${more(lack[0] === 'budget' ? 'bud' : 'partidas', 'complete')}</span>`);
+            if (lack.length) out.push(`<span class="rs-tip"><span>${esc(T('lack', { list: lack.map((k) => T(`lack_${k}`)).join(', ') }))}</span>${more(lack[0] === 'budget' ? 'bud' : lack[0] === 'fixed' ? 'fixed' : 'partidas', 'complete')}</span>`);
             return out.join('');
         }
 
         // la primera vez: sin «Con cuánto empiezo» no se puede decir cuánto tiene
         function checklist(d, act) {
-            const items = [['start', 'start'], ['income', 'partidas'], ['fixed', 'partidas'], ['budget', 'bud']];
+            const items = [['start', 'start'], ['income', 'partidas'], ['fixed', 'fixed'], ['budget', 'bud']];
             return `<span class="rs-first">${esc(T('first_h'))}</span>`
                 + items.map(([k, go]) => row(act, go, esc(T(`s_${k}`)), act ? T(`s_${k}_s`) : '', `<span class="rs-tag${d.setup[k] ? ' rs-tag-ok' : ''}">${esc(T(d.setup[k] ? 'done' : 'todo'))}</span>`)).join('')
                 + (act ? `<button type="button" class="mi-btn fin-mid" data-act="${act}" data-value="start">${esc(T('complete'))}</button><span class="rs-note">${esc(T('once'))}</span>` : `<span class="rs-note">${esc(T('tap'))}</span>`);

@@ -74,7 +74,14 @@ module.exports = function endFinanceProjDb(db, deps) {
     function getConfig(personId) {
         const split = getSplit(personId);
         const saved = rawConfig(personId);
-        if (!saved || !Array.isArray(saved.dists)) return { ...pj.defaultConfig(split), opening: (saved && saved.opening) || {}, custom: false, incomeCents: split.incomeCents || null };
+        if (!saved || !Array.isArray(saved.dists)) {
+            const cfg = pj.defaultConfig(split);
+            // lo que ya anotó con las clasificaciones de antes (Renta, Luz…) las conserva aunque la sugerencia nueva sea otra
+            const used = new Set(db.prepare('SELECT DISTINCT class_id FROM ec_fin_proj_items WHERE person_id = ?').all(pid(personId)).map((r) => r.class_id));
+            const have = new Set(cfg.dists.map((d) => d.id));
+            const old = pj.SUGGESTED.filter((c) => used.has(c.id)).map((c) => ({ ...c, dist: have.has(c.dist) ? c.dist : 'need' }));
+            return { ...cfg, classes: cfg.classes.concat(old), opening: (saved && saved.opening) || {}, custom: false, incomeCents: split.incomeCents || null };
+        }
         const names = split.names || {};
         const dists = saved.dists.map((d) => (pj.BASES.includes(d.id) ? { ...d, name: names[d.id] || d.name || '' } : d));
         return { ...pj.reconcile({ partner: '', opening: {}, ...saved, dists }, split), custom: true, incomeCents: split.incomeCents || null };
@@ -229,6 +236,25 @@ module.exports = function endFinanceProjDb(db, deps) {
         return db.prepare("SELECT COALESCE(SUM(CASE kind WHEN 'income' THEN amount_cents ELSE -amount_cents END), 0) AS c FROM ec_fin_movements WHERE person_id = ? AND space_id IS NULL AND book_id = 0 AND account IN ('cash', 'debit') AND (occurred_on < ? OR category = ?)")
             .get(pid(personId), `${month}-01`, ef.START_CATEGORY).c;
     }
+    // Lo que de verdad ha gastado en el mes, por parte del reparto (para «qué está pasando»). Lo confirmado desde la proyección cae en su clasificación;
+    // lo anotado suelto, en la parte que más usa esa categoría. Lo que no se puede saber queda aparte (no se adivina).
+    function actualByDist(personId, month, cfg) {
+        const classOf = new Map(cfg.classes.map((c) => [c.id, c]));
+        const votes = {};
+        for (const c of cfg.classes) if (c.dir === 'out' && c.cat && c.cat !== 'other_exp') { votes[c.cat] = votes[c.cat] || {}; votes[c.cat][c.dist] = (votes[c.cat][c.dist] || 0) + 1; }
+        const byCat = Object.fromEntries(Object.entries(votes).map(([cat, v]) => [cat, Object.keys(v).sort((a, b) => v[b] - v[a])[0]]));
+        const invest = cfg.dists.find((d) => d.id === 'invest'); if (invest) byCat.invest = byCat.invest || invest.id;
+        const out = ef.NOT_FLOW_CATEGORIES.concat([ef.MOVE_CATEGORIES.expense]);
+        const rows = db.prepare(`SELECT m.category, m.amount_cents AS cents, i.class_id FROM ec_fin_movements m LEFT JOIN ec_fin_proj_marks k ON k.movement_id = m.id AND k.person_id = m.person_id LEFT JOIN ec_fin_proj_items i ON i.id = k.item_id AND i.person_id = m.person_id
+            WHERE m.person_id = ? AND m.space_id IS NULL AND m.book_id = 0 AND m.kind = 'expense' AND substr(m.occurred_on, 1, 7) = ? AND m.category NOT IN (${out.map(() => '?').join(',')})`).all(pid(personId), month, ...out);
+        const byDist = {}; let none = 0;
+        for (const r of rows) {
+            const cls = r.class_id ? classOf.get(r.class_id) : null;
+            const dist = (cls && cls.dist) || byCat[r.category] || '';
+            if (dist) byDist[dist] = (byDist[dist] || 0) + r.cents; else none += r.cents;
+        }
+        return { byDist, noneCents: none };
+    }
     // Los renglones de UN mes, sin arrastrar saldos desde hoy: es lo que usan las cuentas del «Resumen» (endFinanceDb.js)
     function planMonth(personId, month, today) {
         const items = listPlan(personId);
@@ -248,7 +274,8 @@ module.exports = function endFinanceProjDb(db, deps) {
             let m = nowMonth; view = build(m, openingOf(m, balanceBefore(personId, m)));
             while (m < month) { m = pj.monthShift(m, 1); view = build(m, openingOf(m, view.closingCents)); }
         }
-        return { ...view, openingSet: cfg.opening[month] !== undefined, items, config: cfg, spentOk: hasStart(personId) };
+        const template = pj.defaultConfig(null);
+        return { ...view, openingSet: cfg.opening[month] !== undefined, items, config: cfg, spentOk: hasStart(personId), actual: actualByDist(personId, month, cfg), template: { dists: template.dists, classes: template.classes } };
     }
 
     // ---- para Mis movimientos y para borrar ----
