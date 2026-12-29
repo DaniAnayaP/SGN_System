@@ -313,6 +313,15 @@ body:has(.mi-umb) .mi-shell { padding-bottom: calc(5.6rem + env(safe-area-inset-
 /* fichas que se deslizan de lado (una sola fila, nunca dos) */
 .fin-chiprow { display: flex; align-items: center; gap: .4rem; min-width: 0; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; position: relative; padding: 1px; }
 .fin-chiprow::-webkit-scrollbar, .fin-picks::-webkit-scrollbar { display: none; }
+/* Mis movimientos: las dos filas de filtro con la pastilla de iconos (Daniel, 2026-12-29: «La B») */
+.fin-movrow { display: flex; align-items: center; justify-content: space-between; gap: .6rem; min-width: 0; }
+.fin-movrow > .fin-book { flex: 0 1 auto; }
+.fin-movrow > b { min-width: 0; font-size: .92rem; line-height: 1.2; }
+.fin-movrow .hp-fc:not([aria-pressed="true"]) svg { color: var(--mi-muted); }
+.fin-movrow .hp-fc.fin-f-income:not([aria-pressed="true"]) svg { color: var(--fc-in); }
+.fin-movrow .hp-fc.fin-f-expense:not([aria-pressed="true"]) svg { color: var(--fc-out); }
+.fin-movrow .hp-fc.fin-f-q svg, .fin-movrow .hp-fc.fin-f-m svg, .fin-movrow .hp-fc.fin-f-y svg { width: 1.45rem; height: 1.45rem; }
+@media (max-width: 22.5rem) { .fin-movrow { gap: .35rem; } .fin-movrow .fin-book > span:first-child { display: none; } }
 .fin-chiprow > button { flex: 0 0 auto; min-height: 2.4rem; padding: 0 .9rem; border: 1px solid var(--mi-line); border-radius: 999px; background: var(--mi-card); color: var(--mi-text); font: inherit; font-size: .88rem; font-weight: 700; white-space: nowrap; cursor: pointer; }
 .fin-chiprow > button[aria-pressed="true"], .fin-pick[aria-pressed="true"] { border-color: var(--fin-on); box-shadow: inset 0 0 0 1px var(--fin-on); color: var(--fin-on); background: color-mix(in srgb, var(--mi-primary) 10%, var(--mi-card)); }
 .fin-quin > span { flex: 0 0 auto; font-size: .82rem; font-weight: 700; color: var(--mi-muted); }

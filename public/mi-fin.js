@@ -52,7 +52,7 @@ const TXT = {
         f_failed_title: 'No se pudieron guardar ({n})', f_failed_hint: 'El servidor no los aceptó. Revisa los datos y vuelve a capturarlos.', f_failed_discard: 'Quitar', f_sync_done: 'Movimientos guardados que ya se enviaron: {n}.', f_sync_blocked: 'Los pendientes no se pueden enviar ahora: {why}',
         f_consent_title: 'Antes de empezar', f_consent_p1: 'Finanzas personales es un espacio solo tuyo: ningún negocio, ni los que agregaste en tu cartera, ve lo que captures.', f_consent_p2: 'La app no se conecta a tu banco ni guarda números de tarjeta ni de cuenta: solo anotas montos y el tipo de cuenta (efectivo, débito o crédito).',
         f_consent_legal: '[POR CONFIRMAR con abogado] Aquí irá el aviso de privacidad de Finanzas personales.', f_consent_link: 'Ver el aviso de privacidad de SGN', f_consent_check: 'Leí y acepto', f_consent_btn: 'Aceptar y empezar',
-        f_inc_by_cat: 'De dónde entró', f_no_exp: 'No hay gastos en este mes.', f_filter_label: 'Mostrar', f_filter_all: 'Todos', f_filter_inc: 'Ingresos', f_filter_exp: 'Gastos', f_pending_tag: 'Pendiente de enviar',
+        f_inc_by_cat: 'De dónde entró', f_no_exp: 'No hay gastos en este mes.', f_filter_label: 'Mostrar', f_mov_all: 'Todos los movimientos', f_filter_all: 'Todos', f_filter_inc: 'Ingresos', f_filter_exp: 'Gastos', f_pending_tag: 'Pendiente de enviar',
         f_acc_cash: 'Efectivo', f_acc_debit: 'Débito', f_acc_credit: 'Tarjeta de crédito',
         f_mov_none: 'No hay movimientos en este periodo.', f_edit: 'Editar', f_del: 'Borrar', f_ticket: 'Ticket', f_docs: 'Documentos', f_with_ticket: 'con ticket', f_download_plan: 'Descargar mi proyección y tandas', f_download: 'Descargar mis movimientos', f_downloaded: 'Descarga lista.',
         f_del_ask: '¿Borrar este movimiento? No se puede deshacer.', f_del_yes: 'Sí, borrar', f_deleted: 'Movimiento borrado.',
@@ -169,7 +169,7 @@ const TXT = {
         f_failed_title: 'Could not be saved ({n})', f_failed_hint: 'The server did not accept them. Check the data and capture them again.', f_failed_discard: 'Remove', f_sync_done: 'Saved entries that were sent: {n}.', f_sync_blocked: 'Pending entries cannot be sent right now: {why}',
         f_consent_title: 'Before you start', f_consent_p1: 'Personal finances is a space just for you: no business, not even the ones you added to your wallet, sees what you capture.', f_consent_p2: 'The app does not connect to your bank or keep card or account numbers: you only note amounts and the type of account (cash, debit or credit).',
         f_consent_legal: '[POR CONFIRMAR con abogado] The Personal finances privacy notice will go here.', f_consent_link: 'See the SGN privacy notice', f_consent_check: 'I have read and accept', f_consent_btn: 'Accept and start',
-        f_inc_by_cat: 'Where it came from', f_no_exp: 'There are no expenses this month.', f_filter_label: 'Show', f_filter_all: 'All', f_filter_inc: 'Income', f_filter_exp: 'Expenses', f_pending_tag: 'Waiting to send',
+        f_inc_by_cat: 'Where it came from', f_no_exp: 'There are no expenses this month.', f_filter_label: 'Show', f_mov_all: 'All transactions', f_filter_all: 'All', f_filter_inc: 'Income', f_filter_exp: 'Expenses', f_pending_tag: 'Waiting to send',
         f_acc_cash: 'Cash', f_acc_debit: 'Debit', f_acc_credit: 'Credit card',
         f_mov_none: 'There are no entries in this period.', f_edit: 'Edit', f_del: 'Delete', f_ticket: 'Receipt', f_docs: 'Documents', f_with_ticket: 'with receipt', f_download_plan: 'Download my projection and savings circles', f_download: 'Download my entries', f_downloaded: 'Download ready.',
         f_del_ask: 'Delete this entry? It cannot be undone.', f_del_yes: 'Yes, delete', f_deleted: 'Entry deleted.',
@@ -669,7 +669,14 @@ window.MiFin = function MiFin(H) {
     const chipRow = (act, list, current, aria, keep) => `<div class="fin-chiprow" role="group" aria-label="${esc(aria)}"${keep ? ` data-keepx="${keep}"` : ''}>${list.map(([id, label]) => `<button type="button" data-act="${act}" data-value="${id}" aria-pressed="${current === id}">${esc(label)}</button>`).join('')}</div>`;
     const stepper = (label, noPrev, noNext) => `<div class="fin-month"><button type="button" class="mi-icon-btn" data-act="fin-step" data-delta="-1" aria-label="${esc(T('f_prev'))}" ${noPrev ? 'disabled' : ''}>‹</button><strong aria-live="polite">${esc(label)}</strong><button type="button" class="mi-icon-btn" data-act="fin-step" data-delta="1" aria-label="${esc(T('f_next_m'))}" ${noNext ? 'disabled' : ''}>›</button></div>`;
     const periodLabel = (p) => (p.range === 'y' ? String(p.year) : p.range === 'q' ? T('f_q_label', { a: Number(p.from.slice(8)), b: Number(p.to.slice(8)), month: monthLabel(p.month) }) : monthLabel(p.month));
-    const periodBar = () => `${chipRow('fin-range', ['q', 'm', 'y'].map((r) => [r, T(`f_r_${r}`)]), F.range, T('f_r_aria'))}${stepper(periodLabel(period()), F.off <= -BACK[F.range], F.off >= 0)}`;
+    // Mis movimientos (Daniel, 2026-12-29: «La B»): los dos filtros con la pastilla de siempre (la de «Hoy» en Inicio, .hp-flt/.hp-fc de mi-home.css): solo iconos del mismo ancho y el elegido relleno.
+    // El periodo lo dice la fecha de abajo; el tipo dice su nombre a la izquierda de su pastilla. En el calendario: 15 = Quincena, 30 = Mes, 12 = Año.
+    const calIcon = (n) => svg(`<rect x="2.5" y="4" width="19" height="18" rx="4"/><path d="M8 2v3.5M16 2v3.5"/><text x="12" y="17.6" text-anchor="middle" fill="currentColor" stroke="none" font-size="10.5" font-weight="800">${n}</text>`);
+    const MOV_RANGE = [['q', calIcon(15)], ['m', calIcon(30)], ['y', calIcon(12)]];
+    const MOV_KIND = [['all', svg('<path d="M8 7h12M8 12h12M8 17h12M4 7h.01M4 12h.01M4 17h.01"/>')], ['income', svg('<path d="M12 4v10M7.5 10 12 14.5 16.5 10M5 19h14"/>')], ['expense', svg('<path d="M12 15V5M7.5 9 12 4.5 16.5 9M5 19h14"/>')]];
+    const KIND_KEY = { all: 'f_filter_all', income: 'f_filter_inc', expense: 'f_filter_exp' };
+    const pillBar = (act, list, current, aria, name) => `<div class="hp-flt" role="group" aria-label="${esc(aria)}">${list.map(([id, icon]) => `<button type="button" class="hp-fc fin-f-${id}" data-act="${act}" data-value="${id}" aria-pressed="${current === id}" aria-label="${esc(name(id))}" title="${esc(name(id))}"><span class="hp-fi">${icon}</span></button>`).join('')}</div>`;
+    const movFilters = () => `<div class="fin-movrow">${bookSelect('bookView', viewBook(), { all: true })}${pillBar('fin-range', MOV_RANGE, F.range, T('f_r_aria'), (r) => T(`f_r_${r}`))}</div>${stepper(periodLabel(period()), F.off <= -BACK[F.range], F.off >= 0)}<div class="fin-movrow"><b aria-live="polite">${esc(T(F.filter === 'all' ? 'f_mov_all' : KIND_KEY[F.filter]))}</b>${pillBar('fin-filter', MOV_KIND, F.filter, T('f_filter_label'), (k) => T(KIND_KEY[k]))}</div>`;
     const iconBtn = (act, label, icon) => `<button type="button" class="fin-ic" data-act="${act}" aria-label="${esc(label)}" title="${esc(label)}">${icon}</button>`;
     const repBtn = () => (window.MiReport && window.MiReports ? iconBtn('rpx-finance-open', T('f_report'), IC.rep) : '');
     const profBtn = () => iconBtn('fin-prof', T('f_profile'), IC.user);
@@ -982,8 +989,7 @@ window.MiFin = function MiFin(H) {
     }
     function movView() {
         const p = period(); const key = perKey(p) + bk(); const per = dget('per', key);
-        const filter = chipRow('fin-filter', [['all', T('f_filter_all')], ['income', T('f_filter_inc')], ['expense', T('f_filter_exp')]], F.filter, T('f_filter_label'));
-        const top = `${headRow(T('f_sec_mov'), `${repBtn()}${profBtn()}`)}${pendingBox()}${bookSelect('bookView', viewBook(), { all: true })}${periodBar()}${filter}`;
+        const top = `${headRow(T('f_sec_mov'), `${repBtn()}${profBtn()}`)}${pendingBox()}${movFilters()}`;
         if (!per || !CH) return top + pendingRows(p) + waiting('per', key); // sin conexión, lo pendiente se sigue viendo
         return `${top}<section class="mi-card">${CH.flowBars(per.totals.incomeCents, per.totals.expenseCents, chartCtx())}</section>${pendingRows(p)}${daysHtml(p, per)}`;
     }
