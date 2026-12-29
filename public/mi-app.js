@@ -1167,7 +1167,7 @@ const legalView = () => meScreen(legalCard() || `<p class="mi-empty">${esc(T('lo
 // Notificaciones: la pantalla la arma mi-push.js (su horario, cómo se ve y «Qué te avisa», tema por tema, con «Verlo en la campana»). Sin él quedan las casillas de la campana (una por categoría; todas activas de inicio). Se guarda en el servidor.
 const NOTICE_CATS = ['pending', 'space', 'appt', 'learn', 'offer', 'news', 'invoice'];
 function notifView() {
-    if (pu) return meScreen(pu.view(), pu.sub() ? 'pu-back' : '');
+    if (pu) return meScreen(pu.view(), '');
     const P = S.prefs;
     let body;
     if (P === null) body = `<div class="mi-loading"><div class="mi-spin" role="status" aria-label="${esc(T('loading'))}"></div></div>`;

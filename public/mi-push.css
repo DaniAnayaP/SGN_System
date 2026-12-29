@@ -22,13 +22,13 @@
 .mi-nt-seg.four button { font-size: .78rem; }
 .mi-nt-rows { display: grid; }
 .mi-nt-row { display: flex; align-items: center; gap: .65rem; width: 100%; min-height: 3rem; padding: .45rem 0; border: 0; border-top: 1px solid var(--mi-line); background: transparent; color: var(--mi-text); font: inherit; text-align: left; cursor: pointer; }
-.mi-nt-row > i, .mi-nt-dots i { flex: 0 0 auto; display: grid; place-items: center; font-style: normal; background: var(--mi-soft); background: color-mix(in srgb, var(--mi-primary) 14%, transparent); color: var(--mi-text); }
+.mi-nt-row > i { flex: 0 0 auto; display: grid; place-items: center; font-style: normal; background: var(--mi-soft); background: color-mix(in srgb, var(--mi-primary) 14%, transparent); color: var(--mi-text); }
 .mi-nt-row > i { width: 2.1rem; height: 2.1rem; border-radius: 10px; }
 .mi-nt-row > span { flex: 1; min-width: 0; display: grid; }
 .mi-nt-row b { font-size: .9rem; }
 .mi-nt-row small { color: var(--mi-muted); font-size: .82rem; line-height: 1.35; }
 .mi-nt-row small.val { flex: 0 0 auto; white-space: nowrap; }
-.mi-nt-row em, .mi-nt-more em { flex: 0 0 auto; display: grid; width: 1rem; color: var(--mi-muted); font-style: normal; }
+.mi-nt-row em { flex: 0 0 auto; display: grid; width: 1rem; color: var(--mi-muted); font-style: normal; }
 .mi-nt-row.fixed { cursor: default; opacity: .7; }
 .mi-btn.mi-nt-add, .mi-btn.mi-nt-save { justify-self: center; border-radius: 999px; }
 .mi-btn.mi-nt-add { min-height: 2.6rem; padding: .45rem 1.1rem; font-size: .88rem; }
@@ -41,11 +41,7 @@
 .mi-nt-link { justify-self: center; min-height: 2.3rem; padding: .2rem .8rem; border: 0; background: transparent; color: var(--mi-text); font: inherit; font-size: .86rem; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--mi-primary); cursor: pointer; }
 .mi-nt-link.danger { color: var(--mi-bad); text-decoration-color: var(--mi-bad); }
 /* la entrada a «Qué te avisa» */
-button.mi-nt-what { width: 100%; font: inherit; color: var(--mi-text); text-align: left; cursor: pointer; }
-.mi-nt-dots { display: flex; justify-content: space-between; gap: .3rem; }
-.mi-nt-dots i { width: 2.3rem; height: 2.3rem; border-radius: 50%; font-size: .8rem; font-weight: 700; }
-.mi-nt-more { display: flex; align-items: center; justify-content: space-between; color: var(--mi-muted); font-size: .84rem; }
-.mi-nt button:focus-visible, .mi-nt-sheet button:focus-visible, button.mi-nt-what:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+.mi-nt button:focus-visible, .mi-nt-sheet button:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
 /* las hojas de abajo */
 .mi-nt-shh { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
 .mi-nt-shh h2 { margin: 0; font-size: 1.05rem; }
@@ -76,16 +72,6 @@ button.mi-nt-what { width: 100%; font: inherit; color: var(--mi-text); text-alig
 .mi-nt-allow small { color: var(--mi-muted); font-size: .82rem; line-height: 1.35; }
 .mi-nt-allow input { flex: 0 0 auto; width: 1.3rem; height: 1.3rem; accent-color: var(--mi-primary); }
 .mi-nt-row small.over { color: var(--mi-nt-amb); font-weight: 700; }
-.mi-nt-row.marked { background: var(--mi-nt-ambsoft); box-shadow: 0 0 0 .5rem var(--mi-nt-ambsoft); border-radius: 6px; }
-.mi-nt-bars { display: grid; gap: .35rem; }
-.mi-nt-bar { display: flex; align-items: center; gap: .5rem; }
-.mi-nt-bar b { flex: 0 0 4.2rem; font-size: .76rem; }
-.mi-nt-bar > span { flex: 1; min-width: 0; height: .75rem; border-radius: 999px; background: var(--mi-line); position: relative; overflow: hidden; }
-.mi-nt-bar u { position: absolute; top: 0; bottom: 0; background: var(--mi-primary); text-decoration: none; }
-.mi-nt-bar u.amb { background: var(--mi-nt-amb); }
-.mi-nt-bar u.amb.maybe { background: repeating-linear-gradient(135deg, var(--mi-nt-amb) 0 3px, transparent 3px 6px); }
-.mi-nt-bar.ticks > span { background: none; height: auto; display: flex; justify-content: space-between; overflow: visible; }
-.mi-nt-bar.ticks i { font-style: normal; font-size: .68rem; color: var(--mi-muted); white-space: nowrap; }
 .mi-nt-ask { display: grid; gap: .4rem; padding: .65rem .7rem; border: 1.500px solid var(--mi-nt-amb); border-radius: 14px; background: var(--mi-nt-ambsoft); }
 .mi-nt-ask b { font-size: .9rem; }
 .mi-nt-ask p { margin: 0; font-size: .82rem; }
@@ -97,3 +83,27 @@ button.mi-nt-what { width: 100%; font: inherit; color: var(--mi-text); text-alig
 .mi-nt-dlg h2 { margin: 0; font-size: 1.02rem; }
 .mi-nt-dlg p { margin: 0; font-size: .88rem; line-height: 1.4; }
 .mi-nt-allow input:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+/* «Qué te avisa» en la misma página: iconos o lista; y el anillo de cada tema */
+.mi-nt-qh { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
+.mi-nt-swi { flex: 0 0 auto; width: 2.3rem; height: 2.3rem; border: 0; border-radius: 10px; display: grid; place-items: center; background: var(--mi-soft); background: color-mix(in srgb, var(--mi-primary) 14%, transparent); color: var(--mi-text); cursor: pointer; }
+.mi-nt-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .75rem .15rem; }
+.mi-nt-cell { display: flex; flex-direction: column; align-items: center; gap: .25rem; min-width: 0; padding: 0; border: 0; background: transparent; color: var(--mi-text); font: inherit; cursor: pointer; }
+.mi-nt-cell > i { position: relative; width: 3rem; height: 3rem; border-radius: 15px; display: grid; place-items: center; font-style: normal; background: var(--mi-soft); background: color-mix(in srgb, var(--mi-primary) 14%, transparent); }
+.mi-nt-cell > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .72rem; line-height: 1.3; }
+.mi-nt-cell u { position: absolute; top: -.3rem; right: -.3rem; width: 1.15rem; height: 1.15rem; border-radius: 50%; display: grid; place-items: center; text-decoration: none; background: var(--mi-primary); color: var(--mi-ink); box-shadow: 0 0 0 2px var(--mi-card); }
+.mi-nt-cell u.over { background: var(--mi-nt-amb); color: var(--mi-card); }
+.mi-nt-cell.off > i { background: var(--mi-line); color: var(--mi-muted); }
+.mi-nt-cell.off > span { color: var(--mi-muted); }
+.mi-nt-cell.fixed { cursor: default; opacity: .6; }
+.mi-nt-key { display: flex; flex-wrap: wrap; justify-content: center; gap: .2rem .8rem; margin: 0; padding-top: .55rem; border-top: 1px solid var(--mi-line); color: var(--mi-muted); font-size: .72rem; }
+.mi-nt-key span { display: inline-flex; align-items: center; gap: .3rem; white-space: nowrap; }
+.mi-nt-key u { width: .55rem; height: .55rem; border-radius: 50%; background: var(--mi-primary); text-decoration: none; }
+.mi-nt-key u.over { background: var(--mi-nt-amb); }
+.mi-nt-key u.off { background: var(--mi-line); }
+.mi-nt-row.off { opacity: .6; }
+.mi-nt-ring circle.over { stroke: var(--mi-nt-amb); }
+.mi-nt-sheet .mi-nt-ring { max-width: 13.5rem; }
+.mi-nt-kpi { margin: -.35rem 0 0; text-align: center; font-size: .86rem; }
+.mi-nt-kpi b { font-size: 1.05rem; }
+.mi-nt-kpi em { font-style: normal; font-weight: 700; color: var(--mi-nt-amb); }
+@media (max-width: 370px) { .mi-nt-cell > span { font-size: .66rem; } }

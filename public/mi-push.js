@@ -30,17 +30,19 @@ const TXT = {
         pu_note_none: 'Te llegan a cualquier hora.', pu_note_none_si: 'Te llegan a cualquier hora. Agrega un horario para que solo suenen en él.',
         pu_from: 'Desde', pu_to: 'Hasta', pu_days: '¿Qué días?', pu_save: 'Guardar', pu_remove: 'Quitar este horario', pu_close: 'Cerrar', pu_e_days: 'Escoge al menos un día.', pu_e_same: 'La hora de inicio y la de fin no pueden ser iguales.',
         pu_flipped: 'Listo: son tus mismos ratos, vistos al revés', pu_screen_h: 'Así se ve en tu pantalla', pu_app: 'Umbral', pu_ago: 'ahora', pu_prev_full: 'Qué pasó y de qué negocio. Nunca montos.', pu_prev_full_t: '{n}: qué pasó. Nunca montos.', pu_prev_urgent: 'Cuántas cosas urgentes tienes. Sin nombres ni montos.', pu_prev_one: 'Tienes un aviso nuevo', pu_prev_none: 'No aparece nada en la pantalla; solo el número de la campana.',
-        pu_what_h: 'Qué te avisa', pu_what_go: 'Elige tema por tema', pu_what_hint: 'Toca un tema para cambiarlo.', pu_general: 'General', pu_factory: 'De fábrica', pu_off_v: 'Apagado', pu_bell: 'Verlo en la campana', pu_bell_off: 'No sale en la campana', pu_on_screen: 'En la pantalla del teléfono', pu_sec: 'Seguridad', pu_sec_h: 'PIN, otros aparatos, bloqueos', pu_sec_v: 'Siempre',
+        pu_what_h: 'Qué te avisa', pu_general: 'General', pu_factory: 'De fábrica', pu_off_v: 'Apagado', pu_bell: 'Verlo en la campana', pu_bell_off: 'No sale en la campana', pu_on_screen: 'En la pantalla del teléfono', pu_sec: 'Seguridad', pu_sec_v: 'Siempre',
         pu_fac_news: 'De fábrica: completa.', pu_fac_urgent: 'De fábrica: apagado.', pu_fac_chk: 'De fábrica: lo que te falta llega como tus demás avisos.',
         pu_saved: 'Listo, guardado', pu_on_done: 'Listo: ya recibirás avisos en este teléfono.', pu_off_done: 'Apagados en este teléfono.', pu_retry: 'Reintentar', pu_busy: 'Un momento…',
         pu_e_denied: 'No diste el permiso. Si cambias de opinión, enciende «Recibir avisos aquí» otra vez.', pu_e_fail: 'No se pudieron encender los avisos en este teléfono. Intenta de nuevo.',
         pu_allow: 'Permitir sobrescribir', pu_allow_1: '1 tema pasa sobre este horario', pu_allow_n: '{n} temas pasan sobre este horario', pu_allow_0: 'Ningún tema pasa sobre este horario', pu_allow_off: 'Ningún tema puede pasar sobre este horario',
         pu_rings_1: '{n} sí suena', pu_rings_one: '1 tema sí suena', pu_rings_n: '{n} temas sí suenan', pu_note_pass: 'En esos horarios nada suena, salvo lo que tú dejes pasar. Seguridad siempre llega.',
-        pu_own_h: 'Con horario propio', pu_over_tag: 'Pasa sobre el general', pu_keep_tag: 'Respeta el general', pu_now_keeps: 'Ahora respeta el general', pu_any: 'A cualquier hora', pu_own_no: 'Silencio de {r}', pu_own_line: 'Propio: {r}', pu_and: ' y ',
-        pu_when_topic: '¿En qué horario te avisa?', pu_o_gen: 'El general', pu_o_any: 'Siempre', pu_o_own: 'Uno propio', pu_gen_note: 'Sigue tu horario general.', pu_add_other: 'Agregar otro horario', pu_bar_gen: 'General', pu_bar_topic: 'Este tema', pu_fits: 'Cabe dentro de tu horario general.',
-        pu_clash_t: '{n} sonaría en tu silencio', pu_clash_on: '{n} suena en tu silencio', pu_today: 'Hoy: {r}', pu_on_day: 'El {d}: {r}', pu_yes_ring: 'Que sí suene', pu_keep_gen: 'Respetar el general', pu_win_of: 'Horario de {n}',
+        pu_any: 'A cualquier hora', pu_own_no: 'Silencio de {r}', pu_and: ' y ',
+        pu_when_topic: '¿En qué horario te avisa?', pu_o_gen: 'El general', pu_o_any: 'Siempre', pu_o_own: 'Uno propio', pu_gen_note: 'Sigue tu horario general.', pu_add_other: 'Agregar otro horario', 
+        pu_yes_ring: 'Que sí suene', pu_keep_gen: 'Respetar el general', pu_win_of: 'Horario de {n}',
         pu_ask_t: '{n} pasa sobre tu horario', pu_ask_b: 'Si aceptas, se quita el sobrescribir solo a {n}. Su horario se queda, pero ya no sonará de {r}.', pu_ask_b0: 'Si aceptas, se quita el sobrescribir solo a {n}. Su horario se queda y respeta el general.', pu_ask_step: '{i} de {t}', pu_ask_yes: 'Sí, quitárselo', pu_ask_no: 'Dejarlo así',
         pu_let_t: '¿Permitir que {n} suene en tu silencio?', pu_let_b: 'Tienes apagado «Permitir sobrescribir». Se prende solo para {n}; los demás siguen igual.', pu_let_yes: 'Sí, permitir', pu_let_no: 'No', pu_kept_1: 'El permiso sigue prendido: 1 tema todavía pasa', pu_kept_n: 'El permiso sigue prendido: {n} temas todavía pasan',
+        pu_as_list: 'Ver como lista', pu_as_grid: 'Ver como iconos', pu_leg_own: 'Horario propio', pu_leg_over: 'En tu silencio', pu_leg_off: 'Apagado', pu_s_appt: 'Citas', pu_s_notes: 'Notas', pu_s_urgent: 'Urgente',
+        pu_sounds: 'Sí suena', pu_kpi: 'Hoy suena', pu_kpi_none: 'Hoy no suena', pu_kpi_over: '{t} en tu silencio', pu_in_quiet: 'En tu silencio: {r}', pu_in_quiet_day: 'En tu silencio, el {d}: {r}',
         e_OVERRIDE: 'Primero prende «Permitir sobrescribir».', e_MODE: 'Elige una de las tres opciones.', e_TYPE: 'Ese tipo de aviso no existe.', e_QUIET: 'Revisa el horario.', e_QUIET_ALL: 'Con esos horarios nunca te llegaría nada. Quita alguno antes de cambiar.', e_TIME: 'Escribe una hora válida.', e_NOTHING: 'No hay nada que guardar.',
         e_PUSH_SUBSCRIPTION_INVALID: 'Tu teléfono no mandó una dirección de avisos válida. Intenta de nuevo.', e_PUSH_ENDPOINT_INVALID: 'Este navegador no usa un servicio de avisos permitido.', e_NO_DEVICE: 'Primero enciende los avisos en este teléfono.',
     },
@@ -65,17 +67,19 @@ const TXT = {
         pu_note_none: 'They arrive at any time.', pu_note_none_si: 'They arrive at any time. Add a time so they only sound then.',
         pu_from: 'From', pu_to: 'To', pu_days: 'Which days?', pu_save: 'Save', pu_remove: 'Remove this time', pu_close: 'Close', pu_e_days: 'Pick at least one day.', pu_e_same: 'Start and end cannot be the same.',
         pu_flipped: 'Done: the same moments, seen the other way', pu_screen_h: 'How it looks on your screen', pu_app: 'Umbral', pu_ago: 'now', pu_prev_full: 'What happened and which business. Never amounts.', pu_prev_full_t: '{n}: what happened. Never amounts.', pu_prev_urgent: 'How many urgent things you have. No names or amounts.', pu_prev_one: 'You have a new notice', pu_prev_none: 'Nothing shows on the screen; only the bell number.',
-        pu_what_h: 'What notifies you', pu_what_go: 'Choose topic by topic', pu_what_hint: 'Tap a topic to change it.', pu_general: 'General', pu_factory: 'Default', pu_off_v: 'Off', pu_bell: 'Show it in the bell', pu_bell_off: 'Not shown in the bell', pu_on_screen: 'On the phone screen', pu_sec: 'Security', pu_sec_h: 'PIN, other devices, lockouts', pu_sec_v: 'Always',
+        pu_what_h: 'What notifies you', pu_general: 'General', pu_factory: 'Default', pu_off_v: 'Off', pu_bell: 'Show it in the bell', pu_bell_off: 'Not shown in the bell', pu_on_screen: 'On the phone screen', pu_sec: 'Security', pu_sec_v: 'Always',
         pu_fac_news: 'Default: full.', pu_fac_urgent: 'Default: off.', pu_fac_chk: 'Default: what is pending arrives like your other notices.',
         pu_saved: 'Done, saved', pu_on_done: 'Done: you will now get notifications on this phone.', pu_off_done: 'Turned off on this phone.', pu_retry: 'Try again', pu_busy: 'One moment…',
         pu_e_denied: 'Permission was not given. If you change your mind, turn on “Get notifications here” again.', pu_e_fail: 'Notifications could not be turned on for this phone. Try again.',
         pu_allow: 'Allow overriding', pu_allow_1: '1 topic goes over these hours', pu_allow_n: '{n} topics go over these hours', pu_allow_0: 'No topic goes over these hours', pu_allow_off: 'No topic can go over these hours',
         pu_rings_1: '{n} still sounds', pu_rings_one: '1 topic still sounds', pu_rings_n: '{n} topics still sound', pu_note_pass: 'During those times nothing sounds, except what you let through. Security always arrives.',
-        pu_own_h: 'With their own hours', pu_over_tag: 'Goes over the general one', pu_keep_tag: 'Follows the general one', pu_now_keeps: 'Now follows the general one', pu_any: 'Any time', pu_own_no: 'Quiet {r}', pu_own_line: 'Own: {r}', pu_and: ' and ',
-        pu_when_topic: 'When does it notify you?', pu_o_gen: 'General', pu_o_any: 'Always', pu_o_own: 'Its own', pu_gen_note: 'It follows your general hours.', pu_add_other: 'Add another time', pu_bar_gen: 'General', pu_bar_topic: 'This topic', pu_fits: 'It fits inside your general hours.',
-        pu_clash_t: '{n} would sound during your quiet time', pu_clash_on: '{n} sounds during your quiet time', pu_today: 'Today: {r}', pu_on_day: '{d}: {r}', pu_yes_ring: 'Let it sound', pu_keep_gen: 'Follow the general one', pu_win_of: 'Hours for {n}',
+        pu_any: 'Any time', pu_own_no: 'Quiet {r}', pu_and: ' and ',
+        pu_when_topic: 'When does it notify you?', pu_o_gen: 'General', pu_o_any: 'Always', pu_o_own: 'Its own', pu_gen_note: 'It follows your general hours.', pu_add_other: 'Add another time', 
+        pu_yes_ring: 'Let it sound', pu_keep_gen: 'Follow the general one', pu_win_of: 'Hours for {n}',
         pu_ask_t: '{n} goes over your hours', pu_ask_b: 'If you accept, overriding is removed only for {n}. Its hours stay, but it will no longer sound from {r}.', pu_ask_b0: 'If you accept, overriding is removed only for {n}. Its hours stay and follow the general ones.', pu_ask_step: '{i} of {t}', pu_ask_yes: 'Yes, remove it', pu_ask_no: 'Leave it',
         pu_let_t: 'Let {n} sound during your quiet time?', pu_let_b: '“Allow overriding” is off. It turns on only for {n}; the rest stay the same.', pu_let_yes: 'Yes, allow', pu_let_no: 'No', pu_kept_1: 'Still allowed: 1 topic goes over', pu_kept_n: 'Still allowed: {n} topics go over',
+        pu_as_list: 'See as a list', pu_as_grid: 'See as icons', pu_leg_own: 'Own hours', pu_leg_over: 'In quiet time', pu_leg_off: 'Off', pu_s_appt: 'Appts', pu_s_notes: 'Notes', pu_s_urgent: 'Urgent',
+        pu_sounds: 'Sounds', pu_kpi: 'Today it sounds', pu_kpi_none: 'It does not sound today', pu_kpi_over: '{t} in your quiet time', pu_in_quiet: 'In your quiet time: {r}', pu_in_quiet_day: 'In your quiet time, {d}: {r}',
         e_OVERRIDE: 'First turn on “Allow overriding”.', e_MODE: 'Choose one of the three options.', e_TYPE: 'That type of notice does not exist.', e_QUIET: 'Check the hours.', e_QUIET_ALL: 'With those times you would never get anything. Remove one before switching.', e_TIME: 'Enter a valid time.', e_NOTHING: 'There is nothing to save.',
         e_PUSH_SUBSCRIPTION_INVALID: 'Your phone did not send a valid notification address. Try again.', e_PUSH_ENDPOINT_INVALID: 'This browser does not use an allowed notification service.', e_NO_DEVICE: 'First turn on notifications on this phone.',
     },
@@ -90,7 +94,7 @@ const PRESET = { sleep: ['21:00', '08:00'], food: ['14:00', '15:00'], am: ['08:0
 window.MiPush = function MiPush(H) {
     const { S, T, esc } = H;
     H.addTexts('es', TXT.es); H.addTexts('en', TXT.en);
-    const fresh = () => ({ loaded: false, loading: false, error: false, sup: 'ok', perm: '', local: false, srv: null, busy: false, msg: '', synced: false, nudgeTried: false, screen: '', sheet: null, marked: [], scroll: {} });
+    const fresh = () => ({ loaded: false, loading: false, error: false, sup: 'ok', perm: '', local: false, srv: null, busy: false, msg: '', synced: false, nudgeTried: false, list: null, sheet: null, scroll: {} });
     let P = fresh();
 
     // ---- ¿este teléfono puede recibir avisos? ----
@@ -135,7 +139,7 @@ window.MiPush = function MiPush(H) {
         P.loading = false;
         if (S.view === 'me-notif') H.render();
     }
-    function enter() { P.loaded = false; P.error = false; P.msg = ''; P.screen = ''; P.sheet = null; P.marked = []; P.scroll = {}; refresh(); }
+    function enter() { P.loaded = false; P.error = false; P.msg = ''; P.sheet = null; P.scroll = {}; refresh(); }
     // Al entrar a la app: si este teléfono ya tiene avisos, se refresca su suscripción (idioma, zona horaria y la dirección que el teléfono haya cambiado) sin pedir nada
     function afterMe() {
         nudgeLoad();
@@ -283,6 +287,14 @@ window.MiPush = function MiPush(H) {
     const effMode = (k) => { const cur = P.srv.prefs.types[k]; if (cur) return cur; const all = P.srv.prefs.mode; return k === 'urgent' ? 'none' : k === 'news' && all !== 'none' ? 'full' : all; };
     const passing = () => TYPES.filter((k) => { const o = ownOf(k); return !!(o && o.over && allowOn()); });
     const sounding = () => passing().filter((k) => effMode(k) !== 'none'); // los que de verdad suenan aunque el general calle
+    // ¿Suena este tema en ese momento? La misma cuenta que hace el servidor (ep.quietForAt)
+    function soundsAt(k, day, min) {
+        const general = quietAt(P.srv.prefs.quiet, day, min); const o = ownOf(k);
+        if (!o) return !general;
+        const mine = quietAt(o, day, min);
+        return o.over && allowOn() ? !mine : !mine && !general;
+    }
+    const lasts = (n) => (n < 60 ? `${n} min` : n % 60 ? `${Math.floor(n / 60)} h ${n % 60} min` : `${n / 60} h`);
     // Tramos del día en los que se cumple algo; el de la noche se junta en uno solo
     function runsOf(test) {
         const runs = [];
@@ -309,12 +321,12 @@ window.MiPush = function MiPush(H) {
         return o.mode === 'si' ? list : T('pu_own_no', { r: list });
     }
     // «Ahora sí te llegan, hasta las 2:00 p.m.»
-    function statusNow(q) {
+    function statusNow(isQuiet) {
         const now = new Date(); const day = now.getDay(); const min = now.getHours() * 60 + now.getMinutes();
-        const quiet = quietAt(q, day, min);
+        const quiet = isQuiet(day, min);
         for (let k = 1; k <= 7 * 1440; k += 1) {
             const t = min + k; const d = (day + Math.floor(t / 1440)) % 7; const m = t % 1440;
-            if (quietAt(q, d, m) === quiet) continue;
+            if (isQuiet(d, m) === quiet) continue;
             const ahead = Math.floor(t / 1440); const time = hm(toHm(m));
             let until;
             if (ahead === 1 && m === 0) until = T('pu_until_mid');
@@ -337,6 +349,8 @@ window.MiPush = function MiPush(H) {
         other: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
         bell: '<path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 19a2 2 0 0 0 4 0"/>',
         lock: '<rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', unlock: '<rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 7.500-2"/>',
+        grid: '<rect x="4" y="4" width="6" height="6" rx="1.500"/><rect x="14" y="4" width="6" height="6" rx="1.500"/><rect x="4" y="14" width="6" height="6" rx="1.500"/><rect x="14" y="14" width="6" height="6" rx="1.500"/>',
+        list: '<path d="M9 6h11M9 12h11M9 18h11M4 6h.500M4 12h.500M4 18h.500"/>',
         plus: '<path d="M12 5v14M5 12h14"/>', go: '<path d="m9 6 6 6-6 6"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>',
         pending: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 13l2 2 4-4"/>',
         appt: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4M9 15l2 2 4-4"/>',
@@ -355,17 +369,21 @@ window.MiPush = function MiPush(H) {
         chk: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
         security: '<path d="M12 3 5 6v5c0 5 3.500 8.500 7 10 3.500-1.500 7-5 7-10V6l-7-3Z"/>',
     };
-    // El anillo del día de HOY: en color lo que sí suena, en gris el silencio
-    function ring(q) {
-        const R = 80; const C = 2 * Math.PI * R; const now = new Date(); const day = now.getDay(); const min = now.getHours() * 60 + now.getMinutes();
+    // El anillo del día de HOY: en color lo que sí suena, en gris el silencio. topic = '' es el general (por dentro, en ámbar, los temas que suenan aunque calle);
+    // con un tema es SU anillo, y en ámbar lo que suena aunque el general calle
+    function ring(topic) {
+        const q = P.srv.prefs.quiet; const R = 80; const now = new Date(); const day = now.getDay(); const min = now.getHours() * 60 + now.getMinutes();
+        const isQuiet = topic ? (d, m) => !soundsAt(topic, d, m) : (d, m) => quietAt(q, d, m);
+        const kind = (m) => (isQuiet(day, m) ? 'off' : topic && quietAt(q, day, m) ? 'over' : 'on');
         const runs = [];
         for (let m = 0; m < 1440; m += 1) {
-            const quiet = quietAt(q, day, m); const last = runs[runs.length - 1];
-            if (last && last.quiet === quiet) last.b = m + 1; else runs.push({ quiet, a: m, b: m + 1 });
+            const k = kind(m); const last = runs[runs.length - 1];
+            if (last && last.k === k) last.b = m + 1; else runs.push({ k, a: m, b: m + 1 });
         }
+        const arc = (r, a, b, cls) => { const C = 2 * Math.PI * r; const len = ((b - a) / 1440) * C; return `<circle class="${cls}" cx="110" cy="110" r="${r}" stroke-dasharray="${len.toFixed(2)} ${(C - len).toFixed(2)}" stroke-dashoffset="${(-(a / 1440) * C).toFixed(2)}" transform="rotate(-90 110 110)"/>`; };
         const pos = (m) => ({ x: 110 + R * Math.sin((m / 1440) * 2 * Math.PI), y: 110 - R * Math.cos((m / 1440) * 2 * Math.PI) });
-        const arcs = runs.filter((r) => !r.quiet).map((r) => { const len = ((r.b - r.a) / 1440) * C; return `<circle class="on" cx="110" cy="110" r="${R}" stroke-dasharray="${len.toFixed(2)} ${(C - len).toFixed(2)}" stroke-dashoffset="${(-(r.a / 1440) * C).toFixed(2)}" transform="rotate(-90 110 110)"/>`; }).join('');
-        const silent = runs.filter((r) => r.quiet).map((r) => ({ a: r.a, b: r.b }));
+        const arcs = runs.filter((r) => r.k !== 'off').map((r) => arc(R, r.a, r.b, r.k)).join('');
+        const silent = runs.filter((r) => r.k === 'off').map((r) => ({ a: r.a, b: r.b }));
         if (silent.length > 1 && silent[0].a === 0 && silent[silent.length - 1].b === 1440) { const first = silent.shift(); silent[silent.length - 1].b += first.b; } // la noche es un solo arco
         const marks = silent.map((r) => {
             const len = r.b - r.a; if (len < 45 || len >= 1440) return '';
@@ -375,17 +393,25 @@ window.MiPush = function MiPush(H) {
             const p = pos((r.a + r.b) / 2);
             return `<g class="mk" transform="translate(${(p.x - 7).toFixed(1)} ${(p.y - 7).toFixed(1)})">${svg(PATH[night ? 'sleep' : 'food'], 14)}</g>`;
         }).join('');
-        const dot = pos(min); const st = statusNow(q); const title = T(st.quiet ? 'pu_silent' : 'pu_rings');
-        const loud = sounding().map((k) => ({ k, o: ownOf(k) }));
-        const r2 = 63; const c2 = 2 * Math.PI * r2;
-        const amber = loud.length ? runsOf((m) => quietAt(q, day, m) && loud.some((x) => !quietAt(x.o, day, m))).map((r) => { const len = ((r.b - r.a) / 1440) * c2; return `<circle class="amb" cx="110" cy="110" r="${r2}" stroke-dasharray="${len.toFixed(2)} ${(c2 - len).toFixed(2)}" stroke-dashoffset="${(-(r.a / 1440) * c2).toFixed(2)}" transform="rotate(-90 110 110)"/>`; }).join('') : '';
-        const nowLoud = st.quiet ? loud.filter((x) => !quietAt(x.o, day, min)) : [];
-        const one = nowLoud.length === 1 ? topicName(nowLoud[0].k) : '';
-        const extra = !nowLoud.length ? '' : one ? (one.length <= 11 ? T('pu_rings_1', { n: one }) : T('pu_rings_one')) : T('pu_rings_n', { n: nowLoud.length });
+        const dot = pos(min); const st = statusNow(isQuiet); const title = T(st.quiet ? 'pu_silent' : topic ? 'pu_sounds' : 'pu_rings');
+        let inner = ''; let extra = '';
+        if (!topic) {
+            const loud = sounding().map((k) => ({ k, o: ownOf(k) }));
+            if (loud.length) inner = runsOf((m) => quietAt(q, day, m) && loud.some((x) => !quietAt(x.o, day, m))).map((r) => arc(63, r.a, r.b, 'amb')).join('');
+            const nowLoud = st.quiet ? loud.filter((x) => !quietAt(x.o, day, min)) : [];
+            const one = nowLoud.length === 1 ? topicName(nowLoud[0].k) : '';
+            extra = !nowLoud.length ? '' : one ? (one.length <= 11 ? T('pu_rings_1', { n: one }) : T('pu_rings_one')) : T('pu_rings_n', { n: nowLoud.length });
+        }
         const labels = [[110, 12, 'middle', 'pu_h0'], [205, 113, 'start', 'pu_h6'], [110, 217, 'middle', 'pu_h12'], [15, 113, 'end', 'pu_h18']].map(([x, y, a, k]) => `<text class="tk" x="${x}" y="${y}" text-anchor="${a}">${esc(T(k))}</text>`).join('');
-        return `<svg class="mi-nt-ring${amber ? ' amb' : ''}" viewBox="-24 0 268 222" role="img" aria-label="${esc(`${title} ${st.until}${extra ? `; ${extra}` : ''}`)}"><circle class="off" cx="110" cy="110" r="${R}"/>${arcs}${amber}${marks}
+        return `<svg class="mi-nt-ring${inner ? ' amb' : ''}" viewBox="-24 0 268 222" role="img" aria-label="${esc(`${title} ${st.until}${extra ? `; ${extra}` : ''}`)}"><circle class="off" cx="110" cy="110" r="${R}"/>${arcs}${inner}${marks}
             <circle class="dot" cx="${dot.x.toFixed(1)}" cy="${dot.y.toFixed(1)}" r="8"/>
             <text class="c1" x="110" y="${extra ? 92 : 96}" text-anchor="middle">${esc(T('pu_now'))}</text><text class="c2" x="110" y="${extra ? 112 : 118}" text-anchor="middle">${esc(title)}</text><text class="c3" x="110" y="${extra ? 128 : 136}" text-anchor="middle">${esc(st.until)}</text>${extra ? `<text class="c4" x="110" y="145" text-anchor="middle">${esc(extra)}</text>` : ''}${labels}</svg>`;
+    }
+    // Cuántas horas suena el tema HOY, y cuántas de esas con el general en silencio
+    function ringCount(topic) {
+        const day = new Date().getDay(); let on = 0; let over = 0;
+        for (let m = 0; m < 1440; m += 1) if (soundsAt(topic, day, m)) { on += 1; if (quietAt(P.srv.prefs.quiet, day, m)) over += 1; }
+        return `<p class="mi-nt-kpi">${on ? `${esc(T('pu_kpi'))} <b>${esc(lasts(on))}</b>` : esc(T('pu_kpi_none'))}${over ? ` · <em>${esc(T('pu_kpi_over', { t: lasts(over) }))}</em>` : ''}</p>`;
     }
 
     // ---- la pantalla ----
@@ -398,7 +424,7 @@ window.MiPush = function MiPush(H) {
         const note = !q.windows.length ? (q.mode === 'si' ? 'pu_note_none_si' : 'pu_note_none') : n ? 'pu_note_pass' : q.mode === 'si' ? 'pu_note_si' : 'pu_note_no';
         const allow = allowOn();
         const lock = q.windows.length ? `<label class="mi-nt-allow"><i aria-hidden="true">${svg(allow ? PATH.unlock : PATH.lock)}</i><span><b>${esc(T('pu_allow'))}</b><small>${esc(n === 1 ? T('pu_allow_1') : n ? T('pu_allow_n', { n }) : T(allow ? 'pu_allow_0' : 'pu_allow_off'))}</small></span><input type="checkbox" data-pu="allow" ${allow ? 'checked' : ''}></label>` : '';
-        return `${ring(q)}${seg('pu-seg', q.mode, [['si', T('pu_when_si')], ['no', T('pu_when_no')]])}
+        return `${ring('')}${seg('pu-seg', q.mode, [['si', T('pu_when_si')], ['no', T('pu_when_no')]])}
             ${rows ? `<div class="mi-nt-rows">${rows}</div>` : ''}
             ${q.windows.length >= 8 ? `<p class="mi-nt-note">${esc(T('pu_max'))}</p>` : `<button type="button" class="mi-btn mi-nt-add" data-act="pu-win-add">${svg(PATH.plus, 16)} ${esc(T(q.mode === 'si' ? 'pu_add_si' : 'pu_add_no'))}</button>`}
             ${lock}<p class="mi-nt-note">${esc(T(note))}</p>`;
@@ -409,16 +435,6 @@ window.MiPush = function MiPush(H) {
             const days = daysText(w.days);
             return `<button type="button" class="mi-nt-row" data-act="pu-win" data-i="${i}"${k ? ` data-k="${k}"` : ''}><i aria-hidden="true">${svg(PATH[w.tag] || PATH.other)}</i><span><b>${esc(T(`pu_tag_${PATH[w.tag] ? w.tag : 'other'}`))}</b><small>${esc(rangeText(w))}</small>${days ? `<small>${esc(days)}</small>` : ''}</span><em aria-hidden="true">${svg(PATH.go, 16)}</em></button>`;
         }).join('');
-    }
-    // Los temas con horario propio, a la vista debajo del general
-    function ownCard() {
-        const list = TYPES.filter((k) => ownOf(k));
-        if (!list.length) return '';
-        const rows = list.map((k) => {
-            const o = ownOf(k); const over = o.over && allowOn(); const marked = !over && P.marked.includes(k);
-            return `<button type="button" class="mi-nt-row${marked ? ' marked' : ''}" data-act="pu-type" data-k="${k}"><i aria-hidden="true">${svg(PATH[k] || PATH.bell)}</i><span><b>${esc(topicName(k))}</b><small>${esc(ownText(o))}</small><small${over ? ' class="over"' : ''}>${esc(T(over ? 'pu_over_tag' : marked ? 'pu_now_keeps' : 'pu_keep_tag'))}</small></span><em aria-hidden="true">${svg(PATH.go, 16)}</em></button>`;
-        }).join('');
-        return `<section class="mi-card mi-nt"><h2>${esc(T('pu_own_h'))}</h2><div class="mi-nt-rows">${rows}</div></section>`;
     }
     function hereCard() {
         let inner;
@@ -444,11 +460,42 @@ window.MiPush = function MiPush(H) {
     }
     // Los temas: con avisos en algún teléfono, todos; sin ellos, los que se pueden ver o no en la campana
     const topics = () => (P.srv && hasAny() ? TYPES : TYPES.filter((k) => H.bellCats().includes(k)));
+    const VIEW_KEY = 'mi.puView';
+    function isList() {
+        if (P.list === null) { try { P.list = localStorage.getItem(VIEW_KEY) === 'list'; } catch { P.list = false; } }
+        return P.list;
+    }
+    function flipView() { P.list = !isList(); try { localStorage.setItem(VIEW_KEY, P.list ? 'list' : 'grid'); } catch { /* sin memoria del teléfono: dura mientras esté abierta */ } H.render(); }
+    // Cómo está cada tema: apagado, o con horario propio ('own') o que suena en el silencio ('over')
+    function stateOf(k, phone) {
+        const off = phone ? effMode(k) === 'none' : bellOff(k);
+        const o = phone ? ownOf(k) : null;
+        return { off, o, over: !!(o && o.over && allowOn()) };
+    }
+    function topicGrid(phone) {
+        const seen = new Set();
+        const cells = topics().map((k) => {
+            const st = stateOf(k, phone);
+            const mark = st.off ? 'off' : st.over ? 'over' : st.o ? 'own' : '';
+            if (mark) seen.add(mark);
+            const short = ['appt', 'notes', 'urgent'].includes(k) ? T(`pu_s_${k}`) : T(`ac_n_${k}`);
+            return `<button type="button" class="mi-nt-cell${st.off ? ' off' : ''}" data-act="pu-type" data-k="${k}" aria-label="${esc(`${T(`ac_n_${k}`)}${mark ? `, ${T(`pu_leg_${mark}`)}` : ''}`)}"><i aria-hidden="true">${svg(PATH[k] || PATH.bell, 22)}${mark && mark !== 'off' ? `<u class="${mark}">${svg(PATH.chk, 11)}</u>` : ''}</i><span>${esc(short)}</span></button>`;
+        }).join('');
+        const sec = phone ? `<div class="mi-nt-cell fixed"><i aria-hidden="true">${svg(PATH.security, 22)}</i><span>${esc(T('pu_sec'))}</span></div>` : '';
+        const key = ['own', 'over', 'off'].filter((m) => seen.has(m)).map((m) => `<span><u class="${m}"></u>${esc(T(`pu_leg_${m}`))}</span>`).join('');
+        return `<div class="mi-nt-grid">${cells}${sec}</div>${key ? `<p class="mi-nt-key">${key}</p>` : ''}`;
+    }
+    function topicList(phone) {
+        const rows = topics().map((k) => {
+            const st = stateOf(k, phone);
+            return `<button type="button" class="mi-nt-row${st.off ? ' off' : ''}" data-act="pu-type" data-k="${k}"><i aria-hidden="true">${svg(PATH[k] || PATH.bell)}</i><span><b>${esc(T(`ac_n_${k}`))}</b>${st.o ? `<small${st.over ? ' class="over"' : ''}>${esc(ownText(st.o))}</small>` : ''}${bellOff(k) ? `<small>${esc(T('pu_bell_off'))}</small>` : ''}</span>${phone ? `<small class="val">${esc(levelText(k))}</small>` : ''}<em aria-hidden="true">${svg(PATH.go, 16)}</em></button>`;
+        }).join('');
+        const sec = phone ? `<div class="mi-nt-row fixed"><i aria-hidden="true">${svg(PATH.security)}</i><span><b>${esc(T('pu_sec'))}</b></span><small class="val">${esc(T('pu_sec_v'))}</small><em></em></div>` : '';
+        return `<div class="mi-nt-rows">${rows}${sec}</div>`;
+    }
     function whatCard() {
-        const list = topics();
-        return `<button type="button" class="mi-card mi-nt mi-nt-what" data-act="pu-types"><b class="mi-nt-h">${esc(T('pu_what_h'))}</b>
-            <span class="mi-nt-dots" aria-hidden="true">${list.slice(0, 5).map((k) => `<i>${svg(PATH[k] || PATH.bell)}</i>`).join('')}${list.length > 5 ? `<i>+${list.length - 5}</i>` : ''}</span>
-            <span class="mi-nt-more">${esc(T('pu_what_go'))}<em aria-hidden="true">${svg(PATH.go, 16)}</em></span></button>`;
+        const phone = !!(P.srv && hasAny()); const list = isList(); const to = T(list ? 'pu_as_grid' : 'pu_as_list');
+        return `<section class="mi-card mi-nt"><div class="mi-nt-qh"><h2>${esc(T('pu_what_h'))}</h2><button type="button" class="mi-nt-swi" data-act="pu-view" aria-label="${esc(to)}" title="${esc(to)}">${svg(list ? PATH.grid : PATH.list, 20)}</button></div>${list ? topicList(phone) : topicGrid(phone)}</section>`;
     }
     const bellOff = (k) => H.bellCats().includes(k) && !!S.prefs && S.prefs[k] === false;
     function levelText(k) {
@@ -458,12 +505,6 @@ window.MiPush = function MiPush(H) {
         if (k === 'chk') return T('pu_factory');
         if (k === 'news') return T(P.srv.prefs.mode === 'none' ? 'pu_none' : 'pu_full');
         return T(`pu_${P.srv.prefs.mode}`);
-    }
-    function typesView() {
-        const phone = !!(P.srv && hasAny());
-        const rows = topics().map((k) => `<button type="button" class="mi-nt-row" data-act="pu-type" data-k="${k}"><i aria-hidden="true">${svg(PATH[k] || PATH.bell)}</i><span><b>${esc(T(`ac_n_${k}`))}</b>${phone && ownOf(k) ? `<small>${esc(T('pu_own_line', { r: ownText(ownOf(k)) }))}</small>` : ''}${bellOff(k) ? `<small>${esc(T('pu_bell_off'))}</small>` : ''}</span>${phone ? `<small class="val">${esc(levelText(k))}</small>` : ''}<em aria-hidden="true">${svg(PATH.go, 16)}</em></button>`).join('');
-        const sec = phone ? `<div class="mi-nt-row fixed"><i aria-hidden="true">${svg(PATH.security)}</i><span><b>${esc(T('pu_sec'))}</b><small>${esc(T('pu_sec_h'))}</small></span><small class="val">${esc(T('pu_sec_v'))}</small><em></em></div>` : '';
-        return `<section class="mi-card mi-nt"><h2>${esc(T('pu_what_h'))}</h2><p class="mi-nt-note start">${esc(T('pu_what_hint'))}</p><div class="mi-nt-rows">${rows}${sec}</div></section>`;
     }
     // ---- las hojas de abajo ----
     const sheetBox = (title, inner, id) => `<div class="mi-modal-bg mi-nt-bg"><div class="mi-modal mi-nt-sheet" data-id="${esc(id || '')}" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="mi-nt-shh"><h2>${esc(title)}</h2><button type="button" class="mi-nt-x" data-act="pu-close" aria-label="${esc(T('pu_close'))}">${svg(PATH.x)}</button></div>${inner}</div></div>`;
@@ -482,7 +523,7 @@ window.MiPush = function MiPush(H) {
     function typeSheet() {
         const k = P.sheet.key; const phone = !!(P.srv && hasAny());
         let inner = `<p class="mi-nt-note start">${esc(T(`ac_n_${k}_h`))}</p>`;
-        if (phone && effMode(k) !== 'none') inner += topicTimes(k);
+        if (phone && effMode(k) !== 'none') inner += ring(k) + ringCount(k) + topicTimes(k);
         if (phone) {
             const cur = P.srv.prefs.types[k] || '';
             const special = k === 'news' || k === 'urgent' || k === 'chk';
@@ -509,15 +550,11 @@ window.MiPush = function MiPush(H) {
             out += `${seg('pu-own-seg', o.mode, [['si', T('pu_when_si')], ['no', T('pu_when_no')]])}<div class="mi-nt-rows">${winRows(o, k)}</div>
                 ${o.windows.length >= 8 ? `<p class="mi-nt-note">${esc(T('pu_max'))}</p>` : `<button type="button" class="mi-nt-link" data-act="pu-win-add" data-k="${k}">${esc(T('pu_add_other'))}</button>`}`;
         }
-        if (!q.windows.length) return out;
-        const day = new Date().getDay(); const over = o.over && allowOn(); const clash = clashOf(o);
-        const bar = (label, parts) => `<div class="mi-nt-bar"><b>${esc(label)}</b><span>${parts.map(([runs, cls]) => runs.map((r) => (r.b > 1440 ? [[r.a, 1440], [0, r.b - 1440]] : [[r.a, r.b]]).map(([a, b]) => `<u class="${cls}" style="left:${((a / 1440) * 100).toFixed(2)}%;width:${(((b - a) / 1440) * 100).toFixed(2)}%"></u>`).join('')).join('')).join('')}</span></div>`;
-        out += `<div class="mi-nt-bars" aria-hidden="true">${bar(T('pu_bar_gen'), [[runsOf((m) => !quietAt(q, day, m)), '']])}${bar(T('pu_bar_topic'), [[runsOf((m) => !quietAt(q, day, m) && !quietAt(o, day, m)), ''], [runsOf((m) => quietAt(q, day, m) && !quietAt(o, day, m)), over ? 'amb' : 'amb maybe']])}
-            <div class="mi-nt-bar ticks"><b></b><span><i>${esc(T('pu_h0'))}</i><i>6</i><i>${esc(T('pu_h12'))}</i><i>6</i><i>${esc(T('pu_h0'))}</i></span></div></div>`;
-        if (!clash) return `${out}<p class="mi-nt-note">${esc(T('pu_fits'))}</p>`;
-        const ranges = runsText(clash.runs);
-        const when = clash.ahead === 0 ? T('pu_today', { r: ranges }) : T('pu_on_day', { d: dayName(clash.day, 'long'), r: ranges });
-        return `${out}<div class="mi-nt-ask"><b>${esc(T(over ? 'pu_clash_on' : 'pu_clash_t', { n: topicName(k) }))}</b><p>${esc(when)}</p>${seg('pu-over', over ? '1' : '0', [['1', T('pu_yes_ring')], ['0', T('pu_keep_gen')]])}</div>`;
+        const clash = q.windows.length ? clashOf(o) : null;
+        if (!clash) return out;
+        const over = o.over && allowOn(); const ranges = runsText(clash.runs);
+        const when = clash.ahead === 0 ? T('pu_in_quiet', { r: ranges }) : T('pu_in_quiet_day', { d: dayName(clash.day, 'long'), r: ranges });
+        return `${out}<div class="mi-nt-ask"><b>${esc(when)}</b>${seg('pu-over', over ? '1' : '0', [['1', T('pu_yes_ring')], ['0', T('pu_keep_gen')]])}</div>`;
     }
     // Las preguntas: al apagar el permiso, tema por tema; o al dejar pasar un tema con el permiso apagado
     function askSheet() {
@@ -540,13 +577,11 @@ window.MiPush = function MiPush(H) {
         queueMicrotask(() => { const el = sheet(); if (el && el.dataset.id && P.scroll[el.dataset.id]) el.scrollTop = P.scroll[el.dataset.id]; });
     }
 
-    // Lo que enseña Cuenta › Notificaciones. sub() = está en «Qué te avisa» (el «‹ Atrás» regresa a la primera pantalla)
-    const sub = () => P.screen === 'types';
+    // Lo que enseña Cuenta › Notificaciones: todo en una sola página
     function view() {
         const ready = P.loaded || P.error;
-        if (sub()) return typesView() + sheetView();
         let out = hereCard();
-        if (P.loaded && !P.error && P.srv && hasAny()) out += ownCard() + screenCard();
+        if (P.loaded && !P.error && P.srv && hasAny()) out += screenCard();
         if (ready) out += whatCard();
         return out + sheetView();
     }
@@ -566,7 +601,7 @@ window.MiPush = function MiPush(H) {
         const d = P.sheet; if (!d) return;
         if (d.kind === 'ask-over') {
             P.sheet = { kind: 'type', key: d.key };
-            if (yes) { P.marked = P.marked.filter((x) => x !== d.key); await save({ allow: true, own: { [d.key]: { over: true } } }); } else H.render();
+            if (yes) { await save({ allow: true, own: { [d.key]: { over: true } } }); } else H.render();
             return;
         }
         if (d.kind !== 'ask-off') return;
@@ -575,9 +610,8 @@ window.MiPush = function MiPush(H) {
         const note = kept === 1 ? T('pu_kept_1') : T('pu_kept_n', { n: kept });
         P.sheet = next;
         if (!yes) { H.render(); if (last) H.toast(note); return; }
-        P.marked.push(k);
         const ok = await save(last && !kept ? { allow: false } : { own: { [k]: { over: false } } });
-        if (!ok) { P.marked = P.marked.filter((x) => x !== k); P.sheet = d; H.render(); } else if (last && kept) H.toast(note);
+        if (!ok) { P.sheet = d; H.render(); } else if (last && kept) H.toast(note);
     }
     async function saveWindow() {
         const d = P.sheet; const box = sheetEl(); if (!d || !box) return;
@@ -619,7 +653,7 @@ window.MiPush = function MiPush(H) {
                 if (v === '0') { if (over) await save({ own: { [k]: { over: false } } }); break; }
                 if (over) break;
                 if (!allowOn()) { P.sheet = { kind: 'ask-over', key: k }; H.render(); break; }
-                P.marked = P.marked.filter((x) => x !== k); await save({ own: { [k]: { over: true } } }); break;
+                await save({ own: { [k]: { over: true } } }); break;
             }
             case 'pu-ask-yes': await answer(true); break;
             case 'pu-ask-no': await answer(false); break;
@@ -638,8 +672,7 @@ window.MiPush = function MiPush(H) {
                 break;
             }
             case 'pu-close': closeSheet(); break;
-            case 'pu-types': P.screen = 'types'; P.msg = ''; H.render(); window.scrollTo(0, 0); break;
-            case 'pu-back': P.screen = ''; P.sheet = null; H.render(); window.scrollTo(0, 0); break;
+            case 'pu-view': flipView(); break;
             case 'pu-type': delete P.scroll[`type-${el.dataset.k}`]; P.sheet = { kind: 'type', key: el.dataset.k }; H.render(); break;
             case 'pu-type-mode': if (P.sheet) await save({ types: { [P.sheet.key]: v || null } }); break;
             default: break;
@@ -651,7 +684,7 @@ window.MiPush = function MiPush(H) {
         if (k === 'toggle') { if (t.checked) enable(); else disable(); return true; }
         if (k === 'bell') { H.saveBell(t.dataset.type, t.checked); return true; }
         if (k === 'allow') { // al apagarlo, se pregunta tema por tema a los que hoy pasan sobre el horario
-            if (t.checked) { P.marked = []; save({ allow: true }); return true; }
+            if (t.checked) { save({ allow: true }); return true; }
             const queue = passing();
             if (!queue.length) save({ allow: false }); else { P.sheet = { kind: 'ask-off', queue, at: 0, kept: 0 }; H.render(); }
             return true;
@@ -662,6 +695,6 @@ window.MiPush = function MiPush(H) {
     // La hoja se cierra al tocar afuera o con Escape
     document.addEventListener('click', (e) => { if (P.sheet && e.target && e.target.classList && e.target.classList.contains('mi-nt-bg')) closeSheet(); });
     document.addEventListener('keydown', (e) => { if (P.sheet && e.key === 'Escape' && S.view === 'me-notif') closeSheet(); });
-    return { view, sub, enter, afterMe, reset, click, change, gate };
+    return { view, enter, afterMe, reset, click, change, gate };
 };
 })();
