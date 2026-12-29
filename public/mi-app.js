@@ -143,7 +143,7 @@ Object.assign(D.es, {
     ac_notif: 'Notificaciones', ac_notif_sub: 'Qué avisos quieres recibir',
     ac_data: 'Almacenamiento y datos', ac_data_sub: 'Descargar o borrar lo tuyo',
     ac_help: 'Ayuda y soporte', ac_help_sub: 'Si perdiste tu PIN',
-    ac_invite: 'Invitar a un amigo', ac_invite_sub: 'Comparte la app',
+    ac_invite: 'Invitar a un amigo',
     ac_legal: 'Legal', ac_legal_sub: 'Privacidad y términos',
     ac_install_sub: 'Ponla en tu pantalla de inicio para abrirla más rápido.',
     ac_dataNone: 'Todavía no hay nada tuyo guardado en Finanzas, Espacios o Facturas. Cuando lo haya, aquí podrás descargarlo o borrarlo.',
@@ -156,8 +156,6 @@ n_pd_buydocs1: 'A una compra le falta la factura.', n_pd_buydocs: 'A {n} compras
 n_pd_trial1: 'Te queda 1 día de prueba de {svc}.', n_pd_trial: 'Te quedan {n} días de prueba de {svc}.', n_pd_contract: 'Tu contrato de {svc} termina el {date}.', n_pd_tickets1: 'Tienes un ticket por facturar.', n_pd_tickets: 'Tienes {n} tickets por facturar.', n_pd_tk_soon1: '1 vence en 7 días o menos.', n_pd_tk_soon: '{s} vencen en 7 días o menos.', n_pd_rfc: 'Falta tu RFC para pedir tus facturas.',
 n_go_fin: 'Abrir Finanzas', n_go_inv: 'Abrir Facturas', n_go_rfc: 'Poner mi RFC', n_go_trn: 'Abrir Capacitación', n_go_trial: 'Contratar', n_go_jor: 'Ir a mi jornada', n_go_setup: 'Llenar ahora', n_pd_budget: 'Falta tu presupuesto de Finanzas en Mi perfil.', n_pd_investor: 'Falta tu perfil de inversionista en Mi perfil.', setup_h: 'Completa tu perfil', setup_p: 'Tu prueba ya empezó. Esto se llena una sola vez.', setup_later: 'Después', n_go_chk: 'Ir a checar',
     ac_n_saved: 'Listo, guardado',
-    ac_inv_title: 'Te invito a mi app', ac_inv_text: 'Te invito a usar esta app: ahí junto mis servicios y mis cuentas en un solo lugar.',
-    ac_inv_copied: 'Enlace copiado. Pégalo donde quieras compartirlo.', ac_inv_manual: 'Copia este enlace para compartir la app: {url}',
     ac_ios_title: 'Para ver el cambio en tu iPhone', ac_ios_1: 'Toca «Abrir en Safari» aquí abajo.', ac_ios_2: 'En Safari toca Compartir y luego «Agregar a pantalla de inicio».', ac_ios_3: 'Cuando ya esté el ícono nuevo, borra el anterior.',
     ac_ios_safari: 'Abrir en Safari', ac_ios_copy: 'Copiar enlace de la app', ac_ios_copied: 'Enlace copiado. Pégalo en Safari.', ac_ios_manual: 'Copia este enlace y pégalo en Safari: {url}', ac_ios_nosafari: 'No pude abrir Safari solo. Copié el enlace: pégalo en Safari.',
     ac_ios_why: 'En iPhone el nombre y el ícono se fijan al agregar la app, por eso hay que ponerla otra vez.', ac_ios_ok: 'Entendido',
@@ -173,7 +171,7 @@ Object.assign(D.en, {
     ac_notif: 'Notifications', ac_notif_sub: 'Which notices you want to get',
     ac_data: 'Storage and data', ac_data_sub: 'Download or delete your things',
     ac_help: 'Help and support', ac_help_sub: 'If you lost your PIN',
-    ac_invite: 'Invite a friend', ac_invite_sub: 'Share the app',
+    ac_invite: 'Invite a friend',
     ac_legal: 'Legal', ac_legal_sub: 'Privacy and terms',
     ac_install_sub: 'Put it on your home screen to open it faster.',
     ac_dataNone: 'Nothing of yours is saved in Finances, Spaces or Invoices yet. When there is, you will be able to download or delete it here.',
@@ -186,8 +184,6 @@ n_pd_buydocs1: 'A purchase is missing its invoice.', n_pd_buydocs: '{n} purchase
 n_pd_trial1: '1 day left in your {svc} trial.', n_pd_trial: '{n} days left in your {svc} trial.', n_pd_contract: 'Your {svc} contract ends on {date}.', n_pd_tickets1: 'You have a receipt to invoice.', n_pd_tickets: 'You have {n} receipts to invoice.', n_pd_tk_soon1: '1 expires in 7 days or less.', n_pd_tk_soon: '{s} expire in 7 days or less.', n_pd_rfc: 'Your tax ID is missing to request your invoices.',
 n_go_fin: 'Open Finance', n_go_inv: 'Open Invoices', n_go_rfc: 'Add my tax ID', n_go_trn: 'Open Training', n_go_trial: 'Subscribe', n_go_jor: 'Go to my schedule', n_go_setup: 'Fill it in now', n_pd_budget: 'Your Finances budget is missing in My profile.', n_pd_investor: 'Your investor profile is missing in My profile.', setup_h: 'Complete your profile', setup_p: 'Your trial has started. You fill this in just once.', setup_later: 'Later', n_go_chk: 'Go clock',
     ac_n_saved: 'Done, saved',
-    ac_inv_title: 'I invite you to my app', ac_inv_text: 'I invite you to use this app: I keep my services and my accounts together in one place.',
-    ac_inv_copied: 'Link copied. Paste it wherever you want to share it.', ac_inv_manual: 'Copy this link to share the app: {url}',
     ac_ios_title: 'To see the change on your iPhone', ac_ios_1: 'Tap “Open in Safari” below.', ac_ios_2: 'In Safari tap Share and then “Add to Home Screen”.', ac_ios_3: 'Once the new icon is there, delete the old one.',
     ac_ios_safari: 'Open in Safari', ac_ios_copy: 'Copy the app link', ac_ios_copied: 'Link copied. Paste it in Safari.', ac_ios_manual: 'Copy this link and paste it in Safari: {url}', ac_ios_nosafari: 'I could not open Safari by myself. I copied the link: paste it in Safari.',
     ac_ios_why: 'On iPhone the name and the icon are fixed when the app is added, so you have to add it again.', ac_ios_ok: 'Got it',
@@ -322,7 +318,7 @@ function forgetSession(opts) { // todo lo que la página recordaba de la sesión
     if (hp) hp.reset(); // y se apaga el recorrido o el Modo ayuda que estuviera abierto
     if (sup) sup.reset(); // y se borra el borrador de «Pedir soporte» (y la última pantalla que visitó)
     if (upd) upd.reset(); // y lo que se había leído de las actualizaciones del sistema
-    if (priv) priv.reset();
+    if (priv) priv.reset(); if (amg) amg.reset();
     if (um) um.reset(); // y lo que se había leído de la hoja de cobro de cada servicio
     if (soon) soon.reset(); // y lo que se había leído de los servicios que aún no abren (y su «Avísame»)
     if (home) home.reset(); // y lo que el Inicio había leído (saldo del mes, facturas por pedir)
@@ -495,6 +491,11 @@ const priv = typeof window.MiPrivacy === 'function'
         addBiz: () => { S.addOpen = true; gotoTab('allies'); focusAdd(); }, hasAbout: () => !!pf, locOn: () => !!(chk && chk.hasLoc()), locState: () => chk.locState(), openLoc: () => chk.openPf('loc'),
         connOn: () => !!(cn && cn.visible()), openData: () => { openMe('me-data'); S.meBackTo = 'me-privacy'; } })
     : null;
+// Invitar a un amigo y «Descubre Umbral» (Daniel, 2026-12-29): mi-amigo.js tampoco hace nada por su cuenta (sin él, «Invitar» no sale)
+const amg = typeof window.MiAmigo === 'function'
+    ? window.MiAmigo({ S, T, esc, store, api, fail, errText, toast, render, addTexts: (code, texts) => Object.assign(D[code], texts), meScreen: (body) => meScreen(body), aSvg: (inner) => aSvg(inner), press: (act, data) => press(act, data),
+        openMe: (view) => openMe(view), copy: (text) => copyText(text), standalone: () => isStandalone(), locale: () => locale(), lang: () => lang, gotoTab: (tab) => gotoTab(tab), reloadMe: () => loadMe(true) })
+    : null;
 const sup = typeof window.MiSupport === 'function'
     ? window.MiSupport({ S, T, esc, api, fail, errText, toast, render, locale: () => locale(), addTexts: (code, texts) => Object.assign(D[code], texts) })
     : null;
@@ -590,6 +591,7 @@ function screenTitle() {
     if (S.me.mustChange) return T('pinChangeTitle');
     const v = S.view;
     if (v === 'wizard') return T('appDefault');
+    if (v === 'amg-welcome' && amg) return amg.welcomeTitle();
     if (v === 'notices') return T('noticesTitle');
     if (v === 'inv') return T('i_title');
     if (v === 'notes') return T('n_title');
@@ -699,6 +701,7 @@ function authView() {
         ? ph.field({ scope: 'auth', id: 'mi-phone', name: 'phone', label: T('fPhone') })
         : `<div class="mi-field"><label for="mi-phone">${esc(T('fPhone'))}</label><input id="mi-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" value="${esc(d.national)}" required><span class="mi-muted">${esc(T('fPhoneHint'))}</span></div>`;
     return `<main class="mi-main"><div class="mi-hero"><img src="/mi/icon-192.png" alt=""><h1>${esc(T('appDefault'))}</h1><p class="mi-muted" style="margin:0">${esc(T('authSub'))}</p></div>
+        ${amg ? amg.banner() : ''}
         ${S.notice ? `<p class="mi-note" role="status">${esc(S.notice)}</p>` : ''}
         ${isIos() && !isStandalone() ? `<section class="mi-card"><h3>${esc(T('installTitle'))}</h3><p class="mi-muted" style="margin:0">${esc(T('installIos'))} ${esc(T('installIosAfter'))}</p></section>` : ''}
         <div class="mi-seg" role="group" style="justify-self:center"><button type="button" data-act="auth-mode" data-mode="register" aria-pressed="${reg}">${esc(T('tabRegister'))}</button><button type="button" data-act="auth-mode" data-mode="login" aria-pressed="${!reg}">${esc(T('tabLogin'))}</button></div>
@@ -841,6 +844,7 @@ const pendingText = (n) => {
     if (n.kind === 'contract-end') return T('n_pd_contract', { svc, date: fmtDate(n.date) });
     if (n.kind === 'tickets') return [one('n_pd_tickets'), n.soon ? T(Number(n.soon) === 1 ? 'n_pd_tk_soon1' : 'n_pd_tk_soon', { s: n.soon }) : ''].filter(Boolean).join(' ');
     if (n.kind === 'rfc') return T('n_pd_rfc');
+    if (n.kind === 'gift') return one('n_pd_gift');
     return ''; // un tipo que esta versión no conoce no se enseña
 };
 // El botón para ir a arreglarlo: usa la misma acción de siempre de cada pantalla (`data-from="bell"` cierra primero la campana)
@@ -855,6 +859,7 @@ const noticeGo = (n) => {
         if (n.kind === 'setup-start') return go('fin-start', 'n_go_setup');
         if (n.kind === 'card-late' || n.kind === 'card-soon') return go('fin-cards-go', 'n_go_fin');
         if (n.kind === 'setup-invest') return go('pf-open', 'n_go_setup', ' data-part="invest"');
+        if (n.kind === 'gift') return go('amg-open', 'n_go_gift');
         return ''; // un contrato vigente todavía no se puede volver a pedir: se avisa sin botón
     }
     if (n.source === 'shop') return go('buy-s-open', 'n_go_order', ` data-id="${esc(n.orderId)}"`);
@@ -1115,6 +1120,8 @@ if (pf) {
     });
 }
 ME_SCREENS['me-updates'] = ['upd_title', () => (upd ? upd.view() : '')]; // Cuenta › Actualizaciones (mi-upd.js)
+ME_SCREENS['me-invite'] = ['amg_title', () => (amg ? amg.view() : '')]; // Cuenta › Invitar a un amigo (mi-amigo.js)
+ME_SCREENS['me-discover'] = ['amg_disc_title', () => (amg ? amg.discover() : '')]; // Cuenta › Descubre Umbral
 ME_SCREENS['me-pf-prio'] = ['pf_prio', () => (prr ? prr.view() : '')]; // Cuenta › Mi perfil › Qué es urgente para mí (mi-prirules.js)
 // Cuenta › Mi perfil › Checador (mi-chk.js): la lista y sus cuatro pantallas de lo que se llena una sola vez
 [['chk', 'chk_pf_title'], ['jor', 'chk_pf_jor'], ['places', 'chk_pf_places'], ['loc', 'chk_pf_loc'], ['emps', 'chk_pf_emps'], ['cname', 'chk_pf_cname'], ['face', 'chk_pf_face']].forEach(([id, key]) => { ME_SCREENS[`me-pf-${id}`] = [key, () => (chk ? meScreen(chk.pfView(id), 'chk-j-back') : '')]; });
@@ -1131,7 +1138,7 @@ function meView() {
         ${pf ? `${pf.groups(true)}<h2 class="pf-h">${esc(T('ac_settings'))}</h2>` : ''}
         <div class="mi-wl">${openRow('me-look', 'brush', T('ac_look'), T('ac_look_sub'))}${openRow('me-app', 'phone', T('ac_app'), T('ac_app_sub'))}${openRow('me-security', 'shield', T('ac_sec'), T('ac_sec_sub'))}${openRow('me-privacy', 'eye', T('ac_priv'), T('ac_priv_sub'))}${openRow('me-notif', 'bell', T('ac_notif'), T('ac_notif_sub'))}${acRow({ act: 'lang', attrs: `data-lang="${lang === 'es' ? 'en' : 'es'}"`, icon: 'globe', title: T('lang'), value: lang === 'es' ? 'Español' : 'English' })}${openRow('me-data', 'data', T('ac_data'), T('ac_data_sub'))}</div>
         ${upd ? upd.row(acRow) : ''}
-        <div class="mi-wl">${openRow('me-help', 'help', T('ac_help'), T('ac_help_sub'))}${acRow({ act: 'invite', icon: 'heart', title: T('ac_invite'), sub: T('ac_invite_sub'), go: false })}${legal ? openRow('me-legal', 'scale', T('ac_legal'), T('ac_legal_sub')) : ''}</div>
+        <div class="mi-wl">${amg ? `${openRow('me-discover', 'check', T('amg_disc'), T('amg_disc_sub', amg.progress()))}${acRow({ act: 'invite', icon: 'heart', title: T('ac_invite'), sub: T('amg_row_sub') })}` : ''}${openRow('me-help', 'help', T('ac_help'), T('ac_help_sub'))}${legal ? openRow('me-legal', 'scale', T('ac_legal'), T('ac_legal_sub')) : ''}</div>
         <div class="mi-wl">${acRow({ act: 'logout', icon: 'out', title: T('logout'), go: false })}${acRow({ act: 'delete-ask', icon: 'trash', title: T('deleteAcct'), danger: true, go: false })}</div></main>`;
 }
 // Editar perfil: la foto, el nombre, el apodo y el saludo (la foto la dibuja photoBlock, que no cambia)
@@ -1232,6 +1239,7 @@ function openMe(view) {
     if (view === 'me-idle' && lk) lk.enter();
     if (view === 'me-updates' && upd) upd.enter();
     if (view === 'me-privacy' && priv) priv.enter();
+    if (view === 'me-invite' && amg) amg.enter();
     if (view === 'me-pf-rec' && actv && actv.rec) actv.recEnter();
     if (view === 'me-pf-prio' && prr) prr.enter();
     if (view === 'me-help' || view === 'me-legal') loadLegal();
@@ -1244,7 +1252,6 @@ function linkPrefetch() {
     if (!S.me || (S.me.icon && S.me.icon.token)) { S.linkP = null; return; }
     S.linkP = api('POST', '/icon/link').then((r) => { if (r && r.link && S.me) S.me.link = r.link; }).catch(() => { /* sin enlace propio: queda la página de siempre */ });
 }
-// Invitar a un amigo: la hoja de compartir del celular; sin ella se copia el enlace. Sin servidor, sin contactos, sin premios.
 // Copia un texto al portapapeles (con el otro camino si el celular no deja el primero). true = quedó copiado
 async function copyText(text) {
     try { await navigator.clipboard.writeText(text); return true; } catch { /* sin permiso para copiar: se prueba el otro camino */ }
@@ -1253,14 +1260,6 @@ async function copyText(text) {
         const ok = document.execCommand('copy'); ta.remove();
         return !!ok;
     } catch { return false; }
-}
-async function invite() {
-    const url = `${window.location.origin}/mi`;
-    if (typeof navigator.share === 'function') {
-        try { await navigator.share({ title: T('ac_inv_title'), text: T('ac_inv_text'), url }); return; } catch (e) { if (e && e.name === 'AbortError') return; /* cualquier otro motivo: se copia el enlace */ }
-    }
-    if (await copyText(url)) { toast(T('ac_inv_copied')); return; }
-    toast(T('ac_inv_manual', { url }));
 }
 // Recuadro «Para ver el cambio en tu iPhone» (Daniel, 2026-12-17: «que aquí mismo me mande el link para no andar buscándolo»): el iPhone no deja instalar la app desde adentro de la app, así que el botón abre la misma página de la app en
 // SAFARI (esquema x-safari-https, que Safari entiende; ahí mismo sale la guía de «Compartir > Agregar a pantalla de inicio»). Si el teléfono no la abre solo (la app sigue a la vista un momento después), se copia el enlace y se avisa.
@@ -1349,6 +1348,7 @@ function modalView() {
     if (m.type === 'remove') return `<div class="mi-modal-bg" role="presentation"><div class="mi-modal" role="dialog" aria-modal="true"><h2>${esc(T('removeAsk', { name: m.name }))}</h2><div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('cancel'))}</button><button type="button" class="mi-btn danger" data-act="remove-do" data-id="${m.id}">${esc(T('removeYes'))}</button></div></div></div>`;
     if (m.type === 'delete') return `<div class="mi-modal-bg" role="presentation"><form class="mi-modal" id="mi-del-form" role="dialog" aria-modal="true"><h2>${esc(T('deleteAcct'))}</h2><p class="mi-muted" style="margin:0">${esc(T('deleteAsk'))}</p><div class="mi-field"><label for="mi-del-pin">${esc(T('fPin'))}</label><input id="mi-del-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="current-password" required></div><p class="mi-err" id="mi-del-err" role="alert" hidden></p><div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('no'))}</button><button type="submit" class="mi-btn danger">${esc(T('deleteBtn'))}</button></div></form></div>`;
     if (m.type === 'crop') return `<div class="mi-modal-bg" role="presentation"><div class="mi-modal" role="dialog" aria-modal="true"><h2>${esc(T('cropTitle'))}</h2><div class="mi-crop-box"><canvas class="mi-crop" id="mi-crop" width="260" height="260" aria-label="${esc(T('cropTitle'))}"></canvas><p class="mi-muted" style="margin:0">${esc(T('cropHint'))}</p><label class="mi-muted" for="mi-zoom">${esc(T('cropZoom'))}</label><input id="mi-zoom" type="range" min="1" max="3" step="0.01" value="${S.crop ? S.crop.z : 1}"></div><p class="mi-err" id="mi-crop-err" role="alert" hidden></p><div class="row"><button type="button" class="mi-btn ghost" data-act="crop-cancel">${esc(T('cancel'))}</button><button type="button" class="mi-btn" id="mi-crop-go" data-act="crop-use">${esc(T('cropUse'))}</button></div></div></div>`;
+    if (amg && /^amg-/.test(m.type)) return amg.modal(m);
     if (rpt && /^rpx-/.test(m.type)) return rpt.modal(m);
     if (sp && /^sp-/.test(m.type)) return sp.modal(m);
     if (fin && /^fin-/.test(m.type)) return fin.modal(m);
@@ -1440,7 +1440,8 @@ function render() {
         if (S.view === 'calendar' && !(cl && cl.visible())) { S.view = ''; S.tab = 'home'; } // Calendario se apagó o se quitó: se vuelve a Inicio sin mostrar nada
         if (S.view === 'connect' && !(cn && cn.visible())) { S.view = ''; S.tab = 'home'; } // Conecta se apagó o se quitó: se vuelve a Inicio sin mostrar nada
         const rp = !!(rpt && rpt.active()); // «Reporte» abierto: ocupa el lugar de la pantalla del servicio (la barra de abajo se queda)
-        const main = rp ? rpt.view() : S.view === 'notices' ? noticesView() : S.view === 'inv' ? inv.view() : S.view === 'notes' ? nt.view() : S.view === 'calendar' ? cl.view() : S.view === 'training' ? trn.view() : S.view === 'checador' ? chk.view() : S.view === 'tips' ? tp.view() : S.view === 'frases' ? fr.view() : S.view === 'mercadito' ? mkt.view() : mlib && mlib.owns(S.view) ? mlib.view() : S.view === 'connect' ? cn.view() : S.view === 'space' ? sp.view() : S.view === 'fin' ? fin.view() : ME_SCREENS[S.view] ? ME_SCREENS[S.view][1]() : dt && dt.owns(S.view) ? dt.view() : S.tab === 'news' && dt ? dt.newsView() : S.tab === 'act' ? actv.view() : S.tab === 'allies' ? al.view() : S.tab === 'opp' ? (ln && ln.active() ? ln.view() : adv && adv.active() ? adv.view() : opp.view()) : S.tab === 'learn' ? lrn.view() : ({ home: homeView, services: servicesView, me: meView }[S.tab] || homeView)();
+        if (S.view === 'amg-welcome' && !amg) S.view = '';
+        const main = rp ? rpt.view() : S.view === 'amg-welcome' ? amg.welcome() : S.view === 'notices' ? noticesView() : S.view === 'inv' ? inv.view() : S.view === 'notes' ? nt.view() : S.view === 'calendar' ? cl.view() : S.view === 'training' ? trn.view() : S.view === 'checador' ? chk.view() : S.view === 'tips' ? tp.view() : S.view === 'frases' ? fr.view() : S.view === 'mercadito' ? mkt.view() : mlib && mlib.owns(S.view) ? mlib.view() : S.view === 'connect' ? cn.view() : S.view === 'space' ? sp.view() : S.view === 'fin' ? fin.view() : ME_SCREENS[S.view] ? ME_SCREENS[S.view][1]() : dt && dt.owns(S.view) ? dt.view() : S.tab === 'news' && dt ? dt.newsView() : S.tab === 'act' ? actv.view() : S.tab === 'allies' ? al.view() : S.tab === 'opp' ? (ln && ln.active() ? ln.view() : adv && adv.active() ? adv.view() : opp.view()) : S.tab === 'learn' ? lrn.view() : ({ home: homeView, services: servicesView, me: meView }[S.tab] || homeView)();
         root.innerHTML = `<div class="mi-shell">${demo ? demo.band() : ''}${topBar(true)}${!rp && !S.view && (S.tab === 'opp' || S.tab === 'learn') ? backBar() : ''}${dt ? dt.svcBanner(svcOfScreen()) : ''}${main}</div>${S.view === 'notes' && nt ? nt.nav() : S.view === 'calendar' && cl ? cl.nav() : S.view === 'training' && trn ? trn.nav() : S.view === 'checador' && chk ? chk.nav() : S.view === 'tips' && tp ? tp.nav() : S.view === 'frases' && fr ? fr.nav() : S.view === 'mercadito' && mkt ? mkt.nav() : mlib && mlib.owns(S.view) ? mlib.nav() : S.view === 'connect' && cn ? cn.nav() : sn && sn.which() ? sn.nav() : navView()}${modalView()}`;
     }
     topBack();
@@ -1604,11 +1605,11 @@ async function photoRemove() {
 // La copia que la página guarda de /me, a partir de una respuesta que ya trae el cuerpo completo (entrar, crear cuenta, agregar un negocio): se quita solo lo que no es de /me
 function meFrom(out) { const me = Object.assign({}, out); delete me.token; delete me.link; delete me.already; return me; }
 // Ya hay una sesión (entró con celular y PIN, o abrió una demo): la página se pone a su nombre y arranca los servicios
-async function enterSession(out) {
+async function enterSession(out, first) { // first: pantalla con la que entra (la bienvenida de quien llegó invitada)
     S.authDraft = null; // ya entró: lo escrito en el formulario se olvida (el PIN no se queda en la página)
     S.token = out.token; store.set('session', out.token);
     S.me = meFrom(out); S.me.mustChange = !!out.mustChange; // TODO lo que dice el servidor (ícono, avisos, Aprender, bloqueo…), no solo unos campos: en la app instalada se entra por aquí
-    S.tab = 'home'; S.view = out.person.onboarded ? '' : 'wizard'; S.wiz = { step: 1 }; S.next = null;
+    S.tab = 'home'; S.view = first || (out.person.onboarded ? '' : 'wizard'); S.wiz = { step: 1 }; S.next = null;
     if (S.me.mustChange) { render(); return; } // entró con el PIN temporal: primero elige el nuevo
     await ensurePhoto(); render(); loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (dt) dt.prefetch(); if (fin) fin.afterMe(); if (sp) sp.afterMe(); if (cn) cn.afterMe(); if (inv) inv.afterMe(); if (nt) nt.afterMe(); if (cl) cl.afterMe(); if (trn) trn.afterMe(); if (chk) chk.afterMe(); if (mlib) mlib.afterMe(); if (tp) tp.afterMe(); if (fr) fr.afterMe(); if (actv) actv.afterMe(); if (lk) lk.afterMe(); if (pu) pu.afterMe(); if (hp) hp.afterMe();
 }
@@ -1618,11 +1619,15 @@ async function submitAuth(form) {
     let phone = form.phone.value;
     if (ph) { const r = ph.resolve('auth', form.phone.value); if (!r.ok) { err.textContent = r.message; err.hidden = false; return; } phone = r.phone; } // el número solo con los dígitos de su país; el servidor lo vuelve a revisar
     const body = { phone, pin: form.pin.value };
+    if (reg && amg) body.invite = amg.registerCode();
     if (reg) body.name = form.name.value; else body.sessionPrompt = true; // «Entrar»: esta pantalla sabe enseñar «Ya tienes Umbral abierto en otro aparato»
     err.hidden = true; go.disabled = true;
     try {
         const out = await api('POST', reg ? '/register' : '/login', body);
-        await enterSession(out);
+        const invited = !!(amg && reg && amg.welcomeAfterRegister()); // llegó con el enlace de alguien: en vez del asistente, «¿Qué quieres resolver primero?»
+        if (amg && !reg) amg.forget();
+        await enterSession(out, invited ? 'amg-welcome' : '');
+        if (invited) saveProfile({ onboarded: true });
     } catch (e) {
         go.disabled = false;
         if (e.code === 'SESSION_EXISTS') { askSession(body, e.other); return; }
@@ -1844,6 +1849,7 @@ root.addEventListener('click', async (event) => {
     if (home && /^home-/.test(act)) { await home.click(act, el); return; }
     if (pay && /^pay-/.test(act)) { pay.click(act, el); return; }
     if (av && /^av-/.test(act)) { await av.click(act, el); return; }
+    if (amg && /^amg-/.test(act)) { await amg.click(act, el); return; }
     switch (act) {
         case 'auth-mode': S.authMode = el.dataset.mode; render(); break;
         case 'lang': lang = el.dataset.lang; store.set('lang', lang); render(); if (dt) dt.langChanged(); break; // los textos de las fechas vienen del servidor: se piden otra vez en el idioma nuevo
@@ -1871,7 +1877,7 @@ root.addEventListener('click', async (event) => {
         case 'me-open': openMe(el.dataset.view); break;
         case 'me-back': if (S.view === 'me-data' && S.meBackTo) { openMe(S.meBackTo); break; } S.view = ''; S.tab = 'me'; S.secOpen = false; render(); window.scrollTo(0, 0); break;
         case 'notif-retry': S.prefs = null; render(); loadPrefs(); break;
-        case 'invite': await invite(); break;
+        case 'invite': if (amg) openMe('me-invite'); break;
         case 'pick-greeting': saveProfile({ greeting: v }); break;
         case 'pick-accent': saveProfile({ accent: v }); break;
         case 'pick-theme': saveProfile({ theme: v }); break;
@@ -2054,6 +2060,7 @@ async function boot() {
         if (S.token) await loadMe(true); else { render(); if (vf) vf.loadStatus().then(() => { if (!S.token) render(); }); }
     } finally { if (op) op.ready(); } // la apertura (logo grande) se quita en cuanto la app ya tiene algo que enseñar: la pantalla de entrar, el PIN o su Inicio
 }
+if (amg) amg.boot(); // llegó con el enlace de alguien
 render();
 boot();
 })();

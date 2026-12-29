@@ -193,6 +193,9 @@ const TABLES = {
     // (cuándo empezó su prueba, su solicitud de contratar y hasta qué fecha quedó contratada) son CAPTURAS de la persona: se van con su cuenta.
     umbral_service_settings: { action: KEEP, group: 'saasTeam' },
     umbral_service_access: { action: WIPE, group: 'captures' },
+    umbral_invite_codes: { action: WIPE, group: 'captures' },     // «Invitar a un amigo»: el enlace de cada persona
+    umbral_invites: { action: WIPE, group: 'captures' },          // quién llegó con el enlace de quién
+    umbral_gifts: { action: WIPE, group: 'captures' },            // los meses gratis ganados y usados
     umbral_payment_account: { action: KEEP, group: 'saasTeam' },   // la cuenta de depósito que captura el equipo (como la configuración de cada servicio)
     umbral_payment_proofs: { action: WIPE, group: 'captures' },    // los comprobantes de pago de las personas
     umbral_prospects: { action: WIPE, group: 'captures' },         // los prospectos de SGN (quién pidió que lo contacten, probó o pidió contratar) con su permiso y su seguimiento

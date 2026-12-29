@@ -230,6 +230,10 @@ module.exports = function createEndUmbralServicesDb(db, { endPersons } = {}) {
     if (!db.prepare('PRAGMA table_info(umbral_service_access)').all().some((c) => c.name === 'decision_note')) {
         db.exec("ALTER TABLE umbral_service_access ADD COLUMN decision_note TEXT NOT NULL DEFAULT ''");
     }
+    // El mes gratis por invitar (Daniel, 2026-12-29): hasta cuándo llega. No gasta la prueba del servicio.
+    if (!db.prepare('PRAGMA table_info(umbral_service_access)').all().some((c) => c.name === 'gift_until')) {
+        db.exec("ALTER TABLE umbral_service_access ADD COLUMN gift_until TEXT NOT NULL DEFAULT ''");
+    }
     // REVISIÓN AUTOMÁTICA DEL COMPROBANTE (Daniel, 2026-12-21): columnas nuevas, agregadas una por una y sin tocar lo ya guardado (una base vieja las recibe al arrancar).
     //   umbral_payment_proofs:  img_hash (sha256 de la imagen), key_hash (sha256 de la «clave de rastreo» normalizada: solo el hash, nunca la clave), ocr_state (el peor resultado: ok/wn/bad/un, o «na» = no se pudo revisar),
     //                           ocr_json (el resultado COMPACTO: un código por revisión, el monto y la fecha leídos y las posiciones 0-1 de las marcas; NUNCA el texto leído), ocr_sig (con qué cuenta, precio e interruptores se revisó), ocr_at.
@@ -302,12 +306,15 @@ module.exports = function createEndUmbralServicesDb(db, { endPersons } = {}) {
         const trialStarted = !!(row && row.trial_started_at);
         const trialEndsMs = trialStarted ? Date.parse(row.trial_ends_at) : 0;
         const trialLive = trialStarted && trialEndsMs > nowMs;
+        const giftMs = row && row.gift_until ? Date.parse(row.gift_until) : 0;
+        const giftLive = giftMs > nowMs; // mes regalado por invitar: se ve como prueba (gratis y con sus días) y se suma a la que tenga
+        const freeEndsMs = Math.max(trialLive ? trialEndsMs : 0, giftLive ? giftMs : 0);
         const until = row ? row.contracted_until : '';
         const contractLive = !!until && endOfMxDay(until) > nowMs;
         const requestStatus = row ? row.request_status : '';
         const out = {
-            service, ready: !!READY[service], closedAll: set.closedAll, oldSwitch: sw, trialUsed: trialStarted, trialDays: set.trialDays, trialDaysLeft: trialLive ? Math.max(1, Math.ceil((trialEndsMs - nowMs) / DAY_MS)) : 0,
-            trialEndsAt: trialStarted ? row.trial_ends_at : '', contractedUntil: until, requested: requestStatus === 'requested', requestedAt: row ? row.requested_at : '', rejected: requestStatus === 'rejected',
+            service, ready: !!READY[service], closedAll: set.closedAll, oldSwitch: sw, trialUsed: trialStarted, trialDays: set.trialDays, trialDaysLeft: freeEndsMs ? Math.max(1, Math.ceil((freeEndsMs - nowMs) / DAY_MS)) : 0, gift: giftLive,
+            trialEndsAt: giftLive ? new Date(freeEndsMs).toISOString().replace(/\.\d{3}Z$/, 'Z') : (trialStarted ? row.trial_ends_at : ''), contractedUntil: until, requested: requestStatus === 'requested', requestedAt: row ? row.requested_at : '', rejected: requestStatus === 'rejected',
             requestId: row && requestStatus ? row.id : 0, proofStatus: row ? row.proof_status : '', decisionNote: row && requestStatus === 'rejected' ? row.decision_note : '',
         };
         if (!READY[service]) return { ...out, state: 'not_ready', access: false };
@@ -315,7 +322,7 @@ module.exports = function createEndUmbralServicesDb(db, { endPersons } = {}) {
         if (DEMO_SERVICES.includes(service) && isDemoPerson(personId)) return { ...out, state: 'open_all', access: true }; // la DEMO (endDemoRules.js) ve abiertos los servicios que se pueden probar sin mandar nada fuera de su cuenta; sin prueba ni contrato
         if (sw === 'open') return { ...out, state: 'open_all', access: true };
         if (contractLive) return { ...out, state: 'contracted', access: true };
-        if (trialLive) return { ...out, state: 'trial', access: true };
+        if (trialLive || giftLive) return { ...out, state: 'trial', access: true };
         if (requestStatus === 'requested') return { ...out, state: 'requested', access: false };
         if (until) return { ...out, state: 'contract_ended', access: false };
         if (trialStarted) return { ...out, state: requestStatus === 'rejected' ? 'rejected' : 'trial_ended', access: false };
@@ -339,7 +346,7 @@ module.exports = function createEndUmbralServicesDb(db, { endPersons } = {}) {
         if (cur.state === 'closed') return { error: 'CLOSED' };
         if (cur.state === 'open_all') return { error: 'ALREADY_OPEN' };
         if (cur.state === 'contracted') return { error: 'ALREADY_CONTRACTED' };
-        if (cur.trialUsed) return { already: true, access: cur };
+        if (cur.trialUsed || cur.gift) return { already: true, access: cur }; // con un mes regalado vivo no se gasta la prueba
         const set = getSettings(service);
         const row = upsertRow(personId, service);
         const startedAt = new Date(nowMs).toISOString().replace(/\.\d{3}Z$/, 'Z');
@@ -348,6 +355,17 @@ module.exports = function createEndUmbralServicesDb(db, { endPersons } = {}) {
         if (typeof hooks.onTrial === 'function') hooks.onTrial(personId, service, nowMs);
         return { started: true, access: accessFor(personId, service, nowMs) };
     });
+    // Regalar días de un servicio (mes por invitar): se suman a lo que ya tenga vigente. Devuelve hasta cuándo, o '' si no se puede.
+    const giveDays = (personId, service, days, nowMs = Date.now()) => {
+        if (!isService(service)) return '';
+        const cur = accessFor(personId, service, nowMs);
+        if (!cur.ready || cur.state === 'closed' || cur.state === 'open_all') return '';
+        const row = upsertRow(personId, service);
+        const ends = [nowMs, row.gift_until ? Date.parse(row.gift_until) : 0, row.trial_ends_at ? Date.parse(row.trial_ends_at) : 0, row.contracted_until ? endOfMxDay(row.contracted_until) : 0];
+        const until = new Date(Math.max(...ends) + days * DAY_MS).toISOString().replace(/\.\d{3}Z$/, 'Z');
+        db.prepare('UPDATE umbral_service_access SET gift_until = ?, updated_at = ? WHERE id = ?').run(until, nowIso(), row.id);
+        return until;
+    };
     // «Contratar»: crea una SOLICITUD (no cobra nada). Repetir mientras está solicitada no cambia nada.
     const requestContract = db.transaction((personId, service, nowMs = Date.now()) => {
         if (!isService(service)) return { error: 'NOT_FOUND' };
@@ -467,7 +485,7 @@ module.exports = function createEndUmbralServicesDb(db, { endPersons } = {}) {
         let trialsActive = 0; let contracted = 0; let pending = 0; let expired = 0;
         for (const r of rows) {
             const contractLive = !!r.contracted_until && endOfMxDay(r.contracted_until) > nowMs;
-            const trialLive = !!r.trial_started_at && r.trial_ends_at > now;
+            const trialLive = (!!r.trial_started_at && r.trial_ends_at > now) || (!!r.gift_until && r.gift_until > now);
             if (contractLive) contracted += 1; else if (trialLive) trialsActive += 1;
             if (r.request_status === 'requested') pending += 1;
             if (!contractLive && !trialLive && (r.trial_started_at || r.contracted_until)) expired += 1;
@@ -537,7 +555,7 @@ module.exports = function createEndUmbralServicesDb(db, { endPersons } = {}) {
     if (endPersons && typeof endPersons.onDeletePerson === 'function') endPersons.onDeletePerson(deleteAllOf);
 
     return {
-        SERVICES, READY, isService, getSettings, saveSettings, accessFor, can, startTrial, requestContract, setHooks, oldSwitch, counts, listPending, listRecent, getRequest, getRequestAny, confirmRequest, rejectRequest, deleteAllOf,
+        SERVICES, READY, isService, getSettings, saveSettings, accessFor, can, startTrial, giveDays, requestContract, setHooks, oldSwitch, counts, listPending, listRecent, getRequest, getRequestAny, confirmRequest, rejectRequest, deleteAllOf,
         getAccount, saveAccount, conceptOf, paymentFor, saveProof, getProof, getProofOfRequest, purgeProofs, noticesFor, proofForReview, saveReview, findRepeats,
         payLimits: { BANK_MAX, HOLDER_MAX, PREFIX_MAX, PREFIX_DEFAULT, REASON_MAX, PROOF_KEEP_DAYS, PROOF_MAX_BYTES, NOTICE_DAYS },
     };

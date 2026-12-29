@@ -33,7 +33,7 @@ module.exports = function registerEndUmbralServicesRoutes(app, deps) {
 
     // El estado de UN servicio para UNA persona, chico (solo lo que pinta la ficha): sin precio ni textos de SGN
     const summaryOf = (a) => ({
-        ready: a.ready, access: a.access, state: a.state, daysLeft: a.trialDaysLeft, until: a.contractedUntil, requested: a.requested, trialUsed: a.trialUsed, trialDays: a.trialDays,
+        ready: a.ready, access: a.access, state: a.state, daysLeft: a.trialDaysLeft, until: a.contractedUntil, requested: a.requested, trialUsed: a.trialUsed, trialDays: a.trialDays, gift: !!a.gift,
         proof: a.proofStatus || '', note: a.decisionNote || '', // «proof»: pending, confirmed, rejected o '' (aún no sube comprobante); «note»: el motivo con que el equipo rechazó el pago
     });
     // «contact»: el estado de SU solicitud de que SGN la contacte (sin correo; el correo solo lo ve en su hoja de contacto)

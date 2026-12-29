@@ -1,0 +1,61 @@
+/* «Invitar a un amigo» y «Descubre Umbral» (mi-amigo.js, 2026-12-29) */
+.mi-amg-card { position: relative; overflow: hidden; display: grid; gap: .35rem; padding: 1rem; border-radius: 1.2rem; background: linear-gradient(135deg, var(--mi-primary), color-mix(in srgb, var(--mi-primary) 55%, #2a62c8)); color: var(--mi-ink); }
+.mi-amg-card b { font-size: 1.15rem; max-width: 85%; line-height: 1.25; }
+.mi-amg-card span { font-size: .86rem; max-width: 82%; }
+.mi-amg-card em { justify-self: start; margin-top: .2rem; padding: .25rem .7rem; border-radius: 2rem; background: #fff; color: #1c1f24; font-style: normal; font-weight: 700; font-size: .78rem; }
+.mi-amg-rg { position: absolute; right: -2rem; top: -1.4rem; width: 7rem; height: 7rem; border-radius: 50%; border: 1rem solid rgba(255, 255, 255, .18); border-top-color: #35d09a; border-right-color: #ffc04a; }
+.mi-amg-lbl { margin: 0 .2rem -.4rem; font-size: .84rem; font-weight: 500; color: var(--mi-muted); }
+.mi-amg-chips { display: flex; gap: .4rem; overflow-x: auto; scrollbar-width: none; margin-right: -1rem; padding-right: 1rem; }
+.mi-amg-chips::-webkit-scrollbar { display: none; }
+.mi-amg-chips button { flex: 0 0 auto; padding: .4rem .85rem; border: 1px solid var(--mi-line); border-radius: 2rem; background: var(--mi-card); font-size: .82rem; font-weight: 700; white-space: nowrap; }
+.mi-amg-chips button[aria-pressed="true"] { background: var(--mi-primary); border-color: var(--mi-primary); color: var(--mi-ink); }
+.mi-amg-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .5rem; }
+.mi-amg-win { display: grid; align-content: start; gap: .2rem; padding: .7rem; border: 1px solid var(--mi-line); border-radius: 1rem; background: var(--mi-card); }
+.mi-amg-win.mine { border: 1px dashed var(--mi-primary); }
+.mi-amg-win i { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: .7rem; background: var(--mi-soft); color: var(--mi-primary-text, var(--mi-primary)); }
+.mi-amg-win i svg { width: 1.15rem; height: 1.15rem; }
+.mi-amg-win small { font-size: .74rem; font-weight: 700; color: var(--mi-muted); }
+.mi-amg-win b { font-size: .86rem; line-height: 1.3; }
+.mi-amg-count { display: flex; align-items: center; gap: .7rem; padding: .6rem .8rem; border: 1px solid var(--mi-line); border-radius: 1rem; background: var(--mi-card); }
+.mi-amg-count > span:last-child { display: grid; min-width: 0; }
+.mi-amg-count b { font-size: .86rem; }
+.mi-amg-count small { font-size: .78rem; color: var(--mi-muted); }
+.mi-amg-n { flex: 0 0 auto; display: grid; place-items: center; width: 2.2rem; height: 2.2rem; border-radius: 50%; border: 2px dashed var(--mi-line); font-weight: 800; }
+.mi-amg-n.on { border: 0; background: var(--mi-primary); color: var(--mi-ink); }
+.mi-amg-gift, .mi-amg-go { justify-self: center; display: inline-flex; align-items: center; gap: .5rem; min-height: 2.9rem; padding: .55rem 1.6rem; border-radius: 2rem; border: 2px solid var(--mi-primary); font-weight: 700; }
+.mi-amg-go { background: var(--mi-primary); color: var(--mi-ink); }
+.mi-amg-gift { background: var(--mi-card); }
+.mi-amg-gift svg, .mi-amg-go svg { width: 1.15rem; height: 1.15rem; }
+.mi-amg-used { display: flex; align-items: center; justify-content: center; gap: .4rem; margin: -.3rem 0 0; font-size: .8rem; color: var(--mi-ok); }
+.mi-amg-used svg { width: 1rem; height: 1rem; }
+.mi-amg-tools { display: flex; justify-content: center; gap: .5rem; margin-top: -.3rem; }
+.mi-amg-rule { margin: 0; text-align: center; font-size: .78rem; }
+.mi-amg-list { display: grid; gap: .4rem; max-height: 45vh; overflow-y: auto; }
+.mi-amg-list button { display: flex; align-items: center; justify-content: space-between; gap: .6rem; min-height: 2.9rem; padding: .5rem .8rem; border: 1px solid var(--mi-line); border-radius: .9rem; background: var(--mi-card); text-align: left; }
+.mi-amg-list small { color: var(--mi-muted); font-size: .76rem; text-align: right; }
+.mi-amg-qr { justify-self: center; width: min(15rem, 100%); border-radius: .8rem; background: #fff; padding: .4rem; }
+.mi-amg-goal { display: grid; gap: .5rem; padding: .6rem .75rem; border: 1px solid var(--mi-line); border-radius: 1rem; background: var(--mi-card); }
+.mi-amg-goal.open { border-color: var(--mi-primary); }
+.mi-amg-goal > button:first-child { display: flex; align-items: center; gap: .7rem; padding: 0; border: 0; background: transparent; text-align: left; }
+.mi-amg-goal i { flex: 0 0 auto; display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: .8rem; color: var(--c); background: color-mix(in srgb, var(--c) 18%, var(--mi-card)); }
+.mi-amg-goal i svg { width: 1.25rem; height: 1.25rem; }
+.mi-amg-goal span { display: grid; min-width: 0; }
+.mi-amg-goal b { font-size: .9rem; line-height: 1.25; }
+.mi-amg-goal small { font-size: .78rem; color: var(--mi-muted); }
+.mi-amg-goal ul { margin: 0; padding-left: 1.3rem; font-size: .84rem; }
+.mi-amg-goal > .mi-btn { justify-self: center; }
+.mi-amg-all { display: block; justify-self: center; margin-inline: auto; }
+.mi-amg-x { justify-self: center; padding-inline: 2rem; }
+.mi-amg-disc { display: flex; align-items: center; gap: .9rem; }
+.mi-amg-disc > span:last-child { display: grid; }
+.mi-amg-pie { flex: 0 0 auto; display: grid; place-items: center; width: 4rem; height: 4rem; border-radius: 50%; background: conic-gradient(var(--mi-primary) var(--p), var(--mi-line) 0); }
+.mi-amg-pie b { display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 50%; background: var(--mi-card); }
+.mi-amg-step { display: flex; align-items: center; justify-content: space-between; gap: .7rem; padding-top: .7rem; border-top: 1px solid var(--mi-line); }
+.mi-amg-step:first-child { padding-top: 0; border-top: 0; }
+.mi-amg-step span { display: grid; min-width: 0; }
+.mi-amg-step b { font-size: .9rem; line-height: 1.25; }
+.mi-amg-step small { font-size: .78rem; color: var(--mi-muted); }
+.mi-amg-step.done b { color: var(--mi-muted); }
+.mi-amg-step em { font-style: normal; font-weight: 800; color: var(--mi-ok); padding-right: .9rem; }
+.mi-amg-step button { flex: 0 0 auto; padding: .3rem .85rem; border: 2px solid var(--mi-primary); border-radius: 2rem; background: transparent; font-size: .8rem; font-weight: 700; }
+.mi-amg-chips button:focus-visible, .mi-amg-gift:focus-visible, .mi-amg-go:focus-visible, .mi-amg-list button:focus-visible, .mi-amg-goal button:focus-visible, .mi-amg-step button:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }

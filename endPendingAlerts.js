@@ -21,7 +21,7 @@ const isoOf = (ms) => new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z');
 const msOf = (v) => Date.parse(String(v || '').replace(' ', 'T').replace(/^(\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d)?)$/, '$1Z')); // las tablas ec_* guardan UTC sin la «Z»
 const daysBetween = (a, b) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86400000);
 
-module.exports = function createPendingAlerts({ access, calendarRoutes, trainRoutes, finance, invoices, opp, news, bizNews, people, ecApi, updates, pushDevices }) {
+module.exports = function createPendingAlerts({ invite, access, calendarRoutes, trainRoutes, finance, invoices, opp, news, bizNews, people, ecApi, updates, pushDevices }) {
     function clock(person, nowMs) {
         const tz = time.deviceTz(pushDevices ? pushDevices(person.id) : []);
         const today = time.localYmd(nowMs, tz);
@@ -98,6 +98,9 @@ module.exports = function createPendingAlerts({ access, calendarRoutes, trainRou
         safe('perfil de finanzas', () => { if (paid('finance') && finance && finance.listBudgets && !finance.listBudgets(person.id).length) add('pending', 'setup-budget', 'self', '', {}); });
         safe('con cuánto empiezo', () => { if (paid('finance') && finance && finance.hasStart && !finance.hasStart(person.id)) add('pending', 'setup-start', 'self', '', {}); });
         safe('perfil de inversionista', () => { if (paid('invest') && opp && !opp.getProfile(person.id)) add('pending', 'setup-invest', 'self', '', {}); });
+
+        // un mes gratis ganado por invitar, sin usar
+        safe('mes gratis', () => { if (!invite || person.isDemo) return; const g = invite.available(person.id, nowMs); if (g && g.n > 0) add('pending', 'gift', g.n, time.localYmd(Date.parse(g.since), c.tz), { n: g.n }); });
 
         safe('pruebas y contratos', () => {
             for (const s of access.SERVICES) {
