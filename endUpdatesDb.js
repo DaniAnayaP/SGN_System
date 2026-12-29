@@ -1916,6 +1916,18 @@ const SEEDS = [
             en: ["Fewer things under “Other”.", "Your budget is measured in the right category.", "You do not have to pick it every time."],
         },
     },
+    {
+        key: 'umbral-saldo-declarado-2026-12-28', authorizedAt: '2026-12-29T04:16:44Z', liveAt: '2026-12-29T04:28:00Z', scopes: ['app2'],
+        title: { es: "Finanzas: un sueldo que ya tenías contado no se vuelve a sumar", en: "Finances: a salary you had already counted is not added again" },
+        what: {
+            es: "En Umbral, Finanzas personales: cuando dices «Con cuánto empiezo», eso es lo que tienes ese día. Si después anotas, cambias o borras algo con fecha anterior (un sueldo, una renta), tu saldo de hoy no se mueve. Lo de ese día en adelante sí cuenta. Si tu saldo ya salía de más, entra a Mi perfil › Con cuánto empiezo y escribe lo que tienes hoy. Cierra la app y vuelve a abrirla.",
+            en: "In Umbral, Personal finances: when you set “What I start with”, that is what you have that day. If you later add, change or delete something dated earlier (a salary, a rent payment), today's balance does not move. From that day on it does count. If your balance already showed too much, go to My profile › What I start with and write what you have today. Close the app and open it again.",
+        },
+        benefits: {
+            es: ["El saldo de hoy ya no sale inflado.", "Puedes anotar lo atrasado sin descuadrar tu dinero.", "La cifra de fin de mes parte de lo que de verdad tienes."],
+            en: ["Today's balance no longer shows too much.", "You can note past items without upsetting your money.", "The month-end figure starts from what you really have."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
