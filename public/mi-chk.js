@@ -200,7 +200,7 @@ window.MiChk = function MiChk(H) {
         if (jor) jor.drop(); dropPlc();
         const from = C.from || {}; C.from = null;
         if (S.view === 'me-pf-chk') { H.openMe(C.listAcct ? '' : 'me-profile'); return; }
-        if (from.tab === 'me' && (!from.view || from.view === 'me-profile')) { H.openMe(from.view || ''); return; } // abierta desde Cuenta o desde Mi perfil: regresa ahí
+        if (from.tab === 'me' && (!from.view || from.view === 'me-profile' || from.view === 'me-privacy')) { H.openMe(from.view || ''); return; } // abierta desde Cuenta, Mi perfil o Privacidad: regresa ahí
         if (from.view === 'checador') { S.view = 'checador'; S.tab = from.tab; C.stAt = 0; if (home) home.stale(); dropCtl(); H.render(); window.scrollTo(0, 0); return; }
         if (!from.view && from.tab && from.tab !== 'me') { S.view = ''; S.tab = from.tab; H.render(); window.scrollTo(0, 0); return; }
         H.openMe('me-pf-chk');
@@ -210,8 +210,11 @@ window.MiChk = function MiChk(H) {
     async function loadLoc() {
         if (C.locBusy) return; C.locBusy = true;
         try { const st = await H.api('GET', `/chkp/state?lang=${H.lang()}`); C.locOn = !!st.consent && !locStopped(); } catch { C.locOn = null; }
-        C.locBusy = false; if (S.view === 'me-pf-chk') H.render();
+        C.locBusy = false; if (S.view === 'me-pf-chk' || S.view === 'me-privacy') H.render();
     }
+    // Privacidad (mi-priv.js): si hay fila de «Mi ubicación» y cómo está el permiso (true, false o todavía sin saber)
+    const hasLoc = () => visible() && pfRows().includes('loc');
+    const locState = () => { if (C.locOn === undefined) loadLoc(); return C.locOn; };
     const pfSub = (id) => { if (id === 'face') return T(window.MiFace.isOn() ? 'chk_face_on' : 'chk_face_off'); if (id !== 'loc') return T(`chk_pf_${id}_s`); if (C.locOn === undefined) loadLoc(); return C.locOn === true ? T('chk_loc_on') : C.locOn === false ? T('chk_loc_off') : T('chk_pf_loc_s'); };
     const pfList = () => `<p class="mi-muted" style="margin:0">${esc(T('chk_pf_intro'))}</p><div class="mi-wl">${pfRows().filter((id) => id !== 'places').map((id) => `<button type="button" class="mi-wr pf-part" data-act="chk-pf-open" data-part="${id}"><i class="mi-wi" aria-hidden="true">${PF_IC[id]}</i><span class="mi-wt"><b>${esc(T(`chk_pf_${id}`))}</b><small>${esc(pfSub(id))}</small></span><i class="mi-chv" aria-hidden="true">${CHEV}</i></button>`).join('')}</div>`;
     function empsView() {
@@ -638,6 +641,6 @@ window.MiChk = function MiChk(H) {
     // la campana: «sigue sin jornada» (endChecadorAlerts.js)
     const noticeText = (n) => (n.kind === 'nojor' ? T('chk_n_nojor') : n.kind === 'year' ? T('chk_n_year', { y: n.year }) : n.kind === 'bizshift' ? T('chk_n_bizshift', { b: n.businessName }) : n.kind === 'bizin' || n.kind === 'bizout' ? T(`chk_n_${n.kind}`, { b: n.businessName }) : n.kind === 'update' ? T(n.period === 'month' ? 'chk_n_update_month' : 'chk_n_update_half', { r: home ? home.typeName(n.rec) : '' }) : '');
 
-    return { noticeText, quick: { ready: quickReady, slot: quickSlot, open: quickOpen }, week: homeWeek, chips: (o, sel, act, title) => (home ? home.homeChips(o, sel, act, title) : ''), typeName: (t) => (home ? home.typeName(t) : t), visible, owns, logo, view, nav, click, pfVisible, hasPlaces, openPf, pfView, pfAfter, afterMe, afterRender, reset, purgeLocal, receiveCard, open, leave, modal, focus, submit, input, dataCard, icon: ICON, pendingCount: () => 0 };
+    return { noticeText, quick: { ready: quickReady, slot: quickSlot, open: quickOpen }, week: homeWeek, chips: (o, sel, act, title) => (home ? home.homeChips(o, sel, act, title) : ''), typeName: (t) => (home ? home.typeName(t) : t), visible, owns, logo, view, nav, click, pfVisible, hasPlaces, hasLoc, locState, openPf, pfView, pfAfter, afterMe, afterRender, reset, purgeLocal, receiveCard, open, leave, modal, focus, submit, input, dataCard, icon: ICON, pendingCount: () => 0 };
 };
 })();

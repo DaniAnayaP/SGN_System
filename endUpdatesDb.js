@@ -2132,10 +2132,12 @@ module.exports = function createEndUpdatesDb(db) {
         return { rows, counts, limits: { titleMax: TITLE_MAX, whatMax: WHAT_MAX, benefitMax: BENEFIT_MAX, benefitsMax: BENEFITS_MAX, nameMax: NAME_MAX, rowsMax: ROWS_MAX }, defaultAuthorizer: DEFAULT_AUTHORIZER };
     }
     // Lo que lee la PERSONA de la App 2: solo lo «En producción» que SGN marcó para ellas, la más nueva primero, en el idioma de la pantalla (el inglés vacío cae al español)
-    function publicList(lang) {
+    function publicList(lang, all) {
         const l = langOf(lang);
         const pick = (pair) => (l === 'en' && pair.en ? pair.en : pair.es);
-        const rows = db.prepare("SELECT * FROM system_updates WHERE status = 'live' AND visible_users = 1 ORDER BY live_at DESC, id DESC LIMIT ?").all(PUBLIC_MAX).map(rowOf);
+        // `all` (pantalla «Actualizaciones»): a las 50 más nuevas de siempre se suman las antiguas DE ESTA APP, para poder buscarlas; la campana y Actividad siguen con las 50
+        const rows = db.prepare("SELECT * FROM system_updates WHERE status = 'live' AND visible_users = 1 ORDER BY live_at DESC, id DESC LIMIT ?").all(all ? ROWS_MAX : PUBLIC_MAX).map(rowOf)
+            .filter((r, i) => i < PUBLIC_MAX || r.scopes.includes('app2'));
         const updates = rows.map((r) => ({
             id: r.id, at: r.liveAt || r.authorizedAt, title: pick(r.titles), what: pick(r.what),
             benefits: l === 'en' && r.benefits.en.length ? r.benefits.en : r.benefits.es,

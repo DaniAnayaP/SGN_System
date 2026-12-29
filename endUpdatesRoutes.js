@@ -12,7 +12,7 @@ module.exports = function registerEndUpdatesRoutes(app, deps) {
     const q = (req, name) => (typeof req.query[name] === 'string' ? req.query[name] : '');
     app.get('/api/public/mi/updates', pageLimiter, secure, withPerson, (req, res) => {
         res.set('Cache-Control', 'no-store');
-        res.json(store.publicList(q(req, 'lang')));
+        res.json(store.publicList(q(req, 'lang'), true)); // todas: su pantalla busca y filtra entre ellas
     });
     return {};
 };

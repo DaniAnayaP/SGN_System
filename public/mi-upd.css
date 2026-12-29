@@ -1,29 +1,36 @@
-/* «Mi cartera» · Actualizaciones (mi-upd.js): Cuenta › Actualizaciones. Solo colores de la app (--mi-*): se ve bien en claro y en oscuro. */
+/* «Mi cartera» · Actualizaciones (mi-upd.js): Cuenta › Actualizaciones, como Actividad. Solo colores de la app (--mi-*): se ve bien en claro y en oscuro. */
 .mi-upd-wl .mi-wr .mi-val { flex: 0 0 auto; padding: .15rem .6rem; border-radius: 999px; background: var(--mi-primary); color: var(--mi-ink); font-size: .78rem; font-weight: 800; white-space: nowrap; }
-.mi-upd-hint { margin: .2rem 0 .4rem; }
 .mi-upd-msg { margin: .8rem 0; text-align: center; }
-.mi-upd-chips { display: flex; flex-wrap: wrap; gap: .45rem; margin: .2rem 0 .7rem; }
-.mi-upd-chip { min-height: 2.4rem; padding: .3rem .9rem; border: 1px solid var(--mi-line); border-radius: 999px; background: var(--mi-card); color: var(--mi-text); font: inherit; font-size: .88rem; font-weight: 700; cursor: pointer; }
+.mi-upd-reset { justify-self: center; align-self: center; display: block; margin: 0 auto; }
+.mi-upd-find { display: flex; align-items: center; gap: .5rem; padding: 0 .9rem; min-height: 2.9rem; border: 1px solid var(--mi-line); border-radius: 999px; background: var(--mi-card); color: var(--mi-muted); }
+.mi-upd-find:focus-within { outline: 3px solid var(--mi-primary); outline-offset: 1px; }
+.mi-upd-find > svg { flex: 0 0 auto; }
+.mi-upd-find input { flex: 1 1 auto; min-width: 0; min-height: 2.7rem; padding: 0; border: 0; outline: 0; background: transparent; color: var(--mi-text); font: inherit; font-size: 16px; }
+.mi-upd-find input::placeholder { color: var(--mi-muted); font-size: .84rem; font-weight: 500; }
+.mi-upd-find button { flex: 0 0 auto; width: 2rem; height: 2rem; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--mi-soft); color: var(--mi-text); cursor: pointer; }
+.mi-upd-find button[hidden] { display: none; }
+.mi-upd-chips { display: flex; flex-wrap: nowrap; gap: .4rem; min-width: 0; overflow-x: auto; padding: .1rem 0; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.mi-upd-chips::-webkit-scrollbar { display: none; }
+.mi-upd-chip { flex: 0 0 auto; display: inline-flex; align-items: center; gap: .35rem; min-height: 2.4rem; padding: .3rem .85rem; border: 1px solid var(--mi-line); border-radius: 999px; background: var(--mi-card); color: var(--mi-text); font: inherit; font-size: .86rem; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.mi-upd-chip i { width: .55rem; height: .55rem; border-radius: 50%; background: var(--c); }
 .mi-upd-chip[aria-pressed="true"] { background: var(--mi-primary); border-color: var(--mi-primary); color: var(--mi-ink); }
-.mi-upd-chip:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
-.mi-upd-list { display: grid; gap: .7rem; }
-.mi-upd { position: relative; display: grid; gap: .3rem; padding: .85rem 1rem; border: 1px solid var(--mi-line); border-radius: var(--mi-radius); background: var(--mi-card); box-shadow: var(--mi-shadow); }
-.mi-upd.new { border-color: var(--mi-primary); }
-.mi-upd b { font-size: 1rem; line-height: 1.25; overflow-wrap: anywhere; }
-.mi-upd-sec { margin: .15rem 0 0; font-size: .92rem; line-height: 1.4; overflow-wrap: anywhere; }
-.mi-upd u { display: block; margin-bottom: .1rem; font-size: .7rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; text-decoration: none; color: var(--mi-primary); }
+.mi-upd-tools { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }
+.mi-upd-count { margin: 0 0 .5rem; font-size: .84rem; }
+.mi-upd-list { display: grid; gap: .55rem; }
+.mi-upd-ev { display: flex; align-items: flex-start; gap: .55rem; min-width: 0; }
+.mi-upd { flex: 1 1 auto; min-width: 0; border: 1px solid var(--mi-line); border-radius: 16px; background: var(--mi-card); box-shadow: var(--mi-shadow); }
+.mi-upd.open { border-color: var(--mi-primary); }
+.mi-upd-head { display: flex; align-items: center; gap: .6rem; width: 100%; min-width: 0; margin: 0; padding: .6rem .7rem; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.mi-upd-head:focus-visible, .mi-upd-chip:focus-visible, .mi-upd-find button:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; border-radius: 14px; }
+.mi-upd-ic { --c: #9aa5b3; flex: 0 0 auto; width: 2.4rem; height: 2.4rem; border-radius: 12px; display: grid; place-items: center; font-style: normal; background: var(--mi-soft); background: color-mix(in srgb, var(--c) 20%, var(--mi-card)); color: var(--c); }
+.mi-upd-tx { flex: 1 1 auto; min-width: 0; display: grid; gap: .1rem; }
+.mi-upd-tx small { color: var(--mi-muted); font-size: .74rem; font-weight: 700; }
+.mi-upd-tx strong { font-size: .93rem; line-height: 1.25; overflow-wrap: anywhere; }
+.mi-upd-tx mark { padding: 0 .05rem; border-radius: 3px; background: var(--mi-soft); background: color-mix(in srgb, var(--mi-primary) 28%, transparent); color: inherit; }
+.mi-upd-dot { flex: 0 0 auto; width: .55rem; height: .55rem; border-radius: 50%; background: var(--mi-primary); }
+.mi-upd-more { display: grid; gap: .5rem; margin: 0 .7rem; padding: .55rem 0 .7rem; border-top: 1px solid var(--mi-line); }
+.mi-upd-sec { font-size: .92rem; line-height: 1.4; overflow-wrap: anywhere; }
+.mi-upd u { display: block; margin-bottom: .1rem; font-size: .7rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; text-decoration: none; color: var(--mi-muted); }
 .mi-upd ul { margin: 0; padding-left: 1.1rem; display: grid; gap: .15rem; }
-.mi-upd-dt { color: var(--mi-muted); font-size: .76rem; font-weight: 700; }
-.mi-upd-nw { position: absolute; top: .7rem; right: .8rem; padding: .05rem .6rem; border-radius: 999px; background: var(--mi-primary); color: var(--mi-ink); font-size: .68rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
-/* Tarjetas cerradas: se abren al tocarlas; «Marcar como visto» es lo único que quita «NUEVO» */
-.mi-upd-head { display: grid; gap: .3rem; width: 100%; min-width: 0; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.mi-upd-head:focus-visible, .mi-upd-all:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; border-radius: .4rem; }
-.mi-upd-head .mi-upd-dt { padding-right: 5rem; }
-.mi-upd-head b { display: flex; gap: .45rem; align-items: baseline; }
-.mi-upd-head b span { min-width: 0; }
-.mi-upd-chv { flex: none; font-style: normal; font-size: 1.3rem; line-height: 1; color: var(--mi-primary); transition: transform .15s; }
-.mi-upd.open .mi-upd-chv { transform: rotate(90deg); }
 .mi-upd-got { color: var(--mi-muted); font-size: .78rem; }
-.mi-upd-ok { justify-self: start; min-height: 2.4rem; margin-top: .25rem; }
-.mi-upd-all { min-height: 2.4rem; margin: -.3rem 0 .6rem; padding: 0; border: 0; background: none; color: var(--mi-primary); font: inherit; font-size: .9rem; font-weight: 800; cursor: pointer; }
-@media (prefers-reduced-motion: reduce) { .mi-upd-chv { transition: none; } }
+.mi-upd-ok { justify-self: center; min-height: 2.4rem; }

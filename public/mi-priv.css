@@ -1,0 +1,47 @@
+/* «Mi cartera» · Privacidad (mi-priv.js): Cuenta › Privacidad. Solo colores de la app (--mi-*): se ve bien en claro y en oscuro. */
+.mi-pv h2 { margin: 0; }
+.mi-pv-ficha { display: flex; align-items: center; gap: .8rem; padding: .7rem .8rem; border: 1px solid var(--mi-line); border-radius: 16px; background: var(--mi-soft); min-width: 0; }
+.mi-pv-ficha > span:last-child { display: grid; min-width: 0; }
+.mi-pv-ficha b { font-size: 1.05rem; line-height: 1.25; overflow-wrap: anywhere; }
+.mi-pv-ficha small { color: var(--mi-muted); font-size: .9rem; font-variant-numeric: tabular-nums; }
+.mi-pv-av { position: relative; flex: 0 0 auto; width: 3.2rem; height: 3.2rem; border-radius: 50%; display: grid; place-items: center; background: var(--mi-card); border: 1px solid var(--mi-line); color: var(--mi-muted); font-size: 1.25rem; font-weight: 800; }
+.mi-pv-av img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.mi-pv-av u { position: absolute; right: -.2rem; bottom: -.2rem; width: 1.35rem; height: 1.35rem; border-radius: 50%; display: grid; place-items: center; background: var(--mi-card); border: 1px solid var(--mi-line); text-decoration: none; }
+.mi-pv-chips { display: flex; flex-wrap: nowrap; gap: .25rem; width: fit-content; max-width: 100%; margin: 0 auto; overflow-x: auto; scrollbar-width: none; }
+.mi-pv-chips::-webkit-scrollbar { display: none; }
+.mi-pv-chips span { flex: 0 0 auto; display: inline-flex; align-items: center; gap: .2rem; padding: .12rem .5rem; border: 1px solid var(--mi-line); border-radius: 999px; color: var(--mi-muted); font-size: .78rem; white-space: nowrap; }
+.mi-pv-chips span.yes { border-color: transparent; background: var(--mi-soft); background: color-mix(in srgb, var(--mi-primary) 14%, transparent); color: var(--mi-text); font-weight: 800; }
+@media (max-width: 360px) { .mi-pv-chips { gap: .18rem; } .mi-pv-chips span { padding: .1rem .34rem; gap: .12rem; font-size: .73rem; } }
+.mi-pv-seg { display: flex; gap: .25rem; padding: .22rem; border-radius: 999px; background: var(--mi-soft); }
+.mi-pv-seg button { flex: 1 1 0; min-width: 0; min-height: 2.6rem; border: 0; border-radius: 999px; background: transparent; color: var(--mi-muted); font: inherit; font-size: .9rem; font-weight: 800; cursor: pointer; }
+.mi-pv-seg button[aria-pressed="true"] { background: var(--mi-primary); color: var(--mi-ink); }
+.mi-pv-seg button:disabled { opacity: .5; cursor: default; }
+.mi-pv-note { margin: 0; text-align: center; font-size: .84rem; }
+.mi-pv-sub { margin: -.3rem 0 0; font-size: .84rem; }
+.mi-pv-link { padding: 0; border: 0; background: none; color: var(--mi-primary); font: inherit; font-weight: 800; text-decoration: underline; cursor: pointer; }
+.mi-pv-head { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
+.mi-pv-swi { flex: 0 0 auto; width: 2.3rem; height: 2.3rem; border: 0; border-radius: 10px; display: grid; place-items: center; background: var(--mi-soft); background: color-mix(in srgb, var(--mi-primary) 14%, transparent); color: var(--mi-text); cursor: pointer; }
+.mi-pv-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .75rem .3rem; }
+.mi-pv-cell { display: flex; flex-direction: column; align-items: center; gap: .3rem; min-width: 0; padding: 0; border: 0; background: none; color: var(--mi-text); font: inherit; cursor: pointer; }
+.mi-pv-cell .mi-svc-logo { width: 3rem; height: 3rem; border-radius: 15px; }
+.mi-pv-cell > i { width: 3rem; height: 3rem; border: 1.5px dashed var(--mi-line); border-radius: 15px; display: grid; place-items: center; color: var(--mi-muted); font-style: normal; }
+.mi-pv-cell > span:last-child { max-width: 100%; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; font-size: .72rem; line-height: 1.25; text-align: center; }
+.mi-pv-cell.add > span { color: var(--mi-muted); }
+.mi-pv-rows { display: grid; }
+.mi-pv-row { display: flex; align-items: center; gap: .7rem; width: 100%; min-width: 0; min-height: 3.4rem; padding: .45rem 0; border: 0; border-top: 1px solid var(--mi-line); background: none; color: var(--mi-text); font: inherit; text-align: left; cursor: pointer; }
+.mi-pv-row > i { flex: 0 0 auto; width: 2.4rem; height: 2.4rem; border-radius: 12px; display: grid; place-items: center; background: var(--mi-soft); background: color-mix(in srgb, var(--mi-primary) 14%, transparent); font-style: normal; }
+.mi-pv-row > .mi-svc-logo { flex: 0 0 auto; width: 2.4rem; height: 2.4rem; border-radius: 12px; }
+.mi-pv-row > span:not(.mi-svc-logo) { flex: 1 1 auto; min-width: 0; display: grid; }
+.mi-pv-row b { font-size: .95rem; line-height: 1.25; overflow-wrap: anywhere; }
+.mi-pv-row small { color: var(--mi-muted); font-size: .82rem; line-height: 1.3; }
+.mi-pv-row em { flex: 0 0 auto; display: grid; color: var(--mi-muted); font-style: normal; }
+.mi-pv-row.sw input { -webkit-appearance: none; appearance: none; flex: 0 0 auto; position: relative; width: 2.8rem; height: 1.65rem; margin: 0; border: 0; border-radius: 999px; background: var(--mi-line); cursor: pointer; transition: background .15s; }
+.mi-pv-row.sw input::after { content: ""; position: absolute; top: 2px; left: 2px; width: calc(1.65rem - 4px); height: calc(1.65rem - 4px); border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .35); transition: left .15s; }
+.mi-pv-row.sw input:checked { background: var(--mi-primary); }
+.mi-pv-row.sw input:checked::after { left: calc(100% - 1.65rem + 2px); }
+.mi-pv-one { align-self: center; justify-self: center; display: inline-flex; align-items: center; gap: .35rem; }
+.mi-pv-bh { display: flex; align-items: center; gap: .6rem; min-width: 0; }
+.mi-pv-bh .mi-svc-logo { flex: 0 0 auto; width: 2.4rem; height: 2.4rem; border-radius: 12px; }
+.mi-pv-bh span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.mi-pv button:focus-visible, .mi-pv-sheet button:focus-visible, .mi-pv input:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .mi-pv-row.sw input, .mi-pv-row.sw input::after { transition: none; } }

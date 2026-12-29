@@ -322,6 +322,7 @@ function forgetSession(opts) { // todo lo que la página recordaba de la sesión
     if (hp) hp.reset(); // y se apaga el recorrido o el Modo ayuda que estuviera abierto
     if (sup) sup.reset(); // y se borra el borrador de «Pedir soporte» (y la última pantalla que visitó)
     if (upd) upd.reset(); // y lo que se había leído de las actualizaciones del sistema
+    if (priv) priv.reset();
     if (um) um.reset(); // y lo que se había leído de la hoja de cobro de cada servicio
     if (soon) soon.reset(); // y lo que se había leído de los servicios que aún no abren (y su «Avísame»)
     if (home) home.reset(); // y lo que el Inicio había leído (saldo del mes, facturas por pedir)
@@ -487,6 +488,13 @@ const hp = typeof window.MiHelp === 'function'
 const upd = typeof window.MiUpdates === 'function'
     ? window.MiUpdates({ S, T, esc, store, api, fail, render, lang: () => lang, locale: () => locale(), addTexts: (code, texts) => Object.assign(D[code], texts) })
     : null;
+// Privacidad (Daniel, 2026-12-28): «Así te ve un negocio», quién te ve y tus permisos; mi-priv.js tampoco hace nada por su cuenta (sin él, Privacidad queda como siempre).
+const priv = typeof window.MiPrivacy === 'function'
+    ? window.MiPrivacy({ S, T, esc, store, api, fail, errText, toast, render, addTexts: (code, texts) => Object.assign(D[code], texts), meScreen: (body) => meScreen(body), phoneShow: (p) => (ph ? ph.show(p) : p),
+        initial: () => initialOf(), photo: () => S.photo, svcLogo: (l) => svcLogo(l), saveProfile: (patch) => saveProfile(patch), openPhoto: () => openMe(pf ? 'me-pf-basic' : 'me-profile'),
+        addBiz: () => { S.addOpen = true; gotoTab('allies'); focusAdd(); }, hasAbout: () => !!pf, locOn: () => !!(chk && chk.hasLoc()), locState: () => chk.locState(), openLoc: () => chk.openPf('loc'),
+        connOn: () => !!(cn && cn.visible()), openData: () => { openMe('me-data'); S.meBackTo = 'me-privacy'; } })
+    : null;
 const sup = typeof window.MiSupport === 'function'
     ? window.MiSupport({ S, T, esc, api, fail, errText, toast, render, locale: () => locale(), addTexts: (code, texts) => Object.assign(D[code], texts) })
     : null;
@@ -626,6 +634,17 @@ const topBar = (bell) => {
                 : `<div class="mi-brand${x ? ' dt-brand' : ''}"><strong>${esc(screenTitle())}</strong>${x ? `<small class="dt-top-line">${x.line}</small>` : ''}</div>`;
     return `<header class="mi-top${dt && bell ? dt.topClass() : ''}"${dt && bell ? dt.topAttrs() : ''}>${x ? x.art : ''}${brand}${x ? x.btn : ''}${bell ? bellHtml() : ''}</header>${updateBar()}`;
 };
+// Mi perfil (Daniel, 2026-12-28, «aquí se pierde mucho espacio»): el «‹ Atrás» ya no ocupa un renglón; en todas sus pantallas es la flecha redonda de la barra de arriba. Se mueve el MISMO botón, con su misma acción.
+function topBack() {
+    if (S.tab !== 'me' || !/^me-/.test(S.view)) return;
+    const btn = root.querySelector('.mi-main > .mi-backbar > button'); const brand = root.querySelector('.mi-top > .mi-brand');
+    if (!btn || !brand) return;
+    const bar = btn.parentElement;
+    btn.className = 'mi-top-back'; btn.setAttribute('aria-label', T('back')); btn.title = T('back');
+    btn.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>';
+    brand.before(btn);
+    if (!bar.children.length) bar.remove();
+}
 function showUpdateBar() { // se pone sin volver a dibujar la pantalla, para no tirar lo que alguien esté escribiendo
     if (updateReady) return;
     updateReady = true;
@@ -1150,6 +1169,7 @@ function appView() {
 const securityView = () => meScreen(`${lk && S.me.lock ? `<div class="mi-wl">${openRow('me-idle', 'clock', T('lk_title'), lk.summary())}</div>` : ''}${securityCard()}${vf ? vf.card() : ''}`);
 // Privacidad: lo que ven los negocios de mí y si ven mi foto
 function privacyView() {
+    if (priv) return priv.view();
     const p = person();
     return meScreen(`<section class="mi-card"><h2>${esc(T('whatSeesTitle'))}</h2><p class="mi-muted" style="margin:0">${esc(T('whatSeesBody'))}</p>
             <div class="mi-sum"><div><span>${esc(T('shownName'))}</span><b>${esc(p.name)}</b></div><div><span>${esc(T('shownPhone'))}</span><b>${esc(ph ? ph.show(p.phone) : p.phone)}</b></div></div>
@@ -1188,12 +1208,13 @@ async function saveNotifPref(cat, on) {
     } catch (e) { S.prefs = before; if (!fail(e, true)) { toast(errText(e)); render(); } }
 }
 function openMe(view) {
-    S.tab = 'me'; S.view = view; S.secOpen = false; S.modal = null;
+    S.tab = 'me'; S.view = view; S.secOpen = false; S.modal = null; S.meBackTo = '';
     if (view === 'me-look' || view === 'me-app') S.lookName0 = person().appName;
     if (view === 'me-profile' && pf) pf.enter(); // Mi perfil: se leen (en voz baja) las partes que viven en Inversiones y Facturas
     if (view === 'me-notif') { S.prefs = S.prefs || null; loadPrefs(); if (pu) pu.enter(); }
     if (view === 'me-idle' && lk) lk.enter();
     if (view === 'me-updates' && upd) upd.enter();
+    if (view === 'me-privacy' && priv) priv.enter();
     if (view === 'me-pf-rec' && actv && actv.rec) actv.recEnter();
     if (view === 'me-pf-prio' && prr) prr.enter();
     if (view === 'me-help' || view === 'me-legal') loadLegal();
@@ -1328,6 +1349,8 @@ function modalView() {
     if (mkt && /^mk-/.test(m.type)) return mkt.modal(m);
     if (mlib && /^lib-/.test(m.type)) return mlib.modal(m);
     if (chk && /^chk-/.test(m.type)) return chk.modal(m);
+    if (priv && /^pv-/.test(m.type)) return priv.modal(m);
+    if (upd && /^upd-/.test(m.type)) return upd.modal(m);
     if (cn && /^conn-/.test(m.type)) return cn.modal(m);
     if (look && /^look-/.test(m.type)) return look.modal(m);
     if (actv && actv.modal && /^act-/.test(m.type)) return actv.modal(m);
@@ -1403,6 +1426,7 @@ function render() {
         const main = rp ? rpt.view() : S.view === 'notices' ? noticesView() : S.view === 'inv' ? inv.view() : S.view === 'notes' ? nt.view() : S.view === 'calendar' ? cl.view() : S.view === 'training' ? trn.view() : S.view === 'checador' ? chk.view() : S.view === 'tips' ? tp.view() : S.view === 'frases' ? fr.view() : S.view === 'mercadito' ? mkt.view() : mlib && mlib.owns(S.view) ? mlib.view() : S.view === 'connect' ? cn.view() : S.view === 'space' ? sp.view() : S.view === 'fin' ? fin.view() : ME_SCREENS[S.view] ? ME_SCREENS[S.view][1]() : dt && dt.owns(S.view) ? dt.view() : S.tab === 'news' && dt ? dt.newsView() : S.tab === 'act' ? actv.view() : S.tab === 'allies' ? al.view() : S.tab === 'opp' ? (ln && ln.active() ? ln.view() : adv && adv.active() ? adv.view() : opp.view()) : S.tab === 'learn' ? lrn.view() : ({ home: homeView, services: servicesView, me: meView }[S.tab] || homeView)();
         root.innerHTML = `<div class="mi-shell">${demo ? demo.band() : ''}${topBar(true)}${!rp && !S.view && (S.tab === 'opp' || S.tab === 'learn') ? backBar() : ''}${dt ? dt.svcBanner(svcOfScreen()) : ''}${main}</div>${S.view === 'notes' && nt ? nt.nav() : S.view === 'calendar' && cl ? cl.nav() : S.view === 'training' && trn ? trn.nav() : S.view === 'checador' && chk ? chk.nav() : S.view === 'tips' && tp ? tp.nav() : S.view === 'frases' && fr ? fr.nav() : S.view === 'mercadito' && mkt ? mkt.nav() : mlib && mlib.owns(S.view) ? mlib.nav() : S.view === 'connect' && cn ? cn.nav() : sn && sn.which() ? sn.nav() : navView()}${modalView()}`;
     }
+    topBack();
     if (/^me-pf-(jor|places|loc|emps|cname|face)$/.test(S.view) && S.tab === 'me' && chk) chk.pfAfter();
     if (rpt && rpt.active()) rpt.afterRender(); // «Reporte»: fechas, título y la hoja dibujada
     if (S.view === 'checador' && chk) chk.afterRender(); // Checador: la pantalla de la persona se conecta (o se vuelve a conectar) después de cada pintada
@@ -1796,6 +1820,7 @@ root.addEventListener('click', async (event) => {
     if (hp && /^hlp-/.test(act)) { await hp.click(act, el); return; }
     if (sup && /^sup-/.test(act)) { await sup.click(act, el); return; }
     if (upd && /^upd-/.test(act)) { upd.click(act, el); return; }
+    if (priv && /^pv-/.test(act)) { if (act === 'pv-data') priv.openData(); else await priv.click(act, el); return; }
     if (um && /^um-/.test(act)) { await um.click(act, el); return; }
     if (soon && /^soon-/.test(act)) { await soon.click(act, el); return; }
     if (dt && /^dt-/.test(act)) { await dt.click(act, el); return; }
@@ -1827,7 +1852,7 @@ root.addEventListener('click', async (event) => {
         case 'help-recover': S.afterLogout = 'forgot'; await logout(false); break;
         case 'personalize': openMe('me-look'); break; // «Personalizar mi app» de la guía de Inicio abre Cuenta › Apariencia
         case 'me-open': openMe(el.dataset.view); break;
-        case 'me-back': S.view = ''; S.tab = 'me'; S.secOpen = false; render(); window.scrollTo(0, 0); break;
+        case 'me-back': if (S.view === 'me-data' && S.meBackTo) { openMe(S.meBackTo); break; } S.view = ''; S.tab = 'me'; S.secOpen = false; render(); window.scrollTo(0, 0); break;
         case 'notif-retry': S.prefs = null; render(); loadPrefs(); break;
         case 'invite': await invite(); break;
         case 'pick-greeting': saveProfile({ greeting: v }); break;
@@ -1902,6 +1927,7 @@ root.addEventListener('submit', (event) => {
 root.addEventListener('input', (event) => {
     if (home && home.input(event)) return; // el monto de la hoja de Inicio
     if (ph && ph.input(event)) return;
+    if (upd && upd.input(event)) return; // el buscador de Actualizaciones
     if (av && av.input(event)) return; // barras y colores propios del constructor de avatar
     if (sp && sp.input(event)) return;
     if (fin && fin.input(event)) return;
@@ -1951,6 +1977,7 @@ root.addEventListener('change', (event) => {
         return;
     }
     if (ph && ph.change(event)) return;
+    if (upd && upd.change(event)) return;
     if (sp && sp.change(event)) return;
     if (fin && fin.change(event)) return;
     if (buy && buy.change(event)) return;
