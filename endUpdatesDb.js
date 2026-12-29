@@ -2003,6 +2003,11 @@ const SEEDS = [
         what: { es: 'En Umbral, Finanzas personales: en Anotar hay «Proyección» y «Ya pasó». La proyección va en orden: lo que te entra, cómo lo repartes, tus gastos y tu mes. El día que te cae un ingreso pregunta cuánto llegó, y en Análisis ves qué está pasando.', en: 'In Umbral, Personal finances: Add now has “Plan” and “Happened”. The plan goes in order: what comes in, how you split it, your expenses and your month. On income day it asks how much arrived, and Analysis shows what is happening.' },
         benefits: { es: ['Haces tu plan en un solo lugar y en orden.', 'Traes de sugerencia las 7 partes con sus clasificaciones, y las cambias como quieras.', 'Nuevo: ingresos cada 2 meses.'], en: ['You make your plan in one place and in order.', 'It suggests the 7 parts with their classes, and you change them as you like.', 'New: income every 2 months.'] },
     },
+    { key: 'umbral-proyeccion-en-la-fila-2026-12-29', authorizedAt: '2026-12-29T23:35:00Z', liveAt: '2026-12-29T23:41:00Z', scopes: ['app2'],
+        title: { es: 'En Anotar, «Proyección» va antes de «Gasto»', en: 'In Add, “Plan” now sits before “Expense”' },
+        what: { es: 'En Umbral, Finanzas personales › Anotar: quedó una sola fila de opciones y la primera es «Proyección», seguida de Gasto, Ingreso, Abonar y las demás. Ya no hay que escoger antes entre «Proyección» y «Ya pasó».', en: 'In Umbral, Personal finances › Add: there is now a single row of options and the first one is “Plan”, followed by Expense, Income, Pay or add and the rest. You no longer choose between “Plan” and “Happened” first.' },
+        benefits: { es: ['Todo lo que anotas está en la misma fila.', 'Ves antes tu información: se quitó un renglón.'], en: ['Everything you note is in the same row.', 'Your information shows sooner: one row was removed.'] },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
