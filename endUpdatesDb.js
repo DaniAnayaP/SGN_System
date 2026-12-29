@@ -1940,6 +1940,18 @@ const SEEDS = [
             en: ["At a glance you know whether notices reach you right now.", "More than one schedule: sleep, meals or only your shift.", "Each topic is adjusted in one place."],
         },
     },
+    {
+        key: 'umbral-avisos-por-tema-2026-12-28', authorizedAt: '2026-12-29T04:58:00Z', liveAt: '2026-12-29T05:10:00Z', scopes: ['app2'],
+        title: { es: "Notificaciones: un horario para cada tema", en: "Notifications: hours for each topic" },
+        what: {
+            es: "En Umbral, Mi perfil › Notificaciones › «Qué te avisa», cada tema puede seguir tu horario general, avisarte siempre o tener uno propio. Si ese horario suena en tu silencio, tú decides: «Que sí suene» o «Respetar el general», y el anillo lo dibuja por dentro. En el general está «Permitir sobrescribir»: al apagarlo, te pregunta tema por tema y se lo quita solo a los que digas. Cierra la app y vuelve a abrirla.",
+            en: "In Umbral, My profile › Notifications › “What notifies you”, each topic can follow your general hours, always notify you or have its own. If those hours sound during your quiet time, you decide: “Let it sound” or “Follow the general one”, and the ring draws it inside. The general card has “Allow overriding”: when you turn it off, it asks topic by topic and removes it only from the ones you say. Close the app and open it again.",
+        },
+        benefits: {
+            es: ["Lo importante puede sonar sin abrir todo tu silencio.", "Un tema puede ser más estricto que los demás.", "Ves cuántos temas pasan sobre tu horario y los quitas cuando quieras."],
+            en: ["What matters can sound without opening up all your quiet time.", "A topic can be stricter than the rest.", "You see how many topics go over your hours and can remove them any time."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
