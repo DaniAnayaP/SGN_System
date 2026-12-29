@@ -1928,6 +1928,18 @@ const SEEDS = [
             en: ["Today's balance no longer shows too much.", "You can note past items without upsetting your money.", "The month-end figure starts from what you really have."],
         },
     },
+    {
+        key: 'umbral-avisos-horarios-2026-12-28', authorizedAt: '2026-12-29T04:34:56Z', liveAt: '2026-12-29T04:46:59Z', scopes: ['app2'],
+        title: { es: "Notificaciones: tus avisos a tu horario", en: "Notifications: your notices on your schedule" },
+        what: {
+            es: "En Umbral, Mi perfil › Notificaciones se ve distinto. Arriba, tu día en un anillo: si ahora te llegan avisos y hasta qué hora. Puedes poner varios horarios, con días: «Cuándo sí» (8 a 2 y 3 a 6) o «Cuándo no» (9 p.m. a 8 a.m. y 2 a 3). Luego ves cómo sale en tu pantalla y, en «Qué te avisa», escoges tema por tema. Lo que llega fuera de tu horario se guarda y llega después. Cierra la app y vuelve a abrirla.",
+            en: "In Umbral, My profile › Notifications looks different. At the top, your day in a ring: whether notices reach you now and until when. You can set several times, with days: “When yes” or “When no”. Then you see how it looks on your screen and, under “What notifies you”, you choose topic by topic. What arrives outside your schedule is kept and reaches you later. Close the app and open it again.",
+        },
+        benefits: {
+            es: ["De un vistazo sabes si en este momento te llegan avisos.", "Más de un horario: para dormir, para comer o solo en tu turno.", "Cada tema se ajusta en un solo lugar."],
+            en: ["At a glance you know whether notices reach you right now.", "More than one schedule: sleep, meals or only your shift.", "Each topic is adjusted in one place."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
