@@ -816,6 +816,7 @@ window.MiBuy = function MiBuy(H) {
             case 'buy-f-add': release(); X.add(v); paint(); { const i = document.getElementById('mi-find-q'); if (i) i.focus(); } break;
             case 'buy-f-edit': release(); X.edit(Number(v)); paint(); break;
             case 'buy-f-rm': release(); X.rm(Number(v)); paint(); break;
+            case 'buy-f-price': release(); X.price(); paint(); { const i = document.getElementById('mi-find-price'); if (i) i.focus(); } break;
             case 'buy-f-kind': release(); X.kind(v); paint(); break;
             case 'buy-f-mode': release(); X.mode(v); paint(); break;
             case 'buy-f-line': release(); X.line(Number(v)); paint(); top(); break;

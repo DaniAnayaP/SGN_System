@@ -22,6 +22,7 @@ const TXT = {
         hm_mid1: '1 activo', hm_mid: '{n} activos', hm_mid_of: 'de {t} servicios', hm_mid_0: '0 de {t}', hm_mid_0s: 'servicios',
         hm_chip_s: 'activo de {t}', hm_chip_p: 'activos de {t}', hm_cap_lines: 'Toca una línea para ver cómo va.', hm_strip_prev: 'Ver íconos anteriores', hm_strip_next: 'Ver íconos siguientes',
         // Las vistas de la tarjeta del anillo: el anillo y, a la derecha, UNA por cada servicio que ya tienes (Daniel, 2026-12-16)
+        hm_f_start: 'Pon cuánto tienes hoy y ve tu fin de mes',
         hm_k_go: 'Ir', hm_k_go_aria: 'Ir a {svc}', hm_k_quick: 'Registro rápido', hm_k_quick_aria: 'Registro rápido en {svc}', hm_k_noopen: 'Muy pronto podrás abrirlo aquí.', hm_k_mkt_run: 'Tu prueba ya corre. Toma una foto y publica tu primera cosa.', hm_mk_none: 'Aún nada', hm_lb_none: 'Nada aún', hm_lb_unit: 'compartidos', hm_lb_unit1: 'compartido', hm_an_none: 'Sin reportes', hm_an_unit: 'reportes', hm_an_unit1: 'reporte', hm_mk_unit1: 'publicación', hm_mk_unit: 'publicaciones', hm_k_trial_run: 'Tu prueba ya corre. Aquí verás tu resumen en cuanto empieces a usarlo.', hm_k_back_aria: 'Volver al anillo', hm_k_next_aria: 'Ver {svc}', hm_k_pager: 'Vista de la tarjeta', hm_k_ring: 'Anillo',
         hm_k_trial: 'Prueba: quedan {n} días de {t}', hm_k_trial1: 'Prueba: queda {n} día de {t}',
         // El gráfico de cada servicio (Daniel, 2026-12-16)
@@ -68,6 +69,7 @@ const TXT = {
         hm_mid1: '1 active', hm_mid: '{n} active', hm_mid_of: 'of {t} services', hm_mid_0: '0 of {t}', hm_mid_0s: 'services',
         hm_chip_s: 'active of {t}', hm_chip_p: 'active of {t}', hm_cap_lines: 'Tap a line to see how it is going.', hm_strip_prev: 'Show previous icons', hm_strip_next: 'Show next icons',
         // The views of the ring card: the ring and, to the right, ONE for each service you already have (2026-12-16)
+        hm_f_start: 'Add what you have today to see month end',
         hm_k_go: 'Go', hm_k_go_aria: 'Go to {svc}', hm_k_quick: 'Quick add', hm_k_quick_aria: 'Quick add in {svc}', hm_k_noopen: 'Soon you will be able to open it here.', hm_k_mkt_run: 'Your trial is running. Take a photo and post your first thing.', hm_mk_none: 'Nothing yet', hm_lb_none: 'Nothing yet', hm_lb_unit: 'shared items', hm_lb_unit1: 'shared item', hm_an_none: 'No reports', hm_an_unit: 'reports', hm_an_unit1: 'report', hm_mk_unit1: 'post', hm_mk_unit: 'posts', hm_k_trial_run: 'Your trial is already running. You will see your summary here as soon as you start using it.', hm_k_back_aria: 'Back to the ring', hm_k_next_aria: 'See {svc}', hm_k_pager: 'Card view', hm_k_ring: 'Ring',
         hm_k_trial: 'Trial: {n} of {t} days left', hm_k_trial1: 'Trial: {n} of {t} day left',
         // Each service's chart (2026-12-16)
@@ -788,8 +790,11 @@ window.MiHome = function MiHome(H) {
             } else body = plain ? `<span class="hm-kg">${plain}</span>` : (d.openAttrs ? '' : `<span class="hm-kg"><span class="hm-sub">${esc(T('hm_k_noopen'))}</span></span>`);
         }
         // Daniel, 2026-12-28: en la tarjeta de Finanzas va el «Resumen» (cómo estoy hoy y cómo llego a fin de mes), en «Línea» o «Barra»
-        let resTop = '';
-        if (svc === 'finance' && RES && HM.fin && HM.fin.ok && HM.fin.res) {
+        // Sin «Con cuánto empiezo» no hay resumen que dar: se queda su gráfica y un renglón que lleva directo a ponerlo
+        let resTop = ''; let startRow = '';
+        if (svc === 'finance' && RES && HM.fin && HM.fin.ok && HM.fin.res && !HM.fin.res.setup.start) {
+            if (!(S.me.finance && S.me.finance.paused)) startRow = `<button type="button" class="hm-kstart" data-act="home-start"><span>${esc(T('hm_f_start'))}</span>${ICON.chev}</button>`;
+        } else if (svc === 'finance' && RES && HM.fin && HM.fin.ok && HM.fin.res) {
             const cur = HM.fin.cur;
             const r = RES.home(HM.fin.res, { money: (v) => amt(v, cur), plain: (v) => (hidden() ? '••••' : money(v, cur)) }, 'home-res-kind');
             resTop = r.top; body = r.body;
@@ -801,7 +806,7 @@ window.MiHome = function MiHome(H) {
         const flt = svc === 'checador' ? ckChips() : resTop; // los botones de arriba van fuera: un botón no puede llevar botones dentro
         const go = `data-act="home-ir" data-svc="${svc}"`;
         const quick = quickOf(svc) ? `<button type="button" class="hm-kq" data-act="home-quick" data-svc="${svc}" aria-label="${esc(T('hm_k_quick_aria', { svc: d.title }))}">${ICON.plus}<span>${esc(T('hm_k_quick'))}</span></button>` : '';
-        return `<div class="hm-tile hm-kc hm-kc-go${svc === 'checador' && flt ? ' hm-ck-mix' : ''}" style="${st}">${flt}<button type="button" class="hm-kbody" ${go}>${body}${bar}</button><div class="hm-kbtns"><button type="button" class="hm-kir" ${go} aria-label="${esc(T('hm_k_go_aria', { svc: d.title }))}"><span>${esc(T('hm_k_go'))}</span>${ICON.chev}</button>${quick}</div></div>`;
+        return `<div class="hm-tile hm-kc hm-kc-go${svc === 'checador' && flt ? ' hm-ck-mix' : ''}" style="${st}">${flt}<button type="button" class="hm-kbody" ${go}>${body}${bar}</button>${startRow}<div class="hm-kbtns"><button type="button" class="hm-kir" ${go} aria-label="${esc(T('hm_k_go_aria', { svc: d.title }))}"><span>${esc(T('hm_k_go'))}</span>${ICON.chev}</button>${quick}</div></div>`;
     }
     // «Registro rápido»: lo que cada servicio sabe anotar (null = no hay qué anotar y solo sale «Ir»). Finanzas y Checador lo hacen en su hoja; los demás abren de una vez su formulario de siempre.
     function quickOf(svc) {
@@ -1320,6 +1325,7 @@ window.MiHome = function MiHome(H) {
             case 'home-close': closeSheet(); break;
             case 'home-ir': { const d = H.defs().find((x) => x.id === el.dataset.svc); if (!d || !d.openAttrs) break; const gs = goSvc(d.openAttrs); S.modal = null; H.press(goAct(d.openAttrs), gs ? { svc: gs } : {}); break; }
             case 'home-quick': { const q = quickOf(el.dataset.svc); if (q) q(); break; }
+            case 'home-start': HM.at = 0; H.press('fin-start'); break; // al volver, la tarjeta se lee otra vez
             case 'home-res-kind': if (RES) RES.setKind(el.dataset.value); H.render(); break;
             case 'home-ck-f': { HM.ckF = el.dataset.v; H.store.set('homeCkF', HM.ckF); H.render(); const b = document.querySelector(`.hm-ck-flt [data-v="${HM.ckF}"]`); if (b) b.focus({ preventScroll: true }); break; }
             case 'home-ck': { const q = ckQuick(); const tab = el.dataset.tab === 'log' ? 'log' : 'sum'; S.modal = null; if (q) await q.open(tab); break; }

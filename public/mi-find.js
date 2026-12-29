@@ -22,7 +22,7 @@ const TXT = {
         fd_s_what: 'Qué', fd_s_where: 'Dónde', fd_s_decide: 'Decidir', fd_steps: 'Pasos', fd_next_btn: 'Seguir', fd_later: 'Lo decido después',
         fd_photo: 'Foto', fd_image: 'Imagen', fd_link: 'Enlace', fd_ph_read: 'Leyendo la foto…', fd_ph_code: 'Leí el código {code}. Escribe qué es y me acuerdo.', fd_ph_known: 'Ya lo conozco (código {code}).', fd_ph_none: 'No trae código de barras. Escribe qué es: la foto se queda con el artículo.', fd_ph_rm: 'Quitar foto', fd_ph_alt: 'Tu foto',
         fd_url: 'Enlace del producto', fd_paste: 'Pegar', fd_paste_no: 'No pude leer lo copiado: mantén presionado el campo y toca «Pegar».', fd_paste_none: 'En lo copiado no hay un enlace.', fd_url_rm: 'Quitar enlace',
-        fd_in: 'Entra en', fd_guess: 'sugerida', fd_change: 'Cambiar', fd_pick: 'Elegir', fd_cat_q: '¿En qué entra?', fd_price: 'Cuánto cuesta', fd_price_ph: 'Puede ir vacío',
+        fd_in: 'Entra en', fd_guess: 'sugerida', fd_change: 'Cambiar', fd_pick: 'Elegir', fd_cat_q: '¿En qué entra?', fd_price: 'Cuánto cuesta', fd_price_ph: 'Puede ir vacío', fd_price_know: 'Ya sé cuánto cuesta', fd_find_prices: 'Buscar precios', fd_prices_h: 'Precios y tiendas',
         fd_again: 'Comprar otra vez', fd_browse: 'Aún no sé: ver lo que venden mis aliados',
         fd_where: '¿Ya sabes dónde?', fd_src: 'Dónde buscar', fd_src_all: 'Todo', fd_src_allies: 'Aliados', fd_src_web: 'Externos', fd_h_allies: 'Tus aliados', fd_h_services: 'Servicios y ofertas', fd_h_web: 'Externos · se abren fuera de Umbral',
         fd_none_allies: 'Tus aliados no tienen «{q}» por ahora.', fd_none_yet: 'Tus aliados todavía no venden nada de esto.', fd_see_prices: 'Ver precios', fd_web_need: 'Escribe qué es en el paso 2 para buscarlo en internet.', fd_web_open: 'Buscar «{q}» en {s}', fd_own: 'Ya sé dónde: la escribo', fd_store: '¿Dónde?', fd_store_ph: 'Puede ir vacío',
@@ -84,7 +84,7 @@ const TXT = {
         fd_s_what: 'What', fd_s_where: 'Where', fd_s_decide: 'Decide', fd_steps: 'Steps', fd_next_btn: 'Next', fd_later: 'I will decide later',
         fd_photo: 'Photo', fd_image: 'Image', fd_link: 'Link', fd_ph_read: 'Reading the photo…', fd_ph_code: 'I read code {code}. Type what it is and I will remember.', fd_ph_known: 'I know this one (code {code}).', fd_ph_none: 'No barcode there. Type what it is: the photo stays with the item.', fd_ph_rm: 'Remove photo', fd_ph_alt: 'Your photo',
         fd_url: 'Product link', fd_paste: 'Paste', fd_paste_no: 'I could not read the clipboard: press and hold the field and tap “Paste”.', fd_paste_none: 'There is no link in what you copied.', fd_url_rm: 'Remove link',
-        fd_in: 'Goes in', fd_guess: 'suggested', fd_change: 'Change', fd_pick: 'Choose', fd_cat_q: 'Which category?', fd_price: 'How much', fd_price_ph: 'Can be left empty',
+        fd_in: 'Goes in', fd_guess: 'suggested', fd_change: 'Change', fd_pick: 'Choose', fd_cat_q: 'Which category?', fd_price: 'How much', fd_price_ph: 'Can be left empty', fd_price_know: 'I already know the price', fd_find_prices: 'Find prices', fd_prices_h: 'Prices and stores',
         fd_again: 'Buy again', fd_browse: 'Not sure yet: see what my allies sell',
         fd_where: 'Do you know where?', fd_src: 'Where to search', fd_src_all: 'All', fd_src_allies: 'Allies', fd_src_web: 'Outside', fd_h_allies: 'Your allies', fd_h_services: 'Services and offers', fd_h_web: 'Outside · they open out of Umbral',
         fd_none_allies: 'Your allies do not have “{q}” for now.', fd_none_yet: 'Your allies are not selling anything of this yet.', fd_see_prices: 'See prices', fd_web_need: 'Type what it is in step 2 to search it online.', fd_web_open: 'Search “{q}” on {s}', fd_own: 'I know where: I will type it', fd_store: 'Where?', fd_store_ph: 'Can be left empty',
@@ -331,7 +331,7 @@ window.MiFind = function MiFind(H, K) {
     const guess = (name) => { const like = name ? products(name, '')[0] || K.similar(name)[0] : null; return like ? (like.p ? like.p.category : like.category) : 'other_exp'; };
 
     // ---- comprar, paso a paso: 1 motivo · 2 qué (servicios y artículos, cada uno con su precio) · 3 dónde · 4 decidir ----
-    const newLine = (k) => ({ k: k || 'a', name: '', price: '', store: '', autoStore: '', autoName: '', url: '', urlOpen: false, photo: '', code: '', known: false, reading: false });
+    const newLine = (k) => ({ k: k || 'a', name: '', price: '', priceOpen: false, store: '', autoStore: '', autoName: '', url: '', urlOpen: false, photo: '', code: '', known: false, reading: false });
     const newWiz = (cat) => ({ step: 1, uid: F().newUid(), editId: 0, why: '', reason: '', need: '', lines: [newLine('a')], ed: 0, cat: cat || 'other_exp', picked: !!cat, fixed: cat || '', catOpen: false, mode: 'one', at: -1, store: '', autoStore: '', kind: '', linkId: 0, productId: 0, qty: 1, when: 'month', whenWas: '', due: '', whenOpen: false, src: 'all', own: false, now: false, error: '' });
     // lo que ya trae algo escrito (un renglón en blanco no cuenta)
     const filled = (l) => !!(clean(l.name) || l.price.trim() || l.url.trim() || l.photo || l.reading);
@@ -413,10 +413,13 @@ window.MiFind = function MiFind(H, K) {
     // el renglón abierto: aquí se escribe (la foto, la imagen y el enlace son de un artículo)
     function editor(w, l, i) {
         const kind = `<div class="fd-src" role="group" aria-label="${esc(T('fd_kind'))}">${['a', 's'].map((k) => `<button type="button" data-act="buy-f-kind" data-value="${k}" aria-pressed="${l.k === k}">${esc(kindName(k))}</button>`).join('')}</div>`;
-        const name = `<form class="fd-search" id="mi-buy-wiz" novalidate>${IC.find}<input type="search" id="mi-find-q" data-bf="fw_ln_name" maxlength="80" autocomplete="off" enterkeyhint="next" value="${esc(l.name)}" placeholder="${esc(T(l.k === 's' ? 'fd_serv_ph' : 'fd_w_ph'))}" aria-label="${esc(T('fd_q'))}"></form>`;
+        const name = `<form class="fd-search" id="mi-buy-wiz" novalidate>${IC.find}<input type="search" id="mi-find-q" data-bf="fw_ln_name" maxlength="80" autocomplete="off" enterkeyhint="search" value="${esc(l.name)}" placeholder="${esc(T(l.k === 's' ? 'fd_serv_ph' : 'fd_w_ph'))}" aria-label="${esc(T('fd_q'))}"></form>`;
         const tool = (act, icon, key) => `<button type="button" data-act="${act}">${IC[icon]}<span>${esc(T(key))}</span></button>`;
         const extra = l.k === 'a' ? `<div class="fd-three">${tool('buy-f-photo', 'cam', 'fd_photo')}${tool('buy-f-image', 'img', 'fd_image')}${tool('buy-f-link', 'link', 'fd_link')}</div>${photoCard(l)}${linkCard(l)}` : '';
-        const price = `<section class="mi-card fd-rows">${row(T('fd_price'), textInput('price', 'ln_price', l.price, `inputmode="decimal" maxlength="14" placeholder="${esc(T('fd_price_ph'))}"`), 'mi-find-price')}</section>`;
+        // el precio casi nunca se sabe todavía (se busca en el paso 3): el campo sale solo si la persona lo pide o ya trae uno
+        const price = l.priceOpen || l.price.trim()
+            ? `<section class="mi-card fd-rows">${row(T('fd_price'), textInput('price', 'ln_price', l.price, `inputmode="decimal" maxlength="14" placeholder="${esc(T('fd_price_ph'))}"`), 'mi-find-price')}</section>`
+            : `<button type="button" class="fc-link fd-center" data-act="buy-f-price">${esc(T('fd_price_know'))}</button>`;
         const drop = w.lines.length > 1 ? `<button type="button" class="fc-link fd-center" data-act="buy-f-rm" data-value="${i}">${esc(T('fd_rm_this'))}</button>` : '';
         return `<div class="fd-edit">${kind}${name}${extra}${price}<div id="mi-find-wagain" class="fd-wfit">${l.k === 'a' && !clean(l.name) ? againRow() : ''}</div>${drop}</div>`;
     }
@@ -436,11 +439,13 @@ window.MiFind = function MiFind(H, K) {
         const sub = s && a ? `${T('fd_servs')} ${short(s)} · ${T('fd_arts')} ${short(a)}` : T('fd_n_things', { n: used(w).length });
         return `<section class="mi-card fd-tot"><span><b>${esc(T('fd_total'))}</b><small>${esc(sub)}</small></span><em>${esc(money(s + a))}</em></section>`;
     }
+    // mientras falte algún precio, el paso siguiente es buscarlo
+    const whatKey = (w) => { const list = used(w); return list.length && list.every((l) => lineCents(l) !== null) ? 'fd_next_btn' : 'fd_find_prices'; };
     function stepWhat(w) {
         const list = w.lines.map((l, i) => (i === w.ed ? editor(w, l, i) : lineRow(l, i))).join('');
         const cat = `<section class="mi-card fd-rows">${row(T('fd_in'), `<span class="fd-catline" id="mi-find-wcat">${catLine(w)}</span>`)}${catChips(w)}</section>`;
         const browse = w.lines.length === 1 && !clean(w.lines[0].name) && stores().some((s) => s.products.length) ? `<button type="button" class="fc-link fd-center" data-act="buy-f-allies">${esc(T('fd_browse'))}</button>` : '';
-        return `${wizHead(w)}${reasonPill(w.why, w.reason)}<h1 class="fd-title">${esc(T('fd_need_q'))}</h1>${list}<div id="mi-find-wadd" class="fd-wfit">${addButtons(w)}</div><div id="mi-find-wtotal" class="fd-wfit">${totalCard(w)}</div>${cat}${err(w)}${goOn('fd_next_btn')}${browse}`;
+        return `${wizHead(w)}${reasonPill(w.why, w.reason)}<h1 class="fd-title">${esc(T('fd_need_q'))}</h1>${list}<div id="mi-find-wadd" class="fd-wfit">${addButtons(w)}</div><div id="mi-find-wtotal" class="fd-wfit">${totalCard(w)}</div>${cat}${err(w)}${goOn(whatKey(w), 'mi-find-wgo')}${browse}`;
     }
 
     // 3 · dónde
@@ -481,7 +486,7 @@ window.MiFind = function MiFind(H, K) {
             out += `<h2 class="by-group">${esc(T('fd_h_web'))}</h2>${q ? WEB.map((x) => `<a class="fd-store${at === x.name ? ' on' : ''}" href="${esc(x.url(q))}" target="_blank" rel="noopener noreferrer" data-act="buy-f-web" data-value="${x.id}" aria-label="${esc(T('fd_web_open', { q, s: x.name }))}"><i aria-hidden="true">${WEB_MARK[x.id]}</i><span><b>${esc(x.name)}</b><small>${esc(T('fd_see_prices'))}</small></span><em aria-hidden="true">↗</em></a>`).join('') : `<p class="mi-muted">${esc(T('fd_web_need'))}</p>`}`;
         }
         const own = w.own ? `<div class="mi-field"><label for="mi-find-store">${esc(T('fd_store'))}</label>${textInput('store', 'store', at, `maxlength="40" placeholder="${esc(T('fd_store_ph'))}"`)}</div>` : `<button type="button" class="fc-link fd-center" data-act="buy-f-own">${esc(T('fd_own'))}</button>`;
-        const title = one ? T('fd_where_n', { n: clean(one.name) }) : T('fd_where');
+        const title = one ? T('fd_where_n', { n: clean(one.name) }) : T(list.every((l) => lineCents(l) === null) ? 'fd_prices_h' : 'fd_where');
         return `${wizHead(w)}<h1 class="fd-title">${esc(title)}</h1>${several && !one ? modeSeg(w) : ''}${seg}${out}${own}${err(w)}${goOn(one ? 'fd_ready' : at.trim() ? 'fd_next_btn' : 'fd_later', 'mi-find-wnext')}`;
     }
 
@@ -581,7 +586,7 @@ window.MiFind = function MiFind(H, K) {
         const key = String(el.dataset.bf || '').slice(3); const l = lineOpen();
         if (key === 'reason') { if (el.value === w.reason) return; w.reason = el.value; }
         else if (key === 'ln_name' && l) { if (el.value === l.name) return; l.name = el.value; reguess(w); redo('mi-find-wcat', catLine(w)); redo('mi-find-wadd', addButtons(w)); redo('mi-find-wagain', l.k === 'a' && !clean(l.name) ? againRow() : ''); }
-        else if (key === 'ln_price' && l) { if (el.value === l.price) return; l.price = onlyMoney(el); redo('mi-find-wadd', addButtons(w)); redo('mi-find-wtotal', totalCard(w)); }
+        else if (key === 'ln_price' && l) { if (el.value === l.price) return; l.price = onlyMoney(el); redo('mi-find-wadd', addButtons(w)); redo('mi-find-wtotal', totalCard(w)); const go = document.getElementById('mi-find-wgo'); if (go) go.textContent = T(whatKey(w)); }
         else if (key === 'ln_url' && l) {
             if (el.value === l.url) return; l.url = el.value;
             const u = cleanLink(el.value);
@@ -772,6 +777,7 @@ window.MiFind = function MiFind(H, K) {
         add(k) { const w = X.wiz; if (!w || w.lines.length >= LINES_MAX) return; prune(w); if (filled(w.lines[w.lines.length - 1])) w.lines.push(newLine(k)); w.lines[w.lines.length - 1].k = k; w.ed = w.lines.length - 1; w.error = ''; photoRun += 1; },
         edit(i) { const w = X.wiz; if (!w || !w.lines[i]) return; w.ed = prune(w, i); w.error = ''; photoRun += 1; },
         rm(i) { const w = X.wiz; if (!w || !w.lines[i]) return; w.lines.splice(i, 1); prune(w); w.ed = openAfter(w); w.error = ''; photoRun += 1; reguess(w); },
+        price() { const l = lineOpen(); if (l) l.priceOpen = true; },
         kind(k) { const l = lineOpen(); if (l) l.k = k === 's' ? 's' : 'a'; },
         mode(v) {
             const w = X.wiz; if (!w || w.mode === v) return;
