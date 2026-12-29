@@ -123,6 +123,62 @@ window.MiSvcNav = function MiSvcNav(H) {
         return cur ? { title: cur.label, name: T('f_title') } : null;
     }
 
+    // ---- «El apartado, arriba» en TODOS los servicios (Daniel, 2026-12-29) ----
+    // Cada barra de servicio ya dice su nombre (aria-label) y marca la sección (aria-current): de ahí sale, sin tocar la lógica de ningún servicio. Finanzas lo hace por su cuenta (section()).
+    // Arriba queda la sección; debajo del menú, el servicio; y «Reporte» sube junto a la campana. Si la sección se llama igual que el servicio no se repite (el renglón se reserva sin verse).
+    const art = (inner) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
+    const NAV_ART = { // los mismos dibujos de Actividad
+        'cl-nav': art('<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>'),
+        'chk-nav': art('<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4.2l2.6 1.6M9.5 3h5"/>'),
+        'nt-nav': art('<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>'),
+        'tr-nav': art('<path d="M3 9l9-4 9 4-9 4z"/><path d="M7 11v4.5c0 1.4 2.2 2.8 5 2.8s5-1.4 5-2.8V11"/><path d="M21 9v5"/>'),
+        'tp-nav': art('<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>'),
+        'fr-nav': art('<path d="M7 7h4v4H9c0 1.5.8 2.5 2 3v2c-2.5-.5-4-2.4-4-5zm7 0h4v4h-2c0 1.5.8 2.5 2 3v2c-2.5-.5-4-2.4-4-5z"/>'),
+        'mk-nav': art('<path d="M5 9h14l-1 11H6z"/><path d="M9 9V7a3 3 0 0 1 6 0v2"/>'),
+        'cn-nav': art('<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>'),
+        'lb-nav': '', // Mi biblioteca y Análisis comparten barra: se usa el dibujo de la pestaña en la que se está
+    };
+    const SVN_ART = { inv: IC.receipt, space: IC.people, learn: IC.play, opp: '' }; // Inversiones, Préstamos y Adelanto: el dibujo de su pestaña
+    const same = (a, b) => { const n = (v) => String(v).trim().toLocaleLowerCase().replace(/^(mis|mi|my) /, ''); return n(a) === n(b); };
+    const labelOf = (tab) => { const spans = [...tab.children].filter((c) => c.tagName === 'SPAN' && !c.className); return spans.length ? spans[spans.length - 1].textContent.trim() : ''; };
+    let watch = null;
+    function dress(root) {
+        if (!root) return;
+        if (!watch) { watch = new MutationObserver(() => dress(root)); watch.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-current'] }); } // por si un servicio repinta solo un trozo
+        const nav = root.querySelector(':scope > .mi-nav'); if (!nav || which() === 'fin') return;
+        const key = Object.keys(NAV_ART).find((k) => nav.classList.contains(k));
+        if (!key && !nav.classList.contains('svn-nav')) return; // la barra de siempre (Inicio, Servicios…)
+        const main = root.querySelector('.mi-shell > .mi-main'); const brand = root.querySelector('.mi-shell > .mi-top > .mi-brand');
+        const title = brand ? brand.querySelector('strong') : null;
+        if (!main || !title || main.querySelector('.rep')) return; // con la hoja del «Reporte» abierta, arriba sigue el servicio
+        const tab = nav.querySelector('.mi-tab[aria-current="page"]');
+        const name = nav.getAttribute('aria-label') || ''; const sec = tab ? labelOf(tab) : '';
+        if (!name || !sec) return;
+        if (!title.dataset.svc) title.dataset.svc = title.textContent;
+        const repeated = same(sec, name);
+        const want = repeated ? title.dataset.svc : sec;
+        if (title.textContent !== want) title.textContent = want;
+        let chip = nav.querySelector(':scope > .svn-name');
+        if (!chip) {
+            const own = key ? NAV_ART[key] : SVN_ART[which()];
+            const fromTab = tab.querySelector('svg');
+            chip = document.createElement('span'); chip.className = 'svn-name';
+            chip.innerHTML = `${own || (fromTab ? fromTab.outerHTML : '')}<span>${esc(name)}</span>`;
+            nav.classList.add('svn-named'); nav.appendChild(chip);
+        }
+        chip.classList.toggle('svn-blank', repeated);
+        const rep = main.querySelector('.rep-open');
+        if (rep) {
+            let tools = root.querySelector('.mi-shell > .mi-top > .mi-top-tools');
+            if (!tools) { tools = document.createElement('div'); tools.className = 'mi-top-tools'; brand.after(tools); }
+            tools.querySelectorAll('.rep-open').forEach((b) => b.remove());
+            const bar = rep.parentElement; const text = rep.textContent.trim();
+            rep.setAttribute('aria-label', text); rep.title = text; tools.appendChild(rep);
+            if (bar && (bar.classList.contains('rep-bar') || bar.classList.contains('lb-repbar')) && !bar.children.length) bar.classList.add('mi-gone');
+        }
+        main.querySelectorAll('h1:not(.mi-sr)').forEach((h) => { if (same(h.textContent, want)) h.classList.add('mi-sr'); });
+    }
+
     const attrs = (d) => Object.keys(d || {}).map((k) => ` data-${k}="${esc(d[k])}"`).join('');
     function nav(sec) {
         const svc = which(); if (!svc) return '';
@@ -135,6 +191,6 @@ window.MiSvcNav = function MiSvcNav(H) {
 
     function click(act) { if (act === 'svcnav-umbral') { S.modal = null; H.goUmbral(); } }
 
-    return { which, section, nav, click };
+    return { which, section, nav, click, dress };
 };
 })();

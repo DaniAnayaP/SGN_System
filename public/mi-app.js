@@ -1447,6 +1447,7 @@ function render() {
         root.innerHTML = `<div class="mi-shell">${demo ? demo.band() : ''}${topBar(true, secTop)}${!rp && !S.view && (S.tab === 'opp' || S.tab === 'learn') ? backBar() : ''}${dt ? dt.svcBanner(svcOfScreen()) : ''}${main}</div>${S.view === 'notes' && nt ? nt.nav() : S.view === 'calendar' && cl ? cl.nav() : S.view === 'training' && trn ? trn.nav() : S.view === 'checador' && chk ? chk.nav() : S.view === 'tips' && tp ? tp.nav() : S.view === 'frases' && fr ? fr.nav() : S.view === 'mercadito' && mkt ? mkt.nav() : mlib && mlib.owns(S.view) ? mlib.nav() : S.view === 'connect' && cn ? cn.nav() : sn && sn.which() ? sn.nav(secTop) : navView()}${modalView()}`;
     }
     topBack();
+    if (sn && sn.dress) sn.dress(root); // el apartado arriba y el servicio debajo del menú
     if (/^me-pf-(jor|places|loc|emps|cname|face)$/.test(S.view) && S.tab === 'me' && chk) chk.pfAfter();
     if (rpt && rpt.active()) rpt.afterRender(); // «Reporte»: fechas, título y la hoja dibujada
     if (S.view === 'checador' && chk) chk.afterRender(); // Checador: la pantalla de la persona se conecta (o se vuelve a conectar) después de cada pintada

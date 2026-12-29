@@ -28,7 +28,7 @@
 .nt-bar-bg i { display: block; height: 100%; background: var(--mi-ok); }
 .nt-tag { margin-left: auto; padding: .05rem .5rem; border-radius: 999px; border: 1px solid var(--mi-warn); color: var(--mi-warn); font-size: .72rem; font-weight: 800; }
 .nt-pending h3 { margin: 0; font-size: .95rem; }
-.nt-fab { position: sticky; bottom: calc(4.6rem + env(safe-area-inset-bottom) + .6rem); justify-self: end; z-index: 4; display: inline-flex; align-items: center; gap: .5rem; min-height: 3.2rem; padding: .6rem 1.1rem; border: 0; border-radius: 999px; background: var(--mi-primary); color: var(--mi-ink); font-weight: 800; font-size: .95rem; box-shadow: 0 4px 14px rgba(20, 30, 45, .28); }
+.nt-fab { position: sticky; bottom: calc(4.6rem + env(safe-area-inset-bottom) + .6rem + var(--svn-extra, 0px)); justify-self: end; z-index: 4; display: inline-flex; align-items: center; gap: .5rem; min-height: 3.2rem; padding: .6rem 1.1rem; border: 0; border-radius: 999px; background: var(--mi-primary); color: var(--mi-ink); font-weight: 800; font-size: .95rem; box-shadow: 0 4px 14px rgba(20, 30, 45, .28); }
 .nt-fab:disabled { opacity: .5; }
 .nt-fab svg { width: 1.3rem; height: 1.3rem; }
 .nt-top { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
@@ -191,3 +191,5 @@
 .nt-gleg i.t { width: 2px; height: .9rem; background: var(--mi-primary); border-radius: 0; }
 @media (prefers-reduced-motion: no-preference) { .nt-board { scroll-behavior: smooth; } }
 @media (max-width: 22rem) { .nt-seg button { font-size: .8rem; gap: .2rem; } .nt-seg svg { width: 1rem; height: 1rem; } }
+/* cajas que Notas llena solo cuando hay algo: vacías no deben dejar hueco arriba (2026-12-29) */
+.mi-main.nt > div:empty { display: none; }

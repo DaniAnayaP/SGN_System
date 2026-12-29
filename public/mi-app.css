@@ -40,6 +40,8 @@ html[data-vvt] .mi-top, html[data-vvt] .dm-band { transform: translateY(var(--mi
 .mi-top-tools button:focus-visible { outline: 3px solid var(--mi-ink); outline-offset: -2px; }
 .mi-top:has(.mi-top-tools) { gap: .55rem; }
 .mi-top:has(.mi-top-tools) .mi-brand strong { display: block; white-space: nowrap; text-overflow: ellipsis; overflow-wrap: normal; }
+.mi-top-tools button.rep-open, :root[data-theme="dark"] .mi-top-tools button.rep-open { background: transparent; color: inherit; }
+.mi-gone { display: none !important; }
 @media (max-width: 360px) { .mi-top:has(.mi-top-tools) { gap: .4rem; padding-left: .7rem; padding-right: .7rem; } .mi-top:has(.mi-top-tools) .mi-brand strong { font-size: min(1.1rem, 16px); } .mi-top-tools button { width: 2.1rem; height: 2.3rem; } .mi-top:has(.mi-top-tools) .mi-bell { width: 2.3rem; height: 2.3rem; } }
 .mi-brand strong { display: block; font-size: 1.05rem; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mi-avatar { width: 2.5rem; height: 2.5rem; border-radius: 50%; background: rgba(255, 255, 255, .22); color: inherit; display: inline-grid; place-items: center; font-weight: 800; font-size: 1.1rem; flex: 0 0 auto; overflow: hidden; border: 2px solid rgba(255, 255, 255, .55); }
@@ -143,6 +145,7 @@ button.mi-appt { width: 100%; text-align: left; color: inherit; cursor: pointer;
 .mi-nav.svn-named { flex-direction: column; align-items: center; padding-bottom: max(.25rem, calc(env(safe-area-inset-bottom) - 1rem)); }
 .svn-name { display: flex; align-items: center; justify-content: center; gap: .3rem; height: 1rem; font-size: .72rem; font-weight: 800; line-height: 1rem; color: color-mix(in srgb, var(--mi-primary-text, var(--mi-primary)) 80%, var(--mi-text)); white-space: nowrap; pointer-events: none; }
 .svn-name svg { flex: 0 0 auto; width: .85rem; height: .85rem; }
+.svn-name.svn-blank { visibility: hidden; }
 body:has(.svn-named) { --svn-extra: max(0px, calc(1.25rem - env(safe-area-inset-bottom))); } /* sin ese hueco (Android, computadora) la barra sí crece: lo de abajo se recorre igual */
 .mi-tab { flex: 1; display: grid; justify-items: center; gap: .1rem; padding: .55rem .3rem; border: 0; background: transparent; color: var(--mi-muted); font-size: .72rem; font-weight: 700; min-height: 3.5rem; }
 .mi-tab svg { width: 1.45rem; height: 1.45rem; }

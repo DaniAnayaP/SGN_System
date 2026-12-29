@@ -4,7 +4,7 @@
 .iq-link:focus-visible, .iq-cn:focus-visible, .iq-chips button:focus-visible, .iq-opts button:focus-visible, .iq-x:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
 
 /* el botón de siempre de Facturas: «Gasto rápido», pegado abajo a la derecha, encima de la barra */
-.iq-fab { position: sticky; bottom: calc(4.3rem + env(safe-area-inset-bottom)); justify-self: end; z-index: 5; min-height: 3.2rem; padding: .7rem 1.25rem; border-radius: 999px; font-size: 1rem; box-shadow: 0 6px 18px rgba(0, 0, 0, .28); }
+.iq-fab { position: sticky; bottom: calc(4.3rem + env(safe-area-inset-bottom) + var(--svn-extra, 0px)); justify-self: end; z-index: 5; min-height: 3.2rem; padding: .7rem 1.25rem; border-radius: 999px; font-size: 1rem; box-shadow: 0 6px 18px rgba(0, 0, 0, .28); }
 :root[data-theme="dark"] .iq-fab { box-shadow: 0 6px 18px rgba(0, 0, 0, .6); }
 
 /* la hoja: sube desde abajo y se ajusta a la parte que de verdad se ve cuando sale el teclado */
