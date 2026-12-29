@@ -1968,6 +1968,16 @@ const SEEDS = [
         title: { es: 'Privacidad de un vistazo y Actualizaciones con buscador', en: 'Privacy at a glance and searchable Updates' },
         what: { es: 'En Umbral, Mi perfil › Privacidad empieza con «Así te ve un negocio» (tu nombre, tu celular y tu foto solo si la permites), sigue con «Quién te ve», tus negocios como iconos o lista, y junta «Tus permisos». Actualizaciones ahora tiene buscador, temas y filtro por fecha. La flecha de regresar subió a la barra de arriba en todo Mi perfil. Cierra la app y vuelve a abrirla.', en: 'In Umbral, My profile › Privacy starts with “How a business sees you” (your name, your mobile and your photo only if you allow it), then “Who sees you”, your businesses as icons or a list, and gathers “Your permissions”. Updates now has a search box, topics and a date filter. The back arrow moved into the top bar across My profile. Close the app and open it again.' },
         benefits: { es: ['Sabes de un vistazo qué ve de ti un negocio.', 'Cambias tus permisos en un solo lugar.', 'Encuentras una actualización por palabra, tema o fecha.'], en: ['See at a glance what a business sees about you.', 'Change your permissions in one place.', 'Find an update by word, topic or date.'] } },
+    { key: 'umbral-apariencia-2026-12-29', authorizedAt: '2026-12-29T05:55:00Z', liveAt: '2026-12-29T06:17:00Z', scopes: ['app2'],
+        title: { es: 'Apariencia: ves el cambio antes de salir', en: 'Appearance: see the change before leaving' },
+        what: { es: 'En Umbral, Mi perfil › Apariencia tiene arriba una vista previa de tu app y abajo una cosa a la vez: Color, Tema, Letra o Inicio.', en: 'In Umbral, My profile › Appearance shows a preview of your app on top and one thing at a time below: Color, Theme, Text or Home.' },
+        benefits: { es: ['Ves el resultado mientras lo cambias.', 'Menos cosas en la pantalla, más fácil de usar.'], en: ['You see the result while you change it.', 'Fewer things on screen, easier to use.'] },
+    },
+    { key: 'umbral-invita-y-gana-2026-12-29', authorizedAt: '2026-12-29T05:55:00Z', liveAt: '2026-12-29T06:17:00Z', scopes: ['app2'],
+        title: { es: 'Invita y gana 1 mes gratis del servicio que escojas', en: 'Invite and get 1 free month of the service you choose' },
+        what: { es: 'En Umbral, «Invitar a un amigo» te da tu propio enlace y tu QR. Por cada amigo que crea su cuenta con él y activa un servicio ganas 1 mes gratis, hasta 12 al año. Quien llega elige por dónde empezar, y «Descubre Umbral» enseña los primeros pasos.', en: 'In Umbral, “Invite a friend” gives you your own link and QR. For each friend who creates an account with it and activates a service you get 1 free month, up to 12 a year. New people pick where to start, and “Discover Umbral” shows the first steps.' },
+        benefits: { es: ['Tú escoges en qué servicio usar tu mes gratis.', 'Tu amigo sabe desde el inicio qué puede hacer con la app.', 'El mes gratis no gasta tu prueba.'], en: ['You choose which service gets your free month.', 'Your friend knows right away what the app can do.', 'The free month does not use up your trial.'] },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
