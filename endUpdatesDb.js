@@ -1952,6 +1952,18 @@ const SEEDS = [
             en: ["What matters can sound without opening up all your quiet time.", "A topic can be stricter than the rest.", "You see how many topics go over your hours and can remove them any time."],
         },
     },
+    {
+        key: 'umbral-que-te-avisa-iconos-2026-12-28', authorizedAt: '2026-12-29T05:19:00Z', liveAt: '2026-12-29T05:24:00Z', scopes: ['app2'],
+        title: { es: "Notificaciones: tus temas a la vista", en: "Notifications: your topics at a glance" },
+        what: {
+            es: "En Umbral, Mi perfil › Notificaciones, «Qué te avisa» ya no abre otra pantalla: ves tus temas como iconos y, con el icono de arriba a la derecha, como lista. Los iconos marcan cuál tiene horario propio, cuál suena en tu silencio y cuál está apagado. Al tocar un tema sale su anillo de 24 horas y cuántas horas suena hoy; escoges el horario y el anillo cambia al momento. Cierra la app y vuelve a abrirla.",
+            en: "In Umbral, My profile › Notifications, “What notifies you” no longer opens another screen: you see your topics as icons and, with the icon at the top right, as a list. The icons show which has its own hours, which sounds during your quiet time and which is off. Tap a topic to see its 24-hour ring and how many hours it sounds today; pick the hours and the ring changes right away. Close the app and open it again.",
+        },
+        benefits: {
+            es: ["Todos tus temas de un vistazo, sin cambiar de pantalla.", "Iconos o lista, como prefieras.", "Ves el efecto de cada horario antes de salir del tema."],
+            en: ["All your topics at a glance, without leaving the screen.", "Icons or list, as you prefer.", "You see the effect of each schedule before leaving the topic."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
