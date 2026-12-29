@@ -1978,6 +1978,11 @@ const SEEDS = [
         what: { es: 'En Umbral, «Invitar a un amigo» te da tu propio enlace y tu QR. Por cada amigo que crea su cuenta con él y activa un servicio ganas 1 mes gratis, hasta 12 al año. Quien llega elige por dónde empezar, y «Descubre Umbral» enseña los primeros pasos.', en: 'In Umbral, “Invite a friend” gives you your own link and QR. For each friend who creates an account with it and activates a service you get 1 free month, up to 12 a year. New people pick where to start, and “Discover Umbral” shows the first steps.' },
         benefits: { es: ['Tú escoges en qué servicio usar tu mes gratis.', 'Tu amigo sabe desde el inicio qué puede hacer con la app.', 'El mes gratis no gasta tu prueba.'], en: ['You choose which service gets your free month.', 'Your friend knows right away what the app can do.', 'The free month does not use up your trial.'] },
     },
+    { key: 'umbral-invitacion-regalo-2026-12-29', authorizedAt: '2026-12-29T06:25:00Z', liveAt: '2026-12-29T06:50:00Z', scopes: ['app2'],
+        title: { es: 'Tu invitación ahora llega como regalo', en: 'Your invitation now arrives as a gift' },
+        what: { es: 'En Umbral, «Invita y gana» arma una tarjeta que se ve en el chat: «Ana te regaló 30 días gratis». Quien la toca abre una caja de regalo, puede probar la app con un ejemplo antes de crear su cuenta, y lee tu mensaje. Puedes poner tu foto en la tarjeta.', en: 'In Umbral, “Invite & earn” builds a card that shows in the chat: “Ana gave you 30 days free”. Whoever taps it opens a gift box, can try the app with an example before creating an account, and reads your message. You can put your photo on the card.' },
+        benefits: { es: ['Se ve como un regalo, no como un enlace largo.', 'Tu amigo prueba antes de registrarse.', 'Escribes tu propio mensaje y decides si va tu foto.'], en: ['It looks like a gift, not a long link.', 'Your friend tries it before signing up.', 'You write your own message and decide whether your photo goes in it.'] },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
