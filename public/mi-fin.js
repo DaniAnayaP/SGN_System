@@ -1070,7 +1070,7 @@ window.MiFin = function MiFin(H) {
         } catch (e) { if (bad(e, true)) return; v.busy = false; v.error = H.errText(e); H.render(); }
         return undefined;
     }
-    // «Anotar» tiene dos mitades: Proyección (el plan) y Ya pasó. Se recuerda la última que ella escogió; la primera vez, el plan
+    // En «Anotar» la fila empieza con «Proyección» (el plan) y sigue con lo que ya pasó. Se recuerda cuál de las dos cosas hizo al último; la primera vez, el plan
     const addModeKey = () => `fin.addmode.${phoneKey()}`;
     const addMode = () => (!PJ ? 'done' : F.addMode || (H.store.get(addModeKey(), '') === 'done' ? 'done' : 'plan'));
     function addView() {
@@ -1080,18 +1080,18 @@ window.MiFin = function MiFin(H) {
         if (paused()) return head; // el aviso de arriba ya lo explica
         const mode = editing ? 'done' : addMode();
         if (mode === 'plan' && PJ.formOpen()) return PJ.planView(); // el formulario de la proyección trae su propio «‹ Atrás»
-        const sw = editing || !PJ ? '' : `<div class="fin-seg fpj-mode" role="group" aria-label="${esc(T('fpj_mode_aria'))}">${[['plan', 'fpj_mode_plan'], ['done', 'fpj_mode_done']].map(([id, key]) => `<button type="button" data-act="fin-mode" data-value="${id}" aria-pressed="${mode === id}">${esc(T(key))}</button>`).join('')}</div>`;
-        if (mode === 'plan') return `${head}${pendingBox()}${sw}${PJ.planView()}`;
         const tab = editing ? F.form.kind : F.addTab;
         const tabs = [['expense', 'f_kind_exp'], ['income', 'f_kind_inc']].concat(editing ? [] : [['pay', 'f_kind_pay']], !editing && books().length ? [['move', 'f_kind_move']] : [], PJ && !editing ? PJ.tabs() : []);
-        const seg = `<div class="fin-seg n${tabs.length}${PJ && !editing ? ' fpj-seg" data-keepx="kind' : ''}" role="group" aria-label="${esc(T('f_kind_label'))}">${tabs.map(([id, key]) => `<button type="button" data-act="fin-kind" data-value="${id}" aria-pressed="${tab === id}">${esc(T(key))}</button>`).join('')}</div>`;
-        if (PJ && PJ.has(tab)) return `${head}${sw}${seg}${PJ.addView(tab)}`;
-        if (tab === 'pay') return `${head}${sw}${seg}${payList()}`;
-        if (tab === 'move') return `${head}${sw}${seg}${moveForm()}`;
+        const first = PJ && !editing ? `<button type="button" data-act="fin-mode" data-value="plan" aria-pressed="${mode === 'plan'}">${esc(T('fpj_mode_plan'))}</button>` : '';
+        const seg = `<div class="fin-seg n${tabs.length + (first ? 1 : 0)}${first ? ' fpj-seg" data-keepx="kind' : ''}" role="group" aria-label="${esc(T('f_kind_label'))}">${first}${tabs.map(([id, key]) => `<button type="button" data-act="fin-kind" data-value="${id}" aria-pressed="${mode === 'done' && tab === id}">${esc(T(key))}</button>`).join('')}</div>`;
+        if (mode === 'plan') return `${head}${pendingBox()}${seg}${PJ.planView()}`;
+        if (PJ && PJ.has(tab)) return `${head}${seg}${PJ.addView(tab)}`;
+        if (tab === 'pay') return `${head}${seg}${payList()}`;
+        if (tab === 'move') return `${head}${seg}${moveForm()}`;
         if (!F.form) F.form = blankForm(F.addTab === 'income' ? 'income' : 'expense');
         const also = !editing && cards().length ? `<div class="fin-also"><button type="button" class="fc-link" data-act="fin-sec" data-value="ana" data-ana="card">${esc(T('f_add_card'))}</button></div>` : '';
         const todo = !editing && tab === 'expense' && H.buy && H.buy() ? H.buy().todoCard() : ''; // «Por completar» (mi-buy.js): lo anotado que aún no tiene sus evidencias
-        return `${head}${pendingBox()}${sw}${seg}${formHtml()}${todo}${also}`;
+        return `${head}${pendingBox()}${seg}${formHtml()}${todo}${also}`;
     }
 
     // ---- la pantalla chica de un abono: a qué, cuánto y Guardar ----
@@ -1765,6 +1765,7 @@ window.MiFin = function MiFin(H) {
             case 'fin-pf-back': profileBack(); break;
             case 'fin-mode': F.addMode = v === 'done' ? 'done' : 'plan'; H.store.set(addModeKey(), F.addMode); if (PJ) PJ.tabChanged(); H.render(); window.scrollTo(0, 0); break;
             case 'fin-kind':
+                if (PJ && !(F.form && F.form.id)) { F.addMode = 'done'; H.store.set(addModeKey(), 'done'); }
                 F.addTab = v; if (PJ) PJ.tabChanged();
                 if (v === 'expense' || v === 'income') {
                     if (!F.form) F.form = blankForm(v);
