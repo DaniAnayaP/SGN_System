@@ -1,0 +1,60 @@
+/* CHECADOR «Mi equipo» · FOTO AL CHECAR (maqueta C1 y C2): la hoja de la cámara y del aviso (en <body>) y la revisión de quien administra. Colores de Umbral (--mi-*): claro y oscuro salen solos. */
+.chkph-wrap { position: fixed; inset: 0; z-index: 96; display: flex; align-items: flex-end; justify-content: center; background: rgba(10, 14, 20, 0.6); }
+.chkph-sheet { width: min(100%, 30rem); max-height: 100%; overflow: auto; box-sizing: border-box; display: flex; flex-direction: column; gap: 0.6rem; background: var(--mi-card, #fff); color: var(--mi-text, #1c1f24); border-radius: 1.2rem 1.2rem 0 0; padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom)); }
+.chkph-sheet h2 { margin: 0; font-size: 1.15rem; }
+.chkph-sheet p { margin: 0; }
+.chkph-sheet .mi-btn { align-self: center; min-width: min(100%, 14rem); cursor: pointer; }
+.chkph-sheet .mi-btn:disabled { opacity: 0.55; }
+.chkph-sheet [hidden] { display: none !important; }
+.chkph-facts { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.45rem; font-size: 0.92rem; }
+.chkph-link { appearance: none; border: 0; background: none; font: inherit; font-size: 0.92rem; color: var(--mi-muted, #5d6673); text-decoration: underline; min-height: 2.6rem; align-self: center; padding: 0 1rem; cursor: pointer; }
+.chkph-view { position: relative; align-self: center; width: min(100%, 18rem, 44vh); aspect-ratio: 3 / 4; border-radius: 1rem; overflow: hidden; background: #11151b; display: grid; place-items: center; flex: 0 0 auto; }
+.chkph-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.chkph-video { transform: scaleX(-1); } /* como espejo al verse; la foto se guarda sin voltear */
+.chkph-oval { position: absolute; left: 14%; right: 14%; top: 10%; bottom: 18%; border: 3px solid rgba(255, 255, 255, 0.9); border-radius: 50%; box-shadow: 0 0 0 100vmax rgba(8, 10, 14, 0.45); pointer-events: none; }
+.chkph-hint { position: absolute; left: 0.5rem; right: 0.5rem; bottom: 0.7rem; text-align: center; color: #fff; font-weight: 700; text-shadow: 0 1px 4px #000; }
+.chkph-err { color: var(--mi-text, #1c1f24); background: var(--mi-soft, #eef1f4); border-radius: 0.8rem; padding: 0.7rem 0.85rem; font-size: 0.92rem; }
+.chkph-file { position: relative; }
+.chkph-file input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+.chkph-file:focus-within { outline: 3px solid var(--mi-primary, #1f6f78); outline-offset: 2px; }
+.chkph-foot { font-size: 0.82rem; color: var(--mi-muted, #5d6673); text-align: center; }
+
+/* «Pedir foto al checar» (quien administra el grupo) */
+.chkt .chkph-switch { appearance: none; font: inherit; color: inherit; display: flex; align-items: center; gap: 0.7rem; width: 100%; min-height: 3rem; padding: 0.55rem 0.85rem; border: 1px solid var(--mi-line, #dfe3e8); border-radius: 12px; background: var(--mi-card, #fff); text-align: left; cursor: pointer; }
+.chkt .chkph-switch > span { flex: 1 1 auto; min-width: 0; font-weight: 700; }
+.chkt .chkph-switch > b { font-size: 0.82rem; color: var(--mi-muted, #5d6673); }
+.chkt .chkph-switch > i { flex: 0 0 auto; width: 2.6rem; height: 1.5rem; border-radius: 999px; background: var(--mi-line, #dfe3e8); position: relative; }
+.chkt .chkph-switch > i::after { content: ''; position: absolute; top: 0.2rem; left: 0.2rem; width: 1.1rem; height: 1.1rem; border-radius: 50%; background: var(--mi-card, #fff); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); }
+.chkt .chkph-switch[aria-checked="true"] > i { background: var(--mi-primary, #1f6f78); }
+.chkt .chkph-switch[aria-checked="true"] > i::after { left: 1.3rem; }
+
+/* «Revisa una checada» y las fotos del día */
+.chkt .chkph-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.55rem; border: 1px solid var(--mi-line, #dfe3e8); border-left: 0.3rem solid var(--mi-warn, #b45f06); border-radius: 14px; background: var(--mi-card, #fff); padding: 0.8rem; }
+.chkt .chkph-card.chkph-is-no { border-left-color: var(--mi-bad, #c0392b); }
+.chkt .chkph-card.chkph-is-ok { border-left-color: var(--mi-ok, #1e7a46); }
+.chkt .chkph-card h4 { margin: 0; font-size: 1rem; }
+.chkt .chkph-kicker { margin: 0; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--mi-muted, #5d6673); }
+.chkt .chkph-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.55rem; }
+.chkt .chkph-pair figure { margin: 0; display: grid; gap: 0.25rem; text-align: center; font-size: 0.82rem; }
+.chkt .chkph-pair figcaption { display: grid; }
+.chkt .chkph-pair small { color: var(--mi-muted, #5d6673); }
+.chkt .chkph-frame { display: grid; place-items: center; aspect-ratio: 3 / 4; border-radius: 10px; overflow: hidden; background: var(--mi-soft, #eef1f4); color: var(--mi-muted, #5d6673); font-size: 0.8rem; padding: 0; }
+.chkt .chkph-frame img { width: 100%; height: 100%; object-fit: cover; grid-area: 1 / 1; }
+.chkt .chkph-frame img:not([src]) { visibility: hidden; }
+.chkt .chkph-btns { display: flex; justify-content: center; gap: 0.5rem; }
+.chkt .chkph-btns .mi-btn { flex: 0 1 9.5rem; min-width: 0; padding-left: 0.4rem; padding-right: 0.4rem; white-space: nowrap; } /* los dos en un renglón, hasta en 320 px */
+.chkt .chkph-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+.chkt .chkph-item { appearance: none; font: inherit; color: inherit; display: flex; align-items: center; gap: 0.6rem; width: 100%; min-height: 3.4rem; padding: 0.35rem 0.6rem; border: 1px solid var(--mi-line, #dfe3e8); border-radius: 12px; background: var(--mi-card, #fff); text-align: left; }
+.chkt button.chkph-item { cursor: pointer; }
+.chkt button.chkph-item[aria-pressed="true"] { border-color: var(--mi-primary, #1f6f78); box-shadow: 0 0 0 1px var(--mi-primary, #1f6f78); }
+.chkt .chkph-thumb { flex: 0 0 auto; width: 2.6rem; height: 2.6rem; border-radius: 9px; overflow: hidden; background: var(--mi-soft, #eef1f4); display: grid; place-items: center; color: var(--mi-muted, #5d6673); }
+.chkt .chkph-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.chkt .chkph-thumb img:not([src]) { visibility: hidden; }
+.chkt .chkph-who { flex: 1 1 auto; min-width: 0; display: grid; }
+.chkt .chkph-who b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chkt .chkph-who small { color: var(--mi-muted, #5d6673); }
+.chkt .chkph-item .chk-chip { flex: 0 0 auto; white-space: nowrap; }
+
+/* la persona, en «Mi grupo» */
+.chk .chkph-mine { display: flex; flex-direction: column; gap: 0.55rem; }
+.chk .chkph-ref { width: 7.5rem; height: 10rem; object-fit: cover; border-radius: 10px; background: var(--mi-soft, #eef1f4); align-self: flex-start; }

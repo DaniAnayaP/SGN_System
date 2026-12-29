@@ -380,6 +380,8 @@ const TABLES = {
     chkt_punches: { action: WIPE, group: 'captures' }, // cada checada de un integrante en un grupo (la ubicación va cifrada)
     chkt_days: { action: WIPE, group: 'captures' }, // «el año» de un grupo: festivos, vacaciones…
     chkt_extra: { action: WIPE, group: 'captures' }, // tiempo extra que alguien pidió que le cuenten (la nota va cifrada)
+    chkt_faces: { action: WIPE, group: 'captures' }, // foto al checar: el permiso de cada integrante y su foto de referencia (cifrada)
+    chkt_photos: { action: WIPE, group: 'captures' }, // foto al checar: las fotos de las checadas (cifradas; se borran a los 30 días)
     mi_face_keys: { action: WIPE, group: 'captures' }, // Face ID o huella para checar: la llave PÚBLICA de cada celular de una persona (endMiFaceDb.js)
     ec_train_cert_seq: { action: WIPE, group: 'captures' },
     training_sessions: { action: WIPE, group: 'captures' }, // TI › Configuración Compañía › Sesiones de capacitación (las registra el implementador)

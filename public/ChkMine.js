@@ -255,6 +255,14 @@ function mount(root0, ad) {
             if (a === 'cancel') return;
             if (a === 'allow') { if (!(await setConsent(true))) { draw(); return; } } else localStorage.setItem(nlKey(), '1');
         }
+        // Foto al checar (solo «Mi equipo» de Umbral, y solo si el grupo la pide): la pantalla de la cámara. Sin foto se checa igual; solo «Cancelar» no checa
+        let shot = null;
+        if (ad.photo && (kind === 'in' || kind === 'out')) {
+            S.busy = true;
+            try { shot = await ad.photo(kind, S.st); } catch { shot = null; }
+            S.busy = false;
+            if (shot && shot.cancel) return draw();
+        }
         S.busy = true; S.notice = null; draw();
         const actionId = newId();
         // Face ID o huella (solo Umbral y solo si la persona lo activó): se pide junto al toque, antes de buscar la ubicación; si falla, se checa igual
@@ -272,11 +280,14 @@ function mount(root0, ad) {
             if (ad.noQueue) { S.notice = { kind: 'bad', text: T('errNet') }; return draw(); } // la Web no guarda checadas en la computadora (puede ser compartida): sin señal, se avisa
             queueLocal(body, ad.punch ? false : true);
             if (authGone) S.notice = { kind: 'warn', text: T('savedAuth') };
+            if (shot && ad.photoDone) ad.photoDone(shot, null); // en la cola no se guardan fotos: queda «Sin foto»
             return draw();
         }
         if (r.status === 200) afterPunch(r.json, face);
         else if (!setClosed(r)) S.notice = { kind: 'bad', text: errText(r) };
         draw();
+        // la foto se sube después: la checada ya quedó guardada y se ve al momento
+        if (shot && ad.photoDone && r.status === 200) Promise.resolve(ad.photoDone(shot, r.json.ignored ? null : r.json.punch)).then((photo) => { if (photo && S.st) { S.st = { ...S.st, photo }; saveSt(); } }).catch(() => {});
     }
     function patchLocal(body) { // lo que se ve mientras la checada espera señal
         const st = S.st || {}; const d = new Date(body.at); const time = d.toLocaleTimeString(loc(), { hour: 'numeric', minute: '2-digit' });
@@ -471,7 +482,8 @@ function mount(root0, ad) {
             const site = p.geo
                 ? `<a class="chk-chip chk-pl-site ${cls}" href="${esc(mapUrl(p.geo))}" target="_blank" rel="noopener noreferrer" data-act="chk-spot" aria-label="${esc(T('plMapAria', { what, time: hhmm(p.time), where }))}">${ICONS.pin}<span>${esc(where)}</span></a>`
                 : `<span class="chk-chip chk-pl-site ${cls}">${esc(where)}</span>`;
-            return `${i === cut ? `<li class="chk-pl-next">${esc(T('nextDay'))}</li>` : ''}<li><b>${esc(hhmm(p.time))}</b><span class="chk-pl-what">${esc(what)}</span>${site}</li>`;
+            const flag = p.review === 'no' ? ` <span class="chk-chip chk-bad">${esc(T('tm_ph_chip_no'))}</span>` : ''; // quien administra marcó que la foto no coincide
+            return `${i === cut ? `<li class="chk-pl-next">${esc(T('nextDay'))}</li>` : ''}<li><b>${esc(hhmm(p.time))}</b><span class="chk-pl-what">${esc(what)}${flag}</span>${site}</li>`;
         }).join('')}</ul>`;
     }
     const outNextTag = (x) => (x.outNext ? ` <small class="chk-next">${esc(T('outNext'))}</small>` : '');

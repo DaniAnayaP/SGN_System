@@ -40,6 +40,23 @@ const TEXTS = {
         tm_consent_not: 'NO verá tu Checador personal, tu nombre, tu celular ni tus otros grupos. Tú ves lo mismo que él o ella ve de ti, en «Mi grupo».', tm_consent_leave: 'Puedes salirte cuando quieras. Al salirte, quien administra conserva las horas que ya trabajaste y se borra tu ubicación exacta.',
         tm_consent_ok: 'Acepto y me uno', tm_joined: 'Listo, ya eres parte de «{g}».',
         tmTabGroup: 'Mi grupo', tmToday: 'Hoy · horario de «{g}»: {t}', tmRest: 'Hoy es día de descanso en «{g}»', tmRestText: 'Lo que trabajes hoy cuenta como tiempo extra.', tmNoSched: 'Quien administra «{g}» todavía no pone el horario: por ahora no se calcula tiempo extra.', tmLegal: 'Es un registro de horas entre tú y tu equipo; no es una nómina ni sustituye un contrato.',
+        // FOTO AL CHECAR (Daniel, 2026-12-29; apagada de fábrica)
+        tm_ph_ask: 'Pedir foto al checar', tm_ph_ask_p: 'Tu equipo se toma una foto de la cara al checar Entrada y Salida, y tú la revisas. Cada persona decide si acepta; sin foto, su checada se guarda igual. No hay comparación automática. Las fotos de las checadas se borran a los 30 días.',
+        tm_ph_on: 'Sí', tm_ph_off: 'No', tm_ph_on_done: 'Listo: a cada persona se le pedirá permiso la próxima vez que cheque.', tm_ph_off_done: 'Ya no se pide foto al checar.',
+        tm_ph_review_h: 'Revisa una checada', tm_ph_photo_h: 'Foto de la checada', tm_ph_line: '{name} · {kind} {t}', tm_ph_ref: 'Su foto', tm_ph_ref_at: 'del {d}', tm_ph_noref: 'Sin foto de referencia', tm_ph_today_shot: 'Checada de hoy', tm_ph_day_shot: 'Checada del {d}',
+        tm_ph_yes: 'Sí es', tm_ph_no: 'No coincide', tm_ph_note: 'Si marcas «No coincide», la checada queda señalada, te sale el aviso en la campana y la persona lo ve. La checada no se borra.', tm_ph_first: 'Es su primera foto y quedó como «Su foto»: revisa que sea la persona.',
+        tm_ph_list_h: 'Fotos de hoy', tm_ph_flag_list_h: 'Señaladas de otros días', tm_ph_left_n: '{n} por revisar', tm_ph_chip_none: 'Sin foto', tm_ph_chip_new: 'Por revisar', tm_ph_chip_ok: 'Sí es', tm_ph_chip_no: 'No coincide', tm_ph_chip_with: 'Con foto', tm_ph_gone: 'La foto ya se borró',
+        tm_ph_done_ok: 'Listo: quedó como «Sí es».', tm_ph_done_no: 'Quedó señalada. La persona lo verá.', tm_ph_see_aria: 'Ver la foto de {name}: {kind} {t}', tm_ph_alt_ref: 'Foto de referencia de {name}', tm_ph_alt_shot: 'Foto de la checada de {name}',
+        tm_ph_h: 'Foto al checar', tm_ph_ok_since: 'Aceptaste el {d}.', tm_ph_mine: 'Tu foto de referencia', tm_ph_keep: 'Las fotos de tus checadas se borran solas a los {n} días. Las ve solo quien administra el grupo.',
+        tm_ph_asks: 'Este grupo pide foto al checar. Tú decides: sin foto, tu checada se guarda igual.', tm_ph_said_no: 'Dijiste que no: tus checadas se guardan «Sin foto».', tm_ph_stopped: 'El grupo ya no pide foto al checar.',
+        tm_ph_accept: 'Aceptar y tomar mi foto', tm_ph_again: 'Cambiar mi foto', tm_ph_withdraw: 'Retirar mi permiso', tm_ph_withdraw_ask: '¿Retirar tu permiso? Se borran tu foto de referencia y las de tus checadas. Tus horas se quedan.', tm_ph_withdraw_yes: 'Sí, retirar y borrar', tm_ph_withdrawn: 'Listo: se borraron tus fotos.', tm_ph_saved: 'Tu foto quedó guardada.',
+        tm_ph_flag_h: 'Checadas señaladas', tm_ph_flag_p: 'Quien administra marcó que la foto no coincide. Tu checada no se borró; si es un error, platícalo.',
+        tm_ph_c_title: 'Foto al checar', tm_ph_c_lead: 'Tu grupo pide una foto de tu cara al checar Entrada y Salida.', tm_ph_c_1: 'Para qué: confirmar que quien checa eres tú. La revisa una persona; no hay reconocimiento facial automático.', tm_ph_c_2: 'Quién la ve: solo quien administra el grupo. Los demás integrantes no.',
+        tm_ph_c_3: 'Cuánto se guarda: cada foto de checada, 30 días. Tu foto de referencia, mientras des permiso y sigas en el grupo. Van cifradas.', tm_ph_c_4: 'Puedes decir que no: tu checada se guarda igual, marcada «Sin foto». Y puedes retirar tu permiso cuando quieras: se borran tus fotos.',
+        tm_ph_c_ok: 'Acepto', tm_ph_c_no: 'No, gracias', tm_ph_cancel: 'Cancelar', tm_ph_look: 'Mira a la cámara', tm_ph_opening: 'Abriendo la cámara…', tm_ph_take_in: 'Tomar foto y checar', tm_ph_take_ref: 'Tomar mi foto', tm_ph_skip: 'Checar sin foto', tm_ph_file: 'Usar la cámara del celular',
+        tm_ph_nocam: 'No pudimos abrir la cámara. Puedes tomar la foto con la cámara del celular o checar sin foto.', tm_ph_bad: 'No se pudo usar esa imagen. Intenta otra vez.', tm_ph_foot: 'La foto queda solo en esta checada. La ve quien revisa tus horas.', tm_ph_foot_ref: 'Esta será «Su foto», para comparar tus checadas. Solo la ve quien administra el grupo.',
+        tm_ph_queued: 'Sin señal: tu checada se guarda sin foto.', tm_ph_fail: 'Tu checada quedó guardada; la foto no se pudo subir.', tm_ph_join_li: 'Este grupo pide foto al checar: te preguntamos antes de usar tu cámara y puedes decir que no.',
+        tmConsentNeverPhoto: 'Solo se guarda al checar, nunca en otro momento. SGN no guarda tu huella, no reconoce tu cara de forma automática y no se te sigue con el celular bloqueado. Si el grupo pide foto al checar, te preguntamos antes y puedes decir que no. La ve quien administra el grupo; los demás integrantes no.',
         tmPaused: 'Este grupo está en pausa: quien lo administra ya no tiene el servicio. Puedes ver tu historial o salirte.', tmConsentText: 'Para saber si checas dentro de un lugar del grupo, tu celular puede decir dónde estás en el momento de checar.', tmConsentNever: 'Solo se guarda al checar, nunca en otro momento. SGN no guarda tu cara ni tu huella, no se te toman fotos y no se te sigue con el celular bloqueado. La ve quien administra el grupo; los demás integrantes no.', tmPrivacy: 'Tu ubicación se guarda solo en el momento de checar y la ve quien administra el grupo. Fuera de eso, nunca.', tmPrivacyBody: 'La ubicación solo se guarda al checar Entrada, Salida o Descanso. Va cifrada. La ve quien administra este grupo, no los demás integrantes. Puedes quitar el permiso cuando quieras: seguirás pudiendo checar, marcado «Sin ubicación».',
         tmRulesH: 'Reglas de «{g}»', tmTol: 'Tolerancia de entrada: {n} min', tmNoPlaces: 'El grupo no tiene lugares marcados.', tmPlacesH: 'Lugares', tmVisH: 'Lo que ve quien administra el grupo', tmVisP: 'Esto es lo que ve de ti: estos totales y tus checadas en este grupo (están en «Mis checadas»). Te ve como «{label}». No ve tu Checador personal, tu nombre, tu celular ni tus otros grupos.',
         tmLeave: 'Salir del grupo', tmLeaveAsk: '¿Salir de «{g}»? Quien lo administra conserva las horas que ya trabajaste y se borra tu ubicación exacta.', tmLeaveYes: 'Sí, salir', tmLeft: 'Saliste del grupo.',
@@ -106,6 +123,21 @@ const TEXTS = {
         tmh_more_than: '{t} más que antes', tmh_less_than: '{t} menos que antes', tmh_pct_more: '{n} % más que antes', tmh_pct_less: '{n} % menos que antes', tmh_same: 'Igual que antes', tmh_csv2: 'Descargar el resumen con cumplimiento', tmh_csv2_hint: 'Es un segundo archivo; el CSV de horas de siempre no cambia.', tmh_nosched: 'Este grupo todavía no tiene horario, así que no se calcula el cumplimiento. Ponlo en «Administrar grupo».',
         m_chk_t_switch: 'Cambia al otro grupo que administras sin volver a «Mis grupos».', m_chk_t_switch_e: 'Revisas «Sucursal Norte» después de «Taller Centro».',
         m_chk_t_more: 'Muestra u oculta al resto de las personas de la lista de hoy. Quien falta o tiene algo raro siempre sale primero.', m_chk_t_more_e: 'Tienes 12 personas y quieres ver a todas.',
+        m_chk_t_photo: 'Enciende o apaga que tu equipo se tome una foto al checar Entrada y Salida. Cada persona decide si acepta.', m_chk_t_photo_e: 'Lo enciendes y la próxima vez que Ana cheque se le pregunta si acepta.',
+        m_chk_t_face_see: 'Muestra esa foto junto a «Su foto» para que la revises.', m_chk_t_face_see_e: 'Tocas la checada de Luis de las 8:02.',
+        m_chk_t_face_yes: 'Marca que la foto de la checada sí es la persona.', m_chk_t_face_yes_e: 'Comparas las dos fotos y es Luis: «Sí es».',
+        m_chk_t_face_no: 'Señala la checada: no se borra, te queda el aviso en la campana y la persona lo ve.', m_chk_t_face_no_e: 'En la foto aparece otra persona: «No coincide».',
+        m_chk_t_face_accept: 'Das permiso para la foto al checar y tomas tu foto de referencia.', m_chk_t_face_accept_e: 'Antes dijiste que no y ahora quieres aceptar.',
+        m_chk_t_face_again: 'Toma otra foto de referencia en lugar de la que está.', m_chk_t_face_again_e: 'Tu foto salió oscura: la cambias.',
+        m_chk_t_face_withdraw: 'Retira tu permiso: se borran tus fotos y tus checadas siguen igual. Pide confirmación.', m_chk_t_face_withdraw_e: 'Ya no quieres que se te tome foto.',
+        m_chk_t_face_withdraw_yes: 'Confirma que se borren tus fotos.', m_chk_t_face_withdraw_yes_e: 'Confirmas «Sí, retirar y borrar».',
+        m_chk_t_face_withdraw_no: 'No cambia nada: tu permiso sigue.', m_chk_t_face_withdraw_no_e: 'Te equivocaste de botón.',
+        m_chk_cam_ok: 'Aceptas la foto al checar; sigue la cámara.', m_chk_cam_ok_e: 'Lees para qué es y tocas «Acepto».',
+        m_chk_cam_no: 'No aceptas la foto: checas igual, marcado «Sin foto».', m_chk_cam_no_e: 'No quieres fotos: «No, gracias».',
+        m_chk_cam_take: 'Toma la foto con la cámara frontal.', m_chk_cam_take_e: 'Pones tu cara en el óvalo y la tomas.',
+        m_chk_cam_file: 'Abre la cámara del celular si la de la app no funciona.', m_chk_cam_file_e: 'La cámara no abrió y usas la del celular.',
+        m_chk_cam_skip: 'Guarda la checada sin foto.', m_chk_cam_skip_e: 'La cámara está tapada: «Checar sin foto».',
+        m_chk_cam_close: 'Cierra sin checar ni guardar nada.', m_chk_cam_close_e: 'Tocaste «Entrada» sin querer.',
         m_chk_t_refresh: 'Vuelve a pedir lo que se ha checado hasta este momento.', m_chk_t_refresh_e: 'Pasaron unos minutos y quieres ver quién ya llegó.',
         m_chk_t_person_week: 'Muestra los últimos 7 días de esa persona: cada día con su entrada, salida, extra y retardos.', m_chk_t_person_week_e: 'Quieres ver si el retardo de hoy es un patrón.',
         m_chk_t_cmp: 'Enciende o apaga la comparación con el periodo anterior (el mismo tramo de días). No cambia nada en el grupo: solo muestra datos.', m_chk_t_cmp_e: 'Quieres ver si esta quincena va mejor o peor que la pasada.',
@@ -143,6 +175,23 @@ const TEXTS = {
         tm_consent_not: 'They will NOT see your personal time clock, your name, your phone or your other groups. You see the same they see of you, in “My group”.', tm_consent_leave: 'You can leave whenever you want. When you leave, whoever runs the group keeps the hours you already worked and your exact location is deleted.',
         tm_consent_ok: 'I accept and join', tm_joined: 'Done, you are now part of “{g}”.',
         tmTabGroup: 'My group', tmToday: 'Today · schedule of “{g}”: {t}', tmRest: 'Today is a rest day in “{g}”', tmRestText: 'What you work today counts as overtime.', tmNoSched: 'Whoever runs “{g}” has not set the schedule yet: for now no overtime is calculated.', tmLegal: 'It is a record of hours between you and your team; it is not a payroll and does not replace a contract.',
+        // PHOTO WHEN CLOCKING (off from the factory)
+        tm_ph_ask: 'Ask for a photo when clocking', tm_ph_ask_p: 'Your team takes a photo of their face on clock in and clock out, and you review it. Each person decides whether to accept; without a photo the punch is saved anyway. There is no automatic matching. Punch photos are deleted after 30 days.',
+        tm_ph_on: 'Yes', tm_ph_off: 'No', tm_ph_on_done: 'Done: each person will be asked for permission the next time they clock.', tm_ph_off_done: 'A photo is no longer asked when clocking.',
+        tm_ph_review_h: 'Review a punch', tm_ph_photo_h: 'Punch photo', tm_ph_line: '{name} · {kind} {t}', tm_ph_ref: 'Their photo', tm_ph_ref_at: 'from {d}', tm_ph_noref: 'No reference photo', tm_ph_today_shot: 'Today’s punch', tm_ph_day_shot: 'Punch of {d}',
+        tm_ph_yes: 'It is them', tm_ph_no: 'Does not match', tm_ph_note: 'If you mark “Does not match”, the punch is flagged, you get the alert in the bell and the person sees it. The punch is not deleted.', tm_ph_first: 'This is their first photo and it became “Their photo”: check that it is the right person.',
+        tm_ph_list_h: 'Today’s photos', tm_ph_flag_list_h: 'Flagged on other days', tm_ph_left_n: '{n} to review', tm_ph_chip_none: 'No photo', tm_ph_chip_new: 'To review', tm_ph_chip_ok: 'It is them', tm_ph_chip_no: 'Does not match', tm_ph_chip_with: 'With photo', tm_ph_gone: 'The photo was already deleted',
+        tm_ph_done_ok: 'Done: marked “It is them”.', tm_ph_done_no: 'Flagged. The person will see it.', tm_ph_see_aria: 'See the photo of {name}: {kind} {t}', tm_ph_alt_ref: 'Reference photo of {name}', tm_ph_alt_shot: 'Punch photo of {name}',
+        tm_ph_h: 'Photo when clocking', tm_ph_ok_since: 'You accepted on {d}.', tm_ph_mine: 'Your reference photo', tm_ph_keep: 'The photos of your punches delete themselves after {n} days. Only whoever runs the group sees them.',
+        tm_ph_asks: 'This group asks for a photo when clocking. You decide: without a photo your punch is saved anyway.', tm_ph_said_no: 'You said no: your punches are saved as “No photo”.', tm_ph_stopped: 'The group no longer asks for a photo when clocking.',
+        tm_ph_accept: 'Accept and take my photo', tm_ph_again: 'Change my photo', tm_ph_withdraw: 'Withdraw my permission', tm_ph_withdraw_ask: 'Withdraw your permission? Your reference photo and the photos of your punches are deleted. Your hours stay.', tm_ph_withdraw_yes: 'Yes, withdraw and delete', tm_ph_withdrawn: 'Done: your photos were deleted.', tm_ph_saved: 'Your photo was saved.',
+        tm_ph_flag_h: 'Flagged punches', tm_ph_flag_p: 'Whoever runs the group marked that the photo does not match. Your punch was not deleted; if it is a mistake, talk to them.',
+        tm_ph_c_title: 'Photo when clocking', tm_ph_c_lead: 'Your group asks for a photo of your face on clock in and clock out.', tm_ph_c_1: 'What for: to confirm it is you who clocks. A person reviews it; there is no automatic face recognition.', tm_ph_c_2: 'Who sees it: only whoever runs the group. The other members do not.',
+        tm_ph_c_3: 'How long it is kept: each punch photo, 30 days. Your reference photo, while you give permission and stay in the group. They are encrypted.', tm_ph_c_4: 'You may say no: your punch is saved anyway, marked “No photo”. And you may withdraw your permission any time: your photos are deleted.',
+        tm_ph_c_ok: 'I accept', tm_ph_c_no: 'No, thanks', tm_ph_cancel: 'Cancel', tm_ph_look: 'Look at the camera', tm_ph_opening: 'Opening the camera…', tm_ph_take_in: 'Take photo and clock', tm_ph_take_ref: 'Take my photo', tm_ph_skip: 'Clock without photo', tm_ph_file: 'Use the phone camera',
+        tm_ph_nocam: 'We could not open the camera. You can take the photo with the phone camera or clock without a photo.', tm_ph_bad: 'That image could not be used. Try again.', tm_ph_foot: 'The photo stays only in this punch. Whoever reviews your hours sees it.', tm_ph_foot_ref: 'This will be “Their photo”, to compare your punches. Only whoever runs the group sees it.',
+        tm_ph_queued: 'No signal: your punch is saved without a photo.', tm_ph_fail: 'Your punch was saved; the photo could not be uploaded.', tm_ph_join_li: 'This group asks for a photo when clocking: we ask you before using your camera and you may say no.',
+        tmConsentNeverPhoto: 'It is saved only when you clock, never at any other moment. SGN does not keep your fingerprint, does not recognize your face automatically and you are not followed with a locked phone. If the group asks for a photo when clocking, we ask you first and you may say no. Whoever runs the group sees it; the other members do not.',
         tmPaused: 'This group is paused: whoever runs it no longer has the service. You can see your history or leave.', tmConsentText: 'To know whether you clock inside a place of the group, your phone can tell where you are at the moment you clock.', tmConsentNever: 'It is saved only when you clock, never at any other moment. SGN does not keep your face or fingerprint, no photos are taken and you are not followed with a locked phone. Whoever runs the group sees it; the other members do not.', tmPrivacy: 'Your location is saved only at the moment you clock and whoever runs the group sees it. Apart from that, never.', tmPrivacyBody: 'Location is saved only when you clock in, out or take a break. It is stored encrypted. Whoever runs this group sees it, not the other members. You can remove the permission any time: you can still clock, marked “No location”.',
         tmRulesH: 'Rules of “{g}”', tmTol: 'Entry tolerance: {n} min', tmNoPlaces: 'The group has no marked places.', tmPlacesH: 'Places', tmVisH: 'What whoever runs the group sees', tmVisP: 'This is what they see of you: these totals and your punches in this group (they are in “My punches”). They see you as “{label}”. They do not see your personal time clock, your name, your phone or your other groups.',
         tmLeave: 'Leave the group', tmLeaveAsk: 'Leave “{g}”? Whoever runs it keeps the hours you already worked and your exact location is deleted.', tmLeaveYes: 'Yes, leave', tmLeft: 'You left the group.',
@@ -209,6 +258,21 @@ const TEXTS = {
         tmh_more_than: '{t} more than before', tmh_less_than: '{t} less than before', tmh_pct_more: '{n} % more than before', tmh_pct_less: '{n} % less than before', tmh_same: 'Same as before', tmh_csv2: 'Download the summary with schedule met', tmh_csv2_hint: 'It is a second file; the usual hours CSV does not change.', tmh_nosched: 'This group has no schedule yet, so the schedule met is not calculated. Set it in “Manage group”.',
         m_chk_t_switch: 'Switches to the other group you run without going back to “My groups”.', m_chk_t_switch_e: 'You check “North Branch” after “Downtown Workshop”.',
         m_chk_t_more: 'Shows or hides the rest of the people in today’s list. Whoever is missing or has something odd always comes first.', m_chk_t_more_e: 'You have 12 people and want to see all of them.',
+        m_chk_t_photo: 'Turns on or off that your team takes a photo on clock in and clock out. Each person decides whether to accept.', m_chk_t_photo_e: 'You turn it on and next time Ana clocks, Ana is asked whether to accept.',
+        m_chk_t_face_see: 'Shows that photo next to “Their photo” so you can review it.', m_chk_t_face_see_e: 'You tap Luis’s 8:02 punch.',
+        m_chk_t_face_yes: 'Marks that the punch photo is the right person.', m_chk_t_face_yes_e: 'You compare both photos and it is Luis: “It is them”.',
+        m_chk_t_face_no: 'Flags the punch: it is not deleted, you keep the alert in the bell and the person sees it.', m_chk_t_face_no_e: 'Someone else shows in the photo: “Does not match”.',
+        m_chk_t_face_accept: 'You give permission for the photo when clocking and take your reference photo.', m_chk_t_face_accept_e: 'You said no before and now want to accept.',
+        m_chk_t_face_again: 'Takes another reference photo instead of the current one.', m_chk_t_face_again_e: 'Your photo came out dark: you change it.',
+        m_chk_t_face_withdraw: 'Withdraws your permission: your photos are deleted and your punches stay. It asks for confirmation.', m_chk_t_face_withdraw_e: 'You no longer want your photo taken.',
+        m_chk_t_face_withdraw_yes: 'Confirms that your photos are deleted.', m_chk_t_face_withdraw_yes_e: 'You confirm “Yes, withdraw and delete”.',
+        m_chk_t_face_withdraw_no: 'Changes nothing: your permission stays.', m_chk_t_face_withdraw_no_e: 'You tapped the wrong button.',
+        m_chk_cam_ok: 'You accept the photo when clocking; the camera comes next.', m_chk_cam_ok_e: 'You read what it is for and tap “I accept”.',
+        m_chk_cam_no: 'You do not accept the photo: you clock anyway, marked “No photo”.', m_chk_cam_no_e: 'You do not want photos: “No, thanks”.',
+        m_chk_cam_take: 'Takes the photo with the front camera.', m_chk_cam_take_e: 'You put your face in the oval and take it.',
+        m_chk_cam_file: 'Opens the phone camera if the app camera does not work.', m_chk_cam_file_e: 'The camera did not open and you use the phone one.',
+        m_chk_cam_skip: 'Saves the punch without a photo.', m_chk_cam_skip_e: 'The camera is covered: “Clock without photo”.',
+        m_chk_cam_close: 'Closes without clocking or saving anything.', m_chk_cam_close_e: 'You tapped “Clock in” by mistake.',
         m_chk_t_refresh: 'Asks again for what has been clocked up to this moment.', m_chk_t_refresh_e: 'A few minutes went by and you want to see who has arrived.',
         m_chk_t_person_week: 'Shows the last 7 days of that person: each day with clock-in, clock-out, overtime and late arrivals.', m_chk_t_person_week_e: 'You want to see if today’s late arrival is a pattern.',
         m_chk_t_cmp: 'Turns the comparison with the previous period (the same stretch of days) on or off. It changes nothing in the group: it only shows data.', m_chk_t_cmp_e: 'You want to see if this fortnight is going better or worse than the last one.',
@@ -218,7 +282,8 @@ const TEXTS = {
 };
 // Los botones que el Modo ayuda explica (mi-help.js los tiene en su lista; el texto de cada uno es m_chk_t_* en mi-chk.js)
 const ACTS = ['chk-t-home', 'chk-t-group', 'chk-t-admin', 'chk-t-admin-back', 'chk-t-hours-back', 'chk-t-new', 'chk-t-join', 'chk-t-period', 'chk-t-prev', 'chk-t-next', 'chk-t-csv', 'chk-t-person', 'chk-t-where', 'chk-t-inv-copy', 'chk-t-inv-share', 'chk-t-inv-close', 'chk-t-revoke', 'chk-t-remove', 'chk-t-remove-yes', 'chk-t-remove-no', 'chk-t-rename',
-    'chk-t-fill', 'chk-t-place-del', 'chk-t-place-del-yes', 'chk-t-place-del-no', 'chk-t-del', 'chk-t-del-yes', 'chk-t-del-no', 'chk-t-leave', 'chk-t-leave-yes', 'chk-t-leave-no', 'chk-t-back', 'chk-t-retry', 'chk-t-new-do', 'chk-t-inv-do', 'chk-t-rel-do', 'chk-t-rules-do', 'chk-t-place-do', 'chk-t-code-do', 'chk-t-consent-do', 'chk-t-download', 'chk-t-data-ask', 'chk-t-data-do', 'chk-t-card-open', 'chk-t-card-join', 'chk-t-switch', 'chk-t-more', 'chk-t-refresh', 'chk-t-person-week', 'chk-t-cmp', 'chk-t-csv2', 'chk-t-auth', 'chk-t-xauth', 'chk-t-cal', 'chk-t-cal-back', 'chk-t-cal-who'];
+    'chk-t-fill', 'chk-t-place-del', 'chk-t-place-del-yes', 'chk-t-place-del-no', 'chk-t-del', 'chk-t-del-yes', 'chk-t-del-no', 'chk-t-leave', 'chk-t-leave-yes', 'chk-t-leave-no', 'chk-t-back', 'chk-t-retry', 'chk-t-new-do', 'chk-t-inv-do', 'chk-t-rel-do', 'chk-t-rules-do', 'chk-t-place-do', 'chk-t-code-do', 'chk-t-consent-do', 'chk-t-download', 'chk-t-data-ask', 'chk-t-data-do', 'chk-t-card-open', 'chk-t-card-join', 'chk-t-switch', 'chk-t-more', 'chk-t-refresh', 'chk-t-person-week', 'chk-t-cmp', 'chk-t-csv2', 'chk-t-auth', 'chk-t-xauth', 'chk-t-cal', 'chk-t-cal-back', 'chk-t-cal-who',
+    'chk-t-photo', 'chk-t-face-see', 'chk-t-face-yes', 'chk-t-face-no', 'chk-t-face-accept', 'chk-t-face-again', 'chk-t-face-withdraw', 'chk-t-face-withdraw-yes', 'chk-t-face-withdraw-no'];
 const DAY_MS = 86400000;
 const pad = (n) => String(n).padStart(2, '0');
 const ymd = (d) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
@@ -270,7 +335,7 @@ function dayTimeline(punches) {
             const meal = p.meal ? { meal: true } : {};
             if (nx && nx.kind === 'break_end') { items.push({ k: 'break', from: p.time, to: nx.time, min: minDiff(p.time, nx.time), inside: p.inside, ...meal, ...fc }); i += 1; } else items.push({ k: 'break', from: p.time, to: null, min: 0, ongoing: true, inside: p.inside, ...meal, ...fc });
         } else if (p.kind === 'break_end') items.push({ k: 'back', time: p.time, ...(p.meal ? { meal: true } : {}), ...fc });
-        else if (p.kind === 'in' || p.kind === 'out') items.push({ k: p.kind, time: p.time, inside: p.inside, geoState: p.geoState, ...fc, ...(p.earlyMin > 0 ? { id: p.id, earlyMin: p.earlyMin, note: p.note || '', auth: p.auth || '', covered: !!p.covered } : {}) });
+        else if (p.kind === 'in' || p.kind === 'out') items.push({ k: p.kind, time: p.time, inside: p.inside, geoState: p.geoState, ...fc, ...(p.photo ? { photo: p.photo, review: p.review || '' } : {}), ...(p.earlyMin > 0 ? { id: p.id, earlyMin: p.earlyMin, note: p.note || '', auth: p.auth || '', covered: !!p.covered } : {}) });
     }
     return items;
 }
@@ -282,7 +347,8 @@ function make(H) {
     H.addTexts('es', TEXTS.es); H.addTexts('en', TEXTS.en);
     const X = { screen: 'home', gid: 0, otab: 'today', groups: null, loading: false, err: false, cfg: null, board: null, report: null, period: 'week', off: 0, detail: null, detailMember: null, where: null, whereDate: '', msg: null, busy: false, invite: null,
         confirm: '', rename: 0, placeBusy: false, newOpen: false, leaveAsk: false, mctl: null, mgid: 0, sched: null,
-        showAll: false, boardAt: 0, detailKind: 'week', detailRow: null, cmp: false, cal: null };
+        showAll: false, boardAt: 0, detailKind: 'week', detailRow: null, cmp: false, cal: null,
+        faces: null, faceSel: 0, imgs: new Map(), mgo: '', wdAsk: false }; // foto al checar: lo que hay que revisar, las fotos ya pedidas (solo en memoria) y la confirmación de retirar el permiso
     const lang = () => H.lang();
     const loc = () => (lang() === 'en' ? 'en-US' : 'es-MX');
     const min = (m) => { const h = Math.floor(m / 60); const r = m % 60; return h ? `${h} ${T('tm_h')}${r ? ` ${r} ${T('tm_min')}` : ''}` : `${r} ${T('tm_min')}`; };
@@ -329,13 +395,102 @@ function make(H) {
     async function loadOwner() {
         const gid = X.gid; const tz = tzNow(); const t = X.otab;
         try {
-            if (t === 'today') { X.board = await call('GET', `/groups/${gid}/today?tz=${tz}&lang=${lang()}`); X.boardAt = Date.now(); }
+            if (t === 'today') { X.board = await call('GET', `/groups/${gid}/today?tz=${tz}&lang=${lang()}`); X.boardAt = Date.now(); await loadFaces(); }
             else if (t === 'hours') { X.report = await call('GET', `/groups/${gid}/summary?${summaryQuery()}&tz=${tz}&lang=${lang()}`); }
             else { X.cfg = await call('GET', `/groups/${gid}?lang=${lang()}`); }
             X.err = false;
         } catch (e) { if (!H.fail(e, true)) X.err = true; }
     }
-    const goHome = () => { X.screen = 'home'; X.cal = null; X.gid = 0; X.detail = null; X.where = null; X.invite = null; X.msg = null; X.confirm = ''; X.rename = 0; X.leaveAsk = false; if (X.mctl) { X.mctl.destroy(); X.mctl = null; } };
+    const goHome = () => { X.screen = 'home'; X.cal = null; X.gid = 0; X.detail = null; X.where = null; X.invite = null; X.msg = null; X.confirm = ''; X.rename = 0; X.leaveAsk = false; dropFaces(); if (X.mctl) { X.mctl.destroy(); X.mctl = null; } };
+
+    // ---------------- FOTO AL CHECAR (maqueta C1 y C2; el servidor es quien manda: apagada, ni se pregunta ni se enseña) ----------------
+    const dropFaces = () => { X.faces = null; X.faceSel = 0; X.imgs.clear(); X.wdAsk = false; };
+    async function loadFaces() {
+        if (!X.board || !X.board.photo) { X.faces = null; return; }
+        try { X.faces = await call('GET', `/groups/${X.gid}/faces?tz=${tzNow()}&lang=${lang()}`); } catch (e) { if (!H.fail(e, true)) X.faces = null; }
+    }
+    // las fotos se piden una por una, solo las que están a la vista, y se ponen sin repintar la pantalla (sin parpadeo)
+    const imgPath = (key) => (key[0] === 'p' ? `/groups/${X.gid}/faces/${key.slice(2)}` : `/groups/${X.gid}/members/${key.slice(2).split('@')[0]}/face`);
+    const imgTag = (key, alt) => `<img data-chkface="${esc(key)}" alt="${esc(alt)}"${X.imgs.get(key) ? ` src="${X.imgs.get(key)}"` : ''}>`;
+    function fillFaces() {
+        if (typeof document === 'undefined' || !document.querySelectorAll) return;
+        document.querySelectorAll('img[data-chkface]:not([src])').forEach((el) => {
+            const key = el.dataset.chkface; if (X.imgs.has(key)) { if (X.imgs.get(key)) el.src = X.imgs.get(key); return; }
+            X.imgs.set(key, '');
+            call('GET', imgPath(key)).then((r) => {
+                X.imgs.set(key, r.img || '');
+                if (r.img) document.querySelectorAll('img[data-chkface]').forEach((x) => { if (x.dataset.chkface === key) x.src = r.img; });
+            }).catch(() => { X.imgs.delete(key); });
+        });
+    }
+    // lo que pasa al checar: null = no se pide · { cancel } = la persona cerró la cámara · { img, ref } · { offline }
+    async function photoFor(gid, st, punch) {
+        const cfg = st && st.photo; if (!cfg || !cfg.on || !window.ChkPhoto) return null;
+        if (punch && cfg.state === 'declined') return null; // ya dijo que no: se checa sin preguntar otra vez
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) return { offline: true };
+        let ref = !punch;
+        if (cfg.state !== 'accepted') {
+            const a = await window.ChkPhoto.consent({ T, esc });
+            if (a === 'cancel') return { cancel: true };
+            if (a === 'no') { try { await call('DELETE', `/g/${gid}/face`); st.photo = { ...cfg, state: 'declined' }; } catch (e) { H.fail(e, true); } return null; }
+            ref = true;
+        }
+        const r = await window.ChkPhoto.take({ T, esc, ref, punch });
+        if (r.cancel) return { cancel: true };
+        return r.img ? { img: r.img, ref } : null; // «Checar sin foto»
+    }
+    // después de guardar la checada: primero la foto de referencia (si es la primera vez) y luego la de esta checada. Devuelve cómo quedó el permiso
+    async function photoDone(gid, shot, punch) {
+        if (!shot) return null;
+        if (shot.offline || !punch) { H.toast(T('tm_ph_queued')); return null; }
+        try {
+            if (shot.ref) await call('PUT', `/g/${gid}/face`, { accept: true, img: shot.img, lang: lang() });
+            await call('POST', `/g/${gid}/punch/${punch.id}/photo`, { img: shot.img, lang: lang() });
+            return { on: true, state: 'accepted' };
+        } catch (e) { if (!H.fail(e, true)) H.toast(T('tm_ph_fail')); return null; }
+    }
+    const shotChip = (p) => {
+        if (!p.photo) return '';
+        const k = p.review === 'no' ? ['tm_ph_chip_no', 'chk-bad'] : p.review === 'ok' ? ['tm_ph_chip_ok', 'chk-good'] : p.photo === 'yes' ? ['tm_ph_chip_with', ''] : ['tm_ph_chip_none', ''];
+        return ` <span class="chk-chip ${k[1]}">${esc(T(k[0]))}</span>`;
+    };
+    const faceRows = () => { const f = X.faces; return f ? [...f.pending, ...f.list, ...f.flagged] : []; };
+    // «Revisa una checada»: «Su foto» junto a la de la checada, y la persona que revisa decide
+    function faceCardHtml() {
+        const f = X.faces; if (!f) return '';
+        const r = (X.faceSel && faceRows().find((x) => x.punchId === X.faceSel && x.hasImg)) || f.pending[0]; if (!r) return '';
+        const kind = T(`tm_kind_${r.kind}`).toLowerCase(); const today = r.date === f.today;
+        const left = f.pending.filter((x) => x.punchId !== r.punchId).length;
+        const refKey = `m:${r.memberId}@${r.refAt}`; const shotKey = `p:${r.punchId}`;
+        const ref = r.refAt ? `<div class="chkph-frame">${imgTag(refKey, T('tm_ph_alt_ref', { name: r.label }))}</div>` : `<div class="chkph-frame">${esc(T('tm_ph_noref'))}</div>`;
+        const refWhen = r.refAt ? `<small>${esc(T('tm_ph_ref_at', { d: dayText(r.refAt.slice(0, 10)) }))}</small>` : '';
+        const btn = (act, value, mark, key) => `<button type="button" class="mi-btn small${r.review === value ? '' : ' ghost'}" data-act="${act}" data-id="${r.punchId}" aria-pressed="${r.review === value}"${X.busy ? ' disabled' : ''}>${mark} ${esc(T(key))}</button>`;
+        return `<section class="chkph-card${r.review === 'no' ? ' chkph-is-no' : r.review === 'ok' ? ' chkph-is-ok' : ''}" id="chkph-card">
+            <p class="chkph-kicker">${esc(T(r.review ? 'tm_ph_photo_h' : 'tm_ph_review_h'))}${left ? ` · ${esc(T('tm_ph_left_n', { n: left }))}` : ''}</p>
+            <h4>${esc(T('tm_ph_line', { name: r.label, kind, t: hm(r.time) }))}${today ? '' : ` · ${esc(dayText(r.date))}`}</h4>
+            <div class="chkph-pair"><figure>${ref}<figcaption><b>${esc(T('tm_ph_ref'))}</b>${refWhen}</figcaption></figure>
+                <figure><div class="chkph-frame">${imgTag(shotKey, T('tm_ph_alt_shot', { name: r.label }))}</div><figcaption><b>${esc(today ? T('tm_ph_today_shot') : T('tm_ph_day_shot', { d: dayText(r.date) }))}</b><small>${esc(hm(r.time))}</small></figcaption></figure></div>
+            ${r.first ? `<p class="chk-small">${esc(T('tm_ph_first'))}</p>` : ''}
+            <div class="chkph-btns">${btn('chk-t-face-yes', 'ok', '✓', 'tm_ph_yes')}${btn('chk-t-face-no', 'no', '✕', 'tm_ph_no')}</div>
+            <p class="mi-muted chk-small">${esc(T('tm_ph_note'))}</p></section>`;
+    }
+    function faceItem(r, today) {
+        const kind = T(`tm_kind_${r.kind}`).toLowerCase();
+        const state = r.review === 'no' ? ['tm_ph_chip_no', 'chk-bad'] : r.review === 'ok' ? ['tm_ph_chip_ok', 'chk-good'] : r.hasImg ? ['tm_ph_chip_new', 'chk-warn'] : r.photo === 'yes' ? ['tm_ph_gone', ''] : ['tm_ph_chip_none', ''];
+        const thumb = r.hasImg ? imgTag(`p:${r.punchId}`, '') : esc([...String(r.label || '?').trim()][0] || '?');
+        const body = `<span class="chkph-thumb" aria-hidden="true">${thumb}</span><span class="chkph-who"><b>${esc(r.label)}</b><small>${esc(`${kind} ${hm(r.time)}${r.date === today ? '' : ` · ${dayText(r.date)}`}`)}</small></span><span class="chk-chip ${state[1]}">${esc(T(state[0]))}</span>`;
+        return r.hasImg ? `<li><button type="button" class="chkph-item" data-act="chk-t-face-see" data-id="${r.punchId}" aria-pressed="${X.faceSel === r.punchId}" aria-label="${esc(T('tm_ph_see_aria', { name: r.label, kind, t: hm(r.time) }))}: ${esc(T(state[0]))}">${body}</button></li>` : `<li><div class="chkph-item">${body}</div></li>`;
+    }
+    function faceListHtml() {
+        const f = X.faces; if (!f) return '';
+        const block = (key, rows) => (rows.length ? `<h4>${esc(T(key))}</h4><ul class="chkph-list">${rows.map((r) => faceItem(r, f.today)).join('')}</ul>` : '');
+        return `${block('tm_ph_list_h', f.list)}${block('tm_ph_flag_list_h', f.flagged)}`;
+    }
+    // el interruptor de su grupo (solo sale si SGN abrió la función)
+    function photoSwitchHtml(c) {
+        if (!c.photo) return '';
+        return `<h3>${esc(T('tm_ph_h'))}</h3><button type="button" class="chkph-switch" role="switch" aria-checked="${c.photo.on}" data-act="chk-t-photo"${X.busy ? ' disabled' : ''}><span>${esc(T('tm_ph_ask'))}</span><b>${esc(T(c.photo.on ? 'tm_ph_on' : 'tm_ph_off'))}</b><i aria-hidden="true"></i></button><p class="mi-muted chk-small">${esc(T('tm_ph_ask_p'))}</p>`;
+    }
 
     // ---------------- «Checar»: solo marcar (elegir el grupo) ----------------
     const waitHtml = () => (X.err ? `<p class="mi-muted" role="status">${esc(T('tm_err'))}</p><button type="button" class="mi-btn" data-act="chk-t-retry">${esc(T('tm_retry'))}</button>` : !X.groups ? `<p class="mi-muted" role="status">${esc(T('tm_load'))}</p>` : '');
@@ -417,7 +572,7 @@ function make(H) {
         const earlyList = early.length ? `<p class="mi-muted chk-small">${esc(T('tmh_auth_p'))}</p><ul class="chkt-list">${early.map((e) => `<li class="chkt-req"><b>${esc(e.label)}</b><span class="mi-muted chk-small">${esc(T('tmh_auth_line', { d: dayWord(e.date, b.today), t: hm(e.time), m: min(e.min) }))}</span><span class="chkt-note">${e.note ? `“${esc(e.note)}”` : esc(T('tmh_auth_nonote'))}</span>${authBtns(e.punchId, e.label)}</li>`).join('')}</ul>` : '';
         const xtList = xts.length ? `<p class="mi-muted chk-small">${esc(T('tmh_xt_p'))}</p><ul class="chkt-list">${xts.map((x) => `<li class="chkt-req"><b>${esc(x.label)}</b><span class="mi-muted chk-small">${esc(T('tmh_xt_line', { d: dayWord(x.date, b.today), a: hm(x.from), b: hm(x.to), m: min(x.minutes) }))}</span><span class="chkt-note">${x.note ? `“${esc(x.note)}”` : ''}</span>${xtBtns(x.id, x.label, x.status)}</li>`).join('')}</ul>` : '';
         const auth = waiting ? `<section class="chkt-auth"><h4>${esc(T('tmh_auth_h', { n: waiting }))}</h4>${earlyList}${xtList}</section>` : '';
-        return `${switchHtml()}<h3 class="chkt-date">${esc(T('tmh_today', { d: dayLong(b.today) }))}</h3>${hero}${auth}${rows ? `<ul class="chkt-list chkt-whos">${rows}</ul>${more}` : `<p class="mi-muted">${esc(T('tm_nobody'))}</p>`}${b.pending ? `<p class="mi-muted chk-small">${esc(T('tm_pend_line', { n: b.pending }))}</p>` : ''}${foot}
+        return `${switchHtml()}<h3 class="chkt-date">${esc(T('tmh_today', { d: dayLong(b.today) }))}</h3>${hero}${faceCardHtml()}${auth}${rows ? `<ul class="chkt-list chkt-whos">${rows}</ul>${more}` : `<p class="mi-muted">${esc(T('tm_nobody'))}</p>`}${faceListHtml()}${b.pending ? `<p class="mi-muted chk-small">${esc(T('tm_pend_line', { n: b.pending }))}</p>` : ''}${foot}
             <section class="chkt-privacy"><p class="chk-small">${esc(T('tmh_privacy'))}</p><p class="mi-muted chk-small">${esc(T('tmh_names'))}</p></section>`;
     }
     function periodLabel(p) { return p.from === p.to ? dayText(p.from) : `${dayText(p.from)} – ${dayText(p.to)}`; }
@@ -467,7 +622,7 @@ function make(H) {
         if (!d) return `${back}<p class="mi-muted" role="status">${esc(X.err ? T('tm_err') : T('tm_load'))}</p>`;
         const day = d.days[0] || null; const items = dayTimeline(d.punches || []);
         const head = row ? `<p class="chkt-wline"><span class="chk-chip ${{ forgot: 'chk-warn', in: 'chk-good', break: 'chk-info' }[row.status] || ''}">${esc(T({ none: 'tm_st_none', forgot: 'tm_st_forgot', in: 'tm_st_in', break: 'tm_st_break', out: 'tm_st_out', off: row.mark && row.mark !== 'rest' && row.mark !== 'work' ? `tm_mk_${row.mark}` : 'tm_st_off' }[row.status] || 'tm_st_none'))}</span>${row.lateMin ? ` <span class="chk-chip chk-warn">${esc(T('tm_late', { n: row.lateMin }))}</span>` : ''} ${whereChips(row)} <span class="mi-muted">${esc(sinceLine(row, today))}</span></p>` : '';
-        const ok = (it) => (it.face ? ` <span class="chk-chip chk-good">✓ ${esc(T('tm_face'))}</span>` : '');
+        const ok = (it) => `${it.face ? ` <span class="chk-chip chk-good">✓ ${esc(T('tm_face'))}</span>` : ''}${shotChip(it)}`;
         const li = items.map((it) => {
             if (it.k === 'in') return `<li><span class="chkt-dt"></span><div><b>${esc(hm(it.time))}</b> ${esc(T('tm_kind_in'))}${ok(it)} ${it.inside === true ? `<span class="chk-chip chk-good">${TI.pin}${esc(T('tm_inside'))}</span>` : it.inside === false ? `<span class="chk-chip chk-bad">${TI.pin}${esc(T('tm_outside'))}</span>` : it.geoState && it.geoState !== 'ok' ? `<span class="chk-chip">${TI.pin}${esc(T('tm_noloc'))}</span>` : ''}</div></li>`;
             if (it.k === 'out') return `<li><span class="chkt-dt"></span><div><b>${esc(hm(it.time))}</b> ${esc(T('tm_kind_out'))}${ok(it)} ${it.inside === true ? `<span class="chk-chip chk-good">${TI.pin}${esc(T('tm_inside'))}</span>` : it.inside === false ? `<span class="chk-chip chk-bad">${TI.pin}${esc(T('tm_outside'))}</span>` : it.geoState && it.geoState !== 'ok' ? `<span class="chk-chip">${TI.pin}${esc(T('tm_noloc'))}</span>` : ''}${whyLine(it)}${it.earlyMin > 0 ? authBtns(it.id, name, it.auth) : ''}</div></li>`;
@@ -524,7 +679,7 @@ function make(H) {
     function adminHtml() {
         const c = X.cfg; if (!c) return `<p class="mi-muted" role="status">${esc(X.err ? T('tm_err') : T('tm_load'))}</p>`;
         const year = window.ChkYear ? `<h3>${esc(T('tm_cal_h'))}</h3><p class="mi-muted">${esc(T('tm_cal_p'))}</p><button type="button" class="mi-btn ghost block" data-act="chk-t-cal">${esc(T('tm_cal_btn'))}</button>` : '';
-        return `${msgHtml()}${peopleHtml(c)}${year}${rulesHtml(c)}`;
+        return `${msgHtml()}${peopleHtml(c)}${photoSwitchHtml(c)}${year}${rulesHtml(c)}`;
     }
     // el mismo dibujo del año que «Mi jornada» (chk-year.js), pero del grupo o de una de sus personas
     let cal = null;
@@ -565,7 +720,7 @@ function make(H) {
     // ---------------- INTEGRANTE ----------------
     function memberHtml() { return `<button type="button" class="chk-link" data-act="chk-t-home">${esc(T('tm_back'))}</button><h2 class="chkt-title">${esc(((S.me.chkt.member || []).find((m) => m.id === X.gid) || {}).name || '')}</h2><div id="chk-host"></div>`; }
     function memberExt(scope) {
-        const P = window.ChkPersonal; const M = { rules: null, vis: null };
+        const P = window.ChkPersonal; const M = { rules: null, vis: null, face: null };
         const gname = () => ((S.me.chkt.member || []).find((m) => m.id === X.gid) || {}).name || '';
         const gid = X.gid;
         const base = P.make({ team: true, gname, scope, where: { api: (...a) => H.api(...a), daysPath: (q) => `/chkt/g/${encodeURIComponent(gid)}/days?${q}`, lang: () => lang(), toast: (m) => H.toast(m), fail: (e, x) => H.fail(e, x) } });
@@ -573,11 +728,26 @@ function make(H) {
         async function load(tab, c) {
             if (tab === 'punch') return base.load(tab, c);
             const today = c.localDate(); const from = c.addDays(today, -13);
-            const [r, v] = await Promise.all([c.call('GET', `/rules?lang=${c.L()}`), c.call('GET', `/visible?tz=${c.tzNow()}&from=${from}&to=${today}&lang=${c.L()}`)]);
-            if (r.status === 200) M.rules = r.json; if (v.status === 200) M.vis = v.json;
+            const hasPhoto = !!(S.me.chkt && S.me.chkt.photo);
+            const [r, v, f] = await Promise.all([c.call('GET', `/rules?lang=${c.L()}`), c.call('GET', `/visible?tz=${c.tzNow()}&from=${from}&to=${today}&lang=${c.L()}`), hasPhoto ? c.call('GET', `/face?lang=${c.L()}`) : null]);
+            if (r.status === 200) M.rules = r.json; if (v.status === 200) M.vis = v.json; M.face = f && f.status === 200 ? f.json : null;
             return undefined;
         }
         const kp = (c, n, l, cls) => `<div class="chk-kpi ${cls || ''}"><b>${c.esc(n)}</b><span>${c.esc(l)}</span></div>`;
+        // «Foto al checar» en «Mi grupo»: su permiso, su foto de referencia, retirar el permiso y las checadas señaladas
+        function photoBlock(c) {
+            const f = M.face; const e = c.esc; if (!f || !(f.on || f.state || f.flagged.length)) return '';
+            const b = (a, act, label, cls) => `<button type="button" class="chk-btn${cls || ''}" data-a="p:${a}" data-act="${act}">${e(T(label))}</button>`;
+            let body;
+            if (f.state === 'accepted') {
+                body = `<p class="chk-muted">${e(T('tm_ph_ok_since', { d: dayText(f.answeredAt.slice(0, 10)) }))}</p>${f.img ? `<p class="chk-small">${e(T('tm_ph_mine'))}</p><img class="chkph-ref" src="${f.img}" alt="${e(T('tm_ph_mine'))}">` : ''}<p class="chk-muted chk-small">${e(T('tm_ph_keep', { n: f.days }))}</p>${f.on ? '' : `<p class="chk-muted chk-small">${e(T('tm_ph_stopped'))}</p>`}
+                    ${X.wdAsk ? `<p>${e(T('tm_ph_withdraw_ask'))}</p>${b('t-face-withdraw-yes', 'chk-t-face-withdraw-yes', 'tm_ph_withdraw_yes', ' chk-danger')}${b('t-face-withdraw-no', 'chk-t-face-withdraw-no', 'tm_no')}` : `${f.on ? b('t-face-again', 'chk-t-face-again', 'tm_ph_again') : ''}${b('t-face-withdraw', 'chk-t-face-withdraw', 'tm_ph_withdraw')}`}`;
+            } else {
+                body = f.on ? `<p class="chk-muted">${e(T(f.state === 'declined' ? 'tm_ph_said_no' : 'tm_ph_asks'))}</p>${b('t-face-accept', 'chk-t-face-accept', 'tm_ph_accept')}` : `<p class="chk-muted">${e(T('tm_ph_stopped'))}</p>`;
+            }
+            const flagged = f.flagged.length ? `<h4>${e(T('tm_ph_flag_h'))}</h4><p class="chk-muted chk-small">${e(T('tm_ph_flag_p'))}</p><ul class="chk-reqs">${f.flagged.map((p) => `<li class="chk-req"><div><b>${e(`${dayText(p.date)} · ${clock(hmMin(p.time))}`)}</b></div><div>${e(T(`tm_kind_${p.kind}`))} <span class="chk-chip chk-bad">${e(T('tm_ph_chip_no'))}</span></div></li>`).join('')}</ul>` : '';
+            return `<div class="chkph-mine"><h3>${e(T('tm_ph_h'))}</h3>${body}${flagged}</div>`;
+        }
         function groupHtml(c) {
             const ct = c.T; const r = M.rules; const v = M.vis; const e = c.esc; if (!r) return `<p class="chk-muted">${e(ct('loading'))}</p>`;
             const sched = r.schedule.defined ? `<ul class="chk-reqs">${r.schedule.minutes.map((m, i) => `<li class="chk-req"><div><b>${e(T(`tm_d${i}`))}</b></div><div>${m ? e(`${clock(r.schedule.starts[i])} · ${c.minText(m)}`) : e(T('tm_rest'))}</div></li>`).join('')}</ul>` : `<p class="chk-muted">${e(ct('tmNoSched', { g: r.group.name }))}</p>`;
@@ -589,10 +759,28 @@ function make(H) {
             }
             const leave = X.leaveAsk ? `<p>${e(ct('tmLeaveAsk', { g: r.group.name }))}</p><button type="button" class="chk-btn chk-danger" data-a="p:t-leave-yes" data-act="chk-t-leave-yes">${e(ct('tmLeaveYes'))}</button> <button type="button" class="chk-btn" data-a="p:t-leave-no" data-act="chk-t-leave-no">${e(T('tm_no'))}</button>`
                 : `<button type="button" class="chk-btn" data-a="p:t-leave" data-act="chk-t-leave">${e(ct('tmLeave'))}</button>`;
-            return `<h3>${e(ct('tmRulesH', { g: r.group.name }))}</h3><p class="chk-muted">${e(ct('tmTol', { n: r.tolMin }))}</p>${sched}<h4>${e(ct('tmPlacesH'))}</h4>${places}${vis}<h3>${e(ct('tmLeave'))}</h3>${leave}<p class="chk-muted chk-small">${e(ct('tmLegal'))}</p>`;
+            return `<h3>${e(ct('tmRulesH', { g: r.group.name }))}</h3><p class="chk-muted">${e(ct('tmTol', { n: r.tolMin }))}</p>${sched}<h4>${e(ct('tmPlacesH'))}</h4>${places}${photoBlock(c)}${vis}<h3>${e(ct('tmLeave'))}</h3>${leave}<p class="chk-muted chk-small">${e(ct('tmLegal'))}</p>`;
         }
         const html = (tab, c) => (tab === 'time' ? groupHtml(c) : base.html(tab, c));
+        async function reloadFace(c) { const f = await c.call('GET', `/face?lang=${c.L()}`); M.face = f.status === 200 ? f.json : null; }
         async function click(a, el, c) {
+            if (a === 't-face-withdraw' || a === 't-face-withdraw-no') { X.wdAsk = a === 't-face-withdraw'; c.draw(); return undefined; }
+            if (a === 't-face-withdraw-yes') {
+                const r = await c.call('DELETE', '/face', { lang: c.L() }); X.wdAsk = false;
+                if (r.status === 200) { if (c.S.st && c.S.st.photo) c.S.st.photo = { ...c.S.st.photo, state: 'declined' }; H.toast(T('tm_ph_withdrawn')); await reloadFace(c); } else c.S.notice = { kind: 'bad', text: c.errText(r) };
+                c.draw(); return undefined;
+            }
+            if (a === 't-face-accept' || a === 't-face-again') {
+                const st = { photo: { on: !!(M.face && M.face.on), state: a === 't-face-again' ? 'accepted' : '' } };
+                const shot = await photoFor(gid, st, false);
+                if (shot && shot.offline) H.toast(T('tm_e_OFFLINE'));
+                else if (shot && shot.img) {
+                    const r = await c.call('PUT', '/face', { accept: true, img: shot.img, lang: c.L() });
+                    if (r.status === 200) { if (c.S.st && c.S.st.photo) c.S.st.photo = { ...c.S.st.photo, state: 'accepted' }; H.toast(T('tm_ph_saved')); } else c.S.notice = { kind: 'bad', text: c.errText(r) };
+                }
+                if (!(shot && shot.cancel)) await reloadFace(c);
+                c.draw(); return undefined;
+            }
             if (a === 't-leave') { X.leaveAsk = true; c.draw(); return undefined; }
             if (a === 't-leave-no') { X.leaveAsk = false; c.draw(); return undefined; }
             if (a === 't-leave-yes') {
@@ -625,9 +813,12 @@ function make(H) {
         X.mgid = gid;
         const phone = String((H.person() && H.person().phone) || '').replace(/\D/g, '');
         const P = window.ChkPersonal;
+        const hasPhoto = !!(S.me.chkt && S.me.chkt.photo); // con la función abierta, el aviso de «nunca» ya no puede decir que no hay fotos
+        const never = (l) => (hasPhoto ? TEXTS[l].tmConsentNeverPhoto : TEXTS[l].tmConsentNever);
         X.mctl = window.ChkMine.mount(host, {
-            lang: () => lang(), scope: `${phone}.team.${gid}`, ownNav: false, helpActs: true, noOpenPing: true, tiles: true, toast: (m) => H.toast(m), texts: { es: { ...P.TEXTS.es, ...TEXTS.es, privacy: TEXTS.es.tmPrivacy, privacyBody: TEXTS.es.tmPrivacyBody, consentText: TEXTS.es.tmConsentText, consentNever: TEXTS.es.tmConsentNever, tabTime: TEXTS.es.tmTabGroup, xtText: TEXTS.es.tmXtText, xtSent: TEXTS.es.tmXtSent, xtSave: TEXTS.es.tmXtSave, xtNeed: TEXTS.es.tmXtNeed }, en: { ...P.TEXTS.en, ...TEXTS.en, privacy: TEXTS.en.tmPrivacy, privacyBody: TEXTS.en.tmPrivacyBody, consentText: TEXTS.en.tmConsentText, consentNever: TEXTS.en.tmConsentNever, tabTime: TEXTS.en.tmTabGroup, xtText: TEXTS.en.tmXtText, xtSent: TEXTS.en.tmXtSent, xtSave: TEXTS.en.tmXtSave, xtNeed: TEXTS.en.tmXtNeed } },
+            lang: () => lang(), scope: `${phone}.team.${gid}`, ownNav: false, helpActs: true, noOpenPing: true, tiles: true, toast: (m) => H.toast(m), texts: { es: { ...P.TEXTS.es, ...TEXTS.es, privacy: TEXTS.es.tmPrivacy, privacyBody: TEXTS.es.tmPrivacyBody, consentText: TEXTS.es.tmConsentText, consentNever: never('es'), tabTime: TEXTS.es.tmTabGroup, xtText: TEXTS.es.tmXtText, xtSent: TEXTS.es.tmXtSent, xtSave: TEXTS.es.tmXtSave, xtNeed: TEXTS.es.tmXtNeed }, en: { ...P.TEXTS.en, ...TEXTS.en, privacy: TEXTS.en.tmPrivacy, privacyBody: TEXTS.en.tmPrivacyBody, consentText: TEXTS.en.tmConsentText, consentNever: never('en'), tabTime: TEXTS.en.tmTabGroup, xtText: TEXTS.en.tmXtText, xtSent: TEXTS.en.tmXtSent, xtSave: TEXTS.en.tmXtSave, xtNeed: TEXTS.en.tmXtNeed } },
             tabs: [['punch', 'tabPunch', 'punch'], ['days', 'tabDays', 'days'], ['stats', 'tabStats', 'stats'], ['time', 'tmTabGroup', 'time']], rangeOf: P.rangeOf, ext: memberExt(`${phone}.team.${gid}`), afterDraw: () => H.syncNav && H.syncNav(),
+            photo: (kind, st) => photoFor(gid, st, true), photoDone: (shot, punch) => photoDone(gid, shot, punch),
             confirm: window.MiFace ? window.MiFace.confirm : null, changed: H.clockChanged, queueOnAuth: true, // SESIÓN ÚNICA: una checada con la sesión ya cerrada se guarda en este celular y se manda al volver a entrar (ver ChkMine.js)
             api: async (method, sub, body) => {
                 try { const json = await H.api(method, `/chkt/g/${gid}${sub}`, body); return { status: 200, json }; } catch (e) {
@@ -644,7 +835,8 @@ function make(H) {
         return `<div class="chk chkt">${X.screen === 'owner' ? ownerHtml() : homeHtml()}</div>`;
     }
     function afterRender() {
-        if (X.screen === 'member') { const host = document.getElementById('chk-host'); if (host) mountMember(host); return; }
+        if (X.screen === 'member') { const host = document.getElementById('chk-host'); if (host) { mountMember(host); if (X.mgo && X.mctl) { const tab = X.mgo; X.mgo = ''; Promise.resolve(X.mctl.go(tab)).then(() => H.render()); } } return; }
+        if (X.screen === 'owner') fillFaces();
         if (calOpen()) { const c = calendar(); if (c && X.cfg) c.bind(); return; }
         if (X.screen === 'home' && !X.groups && !X.loading && !X.err) loadGroups().then(() => H.render()); // la lista de grupos se pide al entrar (una vez)
     }
@@ -669,8 +861,9 @@ function make(H) {
         if (act === 'chk-t-new') { X.newOpen = true; H.render(); return; }
         if (act === 'chk-t-join') { S.modal = { type: 'chk-join', step: 'code' }; H.render(); return; }
         if (act === 'chk-t-group') {
-            const id = Number(el.dataset.id); X.gid = id; X.msg = null; X.detail = null; X.detailMember = null; X.where = null; X.invite = null; X.confirm = ''; X.cfg = null; X.board = null; X.report = null; X.leaveAsk = false; X.showAll = false; X.cmp = false; X.off = 0; X.cal = null;
-            X.screen = el.dataset.kind === 'owner' ? 'owner' : 'member'; X.otab = el.dataset.tab || 'today';
+            const id = Number(el.dataset.id); X.gid = id; X.msg = null; X.detail = null; X.detailMember = null; X.where = null; X.invite = null; X.confirm = ''; X.cfg = null; X.board = null; X.report = null; X.leaveAsk = false; X.showAll = false; X.cmp = false; X.off = 0; X.cal = null; dropFaces();
+            X.screen = el.dataset.kind === 'owner' ? 'owner' : 'member'; X.otab = el.dataset.kind === 'owner' ? el.dataset.tab || 'today' : 'today';
+            X.mgo = el.dataset.kind === 'owner' ? '' : el.dataset.tab || '';
             H.render(); if (X.screen === 'owner') { await loadOwner(); H.render(); }
             return;
         }
@@ -705,7 +898,7 @@ function make(H) {
         }
         if (act === 'chk-t-switch') {
             const id = Number(el.dataset.id); if (!id || id === X.gid) return;
-            X.gid = id; X.board = null; X.report = null; X.cfg = null; X.detail = null; X.detailMember = null; X.where = null; X.msg = null; X.confirm = ''; X.invite = null; X.rename = 0; X.showAll = false; X.off = 0;
+            X.gid = id; X.board = null; X.report = null; X.cfg = null; X.detail = null; X.detailMember = null; X.where = null; X.msg = null; X.confirm = ''; X.invite = null; X.rename = 0; X.showAll = false; X.off = 0; dropFaces();
             H.render(); await loadOwner(); H.render(); return;
         }
         if (act === 'chk-t-more') { X.showAll = !X.showAll; H.render(); return; }
@@ -739,6 +932,17 @@ function make(H) {
                 X.board = await call('GET', `/groups/${X.gid}/today?tz=${tzNow()}&lang=${lang()}`); X.boardAt = Date.now();
                 if (X.detail && X.detailMember) X.detail = await call('GET', `/groups/${X.gid}/members/${X.detailMember.id}/days?from=${X.detail.from}&to=${X.detail.to}&tz=${tzNow()}&lang=${lang()}`);
             });
+            return;
+        }
+        if (act === 'chk-t-photo') {
+            const on = !(X.cfg && X.cfg.photo && X.cfg.photo.on);
+            await run(async () => { await call('PUT', `/groups/${X.gid}/photo`, { on, lang: lang() }); if (X.cfg) X.cfg.photo = { on }; H.toast(T(on ? 'tm_ph_on_done' : 'tm_ph_off_done')); });
+            return;
+        }
+        if (act === 'chk-t-face-see') { X.faceSel = Number(el.dataset.id); H.render(); const card = document.getElementById('chkph-card'); if (card && card.scrollIntoView) card.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+        if (act === 'chk-t-face-yes' || act === 'chk-t-face-no') {
+            const pid = Number(el.dataset.id); const review = act === 'chk-t-face-yes' ? 'ok' : 'no';
+            await run(async () => { await call('POST', `/groups/${X.gid}/faces/${pid}/review`, { review, lang: lang() }); X.faceSel = 0; H.toast(T(review === 'ok' ? 'tm_ph_done_ok' : 'tm_ph_done_no')); await loadFaces(); });
             return;
         }
         if (act === 'chk-t-cal') { X.cal = { who: 0 }; const c = calendar(); if (c) c.enter(); H.render(); window.scrollTo(0, 0); return; }
@@ -848,7 +1052,7 @@ function make(H) {
             const pv = m.pv; const sch = pv.schedule;
             const when = sch.defined ? `<p class="mi-muted">${sch.minutes.map((mm, i) => (mm ? `${esc(T(`tm_d${i}`))} ${esc(clock(sch.starts[i]))} · ${esc(min(mm))}` : '')).filter(Boolean).join(' · ')}</p>` : '';
             return `<div class="mi-modal-bg" role="presentation"><form class="mi-modal" id="mi-chk-t-consent" role="dialog" aria-modal="true"><h2>${esc(T('tm_consent_h'))}</h2><p><b>${esc(T('tm_consent_group', { g: pv.group.name }))}</b></p>${when}<p>${esc(T('tm_consent_as', { label: pv.label }))}</p><p>${esc(T('tm_consent_sees'))}</p>
-                <ul><li>${esc(T('tm_c1'))}</li><li>${esc(T('tm_c2'))}</li><li>${esc(T('tm_c3'))}</li><li>${esc(T('tm_c4'))}</li><li>${esc(T('tm_c5'))}</li></ul><p>${esc(T('tm_consent_not'))}</p><p class="mi-muted">${esc(T('tm_consent_leave'))}</p><p class="mi-muted">${esc(T('tm_legal'))}</p><p class="mi-err" id="mi-chk-t-err" role="alert" hidden></p>
+                <ul><li>${esc(T('tm_c1'))}</li><li>${esc(T('tm_c2'))}</li><li>${esc(T('tm_c3'))}</li><li>${esc(T('tm_c4'))}</li><li>${esc(T('tm_c5'))}</li>${pv.photo ? `<li>${esc(T('tm_ph_join_li'))}</li>` : ''}</ul><p>${esc(T('tm_consent_not'))}</p><p class="mi-muted">${esc(T('tm_consent_leave'))}</p><p class="mi-muted">${esc(T('tm_legal'))}</p><p class="mi-err" id="mi-chk-t-err" role="alert" hidden></p>
                 <div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('tm_cancel'))}</button><button type="submit" class="mi-btn" data-act="chk-t-consent-do">${esc(T('tm_consent_ok'))}</button></div></form></div>`;
         }
         return `<div class="mi-modal-bg" role="presentation"><form class="mi-modal" id="mi-chk-t-code" role="dialog" aria-modal="true"><h2>${esc(T('tm_join_h'))}</h2><p class="mi-muted" style="margin:0">${esc(T('tm_join_p'))}</p><div class="mi-field"><label for="mi-chk-t-code-in">${esc(T('tm_join_code'))}</label><input id="mi-chk-t-code-in" name="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="9" required></div><p class="mi-err" id="mi-chk-t-err" role="alert" hidden></p>
@@ -864,7 +1068,7 @@ function make(H) {
         if (t && t.id === 'mi-chk-t-data-pin') { t.value = t.value.replace(/\D+/g, '').slice(0, 6); return true; }
         return false;
     }
-    function reset() { X.screen = 'home'; X.groups = null; X.gid = 0; X.cfg = null; X.board = null; X.report = null; X.detail = null; X.invite = null; X.msg = null; if (X.mctl) { X.mctl.destroy(); X.mctl = null; } }
+    function reset() { dropFaces(); X.screen = 'home'; X.groups = null; X.gid = 0; X.cfg = null; X.board = null; X.report = null; X.detail = null; X.invite = null; X.msg = null; if (X.mctl) { X.mctl.destroy(); X.mctl = null; } }
     async function enter() { if (!X.groups) { H.render(); await loadGroups(); } H.render(); }
     function goMember(gid) { X.screen = 'member'; X.gid = gid; X.leaveAsk = false; }
     // abre un grupo que dirige, directo en la pantalla pedida ('today' | 'hours' | 'admin'), sin pasar por otra

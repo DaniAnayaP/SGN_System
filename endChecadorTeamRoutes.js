@@ -25,6 +25,9 @@
 //   GET    /api/public/mi/chkt/g/:gid/state|days|where|rules|visible      · POST /g/:gid/punch|undo|consent|leave
 //   TODOS
 //   GET    /api/public/mi/chkt/export?lang=  · DELETE /api/public/mi/chkt/data { pin }
+//   FOTO AL CHECAR (endChecadorPhotoDb.js; apagada de fábrica: sin el interruptor de SGN todo lo que acepta o entrega fotos contesta 403 CHKT_PHOTO_OFF; retirar el permiso siempre se puede)
+//   DUEÑO       PUT  /groups/:gid/photo { on } · GET /groups/:gid/faces?tz= · GET /groups/:gid/faces/:pid (la foto) · GET /groups/:gid/members/:mid/face (su foto) · POST /groups/:gid/faces/:pid/review { review:'ok'|'no' }
+//   INTEGRANTE  GET|PUT|DELETE /g/:gid/face · POST /g/:gid/punch/:pid/photo { img }
 // ---------------------------------------------------------------------------
 const PERSONAL = require('./endChecadorPersonalRoutes').MESSAGES;
 
@@ -39,6 +42,7 @@ const MESSAGES = {
         CHK_X_DATE: 'Elige un día de los últimos 7.', CHK_X_TIME: 'Escribe de qué hora a qué hora (de 15 minutos a 12 horas).', CHK_X_FUTURE: 'Ese rato todavía no pasa.', CHK_X_NOTE: 'Escribe qué hiciste: se necesita para autorizarlo.',
         CHK_X_OVERLAP: 'Ese horario se encima con lo que ya checaste o ya pediste.', CHK_X_TOO_MANY: 'Ya tienes muchas solicitudes pendientes.', CHK_X_DECIDED: 'Ese tiempo extra ya fue decidido.',
         CHK_CAL_DATES: 'Revisa las fechas: hasta 62 días, del año pasado, este o el que sigue.', CHK_CAL_MARK: 'Esa marca no vale aquí.',
+        CHKT_PHOTO_OFF: 'La foto al checar no está disponible ahora.', CHKT_PHOTO_BAD: 'Esa foto no se pudo usar. Intenta tomarla otra vez.', CHKT_PHOTO_CONSENT: 'Primero tienes que aceptar la foto al checar.', CHKT_PHOTO_LATE: 'Esa checada ya no admite foto.',
     },
     en: {
         ...PERSONAL.en, CHKT_OFF: 'The team time clock is not available right now.', CHKT_PAUSED: 'This group is paused: the person who runs it no longer has the service. You can see your history or leave.',
@@ -50,6 +54,7 @@ const MESSAGES = {
         CHK_X_DATE: 'Choose a day within the last 7.', CHK_X_TIME: 'Write from what time to what time (15 minutes to 12 hours).', CHK_X_FUTURE: 'That time has not happened yet.', CHK_X_NOTE: 'Write what you did: it is needed to approve it.',
         CHK_X_OVERLAP: 'That time overlaps what you already clocked or asked for.', CHK_X_TOO_MANY: 'You already have many pending requests.', CHK_X_DECIDED: 'That overtime was already decided.',
         CHK_CAL_DATES: 'Check the dates: up to 62 days, from last year, this one or the next.', CHK_CAL_MARK: 'That mark is not valid here.',
+        CHKT_PHOTO_OFF: 'The photo when clocking is not available right now.', CHKT_PHOTO_BAD: 'That photo could not be used. Try taking it again.', CHKT_PHOTO_CONSENT: 'First you have to accept the photo when clocking.', CHKT_PHOTO_LATE: 'That punch no longer accepts a photo.',
     },
 };
 
@@ -102,7 +107,7 @@ module.exports = function registerEndChecadorTeamRoutes(app, deps) {
     const meSummary = (person) => {
         const n = store.dataCounts(person.id);
         const member = store.membershipsOf(person.id).map((r) => { const g = store.groupRow(r.groupId); return { id: r.groupId, name: r.name, paused: !g || !hasService(g.owner_person_id) }; });
-        return { on: store.isEnabled(), owner: ownerOpen(person), owned: n.groups, member, hasData: n.total > 0, punches: n.punches };
+        return { on: store.isEnabled(), owner: ownerOpen(person), owned: n.groups, member, hasData: n.total > 0, punches: n.punches, ...(store.photos.available() ? { photo: true } : {}) };
     };
 
     // ---- grupos ----
@@ -262,6 +267,35 @@ module.exports = function registerEndChecadorTeamRoutes(app, deps) {
     app.post('/api/public/mi/chkt/g/:gid(\\d+)/consent', ...read, punchLimiter, (req, res) => { const m = memberCtx(req, res); if (!m) return undefined; return reply(req, res, { ok: true, consent: true }); }); // al unirse ya aceptó; la pantalla de checar lo pregunta igual
     app.post('/api/public/mi/chkt/g/:gid(\\d+)/leave', ...read, editLimiter, (req, res) => { const m = memberCtx(req, res, { needOn: false }); if (!m) return undefined; return reply(req, res, store.leave(personId(req), m.group_id)); });
 
+    // ---- FOTO AL CHECAR: las fotos van cifradas en la base, salen solo en JSON (data:) con no-store y solo para quien administra ESE grupo o para la propia persona ----
+    const photos = store.photos;
+    const imageLimiter = limiter(60 * 1000, 300);
+    const uploadLimiter = limiter(15 * 60 * 1000, 40);
+    const photoGate = (req, res, next) => (photos.available() ? next() : bad(req, res, 'CHKT_PHOTO_OFF', 403));
+    const ownerPhoto = [...read, imageLimiter, ownerGate, photoGate];
+    const ownGroup = (req, res) => { const g = store.ownedRow(personId(req), idOf(req.params.gid)); if (!g) bad(req, res, 'CHKT_NOT_FOUND', 404); return g; };
+    app.put('/api/public/mi/chkt/groups/:gid(\\d+)/photo', ...ownerWrite, photoGate, (req, res) => {
+        const on = (req.body || {}).on; if (typeof on !== 'boolean') return bad(req, res, 'BAD_INPUT');
+        const g = ownGroup(req, res); return g ? reply(req, res, photos.setGroup(g, on)) : undefined;
+    });
+    app.get('/api/public/mi/chkt/groups/:gid(\\d+)/faces', ...ownerPhoto, (req, res) => { const g = ownGroup(req, res); return g ? reply(req, res, photos.board(g, todayOf(q(req, 'tz')))) : undefined; });
+    app.get('/api/public/mi/chkt/groups/:gid(\\d+)/faces/:pid(\\d+)', ...ownerPhoto, (req, res) => { const g = ownGroup(req, res); return g ? reply(req, res, photos.punchImage(g, idOf(req.params.pid))) : undefined; });
+    app.get('/api/public/mi/chkt/groups/:gid(\\d+)/members/:mid(\\d+)/face', ...ownerPhoto, (req, res) => { const g = ownGroup(req, res); return g ? reply(req, res, photos.refImage(g.id, idOf(req.params.mid))) : undefined; });
+    app.post('/api/public/mi/chkt/groups/:gid(\\d+)/faces/:pid(\\d+)/review', ...ownerWrite, photoGate, (req, res) => { const g = ownGroup(req, res); return g ? reply(req, res, photos.review(g, idOf(req.params.pid), asText((req.body || {}).review))) : undefined; });
+    app.get('/api/public/mi/chkt/g/:gid(\\d+)/face', ...read, imageLimiter, photoGate, (req, res) => {
+        const m = memberCtx(req, res); if (!m) return undefined;
+        const info = photos.faceInfo(m.id); const ref = info.refAt ? photos.refImage(m.group_id, m.id) : {};
+        noStore(res); return res.json({ on: photos.activeFor(m.group_id), ...info, img: ref.img || '', days: photos.RETENTION_DAYS, flagged: photos.flaggedOf(m) });
+    });
+    // accept:true guarda el permiso y la foto de referencia; accept:false es «No, gracias» (borra lo que hubiera)
+    app.put('/api/public/mi/chkt/g/:gid(\\d+)/face', ...read, uploadLimiter, photoGate, (req, res) => {
+        const accept = (req.body || {}).accept; if (typeof accept !== 'boolean') return bad(req, res, 'CHKT_CONSENT');
+        const m = memberCtx(req, res); if (!m) return undefined;
+        return reply(req, res, accept ? photos.accept(m, (req.body || {}).img) : photos.withdraw(m));
+    });
+    app.delete('/api/public/mi/chkt/g/:gid(\\d+)/face', ...read, editLimiter, (req, res) => { const m = memberCtx(req, res, { needOn: false }); return m ? reply(req, res, photos.withdraw(m)) : undefined; }); // retirar el permiso y borrar: SIEMPRE
+    app.post('/api/public/mi/chkt/g/:gid(\\d+)/punch/:pid(\\d+)/photo', ...read, uploadLimiter, photoGate, (req, res) => { const m = memberCtx(req, res, { needService: true }); return m ? reply(req, res, photos.attach(m, idOf(req.params.pid), (req.body || {}).img)) : undefined; });
+
     // ---- descargar mis datos (texto). SIN la puerta del servicio: es SU dato, se puede SIEMPRE con sesión ----
     app.get('/api/public/mi/chkt/export', ...read, exportLimiter, (req, res) => {
         const en = langOf(req) === 'en';
@@ -280,9 +314,11 @@ module.exports = function registerEndChecadorTeamRoutes(app, deps) {
         const MK = en ? { work: 'Work', rest: 'Rest', obl: 'Official holiday', fes: 'Holiday', asu: 'Day off given', vac: 'Vacation', inc: 'Sick leave', per: 'Permission' } : { work: 'Trabajo', rest: 'Descanso', obl: 'Descanso obligatorio', fes: 'Festivo', asu: 'Asueto', vac: 'Vacaciones', inc: 'Incapacidad', per: 'Permiso' };
         const extraLines = (list) => (list || []).map((x) => `\n      · ${en ? 'Overtime added' : 'Tiempo extra agregado'}: ${x.date} ${x.from}–${x.to} (${XT[x.status] || x.status})${x.note ? `: “${x.note}”` : ''}`).join('');
         const dayLines = (title, list) => (list && list.length ? `\n    ${title}: ${list.map((d) => `${d.date} ${MK[d.mark] || d.mark}`).join(' · ')}` : '');
-        const pun = (list) => (list.length ? list.map((p) => `   · ${p.localDate} ${p.time} ${kindText(p)} — ${p.inside === true ? L.inside : p.inside === false ? L.outside : L.noLoc}${p.geo ? ` (${L.loc}: ${p.geo.lat}, ${p.geo.lng})` : ''}${early(p)}${(p.flags || []).includes('face') ? ` — ${en ? 'confirmed with Face ID or fingerprint' : 'confirmada con Face ID o huella'}` : ''}`).join('\n') : `   ${L.none}`);
+        // de las fotos solo la palabra: «Con foto», «Sin foto» o «No coincide» (la imagen nunca sale en un archivo)
+        const shotWord = (p) => (p.photo ? ` — ${p.review === 'no' ? (en ? 'Does not match' : 'No coincide') : p.photo === 'yes' ? (en ? 'With photo' : 'Con foto') : (en ? 'No photo' : 'Sin foto')}` : '');
+        const pun = (list) => (list.length ? list.map((p) => `   · ${p.localDate} ${p.time} ${kindText(p)} — ${p.inside === true ? L.inside : p.inside === false ? L.outside : L.noLoc}${p.geo ? ` (${L.loc}: ${p.geo.lat}, ${p.geo.lng})` : ''}${early(p)}${(p.flags || []).includes('face') ? ` — ${en ? 'confirmed with Face ID or fingerprint' : 'confirmada con Face ID o huella'}` : ''}${shotWord(p)}`).join('\n') : `   ${L.none}`);
         const owned = all.owned.length ? all.owned.map((g) => `■ ${g.group.name} — ${L.tol}: ${g.group.tolMin}\n  ${L.sched}\n${sched(g.schedule)}\n  ${L.places}\n${g.places.length ? g.places.map((p) => `   · ${p.name} (${L.radius} ${p.radiusM} m)${p.readable ? ` ${p.lat}, ${p.lng}` : ''}`).join('\n') : `   ${L.none}`}\n  ${L.members}\n${g.members.length ? g.members.map((m) => `   ▸ ${m.member.anonymized || !m.member.label ? L.gone : m.member.label} (${L.state[m.member.state] || m.member.state})\n${pun(m.punches).replace(/^ {3}/gm, '      ')}${extraLines(m.extras)}${dayLines(en ? 'Their days' : 'Sus días', m.days)}`).join('\n') : `   ${L.none}`}${dayLines(en ? 'Days for the whole group' : 'Días de todo el grupo', g.days)}`).join('\n\n') : `  ${L.none}`;
-        const mine = all.mine.length ? all.mine.map((g) => `■ ${g.group.name} (${L.state[g.member.state] || g.member.state}) — ${L.joined}: ${String(g.member.joinedAt).slice(0, 10)} · ${L.consent}: ${String(g.consentAt).slice(0, 10)}\n  ${L.sched}\n${sched(g.schedule)}\n  ${L.punches}\n${pun(g.punches)}${extraLines(g.extras)}${dayLines(en ? 'Days for the whole group' : 'Días de todo el grupo', g.groupDays)}${dayLines(en ? 'Your days' : 'Tus días', g.days)}`).join('\n\n') : `  ${L.none}`;
+        const mine = all.mine.length ? all.mine.map((g) => `■ ${g.group.name} (${L.state[g.member.state] || g.member.state}) — ${L.joined}: ${String(g.member.joinedAt).slice(0, 10)} · ${L.consent}: ${String(g.consentAt).slice(0, 10)}${g.photoConsent && g.photoConsent.state ? `\n  ${en ? 'Photo when clocking' : 'Foto al checar'}: ${g.photoConsent.state === 'accepted' ? (en ? 'accepted on' : 'aceptaste el') : (en ? 'you said no on' : 'dijiste que no el')} ${String(g.photoConsent.answeredAt).slice(0, 10)}` : ''}\n  ${L.sched}\n${sched(g.schedule)}\n  ${L.punches}\n${pun(g.punches)}${extraLines(g.extras)}${dayLines(en ? 'Days for the whole group' : 'Días de todo el grupo', g.groupDays)}${dayLines(en ? 'Your days' : 'Tus días', g.days)}`).join('\n\n') : `  ${L.none}`;
         res.set({ 'Content-Type': 'text/plain; charset=utf-8', 'Content-Disposition': `attachment; filename="${en ? 'my-team-time-clock' : 'mi-checador-equipo'}.txt"`, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' });
         res.send(`${L.head}\n${L.note}\n\n${L.owned}\n${owned}\n\n${L.mine}\n${mine}\n`);
     });

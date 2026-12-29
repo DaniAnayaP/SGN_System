@@ -23,7 +23,7 @@ const t = (key, params) => {
 };
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const state = { enabled: false, personalEnabled: false, remindersEnabled: false, teamEnabled: false, keyReady: false, keyState: '', can: {}, total: {}, loaded: false };
+const state = { enabled: false, personalEnabled: false, remindersEnabled: false, teamEnabled: false, photoEnabled: false, keyReady: false, keyState: '', can: {}, total: {}, loaded: false };
 
 // ---- ventanas ----------------------------------------------------------------------------------------------------------------------------------------
 function makeModal(html) {
@@ -72,7 +72,7 @@ const showError = (message) => { const el = $('ck-error'); el.textContent = mess
 async function load() {
     try {
         const out = await call('GET', API);
-        state.enabled = !!out.enabled; state.personalEnabled = !!out.personalEnabled; state.remindersEnabled = !!out.remindersEnabled; state.teamEnabled = !!out.teamEnabled; state.keyReady = !!out.keyReady; state.keyState = out.keyState || ''; state.can = out.can || {}; state.total = out.total || {}; state.loaded = true;
+        state.enabled = !!out.enabled; state.personalEnabled = !!out.personalEnabled; state.remindersEnabled = !!out.remindersEnabled; state.teamEnabled = !!out.teamEnabled; state.photoEnabled = !!out.photoEnabled; state.keyReady = !!out.keyReady; state.keyState = out.keyState || ''; state.can = out.can || {}; state.total = out.total || {}; state.loaded = true;
         showError('');
     } catch (err) {
         showError(explain(err));
@@ -126,6 +126,18 @@ function renderTeamSwitch() {
     btn.title = state.can.toggleTeam ? '' : t('admin.chkAdmNoLeaf');
     $('ck-tswitch-locked').hidden = !!state.can.toggleTeam;
 }
+// La «Foto al checar» de los grupos (cerrada de fábrica): su propio botón del árbol (tabla::a4)
+function renderPhotoSwitch() {
+    const on = state.photoEnabled;
+    const badge = $('ck-hswitch-state');
+    badge.textContent = t(on ? 'admin.chkAdmOpen' : 'admin.chkAdmClosed');
+    badge.classList.toggle('on', on);
+    const btn = $('ck-hswitch-btn');
+    btn.textContent = t(on ? 'admin.chkAdmPhotoCloseBtn' : 'admin.chkAdmPhotoOpenBtn');
+    btn.disabled = !state.can.togglePhoto;
+    btn.title = state.can.togglePhoto ? '' : t('admin.chkAdmNoLeaf');
+    $('ck-hswitch-locked').hidden = !!state.can.togglePhoto;
+}
 function renderKey() {
     const badge = $('ck-key-state');
     badge.textContent = t(state.keyReady ? 'admin.chkAdmKeyOk' : state.keyState === 'bad' ? 'admin.chkAdmKeyBad' : 'admin.chkAdmKeyMissing');
@@ -151,6 +163,7 @@ function renderStatus() {
         withLabel('admin.chkAdmStRowPersonal', openOrClosed(state.personalEnabled)),
         withLabel('admin.chkAdmStRowRem', openOrClosed(state.remindersEnabled)),
         withLabel('admin.chkAdmStRowTeam', openOrClosed(state.teamEnabled)),
+        withLabel('admin.chkAdmStRowPhoto', openOrClosed(state.photoEnabled)),
         withLabel('admin.chkAdmStRowUmbral', row('', umbralOn ? 'ok' : 'mu', umbralOn ? '✓' : '○', t(umbralOn ? 'admin.chkAdmStUmbralOn' : 'admin.chkAdmStUmbralSoon'))),
     );
     // el siguiente paso, en una sola frase
@@ -187,6 +200,22 @@ async function toggleTeamSwitch() {
         showError('');
         renderTeamSwitch();
         Dashboard.showToast(t(state.teamEnabled ? 'admin.chkAdmTeamOpened' : 'admin.chkAdmTeamClosedToast'), 'success');
+        await load();
+        renderAll();
+    } catch (err) { showError(explain(err)); }
+}
+
+// La «Foto al checar»: su propio botón del árbol y su propia confirmación
+async function togglePhotoSwitch() {
+    const opening = !state.photoEnabled;
+    const ok = await confirmBox(t(opening ? 'admin.chkAdmPhotoConfirmOpenTitle' : 'admin.chkAdmPhotoConfirmCloseTitle'), t(opening ? 'admin.chkAdmPhotoConfirmOpenText' : 'admin.chkAdmPhotoConfirmCloseText'), t(opening ? 'admin.chkAdmPhotoOpenBtn' : 'admin.chkAdmPhotoCloseBtn'));
+    if (!ok) return;
+    try {
+        const out = await call('PUT', `${API}/photo-switch`, { enabled: opening });
+        state.photoEnabled = !!out.photoEnabled;
+        showError('');
+        renderPhotoSwitch();
+        Dashboard.showToast(t(state.photoEnabled ? 'admin.chkAdmPhotoOpened' : 'admin.chkAdmPhotoClosedToast'), 'success');
         await load();
         renderAll();
     } catch (err) { showError(explain(err)); }
@@ -308,6 +337,7 @@ function renderAll() {
     renderPersonalSwitch();
     renderRemindersSwitch();
     renderTeamSwitch();
+    renderPhotoSwitch();
     renderKey();
     renderTable();
     applyFilters();
@@ -319,6 +349,7 @@ function wire() {
     $('ck-pswitch-btn').addEventListener('click', togglePersonalSwitch);
     $('ck-rswitch-btn').addEventListener('click', toggleRemindersSwitch);
     $('ck-tswitch-btn').addEventListener('click', toggleTeamSwitch);
+    $('ck-hswitch-btn').addEventListener('click', togglePhotoSwitch);
     $('filter-bar')?.addEventListener('data-table:filter-apply', applyFilters);
     $('filter-bar')?.addEventListener('data-table:filter-clear', applyFilters);
     document.addEventListener('dashboard:language-changed', () => { renderAll(); });

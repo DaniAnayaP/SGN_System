@@ -410,6 +410,16 @@
                 </div>
                 <button type="button" class="btn btn-secondary" id="ck-tswitch-btn" data-help-key="chk_adm_tswitch_btn" disabled></button>
             </div>
+            <div class="lg-fin" id="ck-hswitch" data-help-key="chk_adm_hswitch">
+                <div class="lg-fin-text">
+                    <strong data-i18n="admin.chkAdmPhotoTitle">Photo when clocking (team)</strong>
+                    <span class="lg-fin-state" id="ck-hswitch-state" role="status"></span>
+                    <p class="admin-hint" data-i18n="admin.chkAdmPhotoText">Lets whoever runs a group ask for a photo on clock in and clock out, to be reviewed by a person (there is no automatic matching). Each member decides whether to accept; without a photo the punch is saved anyway. Photos are encrypted and delete themselves after 30 days. Closed (the way it starts), nobody sees anything about photos. A lawyer should review it before you open it.</p>
+                    <p class="admin-hint" data-i18n="admin.chkAdmPhotoNeedTeam">It only shows in Umbral when the team time clock is open too.</p>
+                    <p class="admin-hint" id="ck-hswitch-locked" data-i18n="admin.chkAdmPhotoLocked" hidden>You do not have the “Open or close the team photo when clocking” button in your access tree.</p>
+                </div>
+                <button type="button" class="btn btn-secondary" id="ck-hswitch-btn" data-help-key="chk_adm_hswitch_btn" disabled></button>
+            </div>
             <div class="lg-fin" id="ck-key" data-help-key="chk_adm_key">
                 <div class="lg-fin-text">
                     <strong data-i18n="admin.chkAdmKeyTitle">Encryption key</strong>

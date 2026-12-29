@@ -8,11 +8,12 @@
 //   · ABRIR exige la llave de cifrado (CHECADOR_ENC_KEY) buena en el servidor: sin ella no se abre (409). Cerrar siempre se puede. Nace CERRADO.
 //   · El Checador PERSONAL de la persona en Umbral (Daniel, 2026-12-22) tiene su PROPIO interruptor (system_state.chk_personal_enabled, cerrado de fábrica) con su propio botón del árbol (tabla::a1); mismas reglas (abrir pide llave buena, cerrar siempre se puede).
 //   · Los AVISOS DE OLVIDO del Checador personal (Daniel, 2026-12-22, paso 4: «¿Sigues trabajando?», «¿Ya checaste hoy?», descanso y tiempo extra al teléfono) tienen su PROPIO interruptor general (system_state.chk_personal_reminders_enabled, cerrado de fábrica; botón del árbol tabla::a3). Aun abierto, solo le llegan a quien los prendió en su Mi jornada y puso un nivel en Notificaciones. No usa la llave de cifrado.
+//   · La FOTO AL CHECAR de los grupos (Daniel, 2026-12-29) tiene su propio interruptor (system_state.chk_team_photo_enabled, cerrado de fábrica; botón del árbol tabla::a4). Pide la llave de cifrado; además hace falta abierto el Checador de equipo. [POR CONFIRMAR con el abogado antes de abrirlo]
 //   · El equipo solo ve CONTEOS (checadas, lugares, turnos, solicitudes); jamás una persona, un negocio, una hora ni una ubicación. Toda acción queda en el historial de su tabla (checador-saas).
 // ---------------------------------------------------------------------------
 const ITEM = 'saas-checador';
 const TABLE_KEY = 'checador-saas';
-const LEAVES = { toggle: 'tabla::a0', togglePersonal: 'tabla::a1', toggleTeam: 'tabla::a2', toggleReminders: 'tabla::a3' };
+const LEAVES = { toggle: 'tabla::a0', togglePersonal: 'tabla::a1', toggleTeam: 'tabla::a2', toggleReminders: 'tabla::a3', togglePhoto: 'tabla::a4' };
 const MESSAGES = {
     ENABLED: 'Elige si «Checador» queda abierto o cerrado.', FORBIDDEN: 'No tienes permiso para hacer esto.',
     CHK_KEY_MISSING: 'No se pudo abrir: falta la llave de cifrado en el servidor (se llama CHECADOR_ENC_KEY). Hay que ponerla y volver a intentar.',
@@ -26,7 +27,7 @@ module.exports = function registerEndChecadorAdmin(app, deps) {
     const can = (req, key) => !!req.user.isSaasSuperAdmin || hasSaasGrant(getSaasUserGrants(req.user.sub), ITEM, LEAVES[key]);
     const noStore = (res) => res.set('Cache-Control', 'no-store');
     const keyCode = () => (chk.cryptoState() === 'bad' ? 'CHK_KEY_BAD' : 'CHK_KEY_MISSING');
-    const full = (req) => ({ enabled: chk.isEnabled(), personalEnabled: chkp ? chkp.isEnabled() : false, remindersEnabled: chkp ? chkp.remindersOn() : false, teamEnabled: chkt ? chkt.isEnabled() : false, keyReady: chk.cryptoReady(), keyState: chk.cryptoState(), can: Object.fromEntries(Object.keys(LEAVES).map((k) => [k, can(req, k)])), total: chk.aggregate() });
+    const full = (req) => ({ enabled: chk.isEnabled(), personalEnabled: chkp ? chkp.isEnabled() : false, remindersEnabled: chkp ? chkp.remindersOn() : false, teamEnabled: chkt ? chkt.isEnabled() : false, photoEnabled: chkt ? chkt.photos.switchOn() : false, keyReady: chk.cryptoReady(), keyState: chk.cryptoState(), can: Object.fromEntries(Object.keys(LEAVES).map((k) => [k, can(req, k)])), total: chk.aggregate() });
 
     app.get('/api/admin/checador', requireAuth, requireAdmin, (req, res) => {
         if (!hasScreen(req)) return res.status(403).json({ code: 'FORBIDDEN', message: 'No tienes acceso a Checador.' });
@@ -86,6 +87,20 @@ module.exports = function registerEndChecadorAdmin(app, deps) {
         if (before !== after) logSaasChange(req, TABLE_KEY, 'chk-switch-team', 'Checador de equipo', 'main.checadorFieldSwitchTeam', before ? 'Abierto' : 'Cerrado', after ? 'Abierto' : 'Cerrado', 'update');
         noStore(res);
         return res.json({ teamEnabled: after });
+    });
+    // La FOTO AL CHECAR de los grupos (cerrada por omisión): su propio botón del árbol (tabla::a4) y su propia línea en el historial
+    app.put('/api/admin/checador/photo-switch', requireAuth, requireAdmin, writeLimiter, (req, res) => {
+        if (!chkt) return res.status(404).json({ code: 'NOT_FOUND' });
+        if (!hasScreen(req)) return res.status(403).json({ code: 'FORBIDDEN', message: 'No tienes acceso a Checador.' });
+        if (!can(req, 'togglePhoto')) return res.status(403).json({ code: 'FORBIDDEN', message: MESSAGES.FORBIDDEN });
+        const wanted = (req.body || {}).enabled;
+        if (typeof wanted !== 'boolean') return res.status(400).json({ code: 'ENABLED', message: MESSAGES.ENABLED });
+        if (wanted && !chk.cryptoReady()) { const code = keyCode(); return res.status(409).json({ code, message: MESSAGES[code] }); }
+        const before = chkt.photos.switchOn();
+        const after = before === wanted ? before : chkt.photos.setSwitch(wanted);
+        if (before !== after) logSaasChange(req, TABLE_KEY, 'chk-switch-photo', 'Foto al checar del equipo', 'main.checadorFieldSwitchPhoto', before ? 'Abierto' : 'Cerrado', after ? 'Abierto' : 'Cerrado', 'update');
+        noStore(res);
+        return res.json({ photoEnabled: after });
     });
     app.use('/api/admin/checador', (err, req, res, next) => { // eslint-disable-line no-unused-vars
         if (res.headersSent) return;

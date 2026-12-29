@@ -8,11 +8,12 @@
 //   · bizshift · tiene un empleo ligado y su negocio todavía no le pone turno.
 //   · bizin / bizout · «¿Ya checaste?»: en un empleo ligado le falta la entrada de hoy, o dejó la salida sin checar (las reglas las pone su negocio).
 // Nunca llevan horas ni datos del negocio: solo su nombre.
+//   · faceno / faceme (2026-12-29, «foto al checar» de Mi equipo) · quien administra marcó «No coincide»: el aviso le sale a quien manda y a la persona. Solo la etiqueta del grupo y la fecha; jamás la foto.
 // ---------------------------------------------------------------------------
 const bridge = require('./checadorBridge');
 const time = require('./endNewsTime');
 
-module.exports = function createChecadorAlerts({ personal, access, biz, pushDevices }) {
+module.exports = function createChecadorAlerts({ personal, access, biz, pushDevices, team }) {
     const openFor = (person) => !!(personal && access && personal.isEnabled() && access.can(person.id, 'checador'));
 
     // el lunes a las 8:00 (en su zona) más reciente, nunca antes de `since`
@@ -66,9 +67,12 @@ module.exports = function createChecadorAlerts({ personal, access, biz, pushDevi
         return out;
     }
 
+    // «No coincide» (solo con la foto al checar abierta); a quien administra, solo mientras tenga el servicio
+    const faces = (person, nowMs) => (team && team.photos ? team.photos.notices(person.id, { nowMs, ownerOk: !!(access && access.can(person.id, 'checador')) }) : []);
+
     // un fallo aquí nunca debe tumbar la campana de los demás servicios
     function noticesFor(person, nowMs = Date.now()) {
-        try { return [...own(person, nowMs), ...jobs(person, nowMs)]; } catch (err) { console.error('[avisos] checador:', err && err.message); return []; }
+        try { return [...own(person, nowMs), ...jobs(person, nowMs), ...faces(person, nowMs)]; } catch (err) { console.error('[avisos] checador:', err && err.message); return []; }
     }
 
     return { noticesFor };
