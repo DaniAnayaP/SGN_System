@@ -7,7 +7,7 @@
 //     lo que todavía no se había mandado (ec_person_push_sent). Al activar el primer aparato lo que ya existía NO se manda (solo lo nuevo). Lo que la persona ya vio en la campana no se manda.
 //   · Cuánto se ve (ep.pushModeFor): «full» = qué pasó y de qué negocio (NUNCA montos ni RFC) · «one» = solo «Tienes un aviso nuevo», los detalles ya dentro de la app (de fábrica) · «none» = nada en la pantalla; el aviso espera en la campana.
 //     Hasta 3 avisos completos por revisión; si llegan más juntos, uno solo que dice cuántos. Los de nivel «uno» de una misma revisión se juntan en un solo aviso.
-//   · Sus horarios (uno o varios, «cuándo sí» o «cuándo no», con días): lo que llega cuando no debe sonar espera (sigue sin mandar) y sale al terminar; solo vale para lo que no es de Seguridad. Un aviso con más de 36 h ya no se manda (queda en la campana).
+//   · Sus horarios (el general y, si quiere, uno propio por tema; uno o varios, «cuándo sí» o «cuándo no», con días): lo que llega cuando no debe sonar espera (sigue sin mandar) y sale al terminar; solo vale para lo que no es de Seguridad. Un aviso con más de 36 h ya no se manda (queda en la campana).
 //   · LO URGENTE (2026-12-22, pieza 3C del Inicio de Umbral; endUrgentPush.js): un tipo más de aviso, APAGADO de fábrica (hay que elegirle un nivel en Cuenta › Notificaciones). Cuando está encendido manda como mucho DOS avisos al día por persona:
 //     (1) un RESUMEN entre las 8:00 y las 11:00 de SU hora, solo si hay al menos una cosa urgente («Tienes 2 cosas urgentes hoy.»: solo el número, nunca nombres ni montos) y (2) un aviso corto si algo urgente con hora empieza en una hora o menos
 //     («Tienes algo urgente que empieza pronto.»). Cada uno sale UNA vez por día (ec_person_urgent_push); respeta el nivel («Solo un aviso» = el aviso corto de siempre) y el horario sin avisos; sin la zona del teléfono no avisa; las cuentas de demostración no reciben nada.
@@ -19,7 +19,7 @@
 //   GET    /api/public/mi/push        → { key, devices, current, prefs }   (key = llave pública del servidor para que el teléfono se suscriba; current = este aparato ya tiene avisos)
 //   POST   /api/public/mi/push/subscribe → cuerpo { subscription: { endpoint, keys: { p256dh, auth } }, tz, lang }; guarda o refresca el aparato de ESTA sesión (400 PUSH_SUBSCRIPTION_INVALID / PUSH_ENDPOINT_INVALID)
 //   DELETE /api/public/mi/push        → este aparato deja de recibir avisos
-//   PUT    /api/public/mi/push/prefs  → { mode?, types?, quiet? } (ver ep.readPushPrefs); 400 NOTHING / MODE / TYPE / QUIET / TIME / QUIET_ALL
+//   PUT    /api/public/mi/push/prefs  → { mode?, types?, quiet?, allow?, own? } (ver ep.readPushPrefs); 400 NOTHING / MODE / TYPE / QUIET / TIME / QUIET_ALL / OVERRIDE
 //   POST   /api/public/mi/push/test   → manda un aviso de prueba a ESTE aparato con el nivel general (409 NO_DEVICE si no tiene avisos)
 // ---------------------------------------------------------------------------
 const ec = require('./endCustomers');
@@ -204,10 +204,12 @@ module.exports = function registerEndPersonsPush(app, deps) {
         if (silent.length) store.markPushSent(personId, silent);
         if (!toSend.length) return 0;
         const tz = devices[devices.length - 1].tz;
-        if (ep.quietNow(prefs.quiet, tz)) return 0; // fuera de sus horarios: espera (no se marca) y sale al terminar
-        store.markPushSent(personId, toSend.map((x) => x.n.key));
-        const full = toSend.filter((x) => x.mode === 'full');
-        const one = toSend.filter((x) => x.mode === 'one');
+        const nowAt = Date.now();
+        const ready = toSend.filter((x) => !ep.quietFor(prefs, ep.pushTypeOf(x.n), tz, nowAt)); // lo que a esta hora no debe sonar (el general o el horario de su tema) espera: no se marca y sale después
+        if (!ready.length) return 0;
+        store.markPushSent(personId, ready.map((x) => x.n.key));
+        const full = ready.filter((x) => x.mode === 'full');
+        const one = ready.filter((x) => x.mode === 'one');
         const sepFull = full.length <= FULL_MAX ? full : []; // más de 3 completos juntos: un solo aviso que dice cuántos
         const count = one.length + (full.length <= FULL_MAX ? 0 : full.length);
         sepFull.forEach((x) => {
@@ -215,7 +217,7 @@ module.exports = function registerEndPersonsPush(app, deps) {
             fire(devices, (lang) => ({ ...(fullMessage(x.n, lang) || generic(lang, 1)), tag, category: x.n.source }));
         });
         if (count) fire(devices, (lang) => ({ ...generic(lang, count), tag: 'mi-notice', category: 'notice' }));
-        return toSend.length;
+        return ready.length;
     }
     // ---- Lo urgente (2026-12-22, pieza 3C): el resumen de la mañana y el aviso de «empieza pronto». Devuelve cuántos avisos mandó (0, 1). `nowMs` solo lo cambian las pruebas ----
     const zoneOf = (devices) => { for (let i = devices.length - 1; i >= 0; i -= 1) if (time.validTz(devices[i].tz)) return devices[i].tz; return ''; }; // sin zona conocida NO se avisa (no se adivina la hora de la persona)
@@ -231,7 +233,7 @@ module.exports = function registerEndPersonsPush(app, deps) {
         if (!devices.length) return 0;
         const tz = zoneOf(devices);
         if (!tz) return 0;
-        if (ep.quietNow(prefs.quiet, tz, at)) return 0; // fuera de sus horarios: espera (no se apunta) y sale al terminar si todavía toca
+        if (ep.quietFor(prefs, 'urgent', tz, at)) return 0; // fuera de su horario: espera (no se apunta) y sale al terminar si todavía toca
         const now = urgentLib.localNow(at, tz);
         const done = endPriority.urgentSlots(personId, now.today);
         const canSummary = !done.includes('summary') && now.min >= urgentLib.SUMMARY_FROM && now.min < urgentLib.SUMMARY_TO;
@@ -263,7 +265,7 @@ module.exports = function registerEndPersonsPush(app, deps) {
         if (!devices.length) return 0;
         const tz = zoneOf(devices);
         if (!tz) return 0; // sin la zona del teléfono no se adivina la hora de la persona
-        if (ep.quietNow(prefs.quiet, tz, at)) return 0; // fuera de sus horarios: espera (no se apunta) y sale al terminar si todavía toca
+        if (ep.quietFor(prefs, 'chk', tz, at)) return 0; // fuera de su horario: espera (no se apunta) y sale al terminar si todavía toca
         const ln = urgentLib.localNow(at, tz); const [y, mo, d] = ln.today.split('-').map(Number);
         const offsetMin = Math.round((Date.UTC(y, mo - 1, d) + ln.min * 60000 - Math.floor(at / 60000) * 60000) / 60000); // minutos al este de UTC en ese momento
         const due = endChecadorPersonal.remindersDue(personId, at, offsetMin);

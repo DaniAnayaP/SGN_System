@@ -217,7 +217,7 @@ const plainObject = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v 
 // quiet = { mode: 'no' (en esos ratos nada suena) | 'si' (solo suena en esos ratos), windows: [{ from, to, days, tag }] }. Sin horarios = a cualquier hora.
 // days = bits de domingo (1) a sábado (64); un horario que cruza la medianoche es del día en que EMPIEZA. from = to = '00:00' es todo el día (solo sale al voltear sí ↔ no).
 const QUIET_MODES = ['no', 'si'];
-const QUIET_TAGS = ['sleep', 'food', 'am', 'pm', 'other'];
+const QUIET_TAGS = ['sleep', 'food', 'am', 'pm', 'day', 'other'];
 const QUIET_STORE_MAX = 40; // la app deja agregar 8; al voltear sí ↔ no pueden salir más
 const ALL_DAYS = 127;
 const hmToMin = (v) => Number(v.slice(0, 2)) * 60 + Number(v.slice(3, 5));
@@ -275,7 +275,7 @@ function flipWindows(windows, mode) {
     }));
     const tagOf = (w) => {
         const a = hmToMin(w.from); const b = hmToMin(w.to); const len = (b - a + 1440) % 1440 || 1440;
-        if (mode === 'si') return a >= 240 && a < 720 ? 'am' : a >= 720 && a < 1200 ? 'pm' : 'other';
+        if (mode === 'si') return len > 480 ? 'day' : a >= 240 && a < 720 ? 'am' : a >= 720 && a < 1200 ? 'pm' : 'other';
         if (a > b || a >= 1200 || a < 300) return 'sleep';
         return a >= 720 && a < 960 && len <= 180 ? 'food' : 'other';
     };
@@ -323,6 +323,65 @@ function readQuiet(input, current) {
     }
     return { quiet: normQuiet({ mode, windows }) };
 }
+// ---- horario propio de un tema (Daniel, 2026-12-28: «que también pueda elegir horarios por notificación; si en particular no cumplo el general, tenga la opción de sobrescribir») ----
+// own = { tema: { mode, windows, over, on } }: sin horarios = a cualquier hora («Siempre»). over = pasa sobre el general (solo con «Permitir sobrescribir» prendido = allow).
+// Sin «over», el tema calla cuando CUALQUIERA de los dos calla; con «over» manda solo el suyo. Un tema sin horario propio sigue el general.
+const ownEntry = (mode, windows, over) => ({ mode, windows, over, on: windows.length > 0 });
+function normOwn(raw, allow) {
+    const given = plainObject(raw) || {};
+    const out = {};
+    for (const k of PUSH_TYPES) {
+        const o = plainObject(given[k]);
+        if (!o) continue;
+        const windows = Array.isArray(o.windows) ? o.windows.map(readWindow).filter(Boolean).slice(0, QUIET_STORE_MAX) : [];
+        out[k] = ownEntry(QUIET_MODES.includes(o.mode) ? o.mode : 'no', windows, allow && o.over === true);
+    }
+    return out;
+}
+function quietForAt(prefs, type, day, min) {
+    const general = quietAt(prefs.quiet, day, min);
+    const own = prefs.own && prefs.own[type];
+    if (!own) return general;
+    const mine = quietAt(own, day, min);
+    return own.over && prefs.allow ? mine : mine || general;
+}
+const quietFor = (prefs, type, tz, ms) => { const at = localDayMinute(tz, ms == null ? Date.now() : ms); return quietForAt(prefs, type, at.day, at.min); };
+// El horario propio empieza como el general, visto como «cuándo sí» o «cuándo no»; si el general no dice nada, uno de partida
+function startFromGeneral(quiet, mode) {
+    const base = !quiet.windows.length ? [] : quiet.mode === mode ? quiet.windows : quiet.mode === 'no' && coversAll(quiet.windows) ? [] : flipWindows(quiet.windows, mode);
+    if (base.length) return base.map((w) => ({ ...w }));
+    return [mode === 'si' ? { from: '08:00', to: '22:00', days: ALL_DAYS, tag: 'other' } : { from: '22:00', to: '07:00', days: ALL_DAYS, tag: 'sleep' }];
+}
+// Lo que manda la persona de sus temas: { tema: null (= sigue el general) | { mode?, windows?, over? } }. Cambia `next` y devuelve el código del error o ''
+function readOwn(input, next) {
+    const all = plainObject(input);
+    if (!all || !Object.keys(all).length) return 'QUIET';
+    for (const k of Object.keys(all)) {
+        if (!PUSH_TYPES.includes(k)) return 'TYPE';
+        if (all[k] === null) { delete next.own[k]; continue; }
+        const p = plainObject(all[k]);
+        if (!p || (p.mode !== undefined && !QUIET_MODES.includes(p.mode)) || (p.over !== undefined && typeof p.over !== 'boolean')) return 'QUIET';
+        const cur = next.own[k];
+        let mode = cur ? cur.mode : 'no'; let windows = cur ? cur.windows : [];
+        if (p.windows !== undefined) {
+            if (!Array.isArray(p.windows) || p.windows.length > QUIET_STORE_MAX) return 'QUIET';
+            windows = p.windows.map(readWindow);
+            if (windows.includes(null)) return 'TIME';
+            if (p.mode !== undefined) mode = p.mode;
+        } else if (p.mode !== undefined) {
+            if (!windows.length) windows = startFromGeneral(next.quiet, p.mode);
+            else if (p.mode !== mode) {
+                if (mode === 'no' && coversAll(windows)) return 'QUIET_ALL';
+                windows = flipWindows(windows, p.mode);
+            }
+            mode = p.mode;
+        }
+        const over = p.over !== undefined ? p.over : !!(cur && cur.over);
+        if (over && !next.allow) return 'OVERRIDE';
+        next.own[k] = ownEntry(mode, windows, over);
+    }
+    return '';
+}
 function normPushPrefs(raw) {
     let o = raw;
     if (typeof o === 'string') { try { o = JSON.parse(o); } catch { o = null; } }
@@ -334,16 +393,18 @@ function normPushPrefs(raw) {
         mode: PUSH_MODES.includes(o.mode) ? o.mode : PUSH_MODE_DEFAULT,
         types,
         quiet: normQuiet(o.quiet),
+        allow: o.allow !== false,
+        own: normOwn(o.own, o.allow !== false),
     };
 }
 // Novedades no lleva datos de la persona (es la misma frase y la misma celebración para todos): de fábrica sale COMPLETA, a menos que la persona apagara todo (nivel general «nada») o escogiera otro nivel para ese tipo.
 // «Lo urgente» y «Checador» (2026-12-22) nacen APAGADOS: sin elegir un nivel para ese tipo no sale nada, aunque el nivel general sea «completo» (así nadie recibe avisos nuevos sin pedirlos).
 const pushModeFor = (prefs, type) => (prefs.types && PUSH_MODES.includes(prefs.types[type]) ? prefs.types[type] : (type === 'urgent' || type === 'chk') ? 'none' : type === 'news' && prefs.mode !== 'none' ? 'full' : prefs.mode);
-// Lo que manda la persona: { mode?, types?: { appt: 'none' | null (= igual que el general) }, quiet?: { mode?, windows? } } → { prefs } (ya mezclado con lo guardado) o { code }: NOTHING / MODE / TYPE / QUIET / TIME / QUIET_ALL
+// Lo que manda la persona: { mode?, types?: { appt: 'none' | null (= igual que el general) }, quiet?: { mode?, windows? }, allow?, own? } → { prefs } (ya mezclado con lo guardado) o { code }: NOTHING / MODE / TYPE / QUIET / TIME / QUIET_ALL / OVERRIDE
 function readPushPrefs(body, current) {
     const b = plainObject(body);
     if (!b) return { code: 'NOTHING' };
-    const keys = ['mode', 'types', 'quiet'].filter((k) => b[k] !== undefined);
+    const keys = ['mode', 'types', 'quiet', 'allow', 'own'].filter((k) => b[k] !== undefined);
     if (!keys.length) return { code: 'NOTHING' };
     const next = normPushPrefs(current);
     if (b.mode !== undefined) { if (!PUSH_MODES.includes(b.mode)) return { code: 'MODE' }; next.mode = b.mode; }
@@ -362,6 +423,12 @@ function readPushPrefs(body, current) {
         if (read.code) return { code: read.code };
         next.quiet = read.quiet;
     }
+    if (b.allow !== undefined) {
+        if (typeof b.allow !== 'boolean') return { code: 'QUIET' };
+        next.allow = b.allow;
+        if (!b.allow) for (const k of Object.keys(next.own)) next.own[k].over = false; // apagarlo se lo quita a todos
+    }
+    if (b.own !== undefined) { const code = readOwn(b.own, next); if (code) return { code }; }
     return { prefs: next };
 }
 
@@ -414,5 +481,5 @@ module.exports = {
     TEMP_PIN_HOURS, RESETS_PER_PERSON_PER_DAY, generateTempPin, maskPhone, resetState,
     IDLE_DEFAULT, IDLE_MIN, IDLE_MAX, ASK_AGAIN_DEFAULT, ASK_AGAIN_MIN, ASK_AGAIN_MAX, IDLE_WARN_SECONDS, readLockSettings,
     TOUR_IDS, normTours,
-    PUSH_MODES, PUSH_MODE_DEFAULT, PUSH_TYPES, pushTypeOf, PUSH_QUIET_DEFAULT, PUSH_DEVICES_MAX, quietAt, quietNow, flipWindows, normPushPrefs, pushModeFor, readPushPrefs,
+    PUSH_MODES, PUSH_MODE_DEFAULT, PUSH_TYPES, pushTypeOf, PUSH_QUIET_DEFAULT, PUSH_DEVICES_MAX, quietAt, quietNow, quietFor, quietForAt, flipWindows, normPushPrefs, pushModeFor, readPushPrefs,
 };
