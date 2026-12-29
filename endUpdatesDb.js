@@ -1988,6 +1988,11 @@ const SEEDS = [
         what: { es: 'En Umbral, Finanzas personales › Movimientos: el periodo (quincena, mes o año) y el tipo (todos, ingresos o gastos) ahora son pastillas de iconos; el elegido se rellena.', en: 'In Umbral, Personal finances › Entries: the period (half month, month or year) and the type (all, income or expenses) are now icon pills; the chosen one is filled.' },
         benefits: { es: ['Ocupan menos y ves antes tus movimientos.', 'Se usan igual que los filtros de Inicio y del Checador.'], en: ['They take less room, so your entries show sooner.', 'They work like the filters in Home and the time clock.'] },
     },
+    { key: 'umbral-apartado-arriba-2026-12-29', authorizedAt: '2026-12-29T16:43:00Z', liveAt: '2026-12-29T16:50:00Z', scopes: ['app2'],
+        title: { es: 'En Finanzas, arriba dice en qué apartado estás', en: 'In Finances, the top now says which part you are in' },
+        what: { es: 'En Umbral, Finanzas personales: la barra de arriba muestra Análisis, Anotar, Compras o Movimientos, con sus iconos a un lado. El nombre del servicio va chiquito debajo del menú.', en: 'In Umbral, Personal finances: the top bar shows Analysis, Add, To buy or Entries, with its icons next to it. The service name sits small below the menu.' },
+        benefits: { es: ['Sabes de un vistazo en qué apartado estás.', 'Ves antes tu información: se quitó un renglón.'], en: ['You see at a glance which part you are in.', 'Your information shows sooner: one row was removed.'] },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
