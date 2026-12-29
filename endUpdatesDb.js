@@ -1880,6 +1880,18 @@ const SEEDS = [
             en: ["See in time which days you will run short.", "Nothing is written down twice.", "The eye button still hides your amounts."],
         },
     },
+    {
+        key: 'umbral-finanzas-proyeccion-igual-2026-12-28', authorizedAt: '2026-12-29T00:41:38Z', liveAt: '2026-12-29T00:49:00Z', scopes: ['app2'],
+        title: { es: "Finanzas: la Proyección da la misma cifra que el Resumen", en: "Finances: the Projection shows the same figure as the Summary" },
+        what: {
+            es: "En Umbral, Finanzas personales › Análisis › «Proyección»: el cierre del mes ahora parte de lo que tienes hoy, suma lo que falta entrar y resta lo que falta salir y el día a día de tu presupuesto, igual que el «Resumen». Los meses que siguen arrancan con esa cifra. Si todavía no has puesto «Con cuánto empiezo», se ve como antes. Cierra la app y vuelve a abrirla.",
+            en: "In Umbral, Personal finances › Analysis › “Projection”: the month-end figure now starts from what you have today, adds what is still to come in and subtracts what is still to go out and the day to day of your budget, just like the “Summary”. The following months start from that figure. If you have not set what you start with yet, it looks as before. Close the app and open it again.",
+        },
+        benefits: {
+            es: ["Una sola cifra al cierre, la veas donde la veas.", "Ves de qué renglones sale.", "Los meses que siguen ya consideran tu gasto de todos los días."],
+            en: ["One month-end figure, wherever you look.", "You see which lines it comes from.", "The following months already include your everyday spending."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
