@@ -349,7 +349,7 @@ function fail(err, quiet) {
     return false;
 }
 const fin = typeof window.MiFin === 'function'
-    ? window.MiFin({ S, T, esc, person, store, locale, api, rawGet, fail, errText, toast, render, lang: () => lang, reloadMe: () => loadMe(true), doLogout: () => logout(true), addTexts: (code, texts) => Object.assign(D[code], texts), spaceEntry: () => (sp ? sp.entry() : ''), openMe: (view) => openMe(view), buy: () => buy })
+    ? window.MiFin({ S, T, esc, person, store, locale, api, rawGet, fail, errText, toast, render, lang: () => lang, reloadMe: () => loadMe(true), doLogout: () => logout(true), addTexts: (code, texts) => Object.assign(D[code], texts), spaceEntry: () => (sp ? sp.entry() : ''), lifted: () => !!(sn && sn.which() === 'fin'), openMe: (view) => openMe(view), buy: () => buy })
     : null;
 // Espacios compartidos (pieza 4): vive dentro de Finanzas; mi-space.js tampoco hace nada por su cuenta. Si el archivo no cargó, Finanzas sigue igual y no sale «Mis espacios».
 const sp = typeof window.MiSpace === 'function'
@@ -621,7 +621,8 @@ const accountTop = () => (S.me && !S.view && S.tab === 'me' && person()) || null
 const MAIN_TABS = ['home', 'services', 'allies', 'news', 'act', 'me'];
 const meTop = () => !!(S.me && !S.view && MAIN_TABS.includes(S.tab));
 const meBtn = () => `<button type="button" class="mi-me-btn" data-act="tab" data-tab="me" aria-label="${esc(T('navMe'))}"${S.tab === 'me' ? ' aria-current="page"' : ''}>${avatar(false)}</button>`;
-const topBar = (bell) => {
+const topBar = (bell, sec) => {
+    const tools = sec && fin && fin.topTools ? fin.topTools() : ''; // los iconos del apartado (Daniel, 2026-12-29)
     const x = dt && bell ? dt.topBits() : null;
     const hi = bell && umbralHome() ? home.hello({ greeting: greetingText() }) : null;
     const acc = bell && !hi ? accountTop() : null;
@@ -631,8 +632,8 @@ const topBar = (bell) => {
             ? `<div class="mi-brand mi-hello-brand${x ? ' dt-brand' : ''}">${meBtn()}<div class="mi-hello-txt"><strong class="mi-acc-nm">${esc(acc.name)}</strong><small class="mi-hello-date">${esc(ph ? ph.show(acc.phone) : acc.phone)}</small>${x ? `<small class="dt-top-line">${x.line}</small>` : ''}</div></div>`
             : bell && meTop()
                 ? `<div class="mi-brand mi-hello-brand${x ? ' dt-brand' : ''}">${meBtn()}<div class="mi-hello-txt"><strong>${esc(screenTitle())}</strong>${x ? `<small class="dt-top-line">${x.line}</small>` : ''}</div></div>`
-                : `<div class="mi-brand${x ? ' dt-brand' : ''}"><strong>${esc(screenTitle())}</strong>${x ? `<small class="dt-top-line">${x.line}</small>` : ''}</div>`;
-    return `<header class="mi-top${dt && bell ? dt.topClass() : ''}"${dt && bell ? dt.topAttrs() : ''}>${x ? x.art : ''}${brand}${x ? x.btn : ''}${bell ? bellHtml() : ''}</header>${updateBar()}`;
+                : `<div class="mi-brand${x ? ' dt-brand' : ''}"><strong>${esc(sec ? sec.title : screenTitle())}</strong>${x ? `<small class="dt-top-line">${x.line}</small>` : ''}</div>`;
+    return `<header class="mi-top${dt && bell ? dt.topClass() : ''}"${dt && bell ? dt.topAttrs() : ''}>${x ? x.art : ''}${brand}${tools ? `<div class="mi-top-tools">${tools}</div>` : ''}${x ? x.btn : ''}${bell ? bellHtml() : ''}</header>${updateBar()}`;
 };
 // Mi perfil (Daniel, 2026-12-28, «aquí se pierde mucho espacio»): el «‹ Atrás» ya no ocupa un renglón; en todas sus pantallas es la flecha redonda de la barra de arriba. Se mueve el MISMO botón, con su misma acción.
 function topBack() {
@@ -1442,7 +1443,8 @@ function render() {
         const rp = !!(rpt && rpt.active()); // «Reporte» abierto: ocupa el lugar de la pantalla del servicio (la barra de abajo se queda)
         if (S.view === 'amg-welcome' && !amg) S.view = '';
         const main = rp ? rpt.view() : S.view === 'amg-welcome' ? amg.welcome() : S.view === 'notices' ? noticesView() : S.view === 'inv' ? inv.view() : S.view === 'notes' ? nt.view() : S.view === 'calendar' ? cl.view() : S.view === 'training' ? trn.view() : S.view === 'checador' ? chk.view() : S.view === 'tips' ? tp.view() : S.view === 'frases' ? fr.view() : S.view === 'mercadito' ? mkt.view() : mlib && mlib.owns(S.view) ? mlib.view() : S.view === 'connect' ? cn.view() : S.view === 'space' ? sp.view() : S.view === 'fin' ? fin.view() : ME_SCREENS[S.view] ? ME_SCREENS[S.view][1]() : dt && dt.owns(S.view) ? dt.view() : S.tab === 'news' && dt ? dt.newsView() : S.tab === 'act' ? actv.view() : S.tab === 'allies' ? al.view() : S.tab === 'opp' ? (ln && ln.active() ? ln.view() : adv && adv.active() ? adv.view() : opp.view()) : S.tab === 'learn' ? lrn.view() : ({ home: homeView, services: servicesView, me: meView }[S.tab] || homeView)();
-        root.innerHTML = `<div class="mi-shell">${demo ? demo.band() : ''}${topBar(true)}${!rp && !S.view && (S.tab === 'opp' || S.tab === 'learn') ? backBar() : ''}${dt ? dt.svcBanner(svcOfScreen()) : ''}${main}</div>${S.view === 'notes' && nt ? nt.nav() : S.view === 'calendar' && cl ? cl.nav() : S.view === 'training' && trn ? trn.nav() : S.view === 'checador' && chk ? chk.nav() : S.view === 'tips' && tp ? tp.nav() : S.view === 'frases' && fr ? fr.nav() : S.view === 'mercadito' && mkt ? mkt.nav() : mlib && mlib.owns(S.view) ? mlib.nav() : S.view === 'connect' && cn ? cn.nav() : sn && sn.which() ? sn.nav() : navView()}${modalView()}`;
+        const secTop = !rp && sn && sn.which() ? sn.section() : null; // «el apartado arriba»: hoy solo Finanzas
+        root.innerHTML = `<div class="mi-shell">${demo ? demo.band() : ''}${topBar(true, secTop)}${!rp && !S.view && (S.tab === 'opp' || S.tab === 'learn') ? backBar() : ''}${dt ? dt.svcBanner(svcOfScreen()) : ''}${main}</div>${S.view === 'notes' && nt ? nt.nav() : S.view === 'calendar' && cl ? cl.nav() : S.view === 'training' && trn ? trn.nav() : S.view === 'checador' && chk ? chk.nav() : S.view === 'tips' && tp ? tp.nav() : S.view === 'frases' && fr ? fr.nav() : S.view === 'mercadito' && mkt ? mkt.nav() : mlib && mlib.owns(S.view) ? mlib.nav() : S.view === 'connect' && cn ? cn.nav() : sn && sn.which() ? sn.nav(secTop) : navView()}${modalView()}`;
     }
     topBack();
     if (/^me-pf-(jor|places|loc|emps|cname|face)$/.test(S.view) && S.tab === 'me' && chk) chk.pfAfter();

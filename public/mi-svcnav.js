@@ -113,17 +113,28 @@ window.MiSvcNav = function MiSvcNav(H) {
         return { name: '', items: [] };
     }
 
+    // El apartado arriba (Daniel, 2026-12-29: «en la pestaña que esté, sea arriba»): en Finanzas la barra de arriba dice la opción marcada abajo
+    // y el nombre del servicio pasa a debajo del menú (en iPhone ocupa el hueco del indicador de inicio, la barra no crece).
+    function section() {
+        if (which() !== 'fin') return null;
+        const st = m().fin.navState();
+        if (!st.ready || !st.main) return null;
+        const cur = itemsFor('fin').items.find((it) => it.current);
+        return cur ? { title: cur.label, name: T('f_title') } : null;
+    }
+
     const attrs = (d) => Object.keys(d || {}).map((k) => ` data-${k}="${esc(d[k])}"`).join('');
-    function nav() {
+    function nav(sec) {
         const svc = which(); if (!svc) return '';
         const { name, items } = itemsFor(svc);
         const tabs = items.map((it) => `<button type="button" class="mi-tab" data-act="${it.act}"${attrs(it.data)}${it.current ? ' aria-current="page"' : ''}${it.haspopup ? ' aria-haspopup="dialog"' : ''}${it.badge ? ` aria-label="${esc(`${it.label} (${it.badge})`)}"` : ''}><span class="mi-ti">${it.icon}${it.badge ? `<em class="mi-tab-bd" aria-hidden="true">${it.badge > 9 ? '9+' : it.badge}</em>` : ''}</span><span>${esc(it.label)}</span></button>`).join('');
         const total = items.length + 1;
-        return `<nav class="mi-nav svn-nav" aria-label="${esc(name)}"><div class="mi-nav-in${total >= 5 ? ' svn-many' : ''}"><button type="button" class="mi-tab mi-umb svn-umbral" data-act="svcnav-umbral" aria-label="${esc(T('svn_umbral_aria'))}"><span class="mi-umb-c">${IC.umbral}</span><span>${esc(T('svn_umbral'))}</span></button>${tabs}</div></nav>`;
+        const named = sec ? `<span class="svn-name">${IC.wallet}<span>${esc(sec.name)}</span></span>` : '';
+        return `<nav class="mi-nav svn-nav${sec ? ' svn-named' : ''}" aria-label="${esc(name)}"><div class="mi-nav-in${total >= 5 ? ' svn-many' : ''}"><button type="button" class="mi-tab mi-umb svn-umbral" data-act="svcnav-umbral" aria-label="${esc(T('svn_umbral_aria'))}"><span class="mi-umb-c">${IC.umbral}</span><span>${esc(T('svn_umbral'))}</span></button>${tabs}</div>${named}</nav>`;
     }
 
     function click(act) { if (act === 'svcnav-umbral') { S.modal = null; H.goUmbral(); } }
 
-    return { which, nav, click };
+    return { which, section, nav, click };
 };
 })();

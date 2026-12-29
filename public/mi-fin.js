@@ -681,6 +681,11 @@ window.MiFin = function MiFin(H) {
     const repBtn = () => (window.MiReport && window.MiReports ? iconBtn('rpx-finance-open', T('f_report'), IC.rep) : '');
     const profBtn = () => iconBtn('fin-prof', T('f_profile'), IC.user);
     const headRow = (title, tools) => `<div class="fin-head"><h1>${esc(title)}</h1>${tools || ''}</div>`;
+    // Con el apartado arriba (Daniel, 2026-12-29: «Me gusta, hazlo»), los iconos de cada apartado van en la barra de arriba (topTools) y su renglón de título ya no ocupa lugar
+    const lifted = () => !!(H.lifted && H.lifted());
+    const toolsOf = (sec) => (sec === 'ana' ? `${H.spaceEntry ? H.spaceEntry() : ''}${repBtn()}${profBtn()}` : sec === 'mov' ? `${repBtn()}${profBtn()}` : sec === 'add' && !(F.form && F.form.id) ? profBtn() : '');
+    const topTools = () => toolsOf(F.sec);
+    const titleRow = (title, tools) => (lifted() ? `<h1 class="mi-sr">${esc(title)}</h1>` : headRow(title, tools));
     const backRow = (act, label, title) => `<div class="fin-head"><button type="button" class="mi-btn ghost small" data-act="${act}">‹ ${esc(label)}</button>${title ? `<h1>${esc(title)}</h1>` : ''}</div>`;
     const link = (part, key) => `<button type="button" class="fc-link" data-act="fin-pf" data-value="${part}">${esc(T(key))}</button>`;
 
@@ -924,8 +929,7 @@ window.MiFin = function MiFin(H) {
     }
 
     function anaView() {
-        const spaces = H.spaceEntry ? H.spaceEntry() : '';
-        return `${headRow(T('f_sec_ana'), `<div class="fin-tools">${spaces}${repBtn()}${profBtn()}</div>`)}${anaViews()}${F.ana === 'proj' && PJ ? PJ.monthView() : F.ana === 'cat' ? catView() : F.ana === 'have' ? haveView() : F.ana === 'st' || F.ana === 't' ? stView(F.ana) : F.ana === 'pe' ? peView() : F.ana === 'rep' ? repView() : F.ana === 'card' ? cardsView() : genView()}`;
+        return `${titleRow(T('f_sec_ana'), `<div class="fin-tools">${toolsOf('ana')}</div>`)}${anaViews()}${F.ana === 'proj' && PJ ? PJ.monthView() : F.ana === 'cat' ? catView() : F.ana === 'have' ? haveView() : F.ana === 'st' || F.ana === 't' ? stView(F.ana) : F.ana === 'pe' ? peView() : F.ana === 'rep' ? repView() : F.ana === 'card' ? cardsView() : genView()}`;
     }
 
     // ============ MIS MOVIMIENTOS: el historial, con los días cerrados ============
@@ -989,7 +993,7 @@ window.MiFin = function MiFin(H) {
     }
     function movView() {
         const p = period(); const key = perKey(p) + bk(); const per = dget('per', key);
-        const top = `${headRow(T('f_sec_mov'), `${repBtn()}${profBtn()}`)}${pendingBox()}${movFilters()}`;
+        const top = `${titleRow(T('f_sec_mov'), toolsOf('mov'))}${pendingBox()}${movFilters()}`;
         if (!per || !CH) return top + pendingRows(p) + waiting('per', key); // sin conexión, lo pendiente se sigue viendo
         return `${top}<section class="mi-card">${CH.flowBars(per.totals.incomeCents, per.totals.expenseCents, chartCtx())}</section>${pendingRows(p)}${daysHtml(p, per)}`;
     }
@@ -1068,7 +1072,7 @@ window.MiFin = function MiFin(H) {
     function addView() {
         const editing = !!(F.form && F.form.id);
         if (F.addTab === 'move' && !books().length) F.addTab = 'expense';
-        const head = editing ? backRow('fin-add-back', T('back'), T('f_edit_title')) : headRow(T('f_sec_add'), profBtn());
+        const head = editing ? backRow('fin-add-back', T('back'), T('f_edit_title')) : titleRow(T('f_sec_add'), profBtn());
         if (paused()) return head; // el aviso de arriba ya lo explica
         const tab = editing ? F.form.kind : F.addTab;
         const tabs = [['expense', 'f_kind_exp'], ['income', 'f_kind_inc']].concat(editing ? [] : [['pay', 'f_kind_pay']], !editing && books().length ? [['move', 'f_kind_move']] : [], PJ && !editing ? PJ.tabs() : []);
@@ -1695,7 +1699,7 @@ window.MiFin = function MiFin(H) {
 
     // ---- eventos que mi-app.js nos pasa (devuelven true si los atendieron) ----
     // Para la barra de abajo del servicio (mi-svcnav.js): si ya aceptó el aviso y en qué parte está
-    const navState = () => ({ ready: !!(F.status && F.status.consent), sec: F.sec, tab: F.sec === 'buy' && H.buy && H.buy() && H.buy().inTodo() ? 'add' : F.sec }); // completar un gasto se abre desde «Anotar»: abajo sigue marcado «Anotar»
+    const navState = () => ({ ready: !!(F.status && F.status.consent), main: F.page === 'main', sec: F.sec, tab: F.sec === 'buy' && H.buy && H.buy() && H.buy().inTodo() ? 'add' : F.sec }); // completar un gasto se abre desde «Anotar»: abajo sigue marcado «Anotar»
     async function click(act, el) {
         const v = el.dataset.value; const id = el.dataset.id;
         switch (act) {
@@ -1895,6 +1899,6 @@ window.MiFin = function MiFin(H) {
     if (window.MiProj) PJ = window.MiProj({ S, T, esc, H, F, MORE, curMonth, localDate, money, monthShift, monthLabel, monthName, dateLabel, catName, accName, shortText, parseAmount, normAmount, looksLikeCard, dget, waiting, paused, offline, bad, invalidate, backRow, openPart, leaveProfile, leavePart, goSec, seeMonth, blankForm, blankItemForm, itemFormHtml, blankCardUi, moreCtx });
     // lo que «Por comprar» (mi-buy.js) usa de Finanzas: el mismo dinero, las mismas categorías y cuentas; `touched` = algo cambió (lo cargado se vuelve a pedir)
     const kit = { money, accName, dateLabel, dayLabel, monthName, monthShort, catIcon: (c) => CAT_IC[c] || '', expenseCats: () => EXPENSE.slice(), accounts: () => ACCOUNTS.slice(), shortAmount: (cents) => shortText(cents), parseAmount, normAmount, newUid: () => newUid(), goSec, touched: invalidate };
-    return { visible, tile, logo, view, modal, click, submit, after, catName, input: (event) => (event.target.tagName === 'SELECT' && event.target.dataset.ff ? true : field(event.target)), change: (event) => field(event.target), afterMe, reset, purgeLocal, open, openProfile, quickAdd, quickSave, quickKit, sync, pendingCount, dataCard, navState, setupState, setupLoad, ...kit };
+    return { visible, tile, logo, view, modal, click, submit, after, catName, input: (event) => (event.target.tagName === 'SELECT' && event.target.dataset.ff ? true : field(event.target)), change: (event) => field(event.target), afterMe, reset, purgeLocal, open, openProfile, quickAdd, quickSave, quickKit, sync, pendingCount, dataCard, navState, topTools, setupState, setupLoad, ...kit };
 };
 })();

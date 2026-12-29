@@ -64,7 +64,7 @@
 .fd-duo span { flex: 1 1 auto; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fd-duo small { flex: 0 0 auto; color: var(--mi-muted); font-weight: 700; }
 /* el carrito siempre a la mano, arriba de la barra de abajo */
-.fd-bar { position: sticky; bottom: calc(4.2rem + env(safe-area-inset-bottom)); z-index: 4; box-shadow: var(--mi-shadow); }
+.fd-bar { position: sticky; bottom: calc(4.2rem + env(safe-area-inset-bottom) + var(--svn-extra, 0px)); z-index: 4; box-shadow: var(--mi-shadow); }
 .fd-bar b { display: inline-flex; align-items: center; gap: .4rem; min-width: 0; }
 .fd-dot { width: .55rem; height: .55rem; flex: 0 0 auto; border-radius: 99px; background: currentColor; }
 
@@ -150,7 +150,7 @@ button.fd-main { cursor: pointer; }
 .fd-tabs em { position: absolute; top: .1rem; left: calc(50% + .3rem); display: grid; place-items: center; min-width: .95rem; height: .95rem; padding: 0 .2rem; border: 1px solid var(--mi-line); border-radius: 99px; background: var(--mi-card); color: var(--mi-text); font-size: .62rem; font-style: normal; font-weight: 800; line-height: 1; }
 .fd-tabs u.fd-dot { position: absolute; top: .45rem; right: calc(50% + .45rem); color: var(--mi-primary); text-decoration: none; }
 .fd-fabroom { height: 3rem; }
-.fd-fab { position: fixed; z-index: 5; right: max(1rem, calc(50% - 15rem)); bottom: calc(4.9rem + env(safe-area-inset-bottom)); display: inline-flex; align-items: center; gap: .4rem; min-height: 3rem; padding: 0 1.15rem 0 .95rem; border: 0; border-radius: 99px; background: var(--mi-primary); color: var(--mi-ink); font: inherit; font-size: .95rem; font-weight: 800; white-space: nowrap; box-shadow: 0 .45rem 1.1rem rgba(0, 0, 0, .28); cursor: pointer; }
+.fd-fab { position: fixed; z-index: 5; right: max(1rem, calc(50% - 15rem)); bottom: calc(4.9rem + env(safe-area-inset-bottom) + var(--svn-extra, 0px)); display: inline-flex; align-items: center; gap: .4rem; min-height: 3rem; padding: 0 1.15rem 0 .95rem; border: 0; border-radius: 99px; background: var(--mi-primary); color: var(--mi-ink); font: inherit; font-size: .95rem; font-weight: 800; white-space: nowrap; box-shadow: 0 .45rem 1.1rem rgba(0, 0, 0, .28); cursor: pointer; }
 .fd-fab svg { width: 1.15rem; height: 1.15rem; }
 .fd-steps { display: flex; gap: .4rem; margin: -.3rem 0 0; padding: 0; list-style: none; }
 .fd-steps li { flex: 1 1 0; min-width: 0; padding-top: .35rem; border-top: 4px solid var(--mi-line); border-radius: 2px; color: var(--mi-muted); font-size: .76rem; font-weight: 800; white-space: nowrap; }
