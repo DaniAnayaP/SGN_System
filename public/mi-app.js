@@ -137,7 +137,6 @@ Object.assign(D.es, {
     ac_look: 'Apariencia', ac_look_sub: 'Color, tema, letra y orden de tus servicios',
     ac_app: 'Mi app en el celular', ac_app_sub: 'Nombre, ícono e instalación',
     appLead: 'Aquí eliges cómo se ve tu app en la pantalla de inicio de tu celular.', appInstalled: 'Ya está instalada', appInstalledSub: 'La abres desde su ícono, como cualquier app.',
-    lookFindT: '¿Buscas el nombre o el ícono?', lookFindS: 'Ahora están en «Mi app en el celular».',
     ac_sec: 'Seguridad', ac_sec_sub: 'PIN y otros aparatos',
     ac_priv: 'Privacidad', ac_priv_sub: 'Lo que ven los negocios',
     ac_notif: 'Notificaciones', ac_notif_sub: 'Qué avisos quieres recibir',
@@ -165,7 +164,6 @@ Object.assign(D.en, {
     ac_look: 'Appearance', ac_look_sub: 'Color, theme, text size and order of your services',
     ac_app: 'My app on my phone', ac_app_sub: 'Name, icon and installation',
     appLead: 'Here you choose how your app looks on your phone’s home screen.', appInstalled: 'It is already installed', appInstalledSub: 'You open it from its icon, like any other app.',
-    lookFindT: 'Looking for the name or the icon?', lookFindS: 'They are now in “My app on my phone”.',
     ac_sec: 'Security', ac_sec_sub: 'PIN and other devices',
     ac_priv: 'Privacy', ac_priv_sub: 'What businesses see',
     ac_notif: 'Notifications', ac_notif_sub: 'Which notices you want to get',
@@ -1177,8 +1175,7 @@ function lookView() {
     const tab = AP_TABS.some(([id]) => id === S.lookTab) ? S.lookTab : 'color';
     return meScreen(`${apPreview(p)}
         <div class="mi-ap-tabs" role="group">${AP_TABS.map(([id, key, d]) => `<button type="button" data-act="ap-tab" data-tab="${id}" aria-pressed="${tab === id}">${aSvg(d)}<span>${esc(T(key))}</span></button>`).join('')}</div>
-        <section class="mi-card">${apPanel(p, tab)}</section>
-        ${tab === 'home' ? `<div class="mi-wl">${openRow('me-app', 'phone', T('lookFindT'), T('lookFindS'))}</div>` : ''}`);
+        <section class="mi-card">${apPanel(p, tab)}</section>`);
 }
 // Mi app en el celular (Daniel, 2026-12-20: «separar de Apariencia la app de descarga, se confunde con el diseño de la app»): lo de la app instalada en el celular —su nombre, su ícono con la banda «by Geipsa» y cómo instalarla—; Apariencia se queda con el diseño de adentro.
 function appView() {
