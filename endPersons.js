@@ -213,6 +213,116 @@ const PUSH_QUIET_DEFAULT = { on: true, from: '22:00', to: '07:00' };
 const PUSH_DEVICES_MAX = 5;                   // aparatos con avisos activos a la vez (se quitan los más viejos)
 const validHm = (v) => typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
 const plainObject = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
+// ---- cuándo suena y cuándo no (Daniel, 2026-12-28: «los horarios pueden ser diferentes, más de un criterio: cuándo quiero, 8 a 2 y 3 a 6, o cuándo no, 9 pm a 8 am y 2 a 3») ----
+// quiet = { mode: 'no' (en esos ratos nada suena) | 'si' (solo suena en esos ratos), windows: [{ from, to, days, tag }] }. Sin horarios = a cualquier hora.
+// days = bits de domingo (1) a sábado (64); un horario que cruza la medianoche es del día en que EMPIEZA. from = to = '00:00' es todo el día (solo sale al voltear sí ↔ no).
+const QUIET_MODES = ['no', 'si'];
+const QUIET_TAGS = ['sleep', 'food', 'am', 'pm', 'other'];
+const QUIET_STORE_MAX = 40; // la app deja agregar 8; al voltear sí ↔ no pueden salir más
+const ALL_DAYS = 127;
+const hmToMin = (v) => Number(v.slice(0, 2)) * 60 + Number(v.slice(3, 5));
+const minToHm = (n) => `${String(Math.floor(n / 60) % 24).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`;
+function readWindow(raw) {
+    const w = plainObject(raw);
+    if (!w || !validHm(w.from) || !validHm(w.to) || (w.from === w.to && w.from !== '00:00')) return null;
+    const days = w.days === undefined ? ALL_DAYS : w.days;
+    if (!Number.isInteger(days) || days < 1 || days > ALL_DAYS) return null;
+    return { from: w.from, to: w.to, days, tag: QUIET_TAGS.includes(w.tag) ? w.tag : 'other' };
+}
+// ¿Este minuto de este día (0 = domingo) cae en alguno de los horarios?
+function inWindows(windows, day, min) {
+    const prev = (day + 6) % 7;
+    return windows.some((w) => {
+        const a = hmToMin(w.from); const b = hmToMin(w.to); const today = (w.days >> day) & 1;
+        if (a === b) return !!today;
+        if (a < b) return !!today && min >= a && min < b;
+        return (!!today && min >= a) || (!!((w.days >> prev) & 1) && min < b);
+    });
+}
+const quietAt = (quiet, day, min) => !!quiet && !!quiet.on && quiet.windows.length > 0 && (quiet.mode === 'si') !== inWindows(quiet.windows, day, min);
+// La hora y el día de la persona, según la zona de su teléfono
+function localDayMinute(tz, ms) {
+    const parts = (zone) => new Intl.DateTimeFormat('en-US', { timeZone: zone, weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(ms));
+    let p;
+    try { p = parts(tz || 'America/Mexico_City'); } catch { p = parts('America/Mexico_City'); }
+    const get = (type) => p.find((x) => x.type === type).value;
+    return { day: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(get('weekday')), min: Number(get('hour')) * 60 + Number(get('minute')) };
+}
+const quietNow = (quiet, tz, ms) => { const at = localDayMinute(tz, ms == null ? Date.now() : ms); return quietAt(quiet, at.day, at.min); };
+// «Cuándo sí» ↔ «cuándo no»: los mismos ratos vistos al revés, sin volver a capturar. `mode` = el modo NUEVO (solo para ponerle nombre a cada rato)
+function flipWindows(windows, mode) {
+    if (!windows.length) return [];
+    const free = []; // por día: los ratos que NO cubren los horarios actuales
+    for (let d = 0; d < 7; d += 1) {
+        const list = []; let start = -1;
+        for (let m = 0; m <= 1440; m += 1) {
+            const out = m < 1440 && !inWindows(windows, d, m);
+            if (out && start < 0) start = m;
+            if (!out && start >= 0) { list.push({ a: start, b: m }); start = -1; }
+        }
+        free.push(list);
+    }
+    for (let d = 0; d < 7; d += 1) { // lo que sigue de largo a la mañana siguiente es un solo horario nocturno
+        const last = free[d][free[d].length - 1]; const next = free[(d + 1) % 7][0];
+        if (last && next && last.b === 1440 && last.a > 0 && next.a === 0 && next.b < 1440 && 1440 - last.a + next.b < 1440) { last.b = next.b; free[(d + 1) % 7].shift(); }
+    }
+    const found = new Map();
+    free.forEach((list, d) => list.forEach(({ a, b }) => {
+        const from = minToHm(a); const to = b === 1440 ? '00:00' : minToHm(b);
+        const key = `${from}-${to}`;
+        if (!found.has(key)) found.set(key, { from, to, days: 0 });
+        found.get(key).days |= 1 << d;
+    }));
+    const tagOf = (w) => {
+        const a = hmToMin(w.from); const b = hmToMin(w.to); const len = (b - a + 1440) % 1440 || 1440;
+        if (mode === 'si') return a >= 240 && a < 720 ? 'am' : a >= 720 && a < 1200 ? 'pm' : 'other';
+        if (a > b || a >= 1200 || a < 300) return 'sleep';
+        return a >= 720 && a < 960 && len <= 180 ? 'food' : 'other';
+    };
+    const order = (w) => (w.tag === 'sleep' ? -1 : hmToMin(w.from)); // dormir primero; lo demás, por la hora en que empieza
+    return Array.from(found.values()).map((w) => ({ ...w, tag: tagOf(w) })).sort((x, y) => order(x) - order(y) || x.days - y.days).slice(0, QUIET_STORE_MAX);
+}
+const coversAll = (windows) => [0, 1, 2, 3, 4, 5, 6].every((d) => { for (let m = 0; m < 1440; m += 1) if (!inWindows(windows, d, m)) return false; return true; });
+function normQuiet(raw) {
+    const q = plainObject(raw) || {};
+    let windows;
+    if (Array.isArray(q.windows)) windows = q.windows.map(readWindow).filter(Boolean).slice(0, QUIET_STORE_MAX);
+    else { // lo guardado antes de los varios horarios: un solo rato «sin avisos»
+        const on = typeof q.on === 'boolean' ? q.on : PUSH_QUIET_DEFAULT.on;
+        const from = validHm(q.from) ? q.from : PUSH_QUIET_DEFAULT.from; const to = validHm(q.to) ? q.to : PUSH_QUIET_DEFAULT.to;
+        windows = on && from !== to ? [{ from, to, days: ALL_DAYS, tag: from > to ? 'sleep' : 'other' }] : [];
+    }
+    const first = windows[0] || PUSH_QUIET_DEFAULT; // from / to: para una app que todavía no se ha actualizado
+    return { on: windows.length > 0, mode: QUIET_MODES.includes(q.mode) ? q.mode : 'no', windows, from: first.from, to: first.to };
+}
+// Lo que manda la persona sobre sus horarios → { quiet } o { code }: QUIET / TIME / QUIET_ALL
+function readQuiet(input, current) {
+    const q = plainObject(input);
+    if (!q || !Object.keys(q).length) return { code: 'QUIET' };
+    let { mode, windows } = current;
+    if (q.mode !== undefined || q.windows !== undefined) {
+        if (q.mode !== undefined && !QUIET_MODES.includes(q.mode)) return { code: 'QUIET' };
+        if (q.windows !== undefined) {
+            if (!Array.isArray(q.windows) || q.windows.length > QUIET_STORE_MAX) return { code: 'QUIET' };
+            windows = q.windows.map(readWindow);
+            if (windows.includes(null)) return { code: 'TIME' };
+        } else if (q.mode !== mode) { // solo cambió de sí a no (o al revés): los horarios se voltean solos
+            if (mode === 'no' && windows.length && coversAll(windows)) return { code: 'QUIET_ALL' };
+            windows = flipWindows(windows, q.mode);
+        }
+        if (q.mode !== undefined) mode = q.mode;
+    } else { // una versión anterior de la app: { on, from, to }
+        if (q.on !== undefined && typeof q.on !== 'boolean') return { code: 'QUIET' };
+        for (const k of ['from', 'to']) if (q[k] !== undefined && !validHm(q[k])) return { code: 'TIME' };
+        if (q.on === false) windows = [];
+        else {
+            const first = windows[0] || { from: current.from, to: current.to, days: ALL_DAYS, tag: 'sleep' };
+            const changed = { ...first, from: q.from || first.from, to: q.to || first.to };
+            windows = changed.from === changed.to ? windows.slice(1) : [changed, ...windows.slice(1)];
+        }
+    }
+    return { quiet: normQuiet({ mode, windows }) };
+}
 function normPushPrefs(raw) {
     let o = raw;
     if (typeof o === 'string') { try { o = JSON.parse(o); } catch { o = null; } }
@@ -220,17 +330,16 @@ function normPushPrefs(raw) {
     const types = {};
     const given = plainObject(o.types) || {};
     for (const k of PUSH_TYPES) if (PUSH_MODES.includes(given[k])) types[k] = given[k];
-    const q = plainObject(o.quiet) || {};
     return {
         mode: PUSH_MODES.includes(o.mode) ? o.mode : PUSH_MODE_DEFAULT,
         types,
-        quiet: { on: typeof q.on === 'boolean' ? q.on : PUSH_QUIET_DEFAULT.on, from: validHm(q.from) ? q.from : PUSH_QUIET_DEFAULT.from, to: validHm(q.to) ? q.to : PUSH_QUIET_DEFAULT.to },
+        quiet: normQuiet(o.quiet),
     };
 }
 // Novedades no lleva datos de la persona (es la misma frase y la misma celebración para todos): de fábrica sale COMPLETA, a menos que la persona apagara todo (nivel general «nada») o escogiera otro nivel para ese tipo.
 // «Lo urgente» y «Checador» (2026-12-22) nacen APAGADOS: sin elegir un nivel para ese tipo no sale nada, aunque el nivel general sea «completo» (así nadie recibe avisos nuevos sin pedirlos).
 const pushModeFor = (prefs, type) => (prefs.types && PUSH_MODES.includes(prefs.types[type]) ? prefs.types[type] : (type === 'urgent' || type === 'chk') ? 'none' : type === 'news' && prefs.mode !== 'none' ? 'full' : prefs.mode);
-// Lo que manda la persona: { mode?, types?: { appt: 'none' | null (= igual que el general) }, quiet?: { on?, from?, to? } } → { prefs } (ya mezclado con lo guardado) o { code }: NOTHING / MODE / TYPE / QUIET / TIME
+// Lo que manda la persona: { mode?, types?: { appt: 'none' | null (= igual que el general) }, quiet?: { mode?, windows? } } → { prefs } (ya mezclado con lo guardado) o { code }: NOTHING / MODE / TYPE / QUIET / TIME / QUIET_ALL
 function readPushPrefs(body, current) {
     const b = plainObject(body);
     if (!b) return { code: 'NOTHING' };
@@ -249,10 +358,9 @@ function readPushPrefs(body, current) {
         }
     }
     if (b.quiet !== undefined) {
-        const q = plainObject(b.quiet);
-        if (!q || !Object.keys(q).length) return { code: 'QUIET' };
-        if (q.on !== undefined) { if (typeof q.on !== 'boolean') return { code: 'QUIET' }; next.quiet.on = q.on; }
-        for (const k of ['from', 'to']) if (q[k] !== undefined) { if (!validHm(q[k])) return { code: 'TIME' }; next.quiet[k] = q[k]; }
+        const read = readQuiet(b.quiet, next.quiet);
+        if (read.code) return { code: read.code };
+        next.quiet = read.quiet;
     }
     return { prefs: next };
 }
@@ -306,5 +414,5 @@ module.exports = {
     TEMP_PIN_HOURS, RESETS_PER_PERSON_PER_DAY, generateTempPin, maskPhone, resetState,
     IDLE_DEFAULT, IDLE_MIN, IDLE_MAX, ASK_AGAIN_DEFAULT, ASK_AGAIN_MIN, ASK_AGAIN_MAX, IDLE_WARN_SECONDS, readLockSettings,
     TOUR_IDS, normTours,
-    PUSH_MODES, PUSH_MODE_DEFAULT, PUSH_TYPES, pushTypeOf, PUSH_QUIET_DEFAULT, PUSH_DEVICES_MAX, normPushPrefs, pushModeFor, readPushPrefs,
+    PUSH_MODES, PUSH_MODE_DEFAULT, PUSH_TYPES, pushTypeOf, PUSH_QUIET_DEFAULT, PUSH_DEVICES_MAX, quietAt, quietNow, flipWindows, normPushPrefs, pushModeFor, readPushPrefs,
 };

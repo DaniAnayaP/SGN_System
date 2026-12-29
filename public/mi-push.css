@@ -1,27 +1,65 @@
-/* Mi cartera · NOTIFICACIONES DEL TELÉFONO (Daniel, 2026-12-14): estilos de Cuenta › Notificaciones (permiso del teléfono, nivel, tipos y horario sin avisos). Usa las variables de mi-app.css (claro y oscuro). */
-.mi-pu { gap: .6rem; }
-.mi-pu-ok { margin: 0; color: var(--mi-ok); font-weight: 700; font-size: .92rem; }
-.mi-pu-list { display: grid; gap: 0; margin-top: .2rem; }
-.mi-pu-opt { display: flex; align-items: flex-start; gap: .7rem; width: 100%; min-height: 3rem; padding: .6rem .2rem; border: 0; border-top: 1px solid var(--mi-line); background: transparent; color: var(--mi-text); font: inherit; text-align: left; cursor: pointer; }
-.mi-pu-opt:first-child { border-top: 0; }
-.mi-pu-opt:focus-visible { outline: 2px solid var(--mi-primary); outline-offset: 2px; border-radius: 8px; }
-.mi-pu-rd { flex: 0 0 auto; width: 1.25rem; height: 1.25rem; margin-top: .1rem; border-radius: 50%; border: 2px solid var(--mi-muted); display: inline-grid; place-items: center; }
-.mi-pu-opt.on .mi-pu-rd { border-color: var(--mi-primary); }
-.mi-pu-opt.on .mi-pu-rd::after { content: ""; width: .6rem; height: .6rem; border-radius: 50%; background: var(--mi-primary); }
-.mi-pu-opt > span { display: grid; gap: .1rem; min-width: 0; }
-.mi-pu-opt small { color: var(--mi-muted); font-size: .84rem; line-height: 1.35; }
-.mi-pu-opt em { font-style: normal; font-size: .68rem; font-weight: 800; letter-spacing: .03em; text-transform: uppercase; color: var(--mi-ok); border: 1px solid var(--mi-ok); border-radius: 999px; padding: .02rem .45rem; margin-left: .35rem; white-space: nowrap; }
-.mi-pu-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 12.5rem); gap: .6rem; align-items: center; padding: .5rem 0; border-top: 1px solid var(--mi-line); }
-.mi-pu-row:first-of-type { border-top: 0; }
-.mi-pu-row > span { display: grid; gap: .1rem; min-width: 0; }
-.mi-pu-row small { color: var(--mi-muted); font-size: .8rem; line-height: 1.3; }
-.mi-pu-row select { width: 100%; min-height: 2.8rem; padding: .45rem .6rem; border: 1px solid var(--mi-line); border-radius: 10px; background: var(--mi-card); color: var(--mi-text); font: inherit; font-size: .95rem; text-overflow: ellipsis; }
-.mi-pu-row.fixed { border-top: 1px solid var(--mi-line); }
-.mi-pu-row .mi-pu-fixed { font-weight: 700; color: var(--mi-muted); text-align: right; font-size: .9rem; }
-/* minmax(0, 1fr) y min-width: 0: el selector de horas del iPhone es ancho de por sí y, sin esto, las dos cajas se encimaban y se salían de la tarjeta */
-.mi-pu-times { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
-.mi-pu-times label { display: grid; gap: .25rem; min-width: 0; font-weight: 600; font-size: .88rem; }
-.mi-pu-times input { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; min-height: 2.8rem; padding: .45rem .6rem; border: 1px solid var(--mi-line); border-radius: 10px; background: var(--mi-card); color: var(--mi-text); font: inherit; font-variant-numeric: tabular-nums; }
-.mi-pu-times input:disabled { opacity: .55; }
-@media (max-width: 360px) { .mi-pu-row { grid-template-columns: 1fr; } .mi-pu-row .mi-pu-fixed { text-align: left; } }
-:root[data-size="large"] .mi-pu-row { grid-template-columns: 1fr; }
+/* Mi cartera · NOTIFICACIONES (Daniel, 2026-12-28): estilos de Cuenta › Notificaciones: el día en un anillo, los horarios, cómo se ve en la pantalla, «Qué te avisa» y sus hojas. Usa las variables de mi-app.css (claro y oscuro, y el color de la persona). */
+.mi-nt { gap: .65rem; }
+.mi-nt h2, .mi-nt-h { font-size: .95rem; margin: 0; }
+.mi-nt-note { margin: 0; color: var(--mi-muted); font-size: .8rem; line-height: 1.4; text-align: center; }
+.mi-nt-note.start { text-align: left; }
+.mi-nt-lbl { margin: 0 0 -.35rem; color: var(--mi-muted); font-size: .84rem; font-weight: 500; }
+/* el anillo del día */
+.mi-nt-ring { width: 100%; max-width: 18rem; margin: 0 auto; display: block; }
+.mi-nt-ring circle { fill: none; stroke-width: 22; }
+.mi-nt-ring .off { stroke: var(--mi-line); }
+.mi-nt-ring .on { stroke: var(--mi-primary); }
+.mi-nt-ring .dot { fill: var(--mi-card); stroke: var(--mi-text); stroke-width: 3.5; }
+.mi-nt-ring .mk { color: var(--mi-muted); }
+.mi-nt-ring text { fill: var(--mi-muted); font-family: inherit; }
+.mi-nt-ring .tk { font-size: 9.5px; }
+.mi-nt-ring .c1 { font-size: 11px; }
+.mi-nt-ring .c2 { font-size: 17px; font-weight: 700; fill: var(--mi-text); }
+.mi-nt-ring .c3 { font-size: 10.5px; }
+.mi-nt-seg { display: flex; gap: 3px; padding: 3px; background: var(--mi-soft); border-radius: 12px; }
+.mi-nt-seg button { flex: 1 1 0; min-width: 0; min-height: 2.3rem; padding: .3rem .2rem; border: 0; border-radius: 9px; background: transparent; color: var(--mi-muted); font: inherit; font-size: .84rem; font-weight: 500; white-space: nowrap; cursor: pointer; }
+.mi-nt-seg button[aria-pressed="true"] { background: var(--mi-primary); color: var(--mi-ink); font-weight: 700; }
+.mi-nt-seg.four button { font-size: .78rem; }
+.mi-nt-rows { display: grid; }
+.mi-nt-row { display: flex; align-items: center; gap: .65rem; width: 100%; min-height: 3rem; padding: .45rem 0; border: 0; border-top: 1px solid var(--mi-line); background: transparent; color: var(--mi-text); font: inherit; text-align: left; cursor: pointer; }
+.mi-nt-row > i, .mi-nt-dots i { flex: 0 0 auto; display: grid; place-items: center; font-style: normal; background: var(--mi-soft); background: color-mix(in srgb, var(--mi-primary) 14%, transparent); color: var(--mi-text); }
+.mi-nt-row > i { width: 2.1rem; height: 2.1rem; border-radius: 10px; }
+.mi-nt-row > span { flex: 1; min-width: 0; display: grid; }
+.mi-nt-row b { font-size: .9rem; }
+.mi-nt-row small { color: var(--mi-muted); font-size: .82rem; line-height: 1.35; }
+.mi-nt-row small.val { flex: 0 0 auto; white-space: nowrap; }
+.mi-nt-row em, .mi-nt-more em { flex: 0 0 auto; display: grid; width: 1rem; color: var(--mi-muted); font-style: normal; }
+.mi-nt-row.fixed { cursor: default; opacity: .7; }
+.mi-btn.mi-nt-add, .mi-btn.mi-nt-save { justify-self: center; border-radius: 999px; }
+.mi-btn.mi-nt-add { min-height: 2.6rem; padding: .45rem 1.1rem; font-size: .88rem; }
+.mi-btn.mi-nt-save { padding-inline: 2.8rem; }
+/* cómo se ve en la pantalla del teléfono */
+.mi-nt-lock { display: flex; align-items: center; gap: .65rem; padding: .55rem .7rem; border: 1px solid var(--mi-line); border-radius: 14px; background: var(--mi-bg); font-size: .86rem; }
+.mi-nt-lock i { flex: 0 0 auto; width: 2rem; height: 2rem; border-radius: 9px; display: grid; place-items: center; background: var(--mi-primary); color: var(--mi-ink); font-style: normal; }
+.mi-nt-lock span { flex: 1; min-width: 0; display: grid; }
+.mi-nt-lock small { color: var(--mi-muted); font-weight: 400; margin-left: .2rem; }
+.mi-nt-link { justify-self: center; min-height: 2.3rem; padding: .2rem .8rem; border: 0; background: transparent; color: var(--mi-text); font: inherit; font-size: .86rem; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--mi-primary); cursor: pointer; }
+.mi-nt-link.danger { color: var(--mi-bad); text-decoration-color: var(--mi-bad); }
+/* la entrada a «Qué te avisa» */
+button.mi-nt-what { width: 100%; font: inherit; color: var(--mi-text); text-align: left; cursor: pointer; }
+.mi-nt-dots { display: flex; justify-content: space-between; gap: .3rem; }
+.mi-nt-dots i { width: 2.3rem; height: 2.3rem; border-radius: 50%; font-size: .8rem; font-weight: 700; }
+.mi-nt-more { display: flex; align-items: center; justify-content: space-between; color: var(--mi-muted); font-size: .84rem; }
+.mi-nt button:focus-visible, .mi-nt-sheet button:focus-visible, button.mi-nt-what:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+/* las hojas de abajo */
+.mi-nt-shh { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
+.mi-nt-shh h2 { margin: 0; font-size: 1.05rem; }
+.mi-nt-x { flex: 0 0 auto; width: 2.3rem; height: 2.3rem; border-radius: 50%; border: 0; background: var(--mi-soft); color: var(--mi-text); display: grid; place-items: center; cursor: pointer; }
+/* minmax(0, 1fr) y min-width: 0: el selector de horas del iPhone es ancho de por sí y, sin esto, las dos cajas se enciman */
+.mi-nt-times { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+.mi-nt-times label { display: grid; justify-items: center; gap: .15rem; min-width: 0; padding: .5rem .4rem; border: 1px solid var(--mi-line); border-radius: 14px; background: var(--mi-bg); }
+.mi-nt-times span { color: var(--mi-muted); font-size: .84rem; font-weight: 500; }
+.mi-nt-times input { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; min-height: 2.6rem; padding: 0; border: 0; background: transparent; color: var(--mi-text); font: inherit; font-size: 1.25rem; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+.mi-nt-times input::-webkit-calendar-picker-indicator { margin-inline-start: .15rem; padding: 0; width: 1rem; }
+@media (max-width: 370px) { .mi-nt-times label { padding-inline: .15rem; } .mi-nt-times input { font-size: 1.05rem; } .mi-nt-seg.four button { font-size: .74rem; } }
+.mi-nt-chips { display: flex; flex-wrap: wrap; gap: .4rem; }
+.mi-nt-chips button { display: inline-flex; align-items: center; gap: .35rem; min-height: 2.3rem; padding: .3rem .85rem; border: 1px solid var(--mi-line); border-radius: 999px; background: transparent; color: var(--mi-text); font: inherit; font-size: .84rem; white-space: nowrap; cursor: pointer; }
+.mi-nt-chips button[aria-pressed="true"] { border-color: var(--mi-primary); background: var(--mi-soft); background: color-mix(in srgb, var(--mi-primary) 16%, transparent); font-weight: 700; }
+.mi-nt-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .3rem; }
+.mi-nt-days button { min-width: 0; height: 2.5rem; padding: 0; border: 1px solid var(--mi-line); border-radius: 999px; background: transparent; color: var(--mi-text); font: inherit; font-size: .84rem; cursor: pointer; }
+.mi-nt-days button[aria-pressed="true"] { border-color: var(--mi-primary); background: var(--mi-primary); color: var(--mi-ink); font-weight: 700; }

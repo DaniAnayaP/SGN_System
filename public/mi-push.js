@@ -1,7 +1,8 @@
 // «Notificaciones del teléfono» de la app móvil del cliente final (Daniel, 2026-12-14: «como las de tu pantalla de bloqueo: llegan aunque la app esté cerrada, y tú decides cuánto se ve… completa, solo un aviso o nada en la pantalla,
 // para todo y por cada tipo; horario sin avisos; Seguridad siempre completa y fija; enviarme una prueba»).
-//   · Cuenta › Notificaciones › arriba: «En este teléfono» (permiso del teléfono + interruptor «Recibir avisos aquí»), «Cuánto se ve en la pantalla» (Completa / Solo un aviso / Nada) con «Enviarme una prueba»,
-//     «Por cada tipo de aviso» (cada uno puede verse distinto; Seguridad siempre completa y fija) y «Horario sin avisos». Debajo queda lo de siempre: qué avisos quiere ver en la campana.
+//   · Cuenta › Notificaciones (Daniel, 2026-12-28: «no me gusta la parte visible, no se ve intuitivo, solo se ve opciones por llenar; los horarios pueden ser diferentes, más de un criterio»): primero se VE el día
+//     (anillo de 24 horas con «Ahora sí / en silencio»), «Cuándo sí | Cuándo no» con uno o varios horarios (con días), luego cómo se ve en la pantalla de bloqueo y al final «Qué te avisa», tema por tema
+//     (junta lo que antes eran dos listas: cuánto se ve en el teléfono y qué sale en la campana). Seguridad siempre llega.
 //   · El teléfono se suscribe con el service worker /mi-sw.js (solo en /mi/: recibe avisos y abre la app; no toca ninguna petición). El servidor (endPersonsPush.js) guarda el aparato de ESTA sesión y manda los avisos con el
 //     mismo motor del equipo; cada aparato deja de recibir al cerrar su sesión.
 //   · iPhone: los avisos solo funcionan desde iOS 16.4 y con la app agregada a la pantalla de inicio (desde Safari, en una pestaña, el iPhone no los permite): se le explica. El permiso se pide UNA vez por ícono, al tocar el interruptor.
@@ -17,17 +18,23 @@ const TXT = {
         pu_ios_old: 'Para recibir avisos en este iPhone necesitas iOS 16.4 o más nuevo.',
         pu_unsupported: 'Este navegador no permite avisos en el teléfono. Seguirás viendo los avisos en la campana, dentro de la app.',
         pu_other: 'Tienes avisos activos en otro teléfono. Para recibirlos también en este, enciéndelos aquí.',
-        pu_level_h: 'Cuánto se ve en la pantalla', pu_level_hint: 'Elige qué ves en la pantalla de bloqueo cuando llega un aviso.',
-        pu_full: 'Completa', pu_full_h: 'Qué pasó y de qué negocio. Nunca montos.', pu_one: 'Solo un aviso', pu_one_h: '«Tienes un aviso nuevo». Los detalles, ya dentro de la app.', pu_none: 'Nada en la pantalla', pu_none_h: 'Solo el número de la campana, dentro de la app.',
-        pu_rec: 'recomendado', pu_test: 'Enviarme una prueba', pu_test_h: 'Con «Nada en la pantalla» la prueba sale como «Solo un aviso».',
+        pu_full: 'Completa', pu_one: 'Solo aviso', pu_none: 'Nada', pu_rec_t: 'Recomendado: Solo aviso', pu_test: 'Enviarme una prueba', pu_test_h: 'Con «Nada» la prueba sale como «Solo aviso».',
         pu_test_ok: 'Listo: revisa la pantalla de tu teléfono.', pu_test_fail: 'No se pudo mandar la prueba. Revisa que los avisos estén permitidos para esta app en los ajustes del teléfono.', pu_test_none: 'Primero enciende los avisos en este teléfono.',
-        pu_types_h: 'Por cada tipo de aviso', pu_types_hint: 'Cada uno puede verse distinto.', pu_same: 'Igual que arriba', pu_same_news: 'De fábrica: completo', pu_same_urgent: 'De fábrica: apagado', pu_same_chk: 'De fábrica',
         ac_n_chk: 'Checador', ac_n_chk_h: 'Lo que te falta (poner o marcar tu jornada) te llega como tus demás avisos. Los de olvido («¿Sigues trabajando?», «¿Ya checaste hoy?», descanso y extra) solo llegan si aquí escoges un nivel y los prendes en Mi jornada. Sin nombres ni dinero.',
-        ac_n_urgent: 'Lo urgente', ac_n_urgent_h: 'Un resumen en la mañana y un aviso cuando algo urgente va a empezar. Sin nombres ni montos. De fábrica está apagado.', pu_sec: 'Seguridad de tu cuenta', pu_sec_h: 'PIN, otros aparatos, bloqueos', pu_sec_v: 'Completa · fija',
-        pu_quiet_h: 'Horario sin avisos', pu_quiet_on: 'Juntar los avisos de noche', pu_quiet_hint: 'De {from} a {to} no suena nada; lo que llegue sale al terminar. Seguridad siempre sale.', pu_from: 'De', pu_to: 'A',
+        ac_n_urgent: 'Lo urgente', ac_n_urgent_h: 'Un resumen en la mañana y un aviso cuando algo urgente va a empezar. Sin nombres ni montos. De fábrica está apagado.',
+        pu_now: 'Ahora', pu_rings: 'Sí te llegan', pu_silent: 'En silencio', pu_until: 'hasta las {t}', pu_until_1: 'hasta la {t}', pu_until_mid: 'hasta la medianoche', pu_until_tom: 'hasta mañana {t}', pu_until_day: 'hasta el {d} {t}', pu_always: 'a cualquier hora', pu_never: 'todo el tiempo',
+        pu_h0: '12 a.m.', pu_h6: '6 a.m.', pu_h12: '12 p.m.', pu_h18: '6 p.m.', pu_when_si: 'Cuándo sí', pu_when_no: 'Cuándo no', pu_range: '{a} a {b}', pu_allday: 'Todo el día',
+        pu_tag_sleep: 'Dormir', pu_tag_food: 'Comida', pu_tag_am: 'Mañana', pu_tag_pm: 'Tarde', pu_tag_other: 'Otro', pu_wk: 'Lunes a viernes', pu_wkend: 'Fines de semana', pu_ws: 'Lunes a sábado',
+        pu_add_no: 'Agregar horario sin avisos', pu_add_si: 'Agregar horario con avisos', pu_new_no: 'Nuevo horario sin avisos', pu_new_si: 'Nuevo horario con avisos', pu_edit: 'Cambiar horario', pu_max: 'Ya tienes 8 horarios. Toca uno para cambiarlo.',
+        pu_note_no: 'En esos horarios nada suena: se guarda y llega al terminar. Seguridad siempre llega.', pu_note_si: 'Fuera de esos horarios nada suena: se guarda y llega al terminar. Seguridad siempre llega.',
+        pu_note_none: 'Te llegan a cualquier hora.', pu_note_none_si: 'Te llegan a cualquier hora. Agrega un horario para que solo suenen en él.',
+        pu_from: 'Desde', pu_to: 'Hasta', pu_days: '¿Qué días?', pu_save: 'Guardar', pu_remove: 'Quitar este horario', pu_close: 'Cerrar', pu_e_days: 'Escoge al menos un día.', pu_e_same: 'La hora de inicio y la de fin no pueden ser iguales.',
+        pu_flipped: 'Listo: son tus mismos ratos, vistos al revés', pu_screen_h: 'Así se ve en tu pantalla', pu_app: 'Umbral', pu_ago: 'ahora', pu_prev_full: 'Qué pasó y de qué negocio. Nunca montos.', pu_prev_full_t: '{n}: qué pasó. Nunca montos.', pu_prev_urgent: 'Cuántas cosas urgentes tienes. Sin nombres ni montos.', pu_prev_one: 'Tienes un aviso nuevo', pu_prev_none: 'No aparece nada en la pantalla; solo el número de la campana.',
+        pu_what_h: 'Qué te avisa', pu_what_go: 'Elige tema por tema', pu_what_hint: 'Toca un tema para cambiarlo.', pu_general: 'General', pu_factory: 'De fábrica', pu_off_v: 'Apagado', pu_bell: 'Verlo en la campana', pu_bell_off: 'No sale en la campana', pu_on_screen: 'En la pantalla del teléfono', pu_sec: 'Seguridad', pu_sec_h: 'PIN, otros aparatos, bloqueos', pu_sec_v: 'Siempre',
+        pu_fac_news: 'De fábrica: completa.', pu_fac_urgent: 'De fábrica: apagado.', pu_fac_chk: 'De fábrica: lo que te falta llega como tus demás avisos.',
         pu_saved: 'Listo, guardado', pu_on_done: 'Listo: ya recibirás avisos en este teléfono.', pu_off_done: 'Apagados en este teléfono.', pu_retry: 'Reintentar', pu_busy: 'Un momento…',
         pu_e_denied: 'No diste el permiso. Si cambias de opinión, enciende «Recibir avisos aquí» otra vez.', pu_e_fail: 'No se pudieron encender los avisos en este teléfono. Intenta de nuevo.',
-        e_MODE: 'Elige una de las tres opciones.', e_TYPE: 'Ese tipo de aviso no existe.', e_QUIET: 'Revisa el horario.', e_TIME: 'Escribe una hora válida.', e_NOTHING: 'No hay nada que guardar.',
+        e_MODE: 'Elige una de las tres opciones.', e_TYPE: 'Ese tipo de aviso no existe.', e_QUIET: 'Revisa el horario.', e_QUIET_ALL: 'Con esos horarios nunca te llegaría nada. Quita alguno antes de cambiar.', e_TIME: 'Escribe una hora válida.', e_NOTHING: 'No hay nada que guardar.',
         e_PUSH_SUBSCRIPTION_INVALID: 'Tu teléfono no mandó una dirección de avisos válida. Intenta de nuevo.', e_PUSH_ENDPOINT_INVALID: 'Este navegador no usa un servicio de avisos permitido.', e_NO_DEVICE: 'Primero enciende los avisos en este teléfono.',
     },
     en: {
@@ -39,17 +46,23 @@ const TXT = {
         pu_ios_old: 'To get notifications on this iPhone you need iOS 16.4 or newer.',
         pu_unsupported: 'This browser does not allow phone notifications. You will keep seeing notices in the bell, inside the app.',
         pu_other: 'You have notifications on another phone. To get them on this one too, turn them on here.',
-        pu_level_h: 'How much shows on the screen', pu_level_hint: 'Choose what you see on the lock screen when a notice arrives.',
-        pu_full: 'Full', pu_full_h: 'What happened and which business. Never amounts.', pu_one: 'Just a heads-up', pu_one_h: '“You have a new notice”. Details only inside the app.', pu_none: 'Nothing on the screen', pu_none_h: 'Only the bell number, inside the app.',
-        pu_rec: 'recommended', pu_test: 'Send me a test', pu_test_h: 'With “Nothing on the screen” the test goes out as “Just a heads-up”.',
+        pu_full: 'Full', pu_one: 'Heads-up', pu_none: 'Nothing', pu_rec_t: 'Recommended: Heads-up', pu_test: 'Send me a test', pu_test_h: 'With “Nothing” the test goes out as “Heads-up”.',
         pu_test_ok: 'Done: check your phone screen.', pu_test_fail: 'The test could not be sent. Check that notifications are allowed for this app in your phone settings.', pu_test_none: 'First turn on notifications on this phone.',
-        pu_types_h: 'For each type of notice', pu_types_hint: 'Each one can look different.', pu_same: 'Same as above', pu_same_news: 'Default: full', pu_same_urgent: 'Default: off', pu_same_chk: 'Default',
         ac_n_chk: 'Time clock', ac_n_chk_h: 'What is pending (setting or marking your schedule) reaches you like your other notices. Forgot-to-clock reminders (“Are you still working?”, “Did you clock in today?”, break and overtime) only arrive if you pick a level here and turn them on in My schedule. No names or money.',
-        ac_n_urgent: 'What is urgent', ac_n_urgent_h: 'A morning summary and an alert when something urgent is about to start. No names or amounts. It is off by default.', pu_sec: 'Account security', pu_sec_h: 'PIN, other devices, lockouts', pu_sec_v: 'Full · fixed',
-        pu_quiet_h: 'Quiet hours', pu_quiet_on: 'Hold notices at night', pu_quiet_hint: 'From {from} to {to} nothing sounds; what arrives comes out when it ends. Security always comes out.', pu_from: 'From', pu_to: 'To',
+        ac_n_urgent: 'What is urgent', ac_n_urgent_h: 'A morning summary and an alert when something urgent is about to start. No names or amounts. It is off by default.',
+        pu_now: 'Now', pu_rings: 'Notices on', pu_silent: 'Silent', pu_until: 'until {t}', pu_until_1: 'until {t}', pu_until_mid: 'until midnight', pu_until_tom: 'until tomorrow {t}', pu_until_day: 'until {d} {t}', pu_always: 'any time', pu_never: 'all the time',
+        pu_h0: '12 am', pu_h6: '6 am', pu_h12: '12 pm', pu_h18: '6 pm', pu_when_si: 'When yes', pu_when_no: 'When no', pu_range: '{a} to {b}', pu_allday: 'All day',
+        pu_tag_sleep: 'Sleep', pu_tag_food: 'Meal', pu_tag_am: 'Morning', pu_tag_pm: 'Afternoon', pu_tag_other: 'Other', pu_wk: 'Monday to Friday', pu_wkend: 'Weekends', pu_ws: 'Monday to Saturday',
+        pu_add_no: 'Add quiet time', pu_add_si: 'Add notice time', pu_new_no: 'New quiet time', pu_new_si: 'New notice time', pu_edit: 'Change time', pu_max: 'You already have 8 times. Tap one to change it.',
+        pu_note_no: 'During those times nothing sounds: it is kept and arrives when they end. Security always arrives.', pu_note_si: 'Outside those times nothing sounds: it is kept and arrives when they start. Security always arrives.',
+        pu_note_none: 'They arrive at any time.', pu_note_none_si: 'They arrive at any time. Add a time so they only sound then.',
+        pu_from: 'From', pu_to: 'To', pu_days: 'Which days?', pu_save: 'Save', pu_remove: 'Remove this time', pu_close: 'Close', pu_e_days: 'Pick at least one day.', pu_e_same: 'Start and end cannot be the same.',
+        pu_flipped: 'Done: the same moments, seen the other way', pu_screen_h: 'How it looks on your screen', pu_app: 'Umbral', pu_ago: 'now', pu_prev_full: 'What happened and which business. Never amounts.', pu_prev_full_t: '{n}: what happened. Never amounts.', pu_prev_urgent: 'How many urgent things you have. No names or amounts.', pu_prev_one: 'You have a new notice', pu_prev_none: 'Nothing shows on the screen; only the bell number.',
+        pu_what_h: 'What notifies you', pu_what_go: 'Choose topic by topic', pu_what_hint: 'Tap a topic to change it.', pu_general: 'General', pu_factory: 'Default', pu_off_v: 'Off', pu_bell: 'Show it in the bell', pu_bell_off: 'Not shown in the bell', pu_on_screen: 'On the phone screen', pu_sec: 'Security', pu_sec_h: 'PIN, other devices, lockouts', pu_sec_v: 'Always',
+        pu_fac_news: 'Default: full.', pu_fac_urgent: 'Default: off.', pu_fac_chk: 'Default: what is pending arrives like your other notices.',
         pu_saved: 'Done, saved', pu_on_done: 'Done: you will now get notifications on this phone.', pu_off_done: 'Turned off on this phone.', pu_retry: 'Try again', pu_busy: 'One moment…',
         pu_e_denied: 'Permission was not given. If you change your mind, turn on “Get notifications here” again.', pu_e_fail: 'Notifications could not be turned on for this phone. Try again.',
-        e_MODE: 'Choose one of the three options.', e_TYPE: 'That type of notice does not exist.', e_QUIET: 'Check the hours.', e_TIME: 'Enter a valid time.', e_NOTHING: 'There is nothing to save.',
+        e_MODE: 'Choose one of the three options.', e_TYPE: 'That type of notice does not exist.', e_QUIET: 'Check the hours.', e_QUIET_ALL: 'With those times you would never get anything. Remove one before switching.', e_TIME: 'Enter a valid time.', e_NOTHING: 'There is nothing to save.',
         e_PUSH_SUBSCRIPTION_INVALID: 'Your phone did not send a valid notification address. Try again.', e_PUSH_ENDPOINT_INVALID: 'This browser does not use an allowed notification service.', e_NO_DEVICE: 'First turn on notifications on this phone.',
     },
 };
@@ -57,11 +70,13 @@ const MODES = ['full', 'one', 'none'];
 const TYPES = ['pending', 'appt', 'shop', 'space', 'learn', 'offer', 'news', 'invoice', 'support', 'calendar', 'notes', 'training', 'connect', 'urgent', 'chk']; // «news» (Novedades) sale completa de fábrica: es lo mismo para todos, sin datos de la persona
 const MODE_RECOMMENDED = 'one';
 const SW_URL = '/mi-sw.js'; const SW_SCOPE = '/mi/';
+const HM = /^([01]\d|2[0-3]):[0-5]\d$/;
+const PRESET = { sleep: ['21:00', '08:00'], food: ['14:00', '15:00'], am: ['08:00', '14:00'], pm: ['15:00', '18:00'], other: ['12:00', '13:00'] };
 
 window.MiPush = function MiPush(H) {
     const { S, T, esc } = H;
     H.addTexts('es', TXT.es); H.addTexts('en', TXT.en);
-    const fresh = () => ({ loaded: false, loading: false, error: false, sup: 'ok', perm: '', local: false, srv: null, busy: false, msg: '', synced: false, nudgeTried: false });
+    const fresh = () => ({ loaded: false, loading: false, error: false, sup: 'ok', perm: '', local: false, srv: null, busy: false, msg: '', synced: false, nudgeTried: false, screen: '', sheet: null });
     let P = fresh();
 
     // ---- ¿este teléfono puede recibir avisos? ----
@@ -106,7 +121,7 @@ window.MiPush = function MiPush(H) {
         P.loading = false;
         if (S.view === 'me-notif') H.render();
     }
-    function enter() { P.loaded = false; P.error = false; P.msg = ''; refresh(); }
+    function enter() { P.loaded = false; P.error = false; P.msg = ''; P.screen = ''; P.sheet = null; refresh(); }
     // Al entrar a la app: si este teléfono ya tiene avisos, se refresca su suscripción (idioma, zona horaria y la dirección que el teléfono haya cambiado) sin pedir nada
     function afterMe() {
         nudgeLoad();
@@ -205,21 +220,12 @@ window.MiPush = function MiPush(H) {
     }
 
     // ---- preferencias (se guardan al tocar; el servidor decide) ----
-    // keep = el campo que se tocó (horas, menú de «cada tipo de aviso») ya muestra lo guardado: NO se vuelve a dibujar la pantalla.
-    // Si se dibujara, el selector del iPhone se cerraba a la mitad y la barra de abajo se quedaba flotando a media pantalla (Daniel, 2026-12-18).
-    // Si el servidor no lo acepta, sí se dibuja: el campo regresa a lo que estaba guardado.
-    async function save(patch, keep) {
+    async function save(patch, done) {
         const before = P.srv; let ok = false;
-        try { P.srv = await H.api('PUT', '/push/prefs', patch); P.msg = ''; ok = true; H.toast(T('pu_saved')); }
-        catch (e) { P.srv = before; if (!H.fail(e, true)) { P.msg = H.errText(e); } }
-        if (ok && keep) { quietHintFill(); return; }
+        try { P.srv = await H.api('PUT', '/push/prefs', patch); P.msg = ''; ok = true; H.toast(T(done || 'pu_saved')); }
+        catch (e) { P.srv = before; if (!H.fail(e, true)) { if (P.sheet) H.toast(H.errText(e)); else P.msg = H.errText(e); } }
         H.render();
-    }
-    // Las horas del selector del iPhone avisan en cada giro de la rueda: se espera a que se detenga y se guarda una sola vez
-    let quietTimer = 0; let quietPatch = {};
-    function quietLater(key, value) {
-        quietPatch[key] = value; clearTimeout(quietTimer);
-        quietTimer = setTimeout(() => { const q = quietPatch; quietPatch = {}; save({ quiet: q }, true); }, 700);
+        return ok;
     }
     async function sendTest() {
         P.busy = true; P.msg = ''; H.render();
@@ -231,9 +237,119 @@ window.MiPush = function MiPush(H) {
         H.render();
     }
 
-    // ---- lo que se ve ----
+    // ---- los horarios: la misma cuenta que hace el servidor (endPersons.js) ----
+    const toMin = (v) => Number(v.slice(0, 2)) * 60 + Number(v.slice(3, 5));
+    function inWindows(windows, day, min) {
+        const prev = (day + 6) % 7;
+        return windows.some((w) => {
+            const a = toMin(w.from); const b = toMin(w.to); const today = (w.days >> day) & 1;
+            if (a === b) return !!today;
+            if (a < b) return !!today && min >= a && min < b;
+            return (!!today && min >= a) || (!!((w.days >> prev) & 1) && min < b);
+        });
+    }
+    const quietAt = (q, day, min) => !!q.windows.length && (q.mode === 'si') !== inWindows(q.windows, day, min);
     const hm = (v) => { const [h, m] = String(v || '00:00').split(':').map(Number); try { return new Date(2000, 0, 1, h, m).toLocaleTimeString(H.locale(), { hour: 'numeric', minute: '2-digit' }); } catch { return v; } };
-    const radio = (act, value, title, hint, on, rec) => `<button type="button" class="mi-pu-opt${on ? ' on' : ''}" role="radio" aria-checked="${on ? 'true' : 'false'}" data-act="${act}" data-v="${value}"><i class="mi-pu-rd" aria-hidden="true"></i><span><b>${esc(title)}${rec ? ` <em>${esc(T('pu_rec'))}</em>` : ''}</b><small>${esc(hint)}</small></span></button>`;
+    const toHm = (n) => `${String(Math.floor(n / 60) % 24).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`;
+    const dayName = (d, width) => { try { return new Date(2023, 0, 1 + d).toLocaleDateString(H.locale(), { weekday: width }).replace(/\.$/, ''); } catch { return String(d); } }; // 2023-01-01 fue domingo
+    const WEEK = [1, 2, 3, 4, 5, 6, 0]; // se enseña de lunes a domingo
+    function daysText(days) {
+        if (days === 127) return '';
+        if (days === 62) return T('pu_wk');
+        if (days === 65) return T('pu_wkend');
+        if (days === 126) return T('pu_ws');
+        const names = WEEK.filter((d) => (days >> d) & 1).map((d) => dayName(d, 'short'));
+        const out = names.join(', ');
+        return out.charAt(0).toUpperCase() + out.slice(1);
+    }
+    const rangeText = (w) => (w.from === w.to ? T('pu_allday') : T('pu_range', { a: hm(w.from), b: hm(w.to) }));
+    // «Ahora sí te llegan, hasta las 2:00 p.m.»
+    function statusNow(q) {
+        const now = new Date(); const day = now.getDay(); const min = now.getHours() * 60 + now.getMinutes();
+        const quiet = quietAt(q, day, min);
+        for (let k = 1; k <= 7 * 1440; k += 1) {
+            const t = min + k; const d = (day + Math.floor(t / 1440)) % 7; const m = t % 1440;
+            if (quietAt(q, d, m) === quiet) continue;
+            const ahead = Math.floor(t / 1440); const time = hm(toHm(m));
+            let until;
+            if (ahead === 1 && m === 0) until = T('pu_until_mid');
+            else if (ahead === 0) until = T([1, 13].includes(Math.floor(m / 60)) ? 'pu_until_1' : 'pu_until', { t: time });
+            else if (ahead === 1) until = T('pu_until_tom', { t: time });
+            else until = T('pu_until_day', { d: dayName(d, 'short'), t: time });
+            return { quiet, until };
+        }
+        return { quiet, until: T(quiet ? 'pu_never' : 'pu_always') };
+    }
+
+    // ---- dibujos ----
+    const svg = (p, size) => `<svg width="${size || 18}" height="${size || 18}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+    const PATH = {
+        sleep: '<path d="M20 14.5A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500Z"/>',
+        food: '<path d="M7 3v7a2 2 0 0 0 4 0V3M9 12v9M16 3c-2 1.500-2 7 0 8.500V21"/>',
+        am: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500 19 19M19 5l-1.500 1.500M6.500 17.500 5 19"/>',
+        pm: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500 19 19M19 5l-1.500 1.500M6.500 17.500 5 19"/>',
+        other: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
+        bell: '<path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 19a2 2 0 0 0 4 0"/>',
+        plus: '<path d="M12 5v14M5 12h14"/>', go: '<path d="m9 6 6 6-6 6"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>',
+        pending: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 13l2 2 4-4"/>',
+        appt: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4M9 15l2 2 4-4"/>',
+        shop: '<path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 8a3 3 0 0 1 6 0"/>',
+        space: '<path d="M4 11 12 4l8 7"/><path d="M6 10v10h12V10M10 20v-5h4v5"/>',
+        learn: '<path d="M3 9l9-4 9 4-9 4-9-4Z"/><path d="M7 11v5c3 2 7 2 10 0v-5"/>',
+        offer: '<path d="M4 12V4h8l8 8-8 8-8-8Z"/><circle cx="8.500" cy="8.500" r="1.200"/>',
+        news: '<path d="m12 4 2.300 4.800 5.200.7-3.800 3.600.9 5.200L12 15.800l-4.600 2.500.9-5.200-3.800-3.600 5.200-.7L12 4Z"/>',
+        invoice: '<path d="M7 3h7l4 4v14H7V3Z"/><path d="M14 3v4h4M10 13h5M10 17h5"/>',
+        support: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.500"/><path d="m6 6 3.500 3.500M18 6l-3.500 3.500M6 18l3.500-3.500M18 18l-3.500-3.500"/>',
+        calendar: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
+        notes: '<path d="M5 4h14v11l-5 5H5V4Z"/><path d="M14 20v-5h5M9 9h6M9 13h3"/>',
+        training: '<circle cx="12" cy="9" r="5"/><path d="m9 13-2 8 5-3 5 3-2-8"/>',
+        connect: '<path d="M4 5h16v11H9l-5 4V5Z"/>',
+        urgent: '<path d="M12 4 3 20h18L12 4Z"/><path d="M12 10v4M12 17v.500"/>',
+        chk: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
+        security: '<path d="M12 3 5 6v5c0 5 3.500 8.500 7 10 3.500-1.500 7-5 7-10V6l-7-3Z"/>',
+    };
+    // El anillo del día de HOY: en color lo que sí suena, en gris el silencio
+    function ring(q) {
+        const R = 80; const C = 2 * Math.PI * R; const now = new Date(); const day = now.getDay(); const min = now.getHours() * 60 + now.getMinutes();
+        const runs = [];
+        for (let m = 0; m < 1440; m += 1) {
+            const quiet = quietAt(q, day, m); const last = runs[runs.length - 1];
+            if (last && last.quiet === quiet) last.b = m + 1; else runs.push({ quiet, a: m, b: m + 1 });
+        }
+        const pos = (m) => ({ x: 110 + R * Math.sin((m / 1440) * 2 * Math.PI), y: 110 - R * Math.cos((m / 1440) * 2 * Math.PI) });
+        const arcs = runs.filter((r) => !r.quiet).map((r) => { const len = ((r.b - r.a) / 1440) * C; return `<circle class="on" cx="110" cy="110" r="${R}" stroke-dasharray="${len.toFixed(2)} ${(C - len).toFixed(2)}" stroke-dashoffset="${(-(r.a / 1440) * C).toFixed(2)}" transform="rotate(-90 110 110)"/>`; }).join('');
+        const silent = runs.filter((r) => r.quiet).map((r) => ({ a: r.a, b: r.b }));
+        if (silent.length > 1 && silent[0].a === 0 && silent[silent.length - 1].b === 1440) { const first = silent.shift(); silent[silent.length - 1].b += first.b; } // la noche es un solo arco
+        const marks = silent.map((r) => {
+            const len = r.b - r.a; if (len < 45 || len >= 1440) return '';
+            const night = (r.a <= 180 && r.b > 180) || (r.a <= 1620 && r.b > 1620);
+            const food = !night && r.a >= 720 && r.a < 960 && len <= 180;
+            if (!night && !food) return '';
+            const p = pos((r.a + r.b) / 2);
+            return `<g class="mk" transform="translate(${(p.x - 7).toFixed(1)} ${(p.y - 7).toFixed(1)})">${svg(PATH[night ? 'sleep' : 'food'], 14)}</g>`;
+        }).join('');
+        const dot = pos(min); const st = statusNow(q); const title = T(st.quiet ? 'pu_silent' : 'pu_rings');
+        const labels = [[110, 12, 'middle', 'pu_h0'], [205, 113, 'start', 'pu_h6'], [110, 217, 'middle', 'pu_h12'], [15, 113, 'end', 'pu_h18']].map(([x, y, a, k]) => `<text class="tk" x="${x}" y="${y}" text-anchor="${a}">${esc(T(k))}</text>`).join('');
+        return `<svg class="mi-nt-ring" viewBox="-24 0 268 222" role="img" aria-label="${esc(`${title} ${st.until}`)}"><circle class="off" cx="110" cy="110" r="${R}"/>${arcs}${marks}
+            <circle class="dot" cx="${dot.x.toFixed(1)}" cy="${dot.y.toFixed(1)}" r="8"/>
+            <text class="c1" x="110" y="96" text-anchor="middle">${esc(T('pu_now'))}</text><text class="c2" x="110" y="118" text-anchor="middle">${esc(title)}</text><text class="c3" x="110" y="136" text-anchor="middle">${esc(st.until)}</text>${labels}</svg>`;
+    }
+
+    // ---- la pantalla ----
+    const seg = (act, current, options, extra) => `<div class="mi-nt-seg${extra ? ` ${extra}` : ''}" role="group">${options.map(([v, label]) => `<button type="button" data-act="${act}" data-v="${v}" aria-pressed="${current === v}">${esc(label)}</button>`).join('')}</div>`;
+    const bubble = (text) => `<div class="mi-nt-lock"><i aria-hidden="true">${svg(PATH.bell, 16)}</i><span><b>${esc(T('pu_app'))} <small>${esc(T('pu_ago'))}</small></b>${esc(text)}</span></div>`;
+    function schedule() {
+        const q = P.srv.prefs.quiet;
+        const rows = q.windows.map((w, i) => {
+            const days = daysText(w.days);
+            return `<button type="button" class="mi-nt-row" data-act="pu-win" data-i="${i}"><i aria-hidden="true">${svg(PATH[w.tag] || PATH.other)}</i><span><b>${esc(T(`pu_tag_${PATH[w.tag] ? w.tag : 'other'}`))}</b><small>${esc(rangeText(w))}</small>${days ? `<small>${esc(days)}</small>` : ''}</span><em aria-hidden="true">${svg(PATH.go, 16)}</em></button>`;
+        }).join('');
+        const note = q.windows.length ? (q.mode === 'si' ? 'pu_note_si' : 'pu_note_no') : (q.mode === 'si' ? 'pu_note_none_si' : 'pu_note_none');
+        return `${ring(q)}${seg('pu-seg', q.mode, [['si', T('pu_when_si')], ['no', T('pu_when_no')]])}
+            ${rows ? `<div class="mi-nt-rows">${rows}</div>` : ''}
+            ${q.windows.length >= 8 ? `<p class="mi-nt-note">${esc(T('pu_max'))}</p>` : `<button type="button" class="mi-btn mi-nt-add" data-act="pu-win-add">${svg(PATH.plus, 16)} ${esc(T(q.mode === 'si' ? 'pu_add_si' : 'pu_add_no'))}</button>`}
+            <p class="mi-nt-note">${esc(T(note))}</p>`;
+    }
     function hereCard() {
         let inner;
         if (P.loading && !P.loaded) inner = `<div class="mi-loading"><div class="mi-spin" role="status" aria-label="${esc(T('loading'))}"></div></div>`;
@@ -242,49 +358,143 @@ window.MiPush = function MiPush(H) {
         else if (P.perm === 'denied') inner = `<p class="mi-muted" style="margin:0">${esc(T('pu_denied'))}</p>`;
         else {
             const on = isOn();
-            inner = `<label class="mi-switch"><span><strong>${esc(T('pu_toggle'))}</strong><br><span class="mi-muted">${esc(T('pu_toggle_h'))}</span></span><input type="checkbox" data-pu="toggle" ${on ? 'checked' : ''} ${P.busy ? 'disabled' : ''}></label>
-                ${on ? `<p class="mi-pu-ok">${esc(T('pu_allowed'))}</p>` : `<p class="mi-muted" style="margin:0">${esc(T(hasAny() ? 'pu_other' : 'pu_off_h'))}</p>`}`;
+            inner = `<label class="mi-switch"><span><strong>${esc(T('pu_toggle'))}</strong></span><input type="checkbox" data-pu="toggle" ${on ? 'checked' : ''} ${P.busy ? 'disabled' : ''}></label>
+                ${on ? '' : `<p class="mi-muted" style="margin:0">${esc(T(hasAny() ? 'pu_other' : 'pu_off_h'))}</p>`}`;
         }
-        return `<section class="mi-card mi-pu"><h2>${esc(T('pu_here_h'))}</h2>${inner}${P.msg ? `<p class="mi-err" role="alert">${esc(P.msg)}</p>` : ''}</section>`;
+        const times = P.loaded && !P.error && P.srv && hasAny() ? schedule() : '';
+        return `<section class="mi-card mi-nt">${inner}${P.msg ? `<p class="mi-err" role="alert">${esc(P.msg)}</p>` : ''}${times}</section>`;
     }
-    function levelCard() {
+    function screenCard() {
         const mode = P.srv.prefs.mode;
-        const hints = { full: 'pu_full_h', one: 'pu_one_h', none: 'pu_none_h' };
-        const canTest = isOn();
-        return `<section class="mi-card mi-pu"><h2 id="mi-pu-h1">${esc(T('pu_level_h'))}</h2><p class="mi-muted" style="margin:0">${esc(T('pu_level_hint'))}</p>
-            <div class="mi-pu-list" role="radiogroup" aria-labelledby="mi-pu-h1">${MODES.map((m) => radio('pu-mode', m, T(`pu_${m}`), T(hints[m]), mode === m, m === MODE_RECOMMENDED)).join('')}</div>
-            ${canTest ? `<button type="button" class="mi-btn block ghost" data-act="pu-test" ${P.busy ? 'disabled' : ''}>${esc(T('pu_test'))}</button>${mode === 'none' ? `<p class="mi-muted" style="margin:0">${esc(T('pu_test_h'))}</p>` : ''}` : ''}</section>`;
+        return `<section class="mi-card mi-nt"><h2>${esc(T('pu_screen_h'))}</h2>
+            ${mode === 'none' ? `<p class="mi-nt-note">${esc(T('pu_prev_none'))}</p>` : bubble(T(mode === 'full' ? 'pu_prev_full' : 'pu_prev_one'))}
+            ${seg('pu-mode', mode, MODES.map((m) => [m, T(`pu_${m}`)]))}
+            ${mode === MODE_RECOMMENDED ? '' : `<p class="mi-nt-note">${esc(T('pu_rec_t'))}</p>`}
+            ${isOn() ? `<button type="button" class="mi-nt-link" data-act="pu-test" ${P.busy ? 'disabled' : ''}>${esc(T('pu_test'))}</button>${mode === 'none' ? `<p class="mi-nt-note">${esc(T('pu_test_h'))}</p>` : ''}` : ''}</section>`;
     }
-    function typesCard() {
-        const prefs = P.srv.prefs;
-        const rows = TYPES.map((k) => {
-            const cur = prefs.types[k] || '';
-            return `<div class="mi-pu-row"><span><strong>${esc(T(`ac_n_${k}`))}</strong><small>${esc(T(`ac_n_${k}_h`))}</small></span>
-                <select data-pu="type" data-type="${k}" aria-label="${esc(T(`ac_n_${k}`))}"><option value=""${cur ? '' : ' selected'}>${esc(T(k === 'news' ? 'pu_same_news' : k === 'urgent' ? 'pu_same_urgent' : k === 'chk' ? 'pu_same_chk' : 'pu_same'))}</option>${MODES.map((m) => `<option value="${m}"${cur === m ? ' selected' : ''}>${esc(T(`pu_${m}`))}</option>`).join('')}</select></div>`;
-        }).join('');
-        return `<section class="mi-card mi-pu"><h2>${esc(T('pu_types_h'))}</h2><p class="mi-muted" style="margin:0">${esc(T('pu_types_hint'))}</p>${rows}
-            <div class="mi-pu-row fixed"><span><strong>${esc(T('pu_sec'))}</strong><small>${esc(T('pu_sec_h'))}</small></span><span class="mi-pu-fixed">${esc(T('pu_sec_v'))}</span></div></section>`;
+    // Los temas: con avisos en algún teléfono, todos; sin ellos, los que se pueden ver o no en la campana
+    const topics = () => (P.srv && hasAny() ? TYPES : TYPES.filter((k) => H.bellCats().includes(k)));
+    function whatCard() {
+        const list = topics();
+        return `<button type="button" class="mi-card mi-nt mi-nt-what" data-act="pu-types"><b class="mi-nt-h">${esc(T('pu_what_h'))}</b>
+            <span class="mi-nt-dots" aria-hidden="true">${list.slice(0, 5).map((k) => `<i>${svg(PATH[k] || PATH.bell)}</i>`).join('')}${list.length > 5 ? `<i>+${list.length - 5}</i>` : ''}</span>
+            <span class="mi-nt-more">${esc(T('pu_what_go'))}<em aria-hidden="true">${svg(PATH.go, 16)}</em></span></button>`;
     }
-    function quietCard() {
-        const q = P.srv.prefs.quiet;
-        return `<section class="mi-card mi-pu"><h2>${esc(T('pu_quiet_h'))}</h2>
-            <label class="mi-switch"><span><strong>${esc(T('pu_quiet_on'))}</strong></span><input type="checkbox" data-pu="quiet-on" ${q.on ? 'checked' : ''}></label>
-            <div class="mi-pu-times"><label>${esc(T('pu_from'))}<input type="time" data-pu="quiet-from" value="${esc(q.from)}" ${q.on ? '' : 'disabled'}></label><label>${esc(T('pu_to'))}<input type="time" data-pu="quiet-to" value="${esc(q.to)}" ${q.on ? '' : 'disabled'}></label></div>
-            ${q.on ? `<p class="mi-muted mi-pu-qh" style="margin:0">${esc(quietHint(q))}</p>` : ''}</section>`;
+    const bellOff = (k) => H.bellCats().includes(k) && !!S.prefs && S.prefs[k] === false;
+    function levelText(k) {
+        const cur = P.srv.prefs.types[k];
+        if (cur) return T(`pu_${cur}`);
+        if (k === 'urgent') return T('pu_off_v');
+        if (k === 'chk') return T('pu_factory');
+        if (k === 'news') return T(P.srv.prefs.mode === 'none' ? 'pu_none' : 'pu_full');
+        return T(`pu_${P.srv.prefs.mode}`);
     }
-    const quietHint = (q) => T('pu_quiet_hint', { from: hm(q.from), to: hm(q.to) });
-    function quietHintFill() { const p = document.querySelector('.mi-pu-qh'); if (p && P.srv) p.textContent = quietHint(P.srv.prefs.quiet); }
-    // Lo que Cuenta › Notificaciones enseña ARRIBA (lo de siempre —qué avisos ver en la campana— queda debajo)
-    function card() {
+    function typesView() {
+        const phone = !!(P.srv && hasAny());
+        const rows = topics().map((k) => `<button type="button" class="mi-nt-row" data-act="pu-type" data-k="${k}"><i aria-hidden="true">${svg(PATH[k] || PATH.bell)}</i><span><b>${esc(T(`ac_n_${k}`))}</b>${bellOff(k) ? `<small>${esc(T('pu_bell_off'))}</small>` : ''}</span>${phone ? `<small class="val">${esc(levelText(k))}</small>` : ''}<em aria-hidden="true">${svg(PATH.go, 16)}</em></button>`).join('');
+        const sec = phone ? `<div class="mi-nt-row fixed"><i aria-hidden="true">${svg(PATH.security)}</i><span><b>${esc(T('pu_sec'))}</b><small>${esc(T('pu_sec_h'))}</small></span><small class="val">${esc(T('pu_sec_v'))}</small><em></em></div>` : '';
+        return `<section class="mi-card mi-nt"><h2>${esc(T('pu_what_h'))}</h2><p class="mi-nt-note start">${esc(T('pu_what_hint'))}</p><div class="mi-nt-rows">${rows}${sec}</div></section>`;
+    }
+    // ---- las hojas de abajo ----
+    const sheetBox = (title, inner) => `<div class="mi-modal-bg mi-nt-bg"><div class="mi-modal mi-nt-sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="mi-nt-shh"><h2>${esc(title)}</h2><button type="button" class="mi-nt-x" data-act="pu-close" aria-label="${esc(T('pu_close'))}">${svg(PATH.x)}</button></div>${inner}</div></div>`;
+    function winSheet() {
+        const d = P.sheet; const si = P.srv.prefs.quiet.mode === 'si';
+        const tags = si ? ['am', 'pm', 'other'] : ['sleep', 'food', 'other'];
+        const time = (k, v) => `<label><span>${esc(T(k === 'w-from' ? 'pu_from' : 'pu_to'))}</span><input type="time" data-pu="${k}" value="${esc(v)}"></label>`;
+        return sheetBox(T(d.i >= 0 ? 'pu_edit' : si ? 'pu_new_si' : 'pu_new_no'), `<div class="mi-nt-times">${time('w-from', d.from)}${time('w-to', d.to)}</div>
+            <div class="mi-nt-chips" role="group">${tags.map((t) => `<button type="button" data-act="pu-win-tag" data-v="${t}" aria-pressed="${d.tag === t}">${svg(PATH[t], 14)} ${esc(T(`pu_tag_${t}`))}</button>`).join('')}</div>
+            <p class="mi-nt-lbl">${esc(T('pu_days'))}</p>
+            <div class="mi-nt-days" role="group" aria-label="${esc(T('pu_days'))}">${WEEK.map((n) => `<button type="button" data-act="pu-day" data-v="${n}" aria-pressed="${!!((d.days >> n) & 1)}" aria-label="${esc(dayName(n, 'long'))}">${esc(dayName(n, 'narrow').toUpperCase())}</button>`).join('')}</div>
+            <p class="mi-err mi-nt-err" role="alert" hidden></p>
+            <button type="button" class="mi-btn mi-nt-save" data-act="pu-win-save">${esc(T('pu_save'))}</button>
+            ${d.i >= 0 ? `<button type="button" class="mi-nt-link danger" data-act="pu-win-del">${esc(T('pu_remove'))}</button>` : ''}`);
+    }
+    function typeSheet() {
+        const k = P.sheet.key; const phone = !!(P.srv && hasAny());
+        let inner = `<p class="mi-nt-note start">${esc(T(`ac_n_${k}_h`))}</p>`;
+        if (phone) {
+            const cur = P.srv.prefs.types[k] || '';
+            const special = k === 'news' || k === 'urgent' || k === 'chk';
+            const eff = cur || (k === 'urgent' ? 'none' : k === 'news' && P.srv.prefs.mode !== 'none' ? 'full' : P.srv.prefs.mode);
+            const full = k === 'urgent' ? T('pu_prev_urgent') : T('pu_prev_full_t', { n: T(`ac_n_${k}`) });
+            inner += `<p class="mi-nt-lbl">${esc(T('pu_on_screen'))}</p>${seg('pu-type-mode', cur, [['', T(special ? 'pu_factory' : 'pu_general')], ...MODES.map((m) => [m, T(`pu_${m}`)])], 'four')}
+                ${!cur && special ? `<p class="mi-nt-note">${esc(T(`pu_fac_${k}`))}</p>` : ''}
+                ${!cur && k === 'chk' ? '' : eff === 'none' ? `<p class="mi-nt-note">${esc(T('pu_prev_none'))}</p>` : bubble(eff === 'full' ? full : T('pu_prev_one'))}`;
+        }
+        if (H.bellCats().includes(k)) {
+            inner += S.prefs ? `<label class="mi-switch"><span><strong>${esc(T('pu_bell'))}</strong></span><input type="checkbox" data-pu="bell" data-type="${k}" ${S.prefs[k] === false ? '' : 'checked'}></label>`
+                : S.prefs === false ? `<p class="mi-empty">${esc(T('e_ERROR'))}</p><button type="button" class="mi-btn block" data-act="pu-bell-retry">${esc(T('pu_retry'))}</button>`
+                    : `<div class="mi-loading"><div class="mi-spin" role="status" aria-label="${esc(T('loading'))}"></div></div>`;
+        }
+        return sheetBox(T(`ac_n_${k}`), inner);
+    }
+    const sheetView = () => (!P.sheet ? '' : P.sheet.kind === 'win' ? (P.srv ? winSheet() : '') : typeSheet());
+
+    // Lo que enseña Cuenta › Notificaciones. sub() = está en «Qué te avisa» (el «‹ Atrás» regresa a la primera pantalla)
+    const sub = () => P.screen === 'types';
+    function view() {
+        const ready = P.loaded || P.error;
+        if (sub()) return typesView() + sheetView();
         let out = hereCard();
-        if (P.loaded && !P.error && P.srv && hasAny()) out += levelCard() + typesCard() + quietCard();
-        return out;
+        if (P.loaded && !P.error && P.srv && hasAny()) out += screenCard();
+        if (ready) out += whatCard();
+        return out + sheetView();
+    }
+
+    // Un horario nuevo: propone el que falta
+    function draftNew() {
+        const q = P.srv.prefs.quiet; const has = (t) => q.windows.some((w) => w.tag === t);
+        const tag = q.mode === 'si' ? (!has('am') ? 'am' : !has('pm') ? 'pm' : 'other') : (!has('sleep') ? 'sleep' : !has('food') ? 'food' : 'other');
+        return { kind: 'win', i: -1, tag, days: 127, touched: false, from: PRESET[tag][0], to: PRESET[tag][1] };
+    }
+    const sheetEl = () => document.querySelector('.mi-nt-sheet');
+    function press(el) { el.parentNode.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === el))); }
+    function closeSheet() { P.sheet = null; H.render(); }
+    async function saveWindow() {
+        const d = P.sheet; const box = sheetEl(); if (!d || !box) return;
+        const from = box.querySelector('[data-pu="w-from"]').value; const to = box.querySelector('[data-pu="w-to"]').value;
+        const bad = !HM.test(from) || !HM.test(to) ? 'e_TIME' : from === to && from !== '00:00' ? 'pu_e_same' : !d.days ? 'pu_e_days' : '';
+        const err = box.querySelector('.mi-nt-err');
+        if (bad) { err.textContent = T(bad); err.hidden = false; return; }
+        const windows = P.srv.prefs.quiet.windows.slice();
+        const w = { from, to, days: d.days, tag: d.tag };
+        if (d.i >= 0) windows[d.i] = w; else windows.push(w);
+        Object.assign(d, { from, to }); // si el servidor no lo acepta, la hoja sigue con lo que se escribió
+        const keep = P.sheet; P.sheet = null;
+        if (!(await save({ quiet: { windows } }))) { P.sheet = keep; H.render(); }
     }
     async function click(act, el) {
+        const v = el.dataset.v;
         switch (act) {
             case 'pu-retry': enter(); H.render(); break;
-            case 'pu-mode': await save({ mode: el.dataset.v }); break;
+            case 'pu-bell-retry': H.loadBell(); break;
+            case 'pu-mode': await save({ mode: v }); break;
             case 'pu-test': await sendTest(); break;
+            case 'pu-seg': if (P.srv.prefs.quiet.mode !== v) await save({ quiet: { mode: v } }, P.srv.prefs.quiet.windows.length ? 'pu_flipped' : 'pu_saved'); break;
+            case 'pu-win-add': P.msg = ''; P.sheet = draftNew(); H.render(); break;
+            case 'pu-win': {
+                const w = P.srv.prefs.quiet.windows[Number(el.dataset.i)]; if (!w) break;
+                P.msg = ''; P.sheet = { kind: 'win', i: Number(el.dataset.i), from: w.from, to: w.to, days: w.days, tag: w.tag, touched: true }; H.render(); break;
+            }
+            case 'pu-win-tag': { // los botones de la hoja cambian en su lugar: no se vuelve a dibujar (el selector de horas del iPhone se cerraba)
+                const d = P.sheet; if (!d) break; d.tag = v; press(el);
+                if (!d.touched && PRESET[v]) { [d.from, d.to] = PRESET[v]; const box = sheetEl(); box.querySelector('[data-pu="w-from"]').value = d.from; box.querySelector('[data-pu="w-to"]').value = d.to; }
+                break;
+            }
+            case 'pu-day': { const d = P.sheet; if (!d) break; d.days ^= 1 << Number(v); el.setAttribute('aria-pressed', String(!!((d.days >> Number(v)) & 1))); const err = sheetEl().querySelector('.mi-nt-err'); err.hidden = true; break; }
+            case 'pu-win-save': await saveWindow(); break;
+            case 'pu-win-del': {
+                const d = P.sheet; if (!d || d.i < 0) break;
+                const windows = P.srv.prefs.quiet.windows.filter((w, i) => i !== d.i);
+                P.sheet = null;
+                if (!(await save({ quiet: { windows } }))) { P.sheet = d; H.render(); }
+                break;
+            }
+            case 'pu-close': closeSheet(); break;
+            case 'pu-types': P.screen = 'types'; P.msg = ''; H.render(); window.scrollTo(0, 0); break;
+            case 'pu-back': P.screen = ''; P.sheet = null; H.render(); window.scrollTo(0, 0); break;
+            case 'pu-type': P.sheet = { kind: 'type', key: el.dataset.k }; H.render(); break;
+            case 'pu-type-mode': if (P.sheet) await save({ types: { [P.sheet.key]: v || null } }); break;
             default: break;
         }
     }
@@ -292,11 +502,13 @@ window.MiPush = function MiPush(H) {
         const t = event.target; const k = t && t.dataset ? t.dataset.pu : '';
         if (!k) return false;
         if (k === 'toggle') { if (t.checked) enable(); else disable(); return true; }
-        if (k === 'type') { save({ types: { [t.dataset.type]: t.value || null } }, true); return true; }
-        if (k === 'quiet-on') { save({ quiet: { on: t.checked } }); return true; }
-        if (k === 'quiet-from' || k === 'quiet-to') { if (/^([01]\d|2[0-3]):[0-5]\d$/.test(t.value)) quietLater(k === 'quiet-from' ? 'from' : 'to', t.value); return true; }
+        if (k === 'bell') { H.saveBell(t.dataset.type, t.checked); return true; }
+        if (k === 'w-from' || k === 'w-to') { if (P.sheet && HM.test(t.value)) { P.sheet[k === 'w-from' ? 'from' : 'to'] = t.value; P.sheet.touched = true; const err = sheetEl().querySelector('.mi-nt-err'); err.hidden = true; } return true; }
         return false;
     }
-    return { card, enter, afterMe, reset, click, change, gate };
+    // La hoja se cierra al tocar afuera o con Escape
+    document.addEventListener('click', (e) => { if (P.sheet && e.target && e.target.classList && e.target.classList.contains('mi-nt-bg')) closeSheet(); });
+    document.addEventListener('keydown', (e) => { if (P.sheet && e.key === 'Escape' && S.view === 'me-notif') closeSheet(); });
+    return { view, sub, enter, afterMe, reset, click, change, gate };
 };
 })();

@@ -476,7 +476,7 @@ const lk = typeof window.MiLock === 'function'
     : null;
 // Notificaciones del teléfono (Daniel, 2026-12-14): el permiso del teléfono, cuánto se ve en la pantalla de bloqueo (completa / solo un aviso / nada), por tipo de aviso y horario sin avisos; mi-push.js tampoco hace nada por su cuenta (sin él Cuenta › Notificaciones queda como siempre).
 const pu = typeof window.MiPush === 'function'
-    ? window.MiPush({ S, T, esc, api, fail, errText, toast, render, root, blocked: () => legalPending().length > 0 || !!(lk && lk.locked()), isIos: () => isIos(), locale: () => locale(), lang: () => lang, addTexts: (code, texts) => Object.assign(D[code], texts) })
+    ? window.MiPush({ S, T, esc, api, fail, errText, toast, render, root, bellCats: () => NOTICE_CATS, saveBell: (cat, on) => saveNotifPref(cat, on), loadBell: () => { S.prefs = null; render(); loadPrefs(); }, blocked: () => legalPending().length > 0 || !!(lk && lk.locked()), isIos: () => isIos(), locale: () => locale(), lang: () => lang, addTexts: (code, texts) => Object.assign(D[code], texts) })
     : null;
 // Ayuda y soporte (Daniel, 2026-12-14): los recorridos sobre la pantalla real y el Modo ayuda (tocar un botón y que explique qué es, sin ejecutarlo); mi-help.js tampoco hace nada por su cuenta (sin él, Ayuda y soporte queda como siempre).
 const hp = typeof window.MiHelp === 'function'
@@ -1164,15 +1164,16 @@ function dataView() {
 }
 const helpView = () => meScreen(`${hp ? hp.card() : ''}${sup ? sup.card() : ''}${helpCard()}`);
 const legalView = () => meScreen(legalCard() || `<p class="mi-empty">${esc(T('loading'))}</p>`);
-// Notificaciones: arriba lo del teléfono (mi-push.js: permiso, cuánto se ve, por tipo, horario) y debajo qué avisos quiere ver en la campana y en Actividad (una casilla por categoría; todas activas de inicio). Se guarda en el servidor.
+// Notificaciones: la pantalla la arma mi-push.js (su horario, cómo se ve y «Qué te avisa», tema por tema, con «Verlo en la campana»). Sin él quedan las casillas de la campana (una por categoría; todas activas de inicio). Se guarda en el servidor.
 const NOTICE_CATS = ['pending', 'space', 'appt', 'learn', 'offer', 'news', 'invoice'];
 function notifView() {
+    if (pu) return meScreen(pu.view(), pu.sub() ? 'pu-back' : '');
     const P = S.prefs;
     let body;
     if (P === null) body = `<div class="mi-loading"><div class="mi-spin" role="status" aria-label="${esc(T('loading'))}"></div></div>`;
     else if (P === false) body = `<p class="mi-empty">${esc(T('e_ERROR'))}</p><button type="button" class="mi-btn block" data-act="notif-retry">${esc(T('retry'))}</button>`;
     else body = NOTICE_CATS.map((c) => `<label class="mi-switch"><span><strong>${esc(T(`ac_n_${c}`))}</strong><br><span class="mi-muted">${esc(T(`ac_n_${c}_h`))}</span></span><input type="checkbox" data-notif="${c}" ${P[c] === false ? '' : 'checked'}></label>`).join('');
-    return meScreen(`${pu ? pu.card() : ''}<section class="mi-card"><h2>${esc(T('ac_nHead'))}</h2><p class="mi-muted" style="margin:0">${esc(T('ac_nHint'))}</p>${body}</section>`);
+    return meScreen(`<section class="mi-card"><h2>${esc(T('ac_nHead'))}</h2><p class="mi-muted" style="margin:0">${esc(T('ac_nHint'))}</p>${body}</section>`);
 }
 async function loadPrefs() {
     try { S.prefs = (await api('GET', '/notices/prefs')).prefs; } catch (e) { if (fail(e, true)) return; S.prefs = S.prefs || false; }
