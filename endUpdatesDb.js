@@ -1892,6 +1892,18 @@ const SEEDS = [
             en: ["One month-end figure, wherever you look.", "You see which lines it comes from.", "The following months already include your everyday spending."],
         },
     },
+    {
+        key: 'umbral-finanzas-inicio-y-precios-2026-12-28', authorizedAt: '2026-12-29T01:24:40Z', liveAt: '2026-12-29T01:31:00Z', scopes: ['app2'],
+        title: { es: "Finanzas en Inicio y «Quiero comprar» más claros", en: "Clearer Finances card and “I want to buy”" },
+        what: {
+            es: "En Umbral, en Inicio, la tarjeta de Finanzas personales vuelve a enseñar tu gráfica aunque no hayas puesto «Con cuánto empiezo»: abajo hay un renglón que te lleva directo a ponerlo. Y en «Quiero comprar», el paso «Qué» ya no te pide cuánto cuesta: tocas «Buscar precios». Cierra la app y vuelve a abrirla.",
+            en: "In Umbral, on Home, the Personal finances card shows your chart again even if you have not set what you start with: a line below takes you straight there. And in “I want to buy”, the “What” step no longer asks how much it costs: you tap “Find prices”. Close the app and open it again.",
+        },
+        benefits: {
+            es: ["Ves tu gráfica desde el principio.", "No te pide un precio que todavía no sabes.", "Si ya lo sabes, tocas «Ya sé cuánto cuesta»."],
+            en: ["You see your chart from the start.", "It no longer asks for a price you do not know yet.", "If you already know it, tap “I already know the price”."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
