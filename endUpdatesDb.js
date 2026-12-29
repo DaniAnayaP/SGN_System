@@ -1964,6 +1964,10 @@ const SEEDS = [
             en: ["All your topics at a glance, without leaving the screen.", "Icons or list, as you prefer.", "You see the effect of each schedule before leaving the topic."],
         },
     },
+    { key: 'umbral-privacidad-actualizaciones-2026-12-28', authorizedAt: '2026-12-29T05:36:00Z', liveAt: '2026-12-29T05:50:00Z', scopes: ['app2'],
+        title: { es: 'Privacidad de un vistazo y Actualizaciones con buscador', en: 'Privacy at a glance and searchable Updates' },
+        what: { es: 'En Umbral, Mi perfil › Privacidad empieza con «Así te ve un negocio» (tu nombre, tu celular y tu foto solo si la permites), sigue con «Quién te ve», tus negocios como iconos o lista, y junta «Tus permisos». Actualizaciones ahora tiene buscador, temas y filtro por fecha. La flecha de regresar subió a la barra de arriba en todo Mi perfil. Cierra la app y vuelve a abrirla.', en: 'In Umbral, My profile › Privacy starts with “How a business sees you” (your name, your mobile and your photo only if you allow it), then “Who sees you”, your businesses as icons or a list, and gathers “Your permissions”. Updates now has a search box, topics and a date filter. The back arrow moved into the top bar across My profile. Close the app and open it again.' },
+        benefits: { es: ['Sabes de un vistazo qué ve de ti un negocio.', 'Cambias tus permisos en un solo lugar.', 'Encuentras una actualización por palabra, tema o fecha.'], en: ['See at a glance what a business sees about you.', 'Change your permissions in one place.', 'Find an update by word, topic or date.'] } },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
