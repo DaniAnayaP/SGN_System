@@ -228,6 +228,38 @@ function nameOfLink(u) {
 }
 const isCode = (text) => /^\d{8,14}$/.test(String(text || '').trim());
 
+// Palabras comunes → categoría (Daniel, 2026-12-28: «Pantalón» no debe caer en «Otros gastos»). Van como las agrupa la Tienda (ShopSubcats.js).
+// Primero las frases (dicen más que una palabra suelta); luego, palabra por palabra en el orden en que se escribió. Sin acentos y en singular.
+const PHRASES = [
+    ['aceite de cocina', 'food'], ['aceite de oliva', 'food'], ['aceite vegetal', 'food'], ['aceite comestible', 'food'], ['comida para perro', 'food'], ['comida para gato', 'food'], ['papel de bano', 'food'], ['papel higienico', 'food'],
+    ['pollo asado', 'eating_out'], ['pollo rostizado', 'eating_out'], ['comida corrida', 'eating_out'],
+    ['aceite de motor', 'transport'], ['aceite de carro', 'transport'], ['aceite del carro', 'transport'], ['cambio de aceite', 'transport'], ['lavado de auto', 'transport'], ['lavado de carro', 'transport'],
+    ['corte de pelo', 'clothes'], ['corte de cabello', 'clothes'],
+    ['recibo de luz', 'home'], ['recibo de agua', 'home'], ['gas lp', 'home'], ['tanque de gas', 'home'],
+    ['estudio medico', 'health'], ['analisis de sangre', 'health'],
+];
+const WORDS = {
+    food: 'despensa super mandado leche huevo queso yogur crema mantequilla tortilla pan fruta verdura manzana platano jitomate tomate cebolla papa aguacate limon naranja carne pollo pescado res cerdo jamon salchicha arroz frijol pasta atun azucar sal harina cereal galleta refresco jugo agua cerveza detergente cloro suavizante servilleta panal croqueta milk egg bread cheese fruit vegetable meat chicken rice grocery groceries',
+    eating_out: 'comida cena desayuno almuerzo taco torta pizza hamburguesa sushi restaurante antojo botana helado nieve pastel postre cafe lunch dinner breakfast burger coffee restaurant',
+    transport: 'llanta neumatico rin gasolina diesel bateria acumulador refaccion balata freno amortiguador bujia anticongelante afinacion alineacion balanceo mecanico taller grua carro coche auto moto motocicleta bicicleta bici casco uber taxi camion autobus metro pasaje peaje caseta estacionamiento verificacion tenencia tire fuel gasoline bus parking',
+    home: 'mueble sillon sofa mesa silla cama colchon almohada sabana cobija cortina alfombra lampara foco estufa refrigerador refri lavadora secadora microondas licuadora plancha ventilador calentador boiler olla sarten vajilla vaso plato cuchara cubierto escoba trapeador herramienta martillo taladro pintura tornillo plomero electricista albanil cerrajero luz internet renta predial furniture sofa bed rent',
+    health: 'medicina medicamento pastilla jarabe inyeccion vitamina paracetamol ibuprofeno antibiotico vendaje curita farmacia doctor medico consulta dentista psicologo terapia laboratorio radiografia ultrasonido lentes lente anteojo optica cubrebocas termometro baumanometro medicine pharmacy dentist glasses',
+    fun: 'cine pelicula boleto concierto juego juguete videojuego consola balon pelota raqueta gimnasio gym viaje hotel vuelo avion fiesta paseo parque museo movie ticket toy game trip flight',
+    clothes: 'ropa pantalon jeans camisa playera blusa falda vestido short bermuda sudadera sueter chamarra chaqueta abrigo saco traje corbata calcetin media calzon boxer brasier pijama zapato tenis bota sandalia chancla gorra sombrero cinturon bolsa mochila cartera reloj collar arete anillo pulsera shampoo champu jabon desodorante perfume maquillaje labial rastrillo cepillo barberia peluqueria estetica manicure pants shirt shoes dress jacket socks soap',
+    education: 'colegiatura inscripcion utiles cuaderno libreta lapiz pluma colores libro curso diplomado uniforme calculadora school book course uniform tuition notebook',
+};
+const plain = (text) => String(text || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+const WORD_CAT = new Map(); Object.keys(WORDS).forEach((c) => WORDS[c].split(' ').forEach((w) => { if (!WORD_CAT.has(w)) WORD_CAT.set(w, c); }));
+function wordCat(name) {
+    const text = plain(name); if (!text) return '';
+    const phrase = PHRASES.find(([p]) => ` ${text} `.includes(` ${p} `)); if (phrase) return phrase[1];
+    for (const w of text.split(' ')) {
+        const c = WORD_CAT.get(w) || WORD_CAT.get(w.replace(/s$/, '')) || WORD_CAT.get(w.replace(/es$/, ''));
+        if (c) return c;
+    }
+    return '';
+}
+
 window.MiFind = function MiFind(H, K) {
     const { S, T, esc } = H;
     H.addTexts('es', TXT.es); H.addTexts('en', TXT.en);
@@ -328,7 +360,12 @@ window.MiFind = function MiFind(H, K) {
         return out.slice(0, 40);
     }
     const clean = (text) => String(text || '').replace(/^\s*[$@]+/, '').replace(/\s+/g, ' ').trim();
-    const guess = (name) => { const like = name ? products(name, '')[0] || K.similar(name)[0] : null; return like ? (like.p ? like.p.category : like.category) : 'other_exp'; };
+    // primero lo que ya se sabe (un aliado o una compra pasada); si eso no dice nada, las palabras comunes
+    const guess = (name) => {
+        const like = name ? products(name, '')[0] || K.similar(name)[0] : null;
+        const seen = like ? (like.p ? like.p.category : like.category) : 'other_exp';
+        return seen !== 'other_exp' ? seen : wordCat(name) || 'other_exp';
+    };
 
     // ---- comprar, paso a paso: 1 motivo · 2 qué (servicios y artículos, cada uno con su precio) · 3 dónde · 4 decidir ----
     const newLine = (k) => ({ k: k || 'a', name: '', price: '', priceOpen: false, store: '', autoStore: '', autoName: '', url: '', urlOpen: false, photo: '', code: '', known: false, reading: false });
@@ -767,6 +804,7 @@ window.MiFind = function MiFind(H, K) {
         hasCart: () => Object.keys(cartByCat()).length > 0,
         view: (page) => (page === 'wiz' ? wizView() : home()),
         top, fab, cartTop, cartExtra, storeUrl, reasonPill,
+        wordCat,
         start(cat) { X.wiz = newWiz(cat); photoRun += 1; },
         load, input, next, back, pick, seen, paste, pickPhoto, clearPhoto, saveData, buyData, goalData, done, setNeed, setCategory,
         removeNet, bought, sent, receivedNeed,

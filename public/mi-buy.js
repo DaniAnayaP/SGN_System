@@ -937,7 +937,7 @@ window.MiBuy = function MiBuy(H) {
             if (bf === 'name') {
                 f.name = el.value; f.error = '';
                 // la categoría se adivina de lo que ya compró, mientras no la haya elegido
-                if (!f.picked) { const like = A.similar(f.name)[0]; f.category = like ? like.category : 'other_exp'; }
+                if (!f.picked) { const like = A.similar(f.name)[0]; f.category = like && like.category !== 'other_exp' ? like.category : X.wordCat(f.name) || 'other_exp'; }
             } else if (bf === 'amount') f.amount = cash(); else if (bf === 'when') f.when = el.value;
             refreshForm();
         }
