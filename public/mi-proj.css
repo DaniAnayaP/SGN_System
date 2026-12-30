@@ -220,11 +220,12 @@ button.fpj-col:focus-visible, .fpj-look button:focus-visible { outline: 3px soli
 @media (prefers-reduced-motion: reduce) { .fpj-stack i.pop { animation: none; } }
 
 /* ---- validar el mes que viene y comparar (2026-12-29) ---- */
-.fpj-monthbar { display: flex; align-items: center; justify-content: space-between; gap: .6rem; min-width: 0; }
-.fpj-msel { position: relative; display: inline-flex; min-width: 0; }
-.fpj-msel select { -webkit-appearance: none; appearance: none; min-height: 2.6rem; padding: .3rem 2.1rem .3rem 1rem; border: 1px solid var(--mi-line); border-radius: 999px; background: var(--mi-card); color: var(--mi-text); font: inherit; font-size: 1rem; font-weight: 800; cursor: pointer; }
-.fpj-msel::after { content: ''; position: absolute; right: .95rem; top: 50%; width: .4rem; height: .4rem; border: solid var(--mi-muted); border-width: 0 2px 2px 0; transform: translateY(-70%) rotate(45deg); pointer-events: none; }
-.fpj-msel select:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 1px; }
+/* el mes va como el resto de la pantalla: centrado, con la letra de «Te va a entrar» (Daniel, 2026-12-29). El selector del teléfono va encima, invisible */
+.fpj-monthbar { display: flex; align-items: center; justify-content: center; gap: .6rem; min-width: 0; }
+.fpj-msel { position: relative; display: inline-flex; align-items: center; gap: .45rem; min-width: 0; min-height: 2.4rem; padding: 0 .7rem; border-radius: 999px; color: var(--mi-muted); font-size: .9rem; font-weight: 700; white-space: nowrap; }
+.fpj-msel::after { content: ''; width: .34rem; height: .34rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-25%) rotate(45deg); pointer-events: none; }
+.fpj-msel select { position: absolute; top: 0; left: 0; width: 100%; height: 100%; min-height: 0; opacity: 0; -webkit-appearance: none; appearance: none; font: inherit; font-size: 16px; cursor: pointer; }
+.fpj-msel:has(select:focus-visible) { outline: 3px solid var(--mi-primary); outline-offset: 1px; }
 .fpj-state { font-size: .82rem; font-weight: 800; white-space: nowrap; }
 .fpj-state.ok { color: var(--pj-in-ink); }
 .fpj-state.due { color: var(--mi-muted); }

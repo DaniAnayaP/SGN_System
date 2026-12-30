@@ -267,7 +267,7 @@ window.MiProj = function MiProj(K) {
         const options = [];
         for (let i = -MONTHS_BACK; i <= MONTHS_AHEAD; i += 1) { const m = K.monthShift(K.curMonth(), i); options.push(`<option value="${m}"${m === P.month ? ' selected' : ''}>${esc(cap(K.monthLabel(m)))}</option>`); }
         const state = d && d.validatedAt ? `<span class="fpj-state ok">✓ ${esc(T('fpj_v_done'))}</span>` : d && d.next && !d.next.validatedAt && d.next.month === P.month ? `<span class="fpj-state due">${esc(T('fpj_v_due'))}</span>` : '';
-        return `<div class="fpj-monthbar"><span class="fpj-msel"><select id="mi-fin-pj-month" data-ff="pjMonthPick" aria-label="${esc(T('fpj_month_aria'))}">${options.join('')}</select></span>${state}</div>`;
+        return `<div class="fpj-monthbar"><span class="fpj-msel"><span aria-hidden="true">${esc(cap(K.monthLabel(P.month)))}</span><select id="mi-fin-pj-month" data-ff="pjMonthPick" aria-label="${esc(T('fpj_month_aria'))}">${options.join('')}</select></span>${state}</div>`;
     };
     const monthWordOf = (month) => K.monthName(month);
     const sumLine = (label, cents, cls, big) => `<p class="fpj-vline${big ? ' big' : ''}"><span>${esc(label)}</span><strong class="${cls || ''}">${esc(money(cents))}</strong></p>`;
