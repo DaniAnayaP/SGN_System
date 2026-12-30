@@ -18,6 +18,9 @@
             where: 'De dónde sale', pace: 'Tu gasto del día a día', pace_of: 'de {v}', pace_ok: 'Vas bien: llevas {p} % y el mes va en {m} %.', pace_fast: 'Vas rápido: llevas {p} % y el mes va en {m} %.', mark: 'hoy', perday: 'Sin quedarte sin dinero, puedes gastar hasta {v} al día.',
             start: 'Empezaste con', inc: 'Entró', out: 'Salió', kept: 'Te quedó', past_from: 'De {v} (con lo que empezaste y lo que entró)',
             unm_out1: 'Cuenta 1 pago de antes de hoy sin marcar.', unm_out: 'Cuenta {n} pagos de antes de hoy sin marcar.', unm_in1: 'No cuenta 1 cobro sin marcar.', unm_in: 'No cuenta {n} cobros sin marcar.', review: 'Revisar',
+            cmp_h: 'Comparar con', cmp_other: 'Otro mes', cmp_pick: 'Elegir mes', cmp_kept: 'Más me sobró', cmp_spent: 'Más gasté', cmp_avg: 'Promedio', cmp_plan: 'Mi plan', cmp_none: 'Cuando cierres tu primer mes podrás compararlo aquí.',
+            n_avg: 'tu promedio', n_plan: 'tu plan', s_avg: 'promedio', s_plan: 'plan', l_avg: 'Tu promedio', l_plan: 'Mi plan', up: 'Al {d} vas {v} arriba de {name}.', down: 'Al {d} vas {v} abajo de {name}.', same: 'Al {d} vas igual que {name}.', up_p: 'Al {d} ibas {v} arriba de {name}.', down_p: 'Al {d} ibas {v} abajo de {name}.', same_p: 'Al {d} ibas igual que {name}.',
+            day_has: 'tienes {v}', day_would: 'tendrías {v}', day_had: 'tenías {v}', day_tap: 'Toca la gráfica para ver otro día.', year_now: 'Al cierre de {month} te quedan', year_past: 'Cerraste {y} con', year_note: 'Con cuánto cerró cada mes.', aria_year: 'Con cuánto cerró cada mes de {y}',
             lack: 'Para que sea exacto falta: {list}.', lack_income: 'cuándo te pagan', lack_fixed: 'qué pagas cada mes', lack_budget: 'tu presupuesto', complete: 'Completar',
             first_h: 'Para decirte cómo llegas a fin de mes', s_start: 'Con cuánto empiezas', s_start_s: 'Lo que tienes hoy', s_income: 'Cuándo te pagan', s_income_s: 'Cada cuánto y cuánto', s_fixed: 'Qué pagas cada mes', s_fixed_s: 'Renta, luz, tarjeta…', s_budget: 'Tu presupuesto', s_budget_s: 'Cuánto quieres gastar', done: 'Listo', todo: 'Falta', once: 'Lo anotas una sola vez.', tap: 'Toca para completarlo.',
         },
@@ -33,6 +36,9 @@
             where: 'Where it comes from', pace: 'Your day-to-day spending', pace_of: 'of {v}', pace_ok: 'Going well: you have used {p}% and the month is at {m}%.', pace_fast: 'Going fast: you have used {p}% and the month is at {m}%.', mark: 'today', perday: 'Without running out of money, you can spend up to {v} a day.',
             start: 'You started with', inc: 'Came in', out: 'Went out', kept: 'You kept', past_from: 'Out of {v} (what you started with and what came in)',
             unm_out1: 'Includes 1 unmarked payment from before today.', unm_out: 'Includes {n} unmarked payments from before today.', unm_in1: 'Leaves out 1 unmarked income.', unm_in: 'Leaves out {n} unmarked incomes.', review: 'Review',
+            cmp_h: 'Compare with', cmp_other: 'Another month', cmp_pick: 'Pick a month', cmp_kept: 'Kept the most', cmp_spent: 'Spent the most', cmp_avg: 'Average', cmp_plan: 'My plan', cmp_none: 'Once you close your first month you can compare it here.',
+            n_avg: 'your average', n_plan: 'your plan', s_avg: 'average', s_plan: 'plan', l_avg: 'Your average', l_plan: 'My plan', up: 'On {d} you are {v} above {name}.', down: 'On {d} you are {v} below {name}.', same: 'On {d} you are level with {name}.', up_p: 'On {d} you were {v} above {name}.', down_p: 'On {d} you were {v} below {name}.', same_p: 'On {d} you were level with {name}.',
+            day_has: 'you have {v}', day_would: 'you would have {v}', day_had: 'you had {v}', day_tap: 'Tap the chart to see another day.', year_now: 'At the end of {month} you will have', year_past: 'You closed {y} with', year_note: 'How each month closed.', aria_year: 'How each month of {y} closed',
             lack: 'To be exact it needs: {list}.', lack_income: 'when you get paid', lack_fixed: 'what you pay each month', lack_budget: 'your budget', complete: 'Complete',
             first_h: 'To tell you how you reach month end', s_start: 'What you start with', s_start_s: 'What you have today', s_income: 'When you get paid', s_income_s: 'How often and how much', s_fixed: 'What you pay each month', s_fixed_s: 'Rent, power, card…', s_budget: 'Your budget', s_budget_s: 'How much you want to spend', done: 'Done', todo: 'Missing', once: 'You write it down only once.', tap: 'Tap to complete it.',
         },
@@ -82,39 +88,102 @@
             return block(T('at', { d: d.end, month }), d.closingCents, d.closingCents < 0);
         }
 
-        // ---------- la línea del mes ----------
-        function chart(d, c, low) {
+        // ---------- la línea del periodo ----------
+        const dayText = (date, extra) => fmt(date, { ...extra, day: 'numeric', month: 'short' }).replace(/\./g, '');
+        const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+        // el mes de siempre o una semana / catorcena / quincena que llega como `line`: todo por posición (i = 1 es el primer día)
+        const modelOf = (d) => {
+            const from = d.line ? d.from : `${d.month}-01`;
+            const m = d.line || { n: d.end, todayIndex: d.todayDay, actual: d.actual.map((p) => ({ i: p.d, c: p.c })), proj: d.proj.map((p) => ({ i: p.d, c: p.c, e: p.e })) };
+            return { ...m, from, dateAt: (i) => new Date(Date.parse(`${from}T00:00:00Z`) + (i - 1) * 86400000).toISOString().slice(0, 10) };
+        };
+        // los meses contra los que se puede comparar: cerrados y que no sean los que está mirando
+        const monthsFor = (data, d) => ((data && data.months) || []).filter((x) => x.month !== d.month && x.month !== modelOf(d).from.slice(0, 7));
+        const monthTitle = (month, d) => fmt(`${month}-01`, month.slice(0, 4) === modelOf(d).from.slice(0, 4) ? { month: 'long' } : { month: 'long', year: 'numeric' });
+        // la línea difuminada: un mes escogido, el que más le sobró, el que más gastó, su promedio o su plan. Se compara con los mismos días del mes
+        function other(cmp, d) {
+            const sel = cmp && cmp.sel; const data = cmp && cmp.data; if (!sel || !sel.mode || !data) return null;
+            if (sel.mode === 'plan') return data.plan ? { name: T('n_plan'), label: T('l_plan'), tag: T('s_plan'), at: (date, i) => data.plan[i - 1] } : null;
+            const list = monthsFor(data, d); if (!list.length) return null;
+            const of = (x, date) => x.daily[Math.min(dayNo(date), x.daily.length) - 1];
+            if (sel.mode === 'avg') return { name: T('n_avg'), label: T('l_avg'), tag: T('s_avg'), at: (date) => Math.round(list.reduce((t, x) => t + of(x, date), 0) / list.length) };
+            const top = (f) => list.slice().sort((a, b) => f(b) - f(a))[0];
+            const x = sel.mode === 'kept' ? top((v) => v.inCents - v.outCents) : sel.mode === 'spent' ? top((v) => v.outCents) : list.find((v) => v.month === sel.month);
+            return x ? { month: x.month, name: monthTitle(x.month, d), label: cap(monthTitle(x.month, d)), tag: fmt(`${x.month}-01`, { month: 'short' }).replace('.', ''), at: (date) => of(x, date) } : null;
+        }
+        function compareRow(d, c, cmp, pick, mineNow, theirNow, atDate) {
+            if (!cmp || !cmp.data) return '';
+            const list = monthsFor(cmp.data, d); const mode = cmp.sel.mode;
+            const chip = (v) => `<button type="button" class="rs-chip" data-act="fin-cmp" data-value="${v}" aria-pressed="${mode === v}">${esc(T(`cmp_${v}`))}</button>`;
+            const chosen = mode === 'month' && pick;
+            const month = list.length ? `<label class="rs-chip${chosen ? ' on' : ''}"><span>${esc(chosen ? pick.label : T('cmp_other'))} ▾</span><select data-ff="cmpMonth" aria-label="${esc(T('cmp_pick'))}"><option value="" disabled${chosen ? '' : ' selected'}>${esc(T('cmp_pick'))}</option>${list.map((x) => `<option value="${x.month}"${chosen && pick.month === x.month ? ' selected' : ''}>${esc(cap(monthTitle(x.month, d)))}</option>`).join('')}</select></label>` : '';
+            const chips = `${month}${list.length ? ['kept', 'spent', 'avg'].map(chip).join('') : ''}${cmp.data.plan ? chip('plan') : ''}`;
+            const none = list.length ? '' : `<span class="rs-note">${esc(T('cmp_none'))}</span>`;
+            if (!chips) return none;
+            let say = '';
+            if (pick && theirNow !== null && theirNow !== undefined && mineNow !== null) {
+                const diff = mineNow - theirNow;
+                say = `<span class="rs-dif">${esc(T(`${diff > 0 ? 'up' : diff < 0 ? 'down' : 'same'}${d.past ? '_p' : ''}`, { d: atDate, v: c.money(Math.abs(diff)), name: pick.name }))}</span>`;
+            }
+            return `<div class="rs-cmp"><span class="rs-cmp-h">${esc(T('cmp_h'))}</span><div class="rs-chips" data-keepx="rscmp" role="group" aria-label="${esc(T('cmp_h'))}">${chips}</div>${none}${say}</div>`;
+        }
+
+        function chart(d, c, low, cmp) {
             // el ancho del dibujo sigue al de la pantalla: así la letra no se encoge en un celular chico
             const W = Math.max(230, Math.min(340, (window.innerWidth || 390) - 90)); const Hh = low ? 136 : 168; const L = 34; const R = 12; const Top = 22; const B = 20;
-            // Lo que viene siempre tiene por lo menos 4 de cada 10 partes del ancho: a fin de mes no se aprieta contra la orilla
-            const full = W - L - R; const span = Math.max(1, d.end - 1); const after = d.end - d.todayDay;
-            const linear = (Math.min(d.todayDay, d.end) - 1) * full / span;
-            const nowOff = d.proj.length && after > 0 ? Math.min(linear, full * 0.6) : linear;
-            const x = (day) => L + (day <= d.todayDay ? (d.todayDay > 1 ? nowOff * (day - 1) / (d.todayDay - 1) : 0) : nowOff + (full - nowOff) * (day - d.todayDay) / after);
-            const vals = d.actual.map((p) => p.c).concat(d.proj.map((p) => p.c), d.proj.map((p) => p.c - p.e));
+            const m = modelOf(d); const n = m.n; const ti = m.todayIndex;
+            const full = W - L - R; const span = Math.max(1, n - 1); const after = n - ti;
+            // En el Inicio lo que viene tiene por lo menos 4 de cada 10 partes del ancho (a fin de mes no se aprieta contra la orilla);
+            // en Análisis cada día mide lo mismo, para poder comparar un mes con otro (Daniel, 2026-12-30)
+            const linear = (Math.min(ti, n) - 1) * full / span;
+            const nowOff = m.proj.length && after > 0 ? Math.min(linear, full * 0.6) : linear;
+            const x = low ? (i) => L + (i <= ti ? (ti > 1 ? nowOff * (i - 1) / (ti - 1) : 0) : nowOff + (full - nowOff) * (i - ti) / after) : (i) => L + (i - 1) * full / span;
+            const pick = low ? null : other(cmp, d);
+            const theirs = pick ? Array.from({ length: n }, (_, k) => { const v = pick.at(m.dateAt(k + 1), k + 1); return v === undefined ? null : v; }) : null;
+            const vals = m.actual.map((p) => p.c).concat(m.proj.map((p) => p.c), m.proj.map((p) => p.c - p.e), theirs ? theirs.filter((v) => v !== null) : []);
             let lo = Math.min(0, ...vals); let hi = Math.max(0, ...vals);
             if (hi === lo) hi = lo + 100;
             const pad = (hi - lo) * 0.14; hi += pad; lo -= lo < 0 ? pad : (hi - lo) * 0.03;
             const y = (v) => Top + ((hi - v) * (Hh - Top - B)) / (hi - lo);
-            const f = (n) => n.toFixed(1);
-            const real = [[x(1), y(d.actual[0].c)]];
-            for (let i = 1; i < d.actual.length; i += 1) { real.push([x(d.actual[i].d), y(d.actual[i - 1].c)]); real.push([x(d.actual[i].d), y(d.actual[i].c)]); }
-            const nowX = x(d.todayDay); const nowY = y(d.nowCents);
-            const next = d.proj.length ? [[nowX, nowY]] : [];
-            d.proj.forEach((p) => { next.push([x(p.d), y(p.c - p.e)]); if (p.e) next.push([x(p.d), y(p.c)]); });
+            const f = (v) => v.toFixed(1);
+            const real = m.actual.length ? [[x(m.actual[0].i), y(m.actual[0].c)]] : [];
+            for (let k = 1; k < m.actual.length; k += 1) { real.push([x(m.actual[k].i), y(m.actual[k - 1].c)]); real.push([x(m.actual[k].i), y(m.actual[k].c)]); }
+            const nowX = x(Math.min(ti, n)); const nowY = y(d.nowCents);
+            const next = m.proj.length ? [[nowX, nowY]] : [];
+            m.proj.forEach((p) => { next.push([x(p.i), y(p.c - p.e)]); if (p.e) next.push([x(p.i), y(p.c)]); });
             const path = (pts) => (pts.length > 1 ? `M${pts.map((p) => `${f(p[0])} ${f(p[1])}`).join(' L')}` : '');
             const zero = y(0);
-            const endX = x(d.end); const endY = y(d.closingCents); const hasNext = d.proj.length > 0;
+            const endX = x(n); const endY = y(d.closingCents); const hasNext = m.proj.length > 0;
             const near = hasNext && endX - nowX < 96;
-            const month = monthShort(d);
             const tx = c.plain || c.money; // dentro del dibujo va texto liso (con «Ocultar montos» el Inicio manda puntos)
-            const out = [`<svg class="rs-ch" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="${esc(T('aria_chart', { month: monthName(d) }))}">`];
+            // lo que se lee al tocar un día (solo en Análisis): lo que tenía, tiene o tendría y, si compara, lo del otro
+            const mine = Array.from({ length: n }, (_, k) => {
+                const i = k + 1; const list = i <= ti ? m.actual : m.proj;
+                const hit = list.filter((p) => p.i <= i).pop();
+                return hit ? hit.c : null;
+            });
+            const sayDay = (k) => {
+                const i = k + 1; const v = mine[k]; const key = d.past || i < ti ? 'day_had' : i === ti ? 'day_has' : 'day_would';
+                // cada dato va entero: el renglón solo se parte en los puntos, nunca entre el signo y su cifra
+                const glue = (t) => t.replace(/ /g, '\u00a0').replace(/-(?=\D*\d)/g, '\u2212');
+                return [dayText(m.dateAt(i)), v === null ? '' : T(key, { v: tx(v) }), theirs && theirs[k] !== null ? `${pick.tag} ${tx(theirs[k])}` : ''].filter(Boolean).map(glue).join('\u00a0· ');
+            };
+            const touch = low ? '' : ` data-x="${Array.from({ length: n }, (_, k) => f(x(k + 1))).join(',')}" data-say="${esc(JSON.stringify(mine.map((_, k) => sayDay(k))))}"`;
+            const out = [`<svg class="rs-ch" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="${esc(T('aria_chart', { month: monthName(d) }))}"${touch}>`];
             // en rojo solo lo que VIENE: lo que ya pasó sale de lo que anotó y puede quedar abajo de cero por algo que no anotó
             if (next.some((p) => p[1] > zero + 0.5)) out.push(`<path class="rs-under" d="M${f(next[0][0])} ${f(zero)} L${next.map((p) => `${f(p[0])} ${f(Math.max(p[1], zero))}`).join(' L')} L${f(next[next.length - 1][0])} ${f(zero)} Z"/>`);
             out.push(`<line class="rs-zero" x1="${L}" x2="${W - R}" y1="${f(zero)}" y2="${f(zero)}"/><text class="rs-ax" x="${L - 6}" y="${f(zero + 3.5)}" text-anchor="end">$0</text>`);
-            const mark = (day, at, anchor) => out.push(`<text class="rs-ax" x="${f(at)}" y="${Hh - 5}" text-anchor="${anchor}">${day} ${esc(month)}</text>`);
-            mark(1, x(1), 'start'); mark(d.end, W - R, 'end');
-            if (x(d.todayDay) - L > 46 && W - R - x(d.todayDay) > 46) mark(d.todayDay, x(d.todayDay), 'middle');
+            const mark = (i, at, anchor) => out.push(`<text class="rs-ax" x="${f(at)}" y="${Hh - 5}" text-anchor="${anchor}">${esc(dayText(m.dateAt(i)))}</text>`);
+            mark(1, x(1), 'start'); mark(n, W - R, 'end');
+            if (ti < n && x(ti) - L > 46 && W - R - x(ti) > 46) mark(ti, x(ti), 'middle');
+            if (theirs) {
+                let pen = false; let line = '';
+                theirs.forEach((v, k) => {
+                    if (v === null) { pen = false; return; }
+                    line += pen ? ` H${f(x(k + 1))} V${f(y(v))}` : `M${f(x(k + 1))} ${f(y(v))}`; pen = true;
+                });
+                if (line) out.push(`<path class="rs-cmpline" d="${line}"/>`);
+            }
             if (hasNext) out.push(`<line class="rs-now" x1="${f(nowX)}" x2="${f(nowX)}" y1="${Top - 4}" y2="${Hh - B}"/>`);
             if (real.length > 1) out.push(`<path class="rs-real" d="${path(real)}"/>`);
             if (hasNext) out.push(`<path class="rs-next" d="${path(next)}"/>`);
@@ -125,12 +194,50 @@
                 out.push(`<text class="rs-lb" x="${f(near ? nowX - 5 : nowX)}" y="${Top - 9}" text-anchor="${anchor}">${esc(T('today'))} ${tx(d.nowCents)}</text>`);
                 const crest = Math.min(endY, ...next.filter((p) => p[0] > endX - 52).map((p) => p[1])); // la cifra final va arriba de lo que la línea suba junto a ella
                 out.push(`<text class="rs-lb" x="${f(Math.min(W - 2, endX + 6))}" y="${f(Math.max(Top - 9, crest - 8))}" text-anchor="end">${tx(d.closingCents)}</text>`);
-                const pay = d.proj.find((p) => p.e > 0);
-                if (pay && x(pay.d) - nowX > 52 && endX - x(pay.d) > 70 && pay.c > 0) out.push(`<text class="rs-lb rs-sm" x="${f(x(pay.d) + 4)}" y="${f(Math.max(Top - 1, y(pay.c) - 4))}">${esc(T('payday'))}</text>`);
+                const pay = m.proj.find((p) => p.e > 0);
+                if (pay && x(pay.i) - nowX > 52 && endX - x(pay.i) > 70 && pay.c > 0) out.push(`<text class="rs-lb rs-sm" x="${f(x(pay.i) + 4)}" y="${f(Math.max(Top - 1, y(pay.c) - 4))}">${esc(T('payday'))}</text>`);
             } else out.push(`<text class="rs-lb" x="${f(Math.min(W - 2, nowX + 6))}" y="${f(Math.max(Top - 9, nowY - 10))}" text-anchor="end">${tx(d.nowCents)}</text>`);
+            if (!low) out.push(`<line class="rs-cur" x1="0" x2="0" y1="${Top - 4}" y2="${Hh - B}" style="display:none"/>`);
             out.push('</svg>');
-            const leg = hasNext ? `<span class="rs-leg"><span><i class="rs-k"></i>${esc(T('real'))}</span><span><i class="rs-k rs-k-next"></i>${esc(T('next'))}</span></span>` : '';
-            return out.join('') + leg;
+            const keys = `${hasNext || pick ? `<span><i class="rs-k"></i>${esc(T('real'))}</span>` : ''}${hasNext ? `<span><i class="rs-k rs-k-next"></i>${esc(T('next'))}</span>` : ''}${pick ? `<span><i class="rs-k rs-k-cmp"></i>${esc(pick.label)}</span>` : ''}`;
+            const leg = keys ? `<span class="rs-leg">${keys}</span>` : '';
+            if (low) return out.join('') + leg;
+            const h = Math.min(ti, n) - 1;
+            const day = `<span class="rs-day" aria-live="polite">${esc(sayDay(h))}</span>${pick ? '' : `<span class="rs-note">${esc(T('day_tap'))}</span>`}`;
+            return out.join('') + leg + day + compareRow(d, c, cmp, pick, mine[h], theirs ? theirs[h] : null, dayText(m.dateAt(h + 1)));
+        }
+
+        // ---------- el año: con cuánto cerró cada mes (el de hoy, con lo que se espera) ----------
+        function year(d, data, y, c, mine) {
+            const thisYear = y === Number(d.month.slice(0, 4));
+            const points = ((data && data.months) || []).filter((x) => x.month.startsWith(`${y}-`)).map((x) => ({ month: x.month, c: x.daily[x.daily.length - 1] })).sort((a, b) => (a.month < b.month ? -1 : 1));
+            if (thisYear) points.push({ month: d.month, c: d.closingCents, coming: !d.past });
+            if (!points.length) return '';
+            const last = points[points.length - 1]; const k = points.length;
+            const W = Math.max(230, Math.min(340, (window.innerWidth || 390) - 90)); const Hh = 168; const L = 34; const R = 14; const Top = 22; const B = 20;
+            const vals = points.map((p) => p.c); let lo = Math.min(0, ...vals); let hi = Math.max(0, ...vals);
+            if (hi === lo) hi = lo + 100;
+            const pad = (hi - lo) * 0.16; hi += pad; if (lo < 0) lo -= pad;
+            const x = (i) => (k === 1 ? L + (W - L - R) / 2 : L + i * (W - L - R) / (k - 1));
+            const yy = (v) => Top + ((hi - v) * (Hh - Top - B)) / (hi - lo);
+            const f = (v) => v.toFixed(1);
+            const tx = c.plain || c.money;
+            const side = (i) => (k > 1 && i === 0 ? 'start' : k > 1 && i === k - 1 ? 'end' : 'middle');
+            const out = [`<svg class="rs-ch" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="${esc(T('aria_year', { y }))}">`];
+            out.push(`<line class="rs-zero" x1="${L}" x2="${W - R}" y1="${f(yy(0))}" y2="${f(yy(0))}"/><text class="rs-ax" x="${L - 6}" y="${f(yy(0) + 3.5)}" text-anchor="end">$0</text>`);
+            const done = last.coming ? points.slice(0, -1) : points;
+            if (done.length > 1) out.push(`<path class="rs-real" d="M${done.map((p, i) => `${f(x(i))} ${f(yy(p.c))}`).join(' L')}"/>`);
+            if (last.coming && k > 1) out.push(`<path class="rs-next" d="M${f(x(k - 2))} ${f(yy(points[k - 2].c))} L${f(x(k - 1))} ${f(yy(last.c))}"/>`);
+            points.forEach((p, i) => {
+                out.push(`<circle class="rs-dot${i === k - 1 ? ' rs-end' : ''}" cx="${f(x(i))}" cy="${f(yy(p.c))}" r="${i === k - 1 ? 5 : 3.5}"/>`);
+                if (k <= 7 || i % 2 === (k - 1) % 2) out.push(`<text class="rs-ax" x="${f(x(i))}" y="${Hh - 5}" text-anchor="${side(i)}">${esc(cap(fmt(`${p.month}-01`, { month: 'short' }).replace('.', '')))}</text>`);
+                const under = i === 0 && k > 1 && points[1].c > p.c; // el primero va abajo si la línea sube desde ahí: arriba se encimaba
+                if (k <= 4 || i === 0 || i === k - 1) out.push(`<text class="rs-lb rs-sm" x="${f(x(i))}" y="${f(under ? yy(p.c) + 16 : Math.max(10, yy(p.c) - 9))}" text-anchor="${side(i)}">${tx(p.c)}</text>`);
+            });
+            out.push('</svg>');
+            const tag = mine ? `<span class="rs-mine">${esc(mine)}</span>` : '';
+            const label = thisYear ? T('year_now', { month: monthName(d) }) : T('year_past', { y });
+            return `<section class="mi-card rs-card">${tag}<span class="rs-lbl">${esc(label)}</span><span class="rs-big${last.c < 0 ? ' rs-neg' : ''}">${c.money(last.c)}</span>${out.join('')}<span class="rs-note">${esc(T('year_note'))}</span></section>`;
         }
 
         // ---------- la barra ----------
@@ -198,11 +305,11 @@
         }
 
         // ---------- Análisis ----------
-        function analysis(d, c, { actKind, actGo, mine } = {}) {
+        function analysis(d, c, { actKind, actGo, mine, cmp } = {}) {
             const tag = mine ? `<span class="rs-mine">${esc(mine)}</span>` : '';
             if (!d.setup.start) return `<section class="mi-card rs-card">${tag}${checklist(d, actGo)}</section>`;
             const line = kind() === 'l';
-            const first = `<section class="mi-card rs-card">${tag}${head(d, actKind)}${headline(d, c)}${line ? chart(d, c) : bar(d, c, actGo)}${notes(d, actGo)}</section>`;
+            const first = `<section class="mi-card rs-card">${tag}${head(d, actKind)}${headline(d, c)}${line ? chart(d, c, false, cmp) : bar(d, c, actGo)}${notes(d, actGo)}</section>`;
             let detail = '';
             if (line) {
                 const rows = d.past
@@ -224,7 +331,19 @@
             return { top: head(d, actKind), body: `<span class="rs-home">${headline(d, c)}${line ? chart(d, c, true) + three(d, c) : bar(d, c, '', true)}${notes(d, '')}</span>` };
         }
 
-        return { analysis, home, kind, setKind };
+        // tocar (o arrastrar sobre) la gráfica de Análisis dice cuánto había ese día, sin volver a pintar la pantalla
+        const read = (ev) => {
+            const svg = ev.target && ev.target.closest && ev.target.closest('svg.rs-ch[data-x]'); if (!svg) return;
+            if (ev.type === 'pointermove' && !ev.buttons) return;
+            const xs = svg.dataset.x.split(',').map(Number); const box = svg.getBoundingClientRect();
+            const px = (ev.clientX - box.left) * svg.viewBox.baseVal.width / box.width;
+            let best = 0; xs.forEach((v, i) => { if (Math.abs(v - px) < Math.abs(xs[best] - px)) best = i; });
+            const cur = svg.querySelector('.rs-cur'); if (cur) { cur.setAttribute('x1', xs[best]); cur.setAttribute('x2', xs[best]); cur.style.display = ''; }
+            const out = svg.parentNode.querySelector('.rs-day'); if (out) out.textContent = JSON.parse(svg.dataset.say)[best];
+        };
+        if (!window.MiRes.reading) { window.MiRes.reading = true; document.addEventListener('pointerdown', read); document.addEventListener('pointermove', read); }
+
+        return { analysis, year, home, kind, setKind };
     }
     window.MiRes = make;
 })();

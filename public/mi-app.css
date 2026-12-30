@@ -371,6 +371,12 @@ body:has(.mi-umb) .mi-shell { padding-bottom: calc(5.6rem + env(safe-area-inset-
 .fin-when .fin-month strong { font-size: .92rem; white-space: nowrap; }
 .fin-when .fin-month .mi-icon-btn { flex: 0 0 auto; width: 2rem; height: 2.4rem; border: 0; background: transparent; color: var(--mi-muted); font-size: 1.4rem; }
 .fin-per { flex: 0 0 auto; gap: 2px; padding: .2rem; }
+/* Semana · Catorcena · Quincena · Mes · Año en su propio renglón; si no cabe, se desliza */
+.fin-perrow { display: flex; min-width: 0; }
+.fin-perrow .fin-per { flex: 1 1 auto; overflow-x: auto; scrollbar-width: none; }
+.fin-perrow .fin-per::-webkit-scrollbar { display: none; }
+.fin-perrow .fin-per button { flex: 1 0 auto; }
+@media (max-width: 21rem) { .fin-perrow .fin-per button { padding: 0 .3rem; font-size: .76rem; } } /* en 320 caben los cinco */
 .fin-per button { min-width: 2.2rem; height: 2.1rem; padding: 0 .55rem; border: 0; border-radius: 99px; background: transparent; color: var(--mi-muted); font: inherit; font-size: .82rem; font-weight: 800; cursor: pointer; }
 .fin-per button[aria-pressed="true"] { background: var(--mi-card); color: var(--fin-on); box-shadow: 0 1px 3px rgba(0, 0, 0, .18); }
 .fin-bookic { position: relative; overflow: hidden; display: grid; place-items: center; flex: 0 0 auto; width: 2.6rem; height: 2.5rem; box-sizing: border-box; margin-inline-start: auto; border: 1.5px solid var(--mi-line); border-radius: 99px; background: var(--mi-card); color: var(--fin-on); }

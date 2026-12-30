@@ -72,3 +72,20 @@ button.rs-row { min-height: 2.75rem; cursor: pointer; }
 .rs-mlb { display: flex; justify-content: space-between; gap: .5rem; font-size: .8rem; color: var(--mi-muted); }
 .rs-mlb strong { color: var(--mi-text); }
 .rs-per { padding-top: .5rem; border-top: 1px solid var(--mi-line); font-size: .9rem; font-weight: 700; }
+/* comparar (2026-12-30): la otra línea va difuminada y las opciones se deslizan de lado */
+.rs-card { --rs-cmp: #8b7cc8; }
+:root[data-theme="dark"] .rs-card { --rs-cmp: #b3a6ec; }
+.rs-cmpline { fill: none; stroke: var(--rs-cmp); stroke-width: 5; stroke-linejoin: round; opacity: .5; }
+.rs-k-cmp { border-top: 5px solid var(--rs-cmp); opacity: .65; }
+.rs-cur { stroke: var(--mi-text); stroke-width: 1; }
+.rs-ch[data-x] { touch-action: pan-y; cursor: crosshair; }
+.rs-day { min-height: 1.2rem; font-size: .82rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.rs-cmp { display: flex; flex-direction: column; gap: .4rem; min-width: 0; padding-top: .55rem; border-top: 1px solid var(--mi-line); }
+.rs-cmp-h { font-size: .72rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--mi-muted); }
+.rs-chips { display: flex; gap: .4rem; min-width: 0; overflow-x: auto; scrollbar-width: none; padding: 1px; }
+.rs-chips::-webkit-scrollbar { display: none; }
+.rs-chip { position: relative; display: inline-flex; flex: 0 0 auto; align-items: center; min-height: 2.5rem; box-sizing: border-box; padding: 0 .8rem; border: 1.5px solid var(--mi-line); border-radius: 99px; background: var(--mi-card); color: var(--mi-text); font: inherit; font-size: .82rem; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.rs-chip[aria-pressed="true"], .rs-chip.on { border-color: var(--rs-cmp); background: color-mix(in srgb, var(--rs-cmp) 18%, var(--mi-card)); }
+.rs-chip select { position: absolute; inset: 0; -webkit-appearance: none; appearance: none; width: 100%; height: 100%; margin: 0; border: 0; opacity: 0; font-size: 16px; cursor: pointer; }
+.rs-chip:focus-within, .rs-chip:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 1px; }
+.rs-dif { border-radius: 12px; padding: .55rem .7rem; font-size: .86rem; font-weight: 700; background: color-mix(in srgb, var(--rs-cmp) 14%, var(--mi-card)); }

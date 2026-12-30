@@ -22,7 +22,7 @@ const ACCOUNTS = ['cash', 'debit', 'credit'];
 const LINKED_INCOME = ['loan_back', 'invest_out']; // categorías que solo crea un registro de deuda, inversión o préstamo (no se eligen a mano)
 const ITEM_NAME_MAX = 40;
 const NOTE_MAX = 120; const GOAL_NAME_MAX = 40; const MAX_CENTS = 9999999999; const KEEP_DAYS = 90;
-const BACK = { q: 119, m: 59, y: 4 };   // cuánto se puede ir atrás (la captura acepta hasta 5 años)
+const BACK = { q: 119, m: 59, y: 4, w: 259, c: 129 };   // cuánto se puede ir atrás (la captura acepta hasta 5 años)
 const DAY_MAX = 200;                    // movimientos de un día que se piden al abrirlo
 const PARTS = ['books', 'start', 'cards', 'met', 'debt', 'owed', 'inv', 'data'];   // la proyección, el reparto y el presupuesto viven en Anotar › Proyección (2026-12-29)
 const SPLIT_KEYS = ['need', 'want', 'save', 'invest'];
@@ -42,8 +42,8 @@ const TXT = {
     es: {
         f_title: 'Finanzas personales', f_tile_sub: 'Tus ingresos, gastos, presupuesto y metas', f_tile_paused: 'En pausa: solo puedes ver y descargar', f_offered_by: 'Lo ofrece {name}',
         f_sec_ana: 'Análisis', f_sec_add: 'Anotar', f_sec_mov: 'Mis movimientos', f_a_gen: 'Resumen', f_res_mine: 'Tu dinero personal', f_flow: 'Entró menos salió', f_a_more: 'Más vistas', f_a_st_short: 'Estados', f_a_cat: 'En qué gasto', f_a_have: 'Tengo y debo', f_ana_aria: 'Qué quieres ver',
-        f_r_aria: 'Periodo', f_r_q: 'Quincena', f_r_m: 'Mes', f_r_y: 'Año', f_prev: 'Anterior', f_next_m: 'Siguiente', f_q_label: '{a} al {b} de {month}',
-        f_left_m: 'Te quedan este mes', f_left_q: 'Te quedan esta quincena', f_left_y: 'Te quedan este año', f_left_past: 'Te quedaron', f_short: 'Salió más de lo que entró',
+        f_r_aria: 'Periodo', f_r_w: 'Semana', f_r_c: 'Catorcena', f_r_q: 'Quincena', f_r_m: 'Mes', f_r_y: 'Año', f_prev: 'Anterior', f_next_m: 'Siguiente', f_q_label: '{a} al {b} de {month}',
+        f_left_w: 'Te quedan esta semana', f_left_c: 'Te quedan esta catorcena', f_left_m: 'Te quedan este mes', f_left_q: 'Te quedan esta quincena', f_left_y: 'Te quedan este año', f_left_past: 'Te quedaron', f_short: 'Salió más de lo que entró',
         f_none_period: 'No hay nada anotado en este periodo.', f_go_add: 'Anotar', f_set_budget: 'Poner mi presupuesto', f_change_budget: 'Cambiar mis topes', f_report: 'Reporte', f_profile: 'Mi perfil',
         f_paused_title: 'Servicio pausado.', f_paused_body: 'Tus datos siguen contigo {n} días más. Puedes ver y descargar, no capturar.', f_offline: 'Sin conexión. Lo que captures se guarda en este aparato y se envía solo al volver la señal.',
         f_pending: 'Pendiente de enviar ({n})', f_pending_hint: 'Están guardados en este aparato y se mandan solos al volver la conexión.', f_pending_discard: 'Descartar pendientes', f_pending_ask: '¿Descartar los movimientos que no se han enviado? No se podrán recuperar.',
@@ -74,7 +74,7 @@ const TXT = {
         f_pf_start: 'Con cuánto empiezo', f_pf_start_none: 'Falta: escribe lo que tienes hoy', f_pf_start_sub: 'Efectivo {cash} · Débito {debit}', f_start_intro: 'Escribe lo que tienes hoy. Lo que anotes de días anteriores ya va incluido: no cambia este saldo.', f_start_cash: 'En efectivo, hoy', f_start_debit: 'En tu tarjeta de débito o banco, hoy', f_start_have: 'Según lo anotado: {amount}', f_start_again: 'Si algún día no cuadra, vuelve aquí y escribe lo que tienes. Deja vacío lo que no quieras cambiar.', f_start_need: 'Escribe al menos uno de los dos.', f_start_saved: 'Listo: tus saldos quedaron cuadrados.',
         f_d_move_in: '¿A dónde entró el dinero?', f_d_move_out: '¿De dónde salió el dinero?', f_d_move_none: 'No mover', f_d_move_hint: 'Si ya lo tenías contado antes de empezar a anotar, escoge «No mover».', f_d_move_ask: 'Elige si el dinero entró o salió de tus cuentas.', f_d_move_lbl: 'Movió la cuenta',
         f_class_cost: 'Costo de lo vendido', f_class_oper: 'Gasto de operación', f_class_admin: 'Gasto administrativo', f_class_fin: 'Gasto financiero', f_class_line: 'Se anota como {c}.', f_by_class: 'En qué se fue',
-        f_profit_m: 'Utilidad del mes', f_profit_q: 'Utilidad de la quincena', f_profit_y: 'Utilidad del año', f_profit_past: 'Utilidad', f_loss: 'Pérdida',
+        f_profit_w: 'Utilidad de la semana', f_profit_c: 'Utilidad de la catorcena', f_profit_m: 'Utilidad del mes', f_profit_q: 'Utilidad de la quincena', f_profit_y: 'Utilidad del año', f_profit_past: 'Utilidad', f_loss: 'Pérdida',
         f_kind_move: 'Pasar', f_mv_from: 'De', f_mv_to: 'A', f_mv_how: '¿Cómo pasó?', f_mv_hint: 'Sale de un libro y entra en el otro. En «Todo junto» no cuenta como ingreso ni gasto.', f_mv_save: 'Pasar dinero', f_mv_saved: 'Listo: el dinero pasó de libro.',
         f_mv_row: 'De {a} a {b}', f_mv_row_in: 'Llegó de {b}', f_mv_row_out: 'Pasó a {b}', f_mv_tag: 'Entre libros',
         f_a_st: 'Estados financieros', f_a_t: 'Cuentas T', fst_tabs_aria: 'Qué estado quieres ver', fst_res: 'Resultados', fst_bal: 'Balance', fst_flow: 'Flujo de efectivo',
@@ -159,8 +159,8 @@ const TXT = {
     en: {
         f_title: 'Personal finances', f_tile_sub: 'Your income, expenses, budget and goals', f_tile_paused: 'Paused: you can only view and download', f_offered_by: 'Offered by {name}',
         f_sec_ana: 'Analysis', f_sec_add: 'Add', f_sec_mov: 'My entries', f_a_gen: 'Summary', f_res_mine: 'Your personal money', f_flow: 'In minus out', f_a_more: 'More views', f_a_st_short: 'Statements', f_a_cat: 'Where it goes', f_a_have: 'Have and owe', f_ana_aria: 'What you want to see',
-        f_r_aria: 'Period', f_r_q: 'Half month', f_r_m: 'Month', f_r_y: 'Year', f_prev: 'Previous', f_next_m: 'Next', f_q_label: '{month}, {a}–{b}',
-        f_left_m: 'Left this month', f_left_q: 'Left this half month', f_left_y: 'Left this year', f_left_past: 'You had left', f_short: 'More went out than came in',
+        f_r_aria: 'Period', f_r_w: 'Week', f_r_c: '14 days', f_r_q: 'Half month', f_r_m: 'Month', f_r_y: 'Year', f_prev: 'Previous', f_next_m: 'Next', f_q_label: '{month}, {a}–{b}',
+        f_left_w: 'Left this week', f_left_c: 'Left these 14 days', f_left_m: 'Left this month', f_left_q: 'Left this half month', f_left_y: 'Left this year', f_left_past: 'You had left', f_short: 'More went out than came in',
         f_none_period: 'Nothing noted in this period.', f_go_add: 'Add an entry', f_set_budget: 'Set my budget', f_change_budget: 'Change my caps', f_report: 'Report', f_profile: 'My profile',
         f_paused_title: 'Service paused.', f_paused_body: 'Your data stays with you for {n} more days. You can view and download, not capture.', f_offline: 'No connection. What you capture is saved on this device and sent by itself when the signal returns.',
         f_pending: 'Waiting to send ({n})', f_pending_hint: 'They are saved on this device and sent by themselves when the connection returns.', f_pending_discard: 'Discard pending entries', f_pending_ask: 'Discard the entries that have not been sent? They cannot be recovered.',
@@ -191,7 +191,7 @@ const TXT = {
         f_pf_start: 'What I start with', f_pf_start_none: 'Missing: write what you have today', f_pf_start_sub: 'Cash {cash} · Debit {debit}', f_start_intro: 'Write what you have today. Anything you note from earlier days is already in it: it does not change this balance.', f_start_cash: 'In cash, today', f_start_debit: 'In your debit card or bank, today', f_start_have: 'From what you noted: {amount}', f_start_again: 'If one day it does not match, come back here and write what you have. Leave empty what you do not want to change.', f_start_need: 'Write at least one of the two.', f_start_saved: 'Done: your balances now match.',
         f_d_move_in: 'Where did the money go?', f_d_move_out: 'Where did the money come from?', f_d_move_none: 'Do not move', f_d_move_hint: 'If you had already counted it before you started noting, choose “Do not move”.', f_d_move_ask: 'Choose whether the money moved your accounts.', f_d_move_lbl: 'Account moved',
         f_class_cost: 'Cost of goods sold', f_class_oper: 'Operating expense', f_class_admin: 'Administrative expense', f_class_fin: 'Financial expense', f_class_line: 'Recorded as {c}.', f_by_class: 'Where it went',
-        f_profit_m: 'Profit this month', f_profit_q: 'Profit this half month', f_profit_y: 'Profit this year', f_profit_past: 'Profit', f_loss: 'Loss',
+        f_profit_w: 'Profit this week', f_profit_c: 'Profit these 14 days', f_profit_m: 'Profit this month', f_profit_q: 'Profit this half month', f_profit_y: 'Profit this year', f_profit_past: 'Profit', f_loss: 'Loss',
         f_kind_move: 'Move', f_mv_from: 'From', f_mv_to: 'To', f_mv_how: 'How did it move?', f_mv_hint: 'It leaves one book and enters the other. In “All together” it is neither income nor expense.', f_mv_save: 'Move money', f_mv_saved: 'Done: the money changed books.',
         f_mv_row: 'From {a} to {b}', f_mv_row_in: 'Came from {b}', f_mv_row_out: 'Moved to {b}', f_mv_tag: 'Between books',
         f_a_st: 'Financial statements', f_a_t: 'T accounts', fst_tabs_aria: 'Which statement', fst_res: 'Results', fst_bal: 'Balance sheet', fst_flow: 'Cash flow',
@@ -366,8 +366,17 @@ const validDate = (text) => {
 };
 const monthShift = (month, delta) => { const [y, m] = month.split('-').map(Number); const d = new Date(Date.UTC(y, m - 1 + delta, 1)); return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}`; };
 const lastDay = (month) => { const [y, m] = month.split('-').map(Number); return new Date(Date.UTC(y, m, 0)).getUTCDate(); };
-// El periodo que se ve: quincena (del 1 al 15 o del 16 al final), mes o año; off = 0 es el de hoy, -1 el anterior…
-function periodOf(range, off, today) {
+// El periodo que se ve: semana (de lunes a domingo), catorcena, quincena (del 1 al 15 o del 16 al final), mes o año; off = 0 es el de hoy, -1 el anterior…
+// La catorcena se cuenta desde el día en que le pagan cada 14 días; si no cobra así, desde el mismo lunes que en Checador
+const CAT_ANCHOR = '2025-12-29';
+function periodOf(range, off, today, payDay) {
+    if (range === 'w' || range === 'c') {
+        const len = range === 'w' ? 7 : 14; const dayNum = (d) => Math.round(Date.parse(`${d}T00:00:00Z`) / 86400000);
+        const day = (n) => new Date(n * 86400000).toISOString().slice(0, 10);
+        const anchor = dayNum(range === 'c' && /^\d{4}-\d{2}-\d{2}$/.test(payDay || '') ? payDay : CAT_ANCHOR);
+        const start = anchor + (Math.floor((dayNum(today) - anchor) / len) + off) * len; const to = day(start + len - 1);
+        return { range, month: to.slice(0, 7) < today.slice(0, 7) ? to.slice(0, 7) : today.slice(0, 7), from: day(start), to };
+    }
     if (range === 'y') { const year = Number(today.slice(0, 4)) + off; return { range, year, from: `${year}-01-01`, to: `${year}-12-31` }; }
     if (range === 'q') {
         const index = (Number(today.slice(0, 4)) * 12 + Number(today.slice(5, 7)) - 1) * 2 + (Number(today.slice(8, 10)) > 15 ? 1 : 0) + off;
@@ -397,6 +406,7 @@ window.MiFin = function MiFin(H) {
         sec: 'ana', ana: 'gen', anaMore: false, part: '', page: 'main',     // qué se ve
         cardId: 0, cardCut: '', cardForm: null, cardUi: { total: '', totalKey: '', totalError: '', busy: false, pay: null }, splitBusy: false,
         range: 'm', off: 0, catMonth: curMonth(), filter: 'all', trendTable: false, openDays: {}, openMonths: {},
+        cmp: { mode: '', month: '' },                      // contra qué se compara la línea del «Resumen»: nada viene escogido
         setup: null,
         book: 'all', lastBook: 0, bookForm: null, bookAfter: '', mv: null,   // qué libro se ve, en cuál se anotó al último, el libro que se está creando y lo que se va a pasar
         stTab: 'res', tAcc: '',   // qué estado financiero y qué cuenta T se están viendo
@@ -434,7 +444,7 @@ window.MiFin = function MiFin(H) {
         } catch { F.queue = { items: [], failed: [] }; }
     }
     const saveQueue = () => { if (!phoneKey()) return; if (!F.queue.items.length && !F.queue.failed.length) H.store.del(qKey()); else H.store.set(qKey(), JSON.stringify(F.queue)); };
-    function cacheStatus(st) { try { H.store.set(sKey(), JSON.stringify({ books: st.books || [], cards: st.cards || [], consent: !!st.consent, currency: st.currency, paused: !!st.paused, active: !!st.active, provider: st.provider || null, daysLeft: st.daysLeft, plan: st.plan || null })); } catch { /* sin caché */ } }
+    function cacheStatus(st) { try { H.store.set(sKey(), JSON.stringify({ books: st.books || [], cards: st.cards || [], consent: !!st.consent, currency: st.currency, paused: !!st.paused, active: !!st.active, provider: st.provider || null, daysLeft: st.daysLeft, plan: st.plan || null, payAnchor: st.payAnchor || '' })); } catch { /* sin caché */ } }
     function cachedStatus() { try { const c = JSON.parse(H.store.get(sKey(), '') || 'null'); return c && typeof c === 'object' ? c : null; } catch { return null; } }
 
     // ---- formato ----
@@ -483,18 +493,29 @@ window.MiFin = function MiFin(H) {
     function openBooks(after) { F.bookForm = blankBook(); openPart('books'); F.bookAfter = after; }
 
     // ---- datos ----
-    const period = () => periodOf(F.range, F.off, localDate());
+    const period = () => periodOf(F.range, F.off, localDate(), F.status && F.status.payAnchor);
     const perKey = (p) => `${p.from}_${p.to}`;
     const trendAsk = (p) => { const months = p.range === 'y' ? 12 : 6; const to = p.range === 'y' ? `${p.year}-12` : p.month; return { key: `${months}_${to}${bk()}`, url: `/fin/trend?months=${months}&to=${to}${bq()}` }; };
-    // El «Resumen» (mi-res.js): solo del dinero personal y de un mes o una quincena (en «Año» no se pinta)
+    // El «Resumen» (mi-res.js): solo del dinero personal. Semana, catorcena y segunda quincena piden sus propios días (pueden cruzar de mes);
+    // en «Año» enseña con cuánto cerró cada mes
     const resAsk = (p) => {
-        if (!RES || p.range === 'y' || !(viewBook() === 'all' || viewBook() === 0)) return null;
+        if (!RES || !(viewBook() === 'all' || viewBook() === 0)) return null;
+        if (p.range === 'y') return p.year > Number(localDate().slice(0, 4)) ? null : { key: `y_${localDate()}`, url: `/fin/outlook?today=${localDate()}` };
         const half = p.range === 'q' && Number(p.from.slice(8)) === 1;
+        if (p.range === 'w' || p.range === 'c' || (p.range === 'q' && !half)) return { key: `${p.from}_${p.to}_${localDate()}`, url: `/fin/outlook?from=${p.from}&to=${p.to}&today=${localDate()}` };
         return { key: `${p.month}_${half ? 15 : 0}_${localDate()}`, url: `/fin/outlook?month=${p.month}&today=${localDate()}${half ? '&end=15' : ''}` };
     };
+    // Con qué se compara la línea: los meses cerrados y su plan para estos días (en «Año», los meses para dibujar el año)
+    const cmpAsk = (p) => {
+        const from = p.range === 'y' ? `${localDate().slice(0, 7)}-01` : p.from; const to = p.range === 'y' ? `${localDate().slice(0, 7)}-${pad2(lastDay(localDate().slice(0, 7)))}` : p.to;
+        return { key: `${from}_${to}_${localDate()}`, url: `/fin/compare?from=${from}&to=${to}&today=${localDate()}`, from, to };
+    };
     const resView = () => {
-        const r = resAsk(period()); const d = r && dget('res', r.key);
-        return d && !(d.past && !d.inCents && !d.outCents) ? RES.analysis(d, { money }, { actKind: 'fin-res-kind', actGo: 'fin-res-go', mine: viewBook() === 'all' && books().length ? T('f_res_mine') : '' }) : '';
+        const p = period(); const r = resAsk(p); const d = r && dget('res', r.key); if (!d) return '';
+        const mine = viewBook() === 'all' && books().length ? T('f_res_mine') : ''; const data = dget('cmp', cmpAsk(p).key);
+        if (p.range === 'y') return d.setup.start && data ? RES.year(d, data, p.year, { money }, mine) : '';
+        if (d.past && !d.inCents && !d.outCents) return '';
+        return RES.analysis(d, { money }, { actKind: 'fin-res-kind', actGo: 'fin-res-go', mine, cmp: { sel: F.cmp, data } });
     };
     const dayUrl = (date) => `/fin/movements?from=${date}&to=${date}&kind=${F.filter === 'all' ? '' : F.filter}&limit=${DAY_MAX}&offset=0${bq()}`;
     const dget = (name, key) => { const d = F.data[name]; return d && d.key === key ? d.value : null; };
@@ -512,7 +533,7 @@ window.MiFin = function MiFin(H) {
         if (locked() && LOCK_SECS.includes(F.sec)) return list;
         if (PJ && PJ.wants(list)) return list;
         if (F.sec === 'ana') {
-            if (F.ana === 'gen') { const r = resAsk(p); if (r) list.push(['res', r.key, r.url, true]); per(); const t = trendAsk(p); list.push(['trend', t.key, t.url, true]); if (p.range === 'm') bookSum(p.month); statements(true); }
+            if (F.ana === 'gen') { const r = resAsk(p); if (r) { list.push(['res', r.key, r.url, true]); const c = cmpAsk(p); if (p.range === 'y' || RES.kind() === 'l') list.push(['cmp', c.key, c.url, true]); } per(); const t = trendAsk(p); list.push(['trend', t.key, t.url, true]); if (p.range === 'm') bookSum(p.month); statements(true); }
             else if (F.ana === 'st' || F.ana === 't') statements(false);
             else if (F.ana === 'cat') bookSum(F.catMonth);
             else if (F.ana === 'pe') list.push(['be', localDate() + bk(), `/fin/breakeven?today=${localDate()}${bq()}`]);
@@ -672,7 +693,10 @@ window.MiFin = function MiFin(H) {
     const rowHtml = (title, sub, right, rightClass) => `<div class="fin-row"><div class="fin-row-body"><b>${esc(title)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</div><span class="fin-amt ${rightClass || ''}">${esc(right)}</span></div>`;
     const chipRow = (act, list, current, aria, keep) => `<div class="fin-chiprow" role="group" aria-label="${esc(aria)}"${keep ? ` data-keepx="${keep}"` : ''}>${list.map(([id, label]) => `<button type="button" data-act="${act}" data-value="${id}" aria-pressed="${current === id}">${esc(label)}</button>`).join('')}</div>`;
     const stepper = (label, noPrev, noNext) => `<div class="fin-month"><button type="button" class="mi-icon-btn" data-act="fin-step" data-delta="-1" aria-label="${esc(T('f_prev'))}" ${noPrev ? 'disabled' : ''}>‹</button><strong aria-live="polite">${esc(label)}</strong><button type="button" class="mi-icon-btn" data-act="fin-step" data-delta="1" aria-label="${esc(T('f_next_m'))}" ${noNext ? 'disabled' : ''}>›</button></div>`;
-    const periodLabel = (p) => (p.range === 'y' ? String(p.year) : p.range === 'q' ? T('f_q_label', { a: Number(p.from.slice(8)), b: Number(p.to.slice(8)), month: monthLabel(p.month) }) : monthLabel(p.month));
+    // «28 dic–3 ene» (semana y catorcena)
+    const spanText = (p) => (p.from.slice(5, 7) === p.to.slice(5, 7) ? `${Number(p.from.slice(8))}–${Number(p.to.slice(8))} ${monthShort(p.to.slice(0, 7))}` : `${Number(p.from.slice(8))} ${monthShort(p.from.slice(0, 7))}–${Number(p.to.slice(8))} ${monthShort(p.to.slice(0, 7))}`)
+        + ([p.from, p.to].some((d) => d.slice(0, 4) === curMonth().slice(0, 4)) ? '' : ` ${p.to.slice(2, 4)}`);
+    const periodLabel = (p) => (p.range === 'w' || p.range === 'c' ? spanText(p) : p.range === 'y' ? String(p.year) : p.range === 'q' ? T('f_q_label', { a: Number(p.from.slice(8)), b: Number(p.to.slice(8)), month: monthLabel(p.month) }) : monthLabel(p.month));
     // Mis movimientos (Daniel, 2026-12-29: «La B»): los dos filtros con la pastilla de siempre (la de «Hoy» en Inicio, .hp-flt/.hp-fc de mi-home.css): solo iconos del mismo ancho y el elegido relleno.
     // El periodo lo dice la fecha de abajo; el tipo dice su nombre a la izquierda de su pastilla. En el calendario: 15 = Quincena, 30 = Mes, 12 = Año.
     const calIcon = (n) => svg(`<rect x="2.5" y="4" width="19" height="18" rx="4"/><path d="M8 2v3.5M16 2v3.5"/><text x="12" y="17.6" text-anchor="middle" fill="currentColor" stroke="none" font-size="10.5" font-weight="800">${n}</text>`);
@@ -704,15 +728,15 @@ window.MiFin = function MiFin(H) {
         const menu = F.anaMore ? `<button type="button" class="fin-menu-back" data-act="fin-ana-more" tabindex="-1" aria-label="${esc(T('cancel'))}"></button><div class="fin-menu">${ANA_MORE.map((id) => `<button type="button" data-act="fin-ana" data-value="${id}" aria-pressed="${F.ana === id}">${ANA_IC[id]}<span>${esc(T(ANA_KEY[id]))}</span></button>`).join('')}</div>` : '';
         return `<div class="fin-viewwrap"><div class="fin-views" role="group" aria-label="${esc(T('f_ana_aria'))}">${ANA_MAIN.filter((id) => id !== 'proj' || PJ).map(tab).join('')}${more}</div>${menu}</div>`;
     }
-    // Cuándo y de qué libro, en un solo renglón: ‹ Dic 2026 › · 15 | Mes | Año · libro
+    // Cuándo y de qué libro: ‹ Dic 2026 › · libro, y abajo Semana · Catorcena · Quincena · Mes · Año (se desliza si no cabe)
     const shortMonth = (month) => `${cap1(monthShort(month))} ${month.slice(0, 4)}`;
-    const shortPeriod = (p) => (p.range === 'y' ? String(p.year) : p.range === 'q' ? `${Number(p.from.slice(8))}–${Number(p.to.slice(8))} ${monthShort(p.month)}${p.month.slice(0, 4) === curMonth().slice(0, 4) ? '' : ` ${p.month.slice(2, 4)}`}` : shortMonth(p.month));
-    const rangeSeg = () => `<div class="fin-per" role="group" aria-label="${esc(T('f_r_aria'))}">${['q', 'm', 'y'].map((r) => `<button type="button" data-act="fin-range" data-value="${r}" aria-pressed="${F.range === r}" aria-label="${esc(T(`f_r_${r}`))}">${esc(r === 'q' ? '15' : T(`f_r_${r}`))}</button>`).join('')}</div>`;
+    const shortPeriod = (p) => (p.range === 'w' || p.range === 'c' ? spanText(p) : p.range === 'y' ? String(p.year) : p.range === 'q' ? `${Number(p.from.slice(8))}–${Number(p.to.slice(8))} ${monthShort(p.month)}${p.month.slice(0, 4) === curMonth().slice(0, 4) ? '' : ` ${p.month.slice(2, 4)}`}` : shortMonth(p.month));
+    const rangeSeg = () => `<div class="fin-per" role="group" aria-label="${esc(T('f_r_aria'))}" data-keepx="finper">${['w', 'c', 'q', 'm', 'y'].map((r) => `<button type="button" data-act="fin-range" data-value="${r}" aria-pressed="${F.range === r}">${esc(T(`f_r_${r}`))}</button>`).join('')}</div>`;
     const viewName = () => (viewBook() === 'all' ? T(books().length ? 'f_b_all' : 'f_b_me') : bookName(viewBook()));
     const oneBook = () => viewBook() !== 'all' && books().length > 0;   // está mirando UN libro: el dibujo se rellena y se dice cuál
     const bookIcon = () => `<label class="fin-bookic${oneBook() ? ' on' : ''}" title="${esc(viewName())}">${IC.book}<select data-ff="bookView" aria-label="${esc(`${T('f_book')}: ${viewName()}`)}">${bookOptions(viewBook(), { all: true })}</select></label>`;
     const whenRow = (inner) => `<div class="fin-when">${inner}${bookIcon()}</div>${oneBook() ? `<p class="fin-bookon">${esc(viewName())}</p>` : ''}`;
-    const anaWhen = () => whenRow(`${stepper(shortPeriod(period()), F.off <= -BACK[F.range], F.off >= 0)}${rangeSeg()}`);
+    const anaWhen = () => `${whenRow(stepper(shortPeriod(period()), F.off <= -BACK[F.range], F.off >= 0))}<div class="fin-perrow">${rangeSeg()}</div>`;
 
     function pendingBox() {
         const n = F.queue.items.length; const f = F.queue.failed;
@@ -1712,6 +1736,7 @@ window.MiFin = function MiFin(H) {
         if (mode) F.addMode = mode;
         if (F.form && (F.form.id || !F.form.amount)) F.form = null; // una edición a medias o una captura sin monto se deja (así «Anotar» toma el libro que está mirando)
         Object.assign(F, { page: 'main', item: null, itemForm: null, pay: null, goalNew: null, goalAdd: null, bud: null, split: null, start: null, part: '', panel: '', direct: false, bookForm: null, bookAfter: '', stock: null, cardForm: null, cardId: 0, cardCut: '', anaMore: false, sec });
+        if (sec === 'mov' && (F.range === 'w' || F.range === 'c')) Object.assign(F, { range: 'm', off: 0 }); // «Movimientos» solo tiene quincena, mes y año
         if (sec === 'buy' && H.buy && H.buy()) H.buy().enter();
         if (PJ) PJ.leave();
         H.render(); window.scrollTo(0, 0);
@@ -1798,6 +1823,7 @@ window.MiFin = function MiFin(H) {
             case 'fin-imove': if (F.itemForm) { Object.assign(F.itemForm, { move: v, error: '' }); H.render(); } break;
             case 'fin-pf': openPart(v); break;
             case 'fin-res-kind': if (RES) RES.setKind(v); H.render(); break;
+            case 'fin-cmp': F.cmp = F.cmp.mode === v ? { mode: '', month: '' } : { mode: v, month: '' }; H.render(); break; // tocar otra vez la quita
             case 'fin-res-go': // un renglón del «Resumen»: lleva a su detalle
                 if (v === 'start' || v === 'bud') openPart(v);
                 else if (v === 'partidas' || v === 'fixed') { if (PJ) openPlan(v === 'fixed' ? 'out' : 'in'); }
@@ -1892,7 +1918,9 @@ window.MiFin = function MiFin(H) {
     }
     // Se eligió un libro en un desplegable (o «＋ Agregar libro»)
     function pickBook(ff, v) {
-        if (ff === 'bookView') {
+        if (ff === 'cmpMonth') {
+            F.cmp = { mode: 'month', month: v };
+        } else if (ff === 'bookView') {
             if (v === 'new') { openBooks('view'); return; }
             F.book = v === 'all' ? 'all' : Number(v); F.openDays = {}; F.openMonths = {};
         } else if (ff === 'fbook' && F.form) {

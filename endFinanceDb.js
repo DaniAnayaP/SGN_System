@@ -16,7 +16,7 @@
 const ef = require('./endFinance');
 const ec = require('./endCustomers');
 const pj = require('./endFinanceProj');
-const { buildOutlook } = require('./endFinanceOutlook');
+const { buildOutlook, lastDayOf } = require('./endFinanceOutlook');
 
 const SWITCH_KEY = 'mi_finance_enabled';
 
@@ -894,6 +894,100 @@ module.exports = function createEndFinanceDb(db, { endPersons }) {
         return buildOutlook({ month, today, endDay, future, startCents, moves, entries, budgets, spent, plannedSpent, setup });
     }
 
+    // ---- Análisis › Resumen (Daniel, 2026-12-30): semana, catorcena y comparar contra otro mes ----
+    const dayIndex = (from, date) => Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86400000) + 1;
+    const dayIn = (month, d) => `${month}-${String(d).padStart(2, '0')}`;
+    const MINE_CASH = "person_id = ? AND space_id IS NULL AND book_id = 0 AND account IN ('cash', 'debit')";
+    const SIGNED_SUM = "COALESCE(SUM(CASE kind WHEN 'income' THEN amount_cents ELSE -amount_cents END), 0)";
+
+    // El mismo «Resumen» para CUALQUIER periodo corto, aunque cruce de mes. `line` va por posición dentro del periodo (i = 1 es `from`): lo real hasta hoy y lo que viene.
+    // Junta los resúmenes de cada mes que toca; un mes que todavía no llega arranca con lo que quedaría al cierre de este. No guarda nada.
+    function outlookRange(personId, { from, to, today }) {
+        const id = Number(personId) || 0; const nowMonth = today.slice(0, 7); const lastMonth = to.slice(0, 7);
+        const parts = [];
+        for (let m = from.slice(0, 7); m <= lastMonth; m = pj.monthShift(m, 1)) {
+            const endDay = m === lastMonth ? Number(to.slice(8)) : 0;
+            const ahead = m > nowMonth ? { future: true, startWith: outlook(id, { month: nowMonth, today }).closingCents } : {};
+            parts.push(outlook(id, { month: m, today, endDay, ...ahead }));
+        }
+        const n = dayIndex(from, to);
+        const actual = []; const proj = [];
+        for (const o of parts) {
+            for (const [list, out] of [[o.actual, actual], [o.proj, proj]]) {
+                for (const p of list) { const i = dayIndex(from, dayIn(o.month, p.d)); if (i >= 1 && i <= n) out.push({ i, c: p.c, e: p.e || 0 }); }
+            }
+        }
+        const last = parts[parts.length - 1]; const past = to < today;
+        const startCents = hasStart(id) ? db.prepare(`SELECT ${SIGNED_SUM} AS c FROM ec_fin_movements WHERE ${MINE_CASH} AND (occurred_on < ? OR category = ?)`).get(id, from, ef.START_CATEGORY).c : 0;
+        const base = { from, to, month: lastMonth, end: Number(to.slice(8)), past, setup: last.setup, startCents, days: last.days, todayDay: last.todayDay };
+        if (past) {
+            const rows = db.prepare(`SELECT kind, SUM(amount_cents) AS c FROM ec_fin_movements WHERE ${MINE_CASH} AND category <> ? AND occurred_on >= ? AND occurred_on <= ? GROUP BY kind`).all(id, ef.START_CATEGORY, from, to);
+            const of = (kind) => (rows.find((r) => r.kind === kind) || { c: 0 }).c;
+            const inCents = of('income'); const outCents = of('expense'); const closingCents = startCents + inCents - outCents;
+            return { ...base, inCents, outCents, closingCents, nowCents: closingCents, status: closingCents < 0 ? 'short' : 'ok', line: { n, todayIndex: n, actual, proj: [] } };
+        }
+        const now = parts.find((o) => o.month === nowMonth);
+        const open = parts.filter((o) => !o.past);
+        const sum = (f) => open.reduce((t, o) => t + f(o), 0);
+        const bucket = (k) => ({ cents: sum((o) => o[k].cents), n: sum((o) => o[k].n), next: open.map((o) => o[k].next).filter(Boolean).sort()[0] || '' });
+        const RANK = ['ok', 'tight', 'budget', 'short'];
+        return {
+            ...base, days: now.days, todayDay: now.todayDay, setup: now.setup, nowCents: now.nowCents, closingCents: last.closingCents,
+            status: open.map((o) => o.status).sort((a, b) => RANK.indexOf(b) - RANK.indexOf(a))[0],
+            short: (open.find((o) => o.short) || {}).short || null,
+            toReceive: bucket('toReceive'), toPay: bucket('toPay'),
+            unmarked: { inN: sum((o) => o.unmarked.inN), outN: sum((o) => o.unmarked.outN) },
+            daily: { ...now.daily, cents: sum((o) => o.daily.cents) },
+            perDayCents: open.length === 1 ? open[0].perDayCents : null,
+            line: { n, todayIndex: Math.min(n, dayIndex(from, today)), actual, proj },
+        };
+    }
+
+    // Su plan, día por día, con la misma cuenta que «Mi mes»: con cuánto inicia, más lo que proyecta que entre, menos lo que proyecta que salga
+    function planLine(id, from, to, today) {
+        const n = dayIndex(from, to); const out = Array(n).fill(null); let any = false;
+        for (let m = from.slice(0, 7); m <= to.slice(0, 7); m = pj.monthShift(m, 1)) {
+            const v = proj.monthView(id, m, today);
+            if (!v.items.length && !v.entries.length) continue;
+            const since = (v.tally && v.tally.since) || ''; let bal = v.openingCents;
+            const list = v.entries.filter((e) => !e.skipped && e.date >= since);
+            for (let d = 1; d <= lastDayOf(m); d += 1) {
+                const date = dayIn(m, d);
+                bal += list.filter((e) => e.date === date).reduce((t, e) => t + (e.dir === 'in' ? e.mineCents : -e.mineCents), 0);
+                const i = dayIndex(from, date);
+                if (i >= 1 && i <= n && date >= since) { out[i - 1] = bal; any = true; }
+            }
+        }
+        return any ? out : null;
+    }
+
+    // Con qué comparar la línea (Daniel: «con cualquier mes que yo elija, o con el mes en que más dinero me quedó y con el mes que más dinero derroché, y vs el promedio»):
+    // los meses ya cerrados con algo anotado (lo que tenía al final de cada día) y la línea de su plan para el periodo que mira.
+    function compareLines(personId, { from, to, today }) {
+        const id = Number(personId) || 0;
+        if (!hasStart(id)) return { months: [], plan: null };
+        const nowMonth = today.slice(0, 7);
+        const rows = db.prepare(`SELECT occurred_on AS date, kind, SUM(amount_cents) AS cents FROM ec_fin_movements WHERE ${MINE_CASH} AND category <> ? AND occurred_on < ? GROUP BY occurred_on, kind ORDER BY occurred_on`).all(id, ef.START_CATEGORY, `${nowMonth}-01`);
+        let bal = db.prepare(`SELECT ${SIGNED_SUM} AS c FROM ec_fin_movements WHERE ${MINE_CASH} AND category = ?`).get(id, ef.START_CATEGORY).c;
+        const months = [];
+        if (rows.length) {
+            let i = 0;
+            for (let m = rows[0].date.slice(0, 7); m < nowMonth; m = pj.monthShift(m, 1)) {
+                const daily = []; let inCents = 0; let outCents = 0; let any = false;
+                for (let d = 1; d <= lastDayOf(m); d += 1) {
+                    const date = dayIn(m, d);
+                    for (; i < rows.length && rows[i].date === date; i += 1) {
+                        any = true;
+                        if (rows[i].kind === 'income') { inCents += rows[i].cents; bal += rows[i].cents; } else { outCents += rows[i].cents; bal -= rows[i].cents; }
+                    }
+                    daily.push(bal);
+                }
+                if (any) months.push({ month: m, inCents, outCents, daily });
+            }
+        }
+        return { months: months.slice(-24).reverse(), plan: planLine(id, from, to, today) };
+    }
+
     // La pestaña «Proyección» da la MISMA cifra que el «Resumen» (Daniel, 2026-12-28): este mes parte de lo que tiene hoy y resta también el día a día;
     // uno que viene arranca con lo que quedaría al cierre del anterior (o con lo que ella haya escrito para ese mes). Lo nuevo va en `real` y en
     // `afterCents` de cada renglón; sin «Con cuánto empiezo» (o un mes pasado sin nada anotado) queda como siempre: solo el plan.
@@ -920,7 +1014,7 @@ module.exports = function createEndFinanceDb(db, { endPersons }) {
     }
 
     return {
-        outlook, projView, proj, listBooks, hasBook, createBook, updateBook, deleteBook, createTransfer, statements, breakEven, cards, getStart, setStart, hasStart, setStock,
+        outlook, outlookRange, compareLines, projView, proj, listBooks, hasBook, createBook, updateBook, deleteBook, createTransfer, statements, breakEven, cards, getStart, setStart, hasStart, setStock,
         setNeed, spendHistory, getSplit, setSplit, incomeByMonth, aggregate, isEnabled, setEnabled, getState, acceptConsent, syncPause, pauseExpired, listStates, getMovement, findByUid, findSuspect, createMovement, updateMovement, deleteMovement, listMovements, allMovements, countMovements,
         buy, saveReceipt, removeReceipt, getReceipt, summary, trend, listItems, itemsTotals, getItem, createItem, updateItem, deleteItem, addItemEvent, deleteItemEvent, allItems, listBudgets, setBudget, setBudgets, periodTotals, listGoals, getGoal, createGoal, updateGoal, deleteGoal, deleteAll, dataCounts,
     };

@@ -61,6 +61,7 @@ module.exports = function registerEndFinanceRoutes(app, deps) {
             books: id && i.state && i.state.consentAt ? fin.listBooks(id) : [],
             cards: id && i.state && i.state.consentAt ? fin.cards.list(id) : [],
             plan: id && i.state && i.state.consentAt ? fin.proj.planState(id, ef.todayUtc()) : null, // ¿ya completó su proyección? (abre el resto de Finanzas)
+            payAnchor: id && i.state && i.state.consentAt ? (fin.proj.listPlan(id).find((it) => it.dir === 'in' && it.freq === 'biweek' && it.start) || {}).start || '' : '', // desde qué día se cuenta su catorcena
             enabled: i.enabled, active: i.active, paused: i.paused, pausedSince: i.state ? i.state.pausedSince : '', daysLeft: daysLeft(i.state), consent: !!(i.state && i.state.consentAt), consentAt: i.state ? i.state.consentAt : '',
             currency: (i.state && i.state.currency) || 'MXN', provider: null, // (sin negocio que lo ofrezca: la página ya no pone «Lo ofrece …»)
             categories: { expense: ef.EXPENSE_CATEGORIES, income: ef.INCOME_CATEGORIES }, accounts: ef.ACCOUNTS,
@@ -81,14 +82,34 @@ module.exports = function registerEndFinanceRoutes(app, deps) {
         res.json({ ...fin.summary(personId(req), month, ef.readBookView(req.query.book)), currency: req.fin.state.currency, plan: fin.proj.planState(personId(req), ef.todayUtc()) });
     });
 
+    // un periodo corto pedido por pantalla: false = no vino · null = mal pedido · { from, to } = hasta 31 días que ya empezaron
+    const shortRange = (query, today) => {
+        if (query.from === undefined && query.to === undefined) return false;
+        const range = ef.readRange(query.from, query.to);
+        if (!range || range.from > today || range.from < `${Number(today.slice(0, 4)) - 6}-01-01`) return null;
+        return Date.parse(`${range.to}T00:00:00Z`) - Date.parse(`${range.from}T00:00:00Z`) < 31 * 86400000 ? range : null;
+    };
+
     // ---- «Resumen»: cómo estoy hoy y cómo llego al cierre (mismo permiso y mismo límite que el resumen del mes; solo lectura) ----
     app.get('/api/public/mi/fin/outlook', ...mid(), (req, res) => {
         const today = ef.readRange(req.query.today, req.query.today) ? String(req.query.today) : '';
         if (!today) return bad(res, 'DATE');
+        // «from» y «to» = una semana, una catorcena o una quincena (hasta 31 días, puede cruzar de mes); sin ellos, el mes de siempre
+        const range = shortRange(req.query, today);
+        if (range === null) return bad(res, 'DATE');
+        if (range) return res.json({ ...fin.outlookRange(personId(req), { ...range, today }), currency: req.fin.state.currency });
         const month = /^(19|20)\d{2}-(0[1-9]|1[0-2])$/.test(String(req.query.month)) ? String(req.query.month) : today.slice(0, 7);
         const out = fin.outlook(personId(req), { month, today, endDay: req.query.end === '15' ? 15 : 0 });
         if (!out) return bad(res, 'DATE'); // un mes que todavía no llega se ve en «Proyección»
         res.json({ ...out, currency: req.fin.state.currency });
+    });
+
+    // ---- con qué comparar la línea del «Resumen»: los meses ya cerrados y el plan del periodo (solo lectura) ----
+    app.get('/api/public/mi/fin/compare', ...mid(), (req, res) => {
+        const today = ef.readRange(req.query.today, req.query.today) ? String(req.query.today) : '';
+        const range = today ? shortRange(req.query, today) : null;
+        if (!range) return bad(res, 'DATE');
+        res.json({ ...fin.compareLines(personId(req), { ...range, today }), currency: req.fin.state.currency });
     });
 
     // ---- últimos meses para el gráfico del Resumen (solo lectura; misma puerta y mismo límite que el resumen) ----
