@@ -141,14 +141,25 @@ button.fpj-li { cursor: pointer; }
 .fpj-edit > .fpj-li.fresh { padding-inline: .5rem; border-radius: 10px; }
 
 .fpj-wiz { min-width: 0; }
-.fpj-steps.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .fpj-q { margin: 0; font-size: 1.25rem; text-align: center; }
 .fpj-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
 .fpj-tile { display: grid; justify-items: center; align-content: center; gap: .35rem; min-width: 0; min-height: 5.6rem; padding: .55rem .25rem; border: 1px solid var(--mi-line); border-radius: var(--mi-radius); background: var(--mi-card); box-shadow: var(--mi-shadow); color: var(--mi-text); font: inherit; font-size: .8rem; font-weight: 800; line-height: 1.15; text-align: center; overflow-wrap: anywhere; cursor: pointer; }
 .fpj-tile svg { width: 1.8rem; height: 1.8rem; color: var(--cal-ink); }
 .fpj-tile[aria-pressed="true"] { border-color: var(--cal-line); box-shadow: inset 0 0 0 1px var(--cal-line); background: color-mix(in srgb, var(--cal-line) 10%, var(--mi-card)); }
-.fpj-ctx { display: flex; justify-content: center; align-items: center; gap: .45rem; margin: 0; overflow-wrap: anywhere; }
-.fpj-ctx svg { flex: none; width: 1.35rem; height: 1.35rem; color: var(--cal-ink); }
+/* arriba: qué, cuánto y cuándo con lo que ya pusiste; se tocan para cambiarlo (Daniel, 2026-12-29) */
+.fpj-crumbs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; }
+.fpj-crumbs button { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: .1rem; min-width: 0; min-height: 3.2rem; padding: .35rem .3rem; border: 1.5px solid var(--mi-line); border-radius: 12px; background: transparent; color: var(--mi-text); font: inherit; cursor: pointer; }
+.fpj-crumbs small { color: var(--mi-muted); font-size: .66rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.fpj-crumbs b { max-width: 100%; overflow: hidden; font-size: .84rem; white-space: nowrap; text-overflow: ellipsis; }
+.fpj-crumbs button[aria-pressed="true"] { border-color: var(--cal-line); background: color-mix(in srgb, var(--cal-line) 12%, var(--mi-card)); }
+.fpj-crumbs button:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 1px; }
+.fpj-crumbs svg { position: absolute; top: .25rem; right: .25rem; width: .8rem; height: .8rem; color: var(--cal-ink); }
+/* de cuánto tiempo es lo que escribes */
+.fpj-live { display: grid; justify-items: center; gap: .15rem; padding: .65rem .7rem; border: 1.5px solid color-mix(in srgb, var(--cal-line) 45%, var(--mi-line)); border-radius: 16px; background: color-mix(in srgb, var(--cal-line) 10%, var(--mi-card)); text-align: center; }
+.fpj-live b { color: var(--cal-ink); font-size: 1.2rem; overflow-wrap: anywhere; }
+.fpj-live small { color: var(--mi-muted); font-size: .84rem; font-weight: 700; }
+.fpj-live:empty { display: none; }
+.fpj-wiz .fin-chiprow[data-keepx="pj-every"] { justify-content: safe center; }
 .fpj-wiz #mi-fin-pj-amount { min-height: 4.2rem; font-size: 2.3rem; font-weight: 800; text-align: center; }
 .fpj-wiz .mi-field label[for="mi-fin-pj-amount"] { text-align: center; }
 .fpj-calm { margin: 0; font-weight: 800; text-align: center; }
@@ -166,6 +177,26 @@ button.fpj-li { cursor: pointer; }
 .fpj-look button { display: inline-flex; align-items: center; gap: .35rem; min-height: 2.2rem; padding: 0 .85rem; border: 0; border-radius: 999px; background: transparent; color: var(--mi-muted); font: inherit; font-size: .84rem; font-weight: 800; white-space: nowrap; cursor: pointer; }
 .fpj-look button[aria-pressed="true"] { background: var(--mi-card); color: var(--mi-text); box-shadow: 0 0 0 1px var(--mi-line), var(--mi-shadow); }
 .fpj-look svg { width: 1.05rem; height: 1.05rem; }
+/* día, semana, catorcena o quincena: cuatro en un renglón (si no caben, se desliza) */
+.fpj-look.tight { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.fpj-look.tight button { flex: none; padding-inline: .6rem; font-size: .8rem; }
+/* los 31 días caben sin deslizar */
+.fpj-bars.day .fpj-bars-in { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 1px; width: 100%; padding-inline: 0; }
+.fpj-bars.day .fpj-col { max-width: none; padding-inline: 0; border-width: 0; border-radius: 4px; }
+.fpj-bars.day .fpj-col.sel { box-shadow: 0 0 0 2px var(--mi-text); }
+.fpj-bars.day .fpj-stack i { width: 100%; border-width: 1.5px; border-radius: 3px 3px 0 0; }
+.fpj-bars.day .fpj-stack i.fix { border-width: 0; }
+.fpj-bars.day .fpj-stack strong { font-size: .66rem; }
+.fpj-bars.day .fpj-stack strong.l { align-self: flex-start; }
+.fpj-bars.day .fpj-stack strong.r { align-self: flex-end; }
+.fpj-bars.day .fpj-day-l b { font-size: .66rem; white-space: nowrap; }
+.fpj-bars.day { overflow: visible; }
+.fpj-bars.day .fpj-col:first-child .fpj-day-l { justify-self: start; }
+.fpj-bars.day .fpj-col:last-child .fpj-day-l { justify-self: end; }
+/* hoy se marca en la línea de abajo (casi ningún día lleva número) */
+.fpj-bars.day .fpj-col.today .fpj-day-l b { text-decoration: none; }
+.fpj-bars.day .fpj-col.today .fpj-stack { border-bottom-color: var(--mi-text); box-shadow: 0 2px 0 var(--mi-text); }
+@media (max-width: 22rem) { .fpj-look.tight button { padding-inline: .38rem; font-size: .73rem; } .fpj-bars.day .fpj-stack strong, .fpj-bars.day .fpj-day-l b { font-size: .6rem; } }
 .fpj-bars { min-width: 0; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; position: relative; }
 .fpj-bars::-webkit-scrollbar { display: none; }
 .fpj-bars-in { box-sizing: border-box; display: flex; justify-content: center; gap: .35rem; width: max-content; min-width: 100%; padding: .2rem; }
