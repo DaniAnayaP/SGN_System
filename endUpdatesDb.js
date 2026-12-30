@@ -2049,6 +2049,10 @@ const SEEDS = [
         title: { es: 'Umbral: anota rápido, como en el banco', en: 'Umbral: add it quickly, like at your bank' },
         what: { es: 'Al anotar un ingreso o un gasto del plan puedes escoger «Rápido» (cada dato en un renglón y un resumen antes de guardar) o «Normal» (paso por paso). Al guardar ves tu mes con lo nuevo resaltado. Además, en el iPhone el encabezado ya no tiembla al deslizar con el teclado abierto.', en: 'When you add a planned income or expense you can choose “Quick” (each detail on one line and a summary before saving) or “Regular” (step by step). After saving you see your month with the new entry highlighted. Also, on iPhone the header no longer shakes when you swipe with the keyboard open.' },
         benefits: { es: ['Llenas como te acomode', 'Revisas antes de guardar', 'Ves enseguida cómo queda tu mes'], en: ['Fill it in your own way', 'Check before saving', 'See right away how your month looks'] } },
+    { key: 'app2-selector-mes-plan-2026-12-29', authorizedAt: '2026-12-30T05:41:24Z', liveAt: '2026-12-30T05:42:50Z', scopes: ['app2'],
+        title: { es: 'Umbral: el mes de tu plan, más limpio', en: 'Umbral: a cleaner month picker in your plan' },
+        what: { es: 'El selector del mes en la proyección ahora va centrado, más pequeño y con la misma letra que el resto de la pantalla. Al tocarlo se abre la lista de meses, igual que antes.', en: 'The month picker in your plan is now centered, smaller and in the same type as the rest of the screen. Tapping it opens the list of months, as before.' },
+        benefits: { es: ['La pantalla se ve más ordenada', 'Tus cantidades resaltan más'], en: ['A tidier screen', 'Your amounts stand out more'] } },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
