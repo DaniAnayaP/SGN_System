@@ -584,7 +584,7 @@ window.MiProj = function MiProj(K) {
         if (step === 'in' && !d.items.some((i) => i.dir === 'in') && !d.entries.some((e) => e.dir === 'in')) return `${nav}${inStep(d)}`;
         if (step === 'out' && !d.items.some((i) => i.dir === 'out') && !d.entries.some((e) => e.dir === 'out')) return `${nav}${firstOut(d)}`;
         const top = F.status && F.status.plan && !F.status.plan.ready ? (step === 'mine' ? readyCard() : '') : validCard(d); // sin completar no se pregunta por el mes que viene
-        return `${nav}${monthChip(d, !(F.status && F.status.plan && !F.status.plan.ready))}${top}${step === 'in' ? inStep(d) : step === 'out' ? outStep(d) : mineStep(d)}`;
+        return `<div class="fpj-headrow">${nav}${monthChip(d, !(F.status && F.status.plan && !F.status.plan.ready))}</div>${top}${step === 'in' ? inStep(d) : step === 'out' ? outStep(d) : mineStep(d)}`;
     }
 
     // ---- paso 1: lo que entra ----
@@ -876,7 +876,8 @@ window.MiProj = function MiProj(K) {
         const head = `<div class="fpj-reg-h"><button type="button" class="fpj-reg-t" data-act="fin-pj-reg" aria-expanded="${open}"><b>${esc(T('fpj_reg'))}</b><span>${d.entries.length}</span><i aria-hidden="true">${open ? '⌃' : '⌄'}</i></button>${open ? sw : waiting ? `<em>${esc(T('fpj_reg_due', { n: waiting }))}</em>` : ''}</div>`;
         return `<section class="fpj-reg">${head}${open ? `${regFilters(d, partner)}<div id="mi-fin-pj-reg">${regList(d, view, partner)}</div>` : ''}</section>`;
     }
-    const fabHtml = () => (K.paused() ? '' : `<div class="fpj-fab-space" aria-hidden="true"></div><button type="button" class="fpj-fab" data-act="fin-pj-fab">${ic(REG_IC.pen)}<span>${esc(T('fpj_fab'))}</span></button>`);
+    const fabBtn = () => (K.paused() ? '' : `<button type="button" class="fpj-fab" data-act="fin-pj-fab">${ic(REG_IC.pen)}<span>${esc(T('fpj_fab'))}</span></button>`);
+    const fabSpace = () => (K.paused() ? '' : '<div class="fpj-fab-space" aria-hidden="true"></div>'); // el hueco del final, para que el botón flotante no tape lo último
     // el botón flotante pregunta qué y abre la pantalla que toca; al editar, si hay varios se escoge cuál
     function regSheet(m, shell) {
         const d = data(P.month); const items = (d && d.items) || [];
@@ -963,7 +964,7 @@ window.MiProj = function MiProj(K) {
         });
         if (empty) return `${hero}${note}${adds}`;
         const toggle = d.shared ? chips('fin-pj-view', 'view', [['mine', T('fpj_mine')], ['all', T('fpj_all')]], view, T('fpj_view_aria')) : '';
-        return `${hero}${toggle}${view === 'all' ? people(d, partner) : ''}${calBoth(d, view)}${regHtml(d, view, partner)}${fabHtml()}`;
+        return `<div class="fpj-duo"><div class="fpj-side">${hero}${toggle}${view === 'all' ? people(d, partner) : ''}${fabBtn()}</div><div class="fpj-side">${calBoth(d, view)}</div></div>${regHtml(d, view, partner)}${fabSpace()}`;
     }
     function people(d, partner) {
         const t = d.totals; const r = d.real; const them = t.otherInCents - t.otherOutCents;

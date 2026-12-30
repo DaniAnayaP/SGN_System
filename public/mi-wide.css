@@ -1,0 +1,81 @@
+/* Acostado y tableta (Daniel, 2026-12-30: «¿no lo vienes ajustando para todas las medidas?»; maqueta aprobada). Va al final de las hojas de estilo.
+   El celular de pie no cambia: fuera de las medidas de abajo, nada de esto se aplica.
+   - «Acostado»: el celular volteado, la tableta acostada o una ventana ancha → la barra pasa al lado, el encabezado se adelgaza y «Mi mes» va en dos columnas.
+   - «De pie y ancho»: la tableta de pie → una sola columna, pero ancha. */
+.mi-top-svc { display: none; }
+.fpj-headrow, .fpj-duo, .fpj-side { display: contents; }
+
+/* ---- acostado ---- */
+@media (orientation: landscape) and (min-width: 35rem) and (max-height: 31.25rem), (orientation: landscape) and (min-width: 56rem) {
+    .mi-shell:has(~ .mi-nav), body:has(.mi-umb) .mi-shell:has(~ .mi-nav) { --mi-rail: calc(5.75rem + env(safe-area-inset-left)); max-width: none; margin: 0; padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) var(--mi-rail); }
+    body:has(.mi-shell ~ .mi-nav) { --mi-rail: calc(5.75rem + env(safe-area-inset-left)); --svn-extra: 0px; }
+
+    /* la barra, de pie al lado izquierdo */
+    .mi-shell ~ .mi-nav { top: 0; right: auto; width: calc(5.75rem + env(safe-area-inset-left)); flex-direction: column; align-items: stretch; justify-content: flex-start; overflow-y: auto; border-top: 0; border-right: 1px solid var(--mi-line); padding: calc(.4rem + env(safe-area-inset-top)) 0 calc(.4rem + env(safe-area-inset-bottom)) env(safe-area-inset-left); }
+    .mi-shell ~ .mi-nav .mi-nav-in { flex: 1 0 auto; flex-direction: column; justify-content: space-evenly; align-items: stretch; width: 100%; max-width: none; }
+    .mi-shell ~ .mi-nav .mi-tab { flex: 0 0 auto; min-width: 0; min-height: 3rem; padding: .3rem .15rem; }
+    .mi-shell ~ .mi-nav .mi-umb { flex: 0 0 auto; }
+    .mi-shell ~ .mi-nav .mi-umb-c { width: 2.8rem; height: 2.8rem; margin-top: 0; }
+    .mi-shell ~ .mi-nav:has(.mi-umb) .mi-nav-in::before { display: none; }
+    .mi-shell ~ .mi-nav > .svn-name { display: none; } /* el nombre del servicio sube junto al título */
+
+    /* encabezado delgado, de orilla a orilla */
+    .mi-shell:has(~ .mi-nav) .mi-top { padding-top: calc(.3rem + env(safe-area-inset-top)); padding-bottom: .3rem; }
+    .mi-shell:has(~ .mi-nav) .mi-brand:has(> .mi-top-svc) { display: flex; align-items: baseline; gap: .6rem; }
+    .mi-shell:has(~ .mi-nav) .mi-brand:has(> .mi-top-svc) > strong { flex: 0 0 auto; max-width: 100%; }
+    .mi-shell:has(~ .mi-nav) .mi-top-svc { display: inline; min-width: 0; overflow: hidden; font-size: .8rem; font-weight: 700; opacity: .85; text-overflow: ellipsis; white-space: nowrap; }
+
+    .mi-shell:has(~ .mi-nav) .mi-main { width: 100%; max-width: 46rem; margin: 0 auto; padding: .7rem 1rem 1rem; }
+    .mi-shell:has(~ .mi-nav) .mi-main:has(.fpj-duo) { max-width: 68rem; }
+
+    /* lo que flota se acomoda sin la barra de abajo */
+    .mi-toast { bottom: calc(1rem + env(safe-area-inset-bottom)); }
+    .fin-add, .cl-fab, .iq-fab, .nt-fab, .tr-fab, .fd-bar, .shop-foot { bottom: calc(.6rem + env(safe-area-inset-bottom)); }
+    .cn-comp { bottom: env(safe-area-inset-bottom); }
+    .fd-fab, .fpj-fab { right: calc(1rem + env(safe-area-inset-right)); bottom: calc(.8rem + env(safe-area-inset-bottom)); }
+    .hm-foot, .hm-dock, .hm-mb { left: var(--mi-rail, 0); }
+    .hm-foot, .hm-dock { bottom: calc(.6rem + env(safe-area-inset-bottom)); }
+
+    /* «Mi mes» y sus hermanas: los pasos y el mes en un renglón; el resultado a la izquierda y el calendario a la derecha */
+    .fpj-headrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; min-width: 0; }
+    .fpj-headrow > * { min-width: 0; }
+    .fpj-headrow > .fpj-tabs, .fpj-headrow > .fpj-steps { flex: 0 1 auto; }
+    .fpj-headrow > .fpj-monthbar { flex: 1 0 auto; justify-content: flex-end; }
+    .fpj-duo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .9rem; align-items: start; }
+    .fpj-duo:has(> .fpj-side:empty) { grid-template-columns: minmax(0, 1fr); }
+    .fpj-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: .9rem; align-content: start; min-width: 0; }
+    .fpj-side:empty { display: none; }
+}
+
+/* tableta acostada o compu: «Editar registros» queda debajo del resultado (la columna izquierda), sin encimarse al calendario */
+@media (orientation: landscape) and (min-width: 56rem) and (min-height: 31.3125rem) {
+    .fpj-duo .fpj-fab { position: static; justify-self: center; }
+    .fpj-fab-space { display: none; }
+}
+
+/* celular acostado: casi no hay alto. Calendario compacto y «Editar registros» como botón redondo en la esquina */
+@media (orientation: landscape) and (min-width: 35rem) and (max-height: 31.25rem) {
+    .mi-shell ~ .mi-nav .mi-tab { min-height: 2.5rem; padding-block: .1rem; gap: .05rem; }
+    .mi-shell ~ .mi-nav .mi-umb-c { width: 2.3rem; height: 2.3rem; }
+    .fpj-duo .fpj-cal.both .fpj-cal-g > * { min-height: 2rem; }
+    .fpj-fab { justify-content: center; width: 3rem; padding: 0; } /* solo el lápiz, para no tapar cifras; el nombre se sigue leyendo en voz */
+    .fpj-fab > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+
+/* ---- tableta de pie: una columna ancha ---- */
+@media (orientation: portrait) and (min-width: 44rem) {
+    .mi-shell:has(~ .mi-nav) { max-width: none; margin: 0; }
+    .mi-shell:has(~ .mi-nav) .mi-main { width: 100%; max-width: 46rem; margin: 0 auto; }
+    .mi-nav-in { max-width: 46rem; }
+    .fd-fab, .fpj-fab { right: max(1rem, calc(50% - 22rem)); }
+    .hm-foot, .hm-dock, .hm-mb { width: min(calc(100% - 1.6rem), 44.4rem); }
+    .fpj-headrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; min-width: 0; }
+    .fpj-headrow > * { min-width: 0; }
+    .fpj-headrow > .fpj-monthbar { flex: 1 0 auto; justify-content: flex-end; }
+    .fpj-cal.both .fpj-cal-g > * { min-height: 4.6rem; }
+}
+
+/* los dibujos no se estiran: a lo ancho se quedan de buen tamaño, al centro */
+@media (orientation: landscape) and (min-width: 35rem), (min-width: 44rem) {
+    .rs-ch, .fc-trend, .fpe-chart svg, .sc-trend, .fpj-stairs { max-width: 30rem; margin-inline: auto; }
+}

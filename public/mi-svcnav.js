@@ -144,8 +144,18 @@ window.MiSvcNav = function MiSvcNav(H) {
     const same = (a, b) => { const n = (v) => String(v).trim().toLocaleLowerCase().replace(/^(mis|mi|my) /, ''); return n(a) === n(b); };
     const labelOf = (tab) => { const spans = [...tab.children].filter((c) => c.tagName === 'SPAN' && !c.className); return spans.length ? spans[spans.length - 1].textContent.trim() : ''; };
     let watch = null;
-    function dress(root) {
-        if (!root) return;
+    // Acostado o en tableta, el nombre del servicio sube junto al título (mi-wide.css lo enseña solo ahí)
+    function topName(root) {
+        const under = root.querySelector(':scope > .mi-nav > .svn-name:not(.svn-blank) > span');
+        const head = root.querySelector('.mi-shell > .mi-top > .mi-brand');
+        if (!head) return;
+        const old = head.querySelector(':scope > .mi-top-svc'); const text = under ? under.textContent : '';
+        if (!text) { if (old) old.remove(); return; }
+        if (old) { if (old.textContent !== text) old.textContent = text; return; }
+        const small = document.createElement('small'); small.className = 'mi-top-svc'; small.textContent = text; head.appendChild(small);
+    }
+    function dress(root) { if (!root) return; dressSvc(root); topName(root); }
+    function dressSvc(root) {
         if (!watch) { watch = new MutationObserver(() => dress(root)); watch.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-current'] }); } // por si un servicio repinta solo un trozo
         const nav = root.querySelector(':scope > .mi-nav'); if (!nav || which() === 'fin') return;
         const key = Object.keys(NAV_ART).find((k) => nav.classList.contains(k));
