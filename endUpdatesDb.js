@@ -2045,6 +2045,10 @@ const SEEDS = [
         title: { es: 'Umbral: mueve el día de un pago y guarda cómo lo recibes', en: 'Umbral: move a payment day and save how you receive it' },
         what: { es: 'En Finanzas, al agregar un ingreso o gasto escoges efectivo o tarjeta y se queda guardado. Si un pago cayó otro día, lo arrastras en el calendario o tocas «Un día antes / después», para ese mes o de ahí en adelante. «Más opciones» ahora es una lista corta.', en: 'In Finances, when adding income or an expense you choose cash or card and it stays saved. If a payment fell on another day, drag it on the calendar or tap “One day earlier / later”, for that month or from then on. “More options” is now a short list.' },
         benefits: { es: ['Al confirmar ya viene puesto cómo llegó', 'Tu calendario queda con el día real', 'Ves de un vistazo lo especial de cada pago'], en: ['When confirming, how it arrived is already set', 'Your calendar keeps the real day', 'See the special settings of each payment at a glance'] } },
+    { key: 'app2-llenar-rapido-o-normal-2026-12-29', authorizedAt: '2026-12-30T05:19:26Z', liveAt: '2026-12-30T05:37:00Z', scopes: ['app2'],
+        title: { es: 'Umbral: anota rápido, como en el banco', en: 'Umbral: add it quickly, like at your bank' },
+        what: { es: 'Al anotar un ingreso o un gasto del plan puedes escoger «Rápido» (cada dato en un renglón y un resumen antes de guardar) o «Normal» (paso por paso). Al guardar ves tu mes con lo nuevo resaltado. Además, en el iPhone el encabezado ya no tiembla al deslizar con el teclado abierto.', en: 'When you add a planned income or expense you can choose “Quick” (each detail on one line and a summary before saving) or “Regular” (step by step). After saving you see your month with the new entry highlighted. Also, on iPhone the header no longer shakes when you swipe with the keyboard open.' },
+        benefits: { es: ['Llenas como te acomode', 'Revisas antes de guardar', 'Ves enseguida cómo queda tu mes'], en: ['Fill it in your own way', 'Check before saving', 'See right away how your month looks'] } },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
