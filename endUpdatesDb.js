@@ -2053,6 +2053,10 @@ const SEEDS = [
         title: { es: 'Umbral: el mes de tu plan, más limpio', en: 'Umbral: a cleaner month picker in your plan' },
         what: { es: 'El selector del mes en la proyección ahora va centrado, más pequeño y con la misma letra que el resto de la pantalla. Al tocarlo se abre la lista de meses, igual que antes.', en: 'The month picker in your plan is now centered, smaller and in the same type as the rest of the screen. Tapping it opens the list of months, as before.' },
         benefits: { es: ['La pantalla se ve más ordenada', 'Tus cantidades resaltan más'], en: ['A tidier screen', 'Your amounts stand out more'] } },
+    { key: 'app2-reparto-sin-clases-ingreso-2026-12-29', authorizedAt: '2026-12-30T05:53:44Z', liveAt: '2026-12-30T05:56:00Z', scopes: ['app2'],
+        title: { es: 'Umbral: «Reparto» más claro', en: 'Umbral: a clearer “Split” step' },
+        what: { es: 'Quitamos de «Reparto» la lista «Clases de ingreso», que repetía lo que ya escoges en «Concepto» y confundía. La app sigue clasificando tus ingresos sola y no se pierde nada de lo anotado.', en: 'We removed the “Income types” list from the split step: it repeated what you already choose as concept and was confusing. The app still classifies your income by itself and nothing you added is lost.' },
+        benefits: { es: ['Solo ves lo que sí repartes', 'Menos cosas que entender'], en: ['You only see what you actually split', 'Fewer things to figure out'] } },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
