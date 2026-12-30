@@ -2081,6 +2081,10 @@ const SEEDS = [
         title: { es: 'Umbral: los productos de tus aliados, con foto y en su propia pantalla', en: 'Umbral: your allies’ products, with a photo and their own screen' },
         what: { es: 'En Compras, al tocar el producto de un aliado ves su foto en grande, el precio, cómo se recibe y su descripción; escoges cuántos y lo agregas al carrito. El negocio pone la foto y la descripción en la «Tienda» de su Web.', en: 'In Purchases, tapping an ally’s product shows a large photo, the price, how you can get it and its description; you pick how many and add it to the cart. The business adds the photo and description in the “Store” screen on the web.' },
         benefits: { es: ['Ves lo que vas a pedir antes de pedirlo.', 'El negocio enseña cada producto con su foto y con sus palabras.'], en: ['You see what you are ordering before you order it.', 'The business shows each product with its own photo and words.'] } },
+    { key: 'app2-mi-mes-cuenta-2026-12-30', authorizedAt: '2026-12-30T20:54:39Z', liveAt: '2026-12-30T20:57:00Z', scopes: ['app2'],
+        title: { es: 'Finanzas: «Mi mes» dice con cuánto inicias y con cuánto cierras', en: 'Finances: “My month” shows what you start and end with' },
+        what: { es: 'En Umbral, al abrir «Mi mes» ves tu plan como una cuenta: con cuánto inicias, los ingresos proyectados, los egresos proyectados y, si todo sale según tu plan, con cuánto cierras. Arriba, «Mi mes» va aparte de Ingresos, Reparto y Egresos.', en: 'In Umbral, “My month” now reads as a simple sum: what you start with, projected income, projected expenses and, if everything goes to plan, what you end with. At the top, “My month” sits apart from Income, Split and Expenses.' },
+        benefits: { es: ['Entiendes tu mes leyendo de arriba hacia abajo.', 'Ya no parece que te falte terminar de llenar.', 'Si anotaste tu dinero a medio mes, no se cuenta dos veces.'], en: ['You read your month from top to bottom.', 'It no longer looks as if you still have something to fill in.', 'If you noted your money mid-month, it is not counted twice.'] } },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
