@@ -2023,6 +2023,11 @@ const SEEDS = [
         what: { es: 'En Umbral, Finanzas personales › Anotar › Proyección: arriba del calendario hay un interruptor «Calendario | Gráfico». El gráfico pone una barra por cada día con dinero: lo fijo relleno y lo variable punteado. Al tocar una barra ves qué cae ese día.', en: 'In Umbral, Personal finances › Add › Plan: above the calendar there is a “Calendar | Chart” switch. The chart shows one bar for each day with money: fixed is filled and variable is dashed. Tap a bar to see what falls that day.' },
         benefits: { es: ['Comparas de un vistazo cuánto entra o sale cada día.', 'Escoges la vista que te acomode y la app la recuerda.'], en: ['Compare at a glance how much comes in or goes out each day.', 'Pick the view you like and the app remembers it.'] },
     },
+    { key: 'umbral-proyeccion-verde-y-rojo-2026-12-29', authorizedAt: '2026-12-30T01:31:08Z', liveAt: '2026-12-30T01:32:00Z', scopes: ['app2'],
+        title: { es: 'Verde lo que entra, rojo lo que sale', en: 'Green for money in, red for money out' },
+        what: { es: 'En Umbral, Finanzas personales › Anotar › Proyección: los ingresos se ven en verde y los gastos en rojo, en el calendario, en el gráfico y en las listas. Lo fijo va relleno y lo variable punteado.', en: 'In Umbral, Personal finances › Add › Plan: income shows in green and expenses in red, on the calendar, the chart and the lists. Fixed is filled and variable is dashed.' },
+        benefits: { es: ['Distingues de un vistazo lo que entra de lo que sale.', 'El color dice la dirección y el relleno dice si es fijo o variable.'], en: ['Tell money in from money out at a glance.', 'Colour shows the direction and the fill shows whether it is fixed or variable.'] },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
