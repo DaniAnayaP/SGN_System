@@ -2091,6 +2091,12 @@ const SEEDS = [
             en: 'In Personal finances, the summary now works by week, 14 days, half month, month or year, and you can lay another month over the chart to compare.' },
         benefits: { es: ['Compara contra el mes que elijas, el que más te sobró, el que más gastaste, tu promedio o tu plan', 'Toca la gráfica y ve cuánto había cada día', 'En «Año» ves con cuánto cerró cada mes'],
             en: ['Compare with any month, the one you kept the most, the one you spent the most, your average or your plan', 'Tap the chart to see what you had each day', 'In “Year” you see how each month closed'] } },
+    { key: 'app2-mi-mes-tres-vistas-2026-12-30', authorizedAt: '2026-12-30T21:29:24Z', liveAt: '2026-12-30T21:41:14Z', scopes: ['app2'],
+        title: { es: 'Mi mes: escoge cómo verlo', en: 'My month: pick how to see it' },
+        what: { es: 'En Finanzas personales, «Mi mes» se puede ver como Resultado, Escalera o Barra, y el mes quedó en el mismo renglón que «validado».',
+            en: 'In Personal finances, “My month” can be seen as Result, Steps or Bar, and the month now shares one line with “validated”.' },
+        benefits: { es: ['Escoge la vista que entiendas más rápido y la app la recuerda', 'La escalera enseña cómo sube y baja tu dinero', 'Menos espacio perdido arriba'],
+            en: ['Pick the view you read fastest and the app remembers it', 'Steps show how your money goes up and down', 'Less wasted space at the top'] } },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
