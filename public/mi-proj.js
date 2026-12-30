@@ -185,7 +185,7 @@ window.MiProj = function MiProj(K) {
     }
     function tandaForm(have) {
         const f = P.tanda;
-        return `<form class="mi-card" id="mi-fin-pj-tanda-form" novalidate>${fieldInput('mi-fin-pj-t-name', 'pjTName', T('fpj_ta_name'), f.name, 'maxlength="40"')}${fieldInput('mi-fin-pj-t-amount', 'pjTAmount', T('fpj_ta_amount'), f.amount, 'class="fin-big" inputmode="decimal" placeholder="$0" maxlength="20"')}
+        return `<form class="mi-card" id="mi-fin-pj-tanda-form" novalidate>${fieldInput('mi-fin-pj-t-name', 'pjTName', T('fpj_ta_name'), f.name, 'maxlength="40"')}${fieldInput('mi-fin-pj-t-amount', 'pjTAmount', T('fpj_ta_amount'), f.amount, 'class="fin-big" inputmode="decimal" data-money placeholder="$0" maxlength="20"')}
             <p class="fin-lbl">${esc(T('fpj_ta_every'))}</p>${chips('fin-pj-t-chip', 'tfreq', ['week', 'fortnight', 'month'].map((v) => [v, T(`fpj_ta_${v}`)]), f.freq, T('fpj_ta_every'))}
             <div class="fpj-two">${fieldInput('mi-fin-pj-t-turns', 'pjTTurns', T('fpj_ta_turns'), f.turns, 'inputmode="numeric" maxlength="2"')}${fieldInput('mi-fin-pj-t-mine', 'pjTMine', T('fpj_ta_mine'), f.myTurn, 'inputmode="numeric" maxlength="2"')}</div>${dateInput('mi-fin-pj-t-start', 'pjTStart', T('fpj_ta_start'), f.start)}${err(f.error)}
             <button type="submit" class="mi-btn block" ${f.busy ? 'disabled' : ''}>${esc(T(f.busy ? 'f_saving' : 'fpj_ta_save'))}</button>${have ? `<button type="button" class="fc-link" data-act="fin-pj-t-cancel">${esc(T('cancel'))}</button>` : ''}</form>`;
@@ -327,7 +327,7 @@ window.MiProj = function MiProj(K) {
         const closing = r ? r.closingCents : d.closingCents; const past = !!r && r.kind === 'past';
         const canEdit = !off && (!r || r.kind === 'next'); // «Empiezas con» solo se cambia en un mes que todavía no llega: en los demás manda lo anotado
         const opening = P.opening && canEdit
-            ? `<form class="fin-panel" id="mi-fin-pj-open-form" novalidate>${fieldInput('mi-fin-pj-open', 'pjOpening', T('fpj_start_l'), P.opening.value, 'inputmode="decimal" maxlength="20"', T('fpj_start_h'))}${err(P.opening.error)}<div class="fpj-acts"><button type="submit" class="mi-btn small">${esc(T('f_save'))}</button><button type="button" class="mi-btn small ghost" data-act="fin-pj-opening-cancel">${esc(T('cancel'))}</button></div></form>`
+            ? `<form class="fin-panel" id="mi-fin-pj-open-form" novalidate>${fieldInput('mi-fin-pj-open', 'pjOpening', T('fpj_start_l'), P.opening.value, 'inputmode="decimal" data-money maxlength="20"', T('fpj_start_h'))}${err(P.opening.error)}<div class="fpj-acts"><button type="submit" class="mi-btn small">${esc(T('f_save'))}</button><button type="button" class="mi-btn small ghost" data-act="fin-pj-opening-cancel">${esc(T('cancel'))}</button></div></form>`
             : r ? '' : `<p class="fpj-small">${esc(T('fpj_start', { v: money(d.openingCents) }))}${off ? '' : ` · <button type="button" class="fpj-link" data-act="fin-pj-opening">${esc(T('fpj_start_edit'))}</button>`}</p>`;
         const line = (label, cents, sign, extra) => `<p class="fpj-sum"><span>${esc(T(label))}${extra || ''}</span><strong${sign === '+' ? ' class="fpj-inc"' : ''}>${sign || ''}${esc(money(cents))}</strong></p>`;
         const editStart = canEdit && !P.opening ? ` · <button type="button" class="fpj-link" data-act="fin-pj-opening">${esc(T('fpj_start_edit'))}</button>` : '';
@@ -368,7 +368,7 @@ window.MiProj = function MiProj(K) {
     const due = (e) => e.src === 'item' && e.dir === 'in' && !e.done && !e.skipped && e.mineCents > 0 && e.date <= K.localDate() && e.date.slice(0, 7) === K.curMonth();
     function askBox(e) {
         if (!due(e) || K.paused() || P.row === e.key) return '';
-        if (P.ask && P.ask.key === e.key) return `<form class="fpj-ask" id="mi-fin-pj-got-form" novalidate>${fieldInput('mi-fin-pj-got', 'pjGot', T('fpj_ask_amount'), P.ask.value, 'inputmode="decimal" maxlength="20"')}<p class="fin-lbl">${esc(T('fpj_got_in'))}</p>${chips('fin-pj-acc', 'acc', ['cash', 'debit'].map((a) => [a, K.accName(a)]), accIn(), T('fpj_got_in'))}${err(P.ask.error)}<div class="fpj-acts"><button type="submit" class="mi-btn small" ${P.ask.busy ? 'disabled' : ''}>${esc(T(P.ask.busy ? 'f_saving' : 'fpj_ask_save'))}</button><button type="button" class="mi-btn small ghost" data-act="fin-pj-got-cancel">${esc(T('cancel'))}</button></div></form>`;
+        if (P.ask && P.ask.key === e.key) return `<form class="fpj-ask" id="mi-fin-pj-got-form" novalidate>${fieldInput('mi-fin-pj-got', 'pjGot', T('fpj_ask_amount'), P.ask.value, 'inputmode="decimal" data-money maxlength="20"')}<p class="fin-lbl">${esc(T('fpj_got_in'))}</p>${chips('fin-pj-acc', 'acc', ['cash', 'debit'].map((a) => [a, K.accName(a)]), accIn(), T('fpj_got_in'))}${err(P.ask.error)}<div class="fpj-acts"><button type="submit" class="mi-btn small" ${P.ask.busy ? 'disabled' : ''}>${esc(T(P.ask.busy ? 'f_saving' : 'fpj_ask_save'))}</button><button type="button" class="mi-btn small ghost" data-act="fin-pj-got-cancel">${esc(T('cancel'))}</button></div></form>`;
         return `<div class="fpj-ask"><b>${esc(T('fpj_ask_in'))}</b><div class="fpj-acts"><button type="button" class="mi-btn small" data-act="fin-pj-got" data-value="${esc(e.key)}">${esc(T('fpj_ask_full'))}</button><button type="button" class="mi-btn small ghost" data-act="fin-pj-got-other" data-value="${esc(e.key)}">${esc(T('fpj_ask_other'))}</button></div></div>`;
     }
     function entriesHtml(d, view, partner) {
@@ -387,7 +387,7 @@ window.MiProj = function MiProj(K) {
     function actions(e) {
         if (K.paused()) return '';
         if (e.src !== 'item') return `<div class="fpj-acts"><button type="button" class="mi-btn small ghost" data-act="fin-pj-origin" data-value="${e.src}" data-id="${e.id}">${esc(T('fpj_open'))}</button></div>`;
-        if (P.amtKey === e.key) return `<form class="fin-panel" id="mi-fin-pj-amt-form" novalidate>${fieldInput('mi-fin-pj-amt', 'pjAmtDay', T('fpj_amount_l'), P.amt, 'inputmode="decimal" maxlength="20"', T('fpj_amount_h'))}${err(P.error)}<div class="fpj-acts"><button type="submit" class="mi-btn small">${esc(T('f_save'))}</button><button type="button" class="mi-btn small ghost" data-act="fin-pj-amount-cancel">${esc(T('cancel'))}</button></div></form>`;
+        if (P.amtKey === e.key) return `<form class="fin-panel" id="mi-fin-pj-amt-form" novalidate>${fieldInput('mi-fin-pj-amt', 'pjAmtDay', T('fpj_amount_l'), P.amt, 'inputmode="decimal" data-money maxlength="20"', T('fpj_amount_h'))}${err(P.error)}<div class="fpj-acts"><button type="submit" class="mi-btn small">${esc(T('f_save'))}</button><button type="button" class="mi-btn small ghost" data-act="fin-pj-amount-cancel">${esc(T('cancel'))}</button></div></form>`;
         const canDone = !e.done && !e.skipped && e.date <= K.localDate() && e.mineCents > 0;
         const accounts = e.dir === 'in' ? ['cash', 'debit'] : ['cash', 'debit', 'credit'];
         const acc = accounts.includes(P.acc) ? P.acc : 'debit';
@@ -519,7 +519,7 @@ window.MiProj = function MiProj(K) {
         else if (every === 'fortnight') when = `<div class="fpj-two">${dayNum('mi-fin-pj-day', 'pjDay', 'fpj_day1', f.day)}${dayNum('mi-fin-pj-day2', 'pjDay2', 'fpj_day2', f.day2)}</div><p class="fpj-small">${esc(T('fpj_day_h'))}</p>`;
         else when = `${dayNum('mi-fin-pj-day', 'pjDay', 'fpj_day', f.day, 'fpj_day_h')}${every === 'bimonth' ? firstChips(f) : ''}`;
         const same = every === 'once' ? '' : `<p class="fin-lbl">${esc(T('fpj_always'))}</p>${chips('fin-pj-chip', 'type', ['fixed', 'variable'].map((v) => [v, T(`fpj_ty_${v}`)]), f.type, T('fpj_always'))}`;
-        return `<form class="fin-form" id="mi-fin-pj-form" novalidate>${who}${fieldInput('mi-fin-pj-amount', 'pjAmount', T(inn ? 'fpj_amt_in' : 'fpj_amt_out'), f.amount, 'class="fin-big" inputmode="decimal" placeholder="$0" maxlength="20"')}${same}
+        return `<form class="fin-form" id="mi-fin-pj-form" novalidate>${who}${fieldInput('mi-fin-pj-amount', 'pjAmount', T(inn ? 'fpj_amt_in' : 'fpj_amt_out'), f.amount, 'class="fin-big" inputmode="decimal" data-money placeholder="$0" maxlength="20"')}${same}
             <p class="fin-lbl">${esc(T('fpj_freq'))}</p>${chips('fin-pj-chip', 'every', EVERY.map((v) => [v, T(`fpj_q_${v}`)]), every, T('fpj_freq'))}${when}<button type="button" class="fc-link fpj-auto" data-act="fin-pj-full">${esc(T('fpj_more_opts'))} ›</button>${saveRow(f, inn ? 'fpj_save_in' : 'fpj_save_out')}</form>`;
     }
     function fullFields(f) {
@@ -545,7 +545,7 @@ window.MiProj = function MiProj(K) {
         const share = `<p class="fin-lbl">${esc(T(f.dir === 'in' ? 'fpj_who_get' : 'fpj_who'))}</p>${chips('fin-pj-chip', 'who', [['me', T('fpj_w_me')], ['other', T('fpj_w_other')], ['both', T('fpj_w_both')]], f.who, T('fpj_who'))}${f.who === 'me' ? '' : `${f.who === 'both' ? fieldInput('mi-fin-pj-pct', 'pjPct', T('fpj_pct'), f.pct, 'inputmode="numeric" maxlength="3"') : ''}${fieldInput('mi-fin-pj-partner', 'pjPartner', T('fpj_partner'), f.partner, 'maxlength="24"')}<p class="fpj-small">${esc(T('fpj_private'))}</p>`}`;
         return `<form class="fin-form" id="mi-fin-pj-form" novalidate>
             ${chips('fin-pj-chip', 'dir', [['out', T('fpj_dir_out')], ['in', T('fpj_dir_in')]], f.dir, T('fpj_new'))}
-            ${fieldInput('mi-fin-pj-name', 'pjName', T('fpj_name'), f.name, 'maxlength="40"')}${fieldInput('mi-fin-pj-amount', 'pjAmount', T('fpj_amount'), f.amount, 'class="fin-big" inputmode="decimal" placeholder="$0" maxlength="20"')}
+            ${fieldInput('mi-fin-pj-name', 'pjName', T('fpj_name'), f.name, 'maxlength="40"')}${fieldInput('mi-fin-pj-amount', 'pjAmount', T('fpj_amount'), f.amount, 'class="fin-big" inputmode="decimal" data-money placeholder="$0" maxlength="20"')}
             <p class="fin-lbl">${esc(T('fpj_type'))}</p>${chips('fin-pj-chip', 'type', ['fixed', 'variable', 'occasional', 'once'].map((v) => [v, T(`fpj_ty_${v}`)]), f.type, T('fpj_type'))}
             ${select('mi-fin-pj-class', 'pjClass', T('fpj_class'), options, f.classId)}${newClass}${when}${select('mi-fin-pj-adjust', 'pjAdjust', T('fpj_adjust'), ['prev', 'same', 'next'].map((v) => [v, T(`fpj_a_${v}`)]), f.adjust)}${range}${share}${saveRow(f, 'fpj_save')}</form>`;
     }

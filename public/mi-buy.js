@@ -298,7 +298,7 @@ window.MiBuy = function MiBuy(H) {
         return back('') + `<form class="by-flow" id="mi-buy-form" novalidate><h2>${esc(T(f.id ? 'by_edit_h' : 'by_new_h'))}</h2>
             <div class="mi-field"><label for="mi-buy-what">${esc(T('by_new'))}</label><input id="mi-buy-what" type="text" data-bf="name" maxlength="80" autocomplete="off" placeholder="${esc(T('by_name_ph'))}" value="${esc(f.name)}"></div>
             <div class="by-flow" id="by-start" ${named ? 'hidden' : ''}>${named ? '' : A.startBlock()}</div>
-            <div class="by-flow" id="by-more" ${named ? '' : 'hidden'}><div class="by-two"><div class="mi-field"><label for="mi-buy-amount">${esc(T('by_amount'))}</label><input id="mi-buy-amount" type="text" data-bf="amount" inputmode="decimal" autocomplete="off" placeholder="${esc(T('by_amount_opt'))}" value="${esc(f.amount)}"></div>
+            <div class="by-flow" id="by-more" ${named ? '' : 'hidden'}><div class="by-two"><div class="mi-field"><label for="mi-buy-amount">${esc(T('by_amount'))}</label><input id="mi-buy-amount" type="text" data-bf="amount" inputmode="decimal" data-money autocomplete="off" placeholder="${esc(T('by_amount_opt'))}" value="${esc(f.amount)}"></div>
             <div class="mi-field"><label for="mi-buy-when">${esc(T('by_when'))}</label><select id="mi-buy-when" data-bf="when">${when}</select></div></div>
             <div class="by-flow" id="by-dyn">${named ? formDyn(f) : ''}</div></div></form>`;
     }
@@ -368,7 +368,7 @@ window.MiBuy = function MiBuy(H) {
         const cur = r.otherCurrency ? `<p class="mi-note">${esc(T('by_cur', { c: r.otherCurrency }))}</p>` : '';
         const inv = S.me && S.me.invoices && S.me.invoices.visible && !r.attachTo ? `<label class="mi-switch"><strong>${esc(T('by_to_inv'))}</strong><input type="checkbox" data-bf="toInv" ${r.toInv ? 'checked' : ''}></label>` : '';
         return back('') + `<form class="mi-card by-form" id="mi-buy-review" novalidate><h2>${esc(T(r.read && r.found ? 'by_rev_h' : 'by_rev_h_empty'))}</h2>${hint ? `<p class="mi-muted">${esc(hint)}</p>` : ''}${cur}
-            <div class="mi-field"><label for="mi-buy-total">${esc(T('by_f_total'))}</label><input id="mi-buy-total" type="text" class="by-total" data-bf="total" inputmode="decimal" autocomplete="off" value="${esc(r.total)}"></div>${other}
+            <div class="mi-field"><label for="mi-buy-total">${esc(T('by_f_total'))}</label><input id="mi-buy-total" type="text" class="by-total" data-bf="total" inputmode="decimal" data-money autocomplete="off" value="${esc(r.total)}"></div>${other}
             <div class="mi-field"><label for="mi-buy-item">${esc(T('by_f_item'))}</label><input id="mi-buy-item" type="text" data-bf="item" maxlength="80" autocomplete="off" value="${esc(r.item)}"></div>
             <div class="mi-field"><label for="mi-buy-merchant">${esc(T('by_f_merchant'))}</label><input id="mi-buy-merchant" type="text" data-bf="merchant" maxlength="60" autocomplete="off" value="${esc(r.merchant)}"></div>
             <div class="by-two"><div class="mi-field"><label for="mi-buy-date">${esc(T('by_f_date'))}</label><input id="mi-buy-date" type="date" data-bf="date" value="${esc(r.date)}" max="${today()}"></div>

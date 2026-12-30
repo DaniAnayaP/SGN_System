@@ -455,7 +455,7 @@ window.MiFind = function MiFind(H, K) {
         const extra = l.k === 'a' ? `<div class="fd-three">${tool('buy-f-photo', 'cam', 'fd_photo')}${tool('buy-f-image', 'img', 'fd_image')}${tool('buy-f-link', 'link', 'fd_link')}</div>${photoCard(l)}${linkCard(l)}` : '';
         // el precio casi nunca se sabe todavía (se busca en el paso 3): el campo sale solo si la persona lo pide o ya trae uno
         const price = l.priceOpen || l.price.trim()
-            ? `<section class="mi-card fd-rows">${row(T('fd_price'), textInput('price', 'ln_price', l.price, `inputmode="decimal" maxlength="14" placeholder="${esc(T('fd_price_ph'))}"`), 'mi-find-price')}</section>`
+            ? `<section class="mi-card fd-rows">${row(T('fd_price'), textInput('price', 'ln_price', l.price, `inputmode="decimal" data-money maxlength="14" placeholder="${esc(T('fd_price_ph'))}"`), 'mi-find-price')}</section>`
             : `<button type="button" class="fc-link fd-center" data-act="buy-f-price">${esc(T('fd_price_know'))}</button>`;
         const drop = w.lines.length > 1 ? `<button type="button" class="fc-link fd-center" data-act="buy-f-rm" data-value="${i}">${esc(T('fd_rm_this'))}</button>` : '';
         return `<div class="fd-edit">${kind}${name}${extra}${price}<div id="mi-find-wagain" class="fd-wfit">${l.k === 'a' && !clean(l.name) ? againRow() : ''}</div>${drop}</div>`;
@@ -565,7 +565,7 @@ window.MiFind = function MiFind(H, K) {
         const list = used(w); const each = many(w) && w.mode === 'each';
         const rows = list.map((l) => {
             const i = w.lines.indexOf(l); const at = each ? l.store.trim() : '';
-            const value = lineCents(l) === null ? textInput(`p${i}`, `p_${i}`, l.price, `inputmode="decimal" maxlength="14" placeholder="${esc(T('fd_price'))}" aria-label="${esc(T('fd_price_n', { n: clean(l.name) }))}"`) : `<em>${esc(priceText(l))}</em>`;
+            const value = lineCents(l) === null ? textInput(`p${i}`, `p_${i}`, l.price, `inputmode="decimal" data-money maxlength="14" placeholder="${esc(T('fd_price'))}" aria-label="${esc(T('fd_price_n', { n: clean(l.name) }))}"`) : `<em>${esc(priceText(l))}</em>`;
             return `<div class="fd-ln">${l.photo ? `<img src="${esc(l.photo)}" alt="">` : ''}<span><b>${esc(clean(l.name))}</b>${at ? `<small>${esc(at)}</small>` : ''}</span>${value}</div>`;
         }).join('');
         return `<section class="mi-card fd-lines">${rows}${list.length > 1 ? `<div class="fd-ln tot"><span><b>${esc(T('fd_total'))}</b></span><em id="mi-find-wsum">${esc(totalText(w))}</em></div>` : ''}</section>`;

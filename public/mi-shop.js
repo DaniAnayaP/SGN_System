@@ -387,7 +387,7 @@ window.MiShop = function MiShop(H, ctx) {
         const r = X.recv;
         const mine = o.lines.map((l) => wantById(l.wantId)).filter(Boolean);
         const clear = mine.length ? `<label class="mi-switch"><strong>${esc(T('shop_w_clear', { n: mine.map((w) => w.name).join(', ') }))}</strong><input type="checkbox" data-bf="sclear"${r.clear ? ' checked' : ''}></label>` : '';
-        return `<form id="mi-buy-shop-recv" class="shop-recv" novalidate><label class="by-lbl" for="mi-shop-paid">${esc(T('shop_paid'))}</label><input id="mi-shop-paid" data-bf="spaid" inputmode="decimal" value="${esc(r.amount)}" autocomplete="off">
+        return `<form id="mi-buy-shop-recv" class="shop-recv" novalidate><label class="by-lbl" for="mi-shop-paid">${esc(T('shop_paid'))}</label><input id="mi-shop-paid" data-bf="spaid" inputmode="decimal" data-money value="${esc(r.amount)}" autocomplete="off">
             ${o.currency !== myCurrency() ? `<p class="mi-muted">${esc(T('shop_paid_cur', { c: o.currency }))}</p>` : ''}
             <span class="by-lbl">${esc(T('shop_how'))}</span><div class="fin-chiprow" role="group" aria-label="${esc(T('shop_how'))}">${F().accounts().map((a) => `<button type="button" data-act="buy-s-acc" data-value="${a}" aria-pressed="${r.account === a}">${esc(F().accName(a))}</button>`).join('')}</div>
             ${clear}${r.error ? `<p class="mi-err" role="alert">${esc(r.error)}</p>` : ''}
