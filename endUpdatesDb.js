@@ -2018,6 +2018,11 @@ const SEEDS = [
         what: { es: 'En Umbral, Finanzas personales › Anotar › Proyección: escoges qué es, luego cuánto y al final tocas los días. Un calendario del mes marca cuándo entra o sale el dinero: lo fijo va relleno y lo variable punteado. Lo recién agregado se ve como «Nuevo».', en: 'In Umbral, Personal finances › Add › Plan: you choose what it is, then how much, and finally you tap the days. A month calendar shows when money comes in or goes out: fixed is filled and variable is dashed. What you just added shows as “New”.' },
         benefits: { es: ['Ves de un vistazo qué días del mes entra y sale dinero.', 'Distingues lo fijo de lo variable.', 'Antes de guardar ya ves cuántas veces cae y cuánto suma.'], en: ['See at a glance which days of the month money comes in and goes out.', 'Tell fixed from variable.', 'Before saving you already see how many times it falls and how much it adds up to.'] },
     },
+    { key: 'umbral-proyeccion-vista-grafico-2026-12-29', authorizedAt: '2026-12-30T01:18:01Z', liveAt: '2026-12-30T01:18:00Z', scopes: ['app2'],
+        title: { es: 'Tu mes también en gráfico', en: 'Your month as a chart too' },
+        what: { es: 'En Umbral, Finanzas personales › Anotar › Proyección: arriba del calendario hay un interruptor «Calendario | Gráfico». El gráfico pone una barra por cada día con dinero: lo fijo relleno y lo variable punteado. Al tocar una barra ves qué cae ese día.', en: 'In Umbral, Personal finances › Add › Plan: above the calendar there is a “Calendar | Chart” switch. The chart shows one bar for each day with money: fixed is filled and variable is dashed. Tap a bar to see what falls that day.' },
+        benefits: { es: ['Comparas de un vistazo cuánto entra o sale cada día.', 'Escoges la vista que te acomode y la app la recuerda.'], en: ['Compare at a glance how much comes in or goes out each day.', 'Pick the view you like and the app remembers it.'] },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
