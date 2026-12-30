@@ -276,3 +276,46 @@ button.fpj-col:focus-visible, .fpj-look button:focus-visible { outline: 3px soli
 .fpj-calcard .fin-chiprow[data-keepx="pj-mvpick"] { justify-content: safe center; }
 @media (max-width: 22rem) { .fpj-sech { gap: .3rem; padding-inline: .5rem .35rem; } .fpj-sech > span { font-size: .78rem; } .fpj-sech > b { font-size: .74rem; } .fpj-sech > svg { width: .85rem; } .fpj-move .mi-btn.small { padding-inline: .55rem; font-size: .8rem; } }
 @media (prefers-reduced-motion: reduce) { .fpj-sech > svg { transition: none; } }
+
+/* «Rápido»: renglones como en una transferencia (Daniel, 2026-12-29) */
+.fpj-fill { justify-self: center; }
+.fpj-brows { display: grid; grid-template-columns: minmax(0, 1fr); border-block: 1px solid var(--mi-line); }
+.fpj-brow { display: flex; align-items: center; gap: .55rem; width: 100%; min-width: 0; min-height: 3.2rem; padding: 0 .1rem; border: 0; border-bottom: 1px solid var(--mi-line); background: transparent; color: var(--mi-text); font: inherit; text-align: left; white-space: nowrap; }
+.fpj-brow:last-child { border-bottom: 0; }
+button.fpj-brow { cursor: pointer; }
+.fpj-brow > span { flex: none; color: var(--mi-muted); font-size: .9rem; }
+.fpj-brow > b { min-width: 0; margin-left: auto; overflow: hidden; font-size: .98rem; text-overflow: ellipsis; }
+.fpj-brow.empty > b { color: var(--cal-ink); }
+.fpj-brow > svg { flex: none; width: 1rem; height: 1rem; color: var(--mi-muted); }
+.fpj-bamt { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: .15rem; min-width: 0; }
+.fpj-bamt .mi-field { width: 100%; }
+.fpj-bnote { margin: 0; color: var(--mi-muted); font-size: .84rem; font-weight: 700; }
+.fpj-bnote:empty { display: none; }
+.fpj-bbig { display: grid; justify-items: center; }
+.fpj-bbig b { font-size: 2.5rem; line-height: 1.15; overflow-wrap: anywhere; }
+.fpj-bbig small { color: var(--mi-muted); font-weight: 700; }
+.fpj-fast > .mi-btn.block { justify-self: center; width: 76%; border-radius: 999px; }
+.fpj-ok { display: flex; align-items: center; gap: .8rem; min-width: 0; }
+.fpj-ok > div { display: grid; min-width: 0; }
+.fpj-ok b { font-size: 1.15rem; }
+.fpj-ok small { color: var(--mi-muted); font-size: .86rem; overflow-wrap: anywhere; }
+.fpj-check { display: grid; flex: none; place-items: center; width: 3rem; height: 3rem; border-radius: 50%; background: var(--pj-in); color: #fff; animation: fpj-pop .6s ease-out; }
+.fpj-check svg { width: 1.6rem; height: 1.6rem; stroke-width: 3; }
+.fpj-fs-h { margin: .1rem .3rem 0; font-size: 1rem; }
+.fpj-sheetwrap { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 40; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+.fpj-veil { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; padding: 0; border: 0; background: rgba(8, 12, 16, .55); cursor: default; }
+.fpj-sheet { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: .3rem; box-sizing: border-box; width: 100%; max-width: 32rem; max-height: 86vh; max-height: 86dvh; overflow-y: auto; overscroll-behavior: contain; padding: .5rem 1rem calc(1rem + env(safe-area-inset-bottom)); border-radius: 22px 22px 0 0; background: var(--mi-card); box-shadow: 0 -10px 30px rgba(0, 0, 0, .28); }
+.fpj-sheet.in { animation: fpj-up .26s cubic-bezier(.2, .8, .3, 1); }
+@keyframes fpj-up { from { transform: translateY(100%); } to { transform: none; } }
+.fpj-sheet h4 { margin: .4rem 0 .2rem; font-size: 1rem; }
+.fpj-opt { display: flex; align-items: center; justify-content: space-between; gap: .5rem; min-height: 3rem; padding: 0 .1rem; border: 0; border-bottom: 1px solid var(--mi-line); background: transparent; color: var(--mi-text); font: inherit; text-align: left; cursor: pointer; }
+.fpj-opt[aria-pressed="true"] { color: var(--cal-ink); font-weight: 800; }
+.fpj-opt[aria-pressed="true"]::after { content: "✓"; }
+.fpj-pairs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; }
+.fpj-pairs .fpj-opt { justify-content: center; min-height: 2.5rem; border: 1px solid var(--mi-line); border-radius: 999px; font-size: .84rem; white-space: nowrap; }
+.fpj-pairs .fpj-opt[aria-pressed="true"] { border-color: var(--cal-line); }
+.fpj-pairs .fpj-opt[aria-pressed="true"]::after { content: none; }
+.fpj-sheet .fpj-calcard { border: 0; box-shadow: none; padding: .2rem 0; background: transparent; }
+.fpj-brow:focus-visible, .fpj-opt:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: -3px; }
+@media (max-width: 22rem) { .fpj-brow > span { font-size: .82rem; } .fpj-brow > b { font-size: .88rem; } .fpj-pairs .fpj-opt { font-size: .76rem; } }
+@media (prefers-reduced-motion: reduce) { .fpj-sheet.in, .fpj-check { animation: none; } }
