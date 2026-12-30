@@ -84,7 +84,7 @@ function drawTables() {
     const d = st.data;
     if (!d) return;
     const ab = st.ab;
-    const pRows = d.products.filter((p) => matches(st.text, p.name, catName(p.category), subName(p.subcategory), t(p.hidden ? 'main.storeHidden' : 'main.storeShown'))).map((p) => {
+    const pRows = d.products.filter((p) => matches(st.text, p.name, p.descr, catName(p.category), subName(p.subcategory), t(p.hidden ? 'main.storeHidden' : 'main.storeShown'))).map((p) => {
         const actions = [
             actionBtn('bx-edit', t('main.storeEdit'), 'storeEdit', ab.canEdit, () => openForm(p)),
             actionBtn(p.hidden ? 'bx-show' : 'bx-hide', t(p.hidden ? 'main.storeShow' : 'main.storeHide'), 'storeHide', ab.canEdit, () => toggleHidden(p)),
@@ -157,6 +157,27 @@ async function saveDelivery() {
 }
 
 // ---- productos ----
+// la foto se reduce aquí (1100 px del lado largo) antes de mandarla; el servidor la vuelve a procesar
+const PHOTO_SIDE = 1100;
+function shrink(file) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('read'));
+        reader.onload = () => {
+            const img = new Image();
+            img.onerror = () => reject(new Error('image'));
+            img.onload = () => {
+                const k = Math.min(1, PHOTO_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.max(1, Math.round(img.naturalWidth * k)); canvas.height = Math.max(1, Math.round(img.naturalHeight * k));
+                const g = canvas.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, canvas.width, canvas.height); g.drawImage(img, 0, 0, canvas.width, canvas.height);
+                resolve(canvas.toDataURL('image/jpeg', 0.82));
+            };
+            img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+    });
+}
 // las subcategorías de la categoría escogida (la lista es la misma de la app «Umbral»)
 const subOptions = (category, current) => [`<option value="">${esc(t('main.storeNoSub'))}</option>`].concat(window.ShopSubcats.list(category).map((s) => `<option value="${esc(s)}" ${current === s ? 'selected' : ''}>${esc(subName(s))}</option>`)).join('');
 function openForm(product) {
@@ -171,21 +192,50 @@ function openForm(product) {
         <select id="store-f-category">${options}</select>
         <label for="store-f-sub">${esc(t('main.storeFldSub'))}</label>
         <select id="store-f-sub">${subOptions(isEdit ? product.category : '', isEdit ? product.subcategory : '')}</select>
+        <label for="store-f-descr">${esc(t('main.storeFldDesc', { max: st.data.limits.descr }))}</label>
+        <textarea id="store-f-descr" rows="3" maxlength="${esc(st.data.limits.descr)}" placeholder="${esc(t('main.storeDescPh'))}">${esc(isEdit ? product.descr : '')}</textarea>
+        <label for="store-f-file">${esc(t('main.storeFldPhoto'))}</label>
+        <div class="store-photo">
+            <div class="store-photo-box" id="store-f-preview"></div>
+            <div class="store-photo-btns"><button type="button" class="btn btn-secondary" id="store-f-pick"></button><button type="button" class="btn btn-secondary" id="store-f-remove">${esc(t('main.storePhotoRemove'))}</button></div>
+            <input type="file" id="store-f-file" accept="image/jpeg,image/png,image/webp" hidden>
+        </div>
+        <p class="admin-hint">${esc(t('main.storePhotoNote'))}</p>
         <p class="admin-hint">${esc(t('main.storePayNote'))}</p>
         <p class="admin-error" id="store-f-error" role="alert" hidden></p>
         <div class="admin-form-actions"><button type="button" class="btn" data-cli-go>${esc(t('main.storeSave'))}</button><button type="button" class="btn btn-secondary" data-cli-close>${esc(t('main.cliCancelDialog'))}</button></div>`, (overlay, close) => {
         const go = overlay.querySelector('[data-cli-go]'); const error = overlay.querySelector('#store-f-error');
         const val = (id) => overlay.querySelector(id).value;
+        // image: undefined = se queda como está · null = quitarla · texto = la nueva
+        let image; const file = overlay.querySelector('#store-f-file');
+        const paintPhoto = () => {
+            const src = typeof image === 'string' ? image : image === undefined && isEdit && product.photo ? `${API}/products/${product.id}/photo?v=${encodeURIComponent(product.photo)}` : '';
+            overlay.querySelector('#store-f-preview').innerHTML = src ? `<img src="${esc(src)}" alt="${esc(t('main.storePhotoAlt'))}">` : '<i class="bx bx-image" aria-hidden="true"></i>';
+            overlay.querySelector('#store-f-pick').textContent = t(src ? 'main.storePhotoChange' : 'main.storePhotoPick');
+            overlay.querySelector('#store-f-remove').hidden = !src;
+        };
+        paintPhoto();
+        overlay.querySelector('#store-f-pick').addEventListener('click', () => file.click());
+        overlay.querySelector('#store-f-remove').addEventListener('click', () => { image = isEdit && product.photo ? null : undefined; file.value = ''; paintPhoto(); });
+        file.addEventListener('change', async () => {
+            const chosen = file.files && file.files[0]; if (!chosen) return;
+            error.hidden = true; go.disabled = true;
+            try { image = await shrink(chosen); paintPhoto(); }
+            catch { error.textContent = t('main.cliErr_STORE_PHOTO'); error.hidden = false; }
+            finally { go.disabled = false; file.value = ''; }
+        });
         go.addEventListener('click', async () => {
             error.hidden = true;
-            const next = { name: val('#store-f-name'), price: val('#store-f-price').trim(), category: val('#store-f-category'), subcategory: val('#store-f-sub') };
-            let body = next;
+            const next = { name: val('#store-f-name'), price: val('#store-f-price').trim(), category: val('#store-f-category'), subcategory: val('#store-f-sub'), descr: val('#store-f-descr').replace(/\s+/g, ' ').trim() };
+            let body = image === undefined ? next : { ...next, image };
             if (isEdit) {
                 body = {};
                 if (next.name !== product.name) body.name = next.name;
                 if (Number(next.price) !== product.price) body.price = next.price;
                 if (next.category !== product.category) body.category = next.category;
                 if (next.subcategory !== product.subcategory) body.subcategory = next.subcategory;
+                if (next.descr !== product.descr) body.descr = next.descr;
+                if (image !== undefined) body.image = image;
                 if (!Object.keys(body).length) { close(); return; }
             }
             go.disabled = true;

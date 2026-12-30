@@ -17,6 +17,7 @@ const CONFLICTS = ['STATE', 'GONE', 'TOO_MANY_OPEN', 'SLOT', 'MODE'];
 
 module.exports = function registerEndStorePersonRoutes(app, { shop, fin, persons, endCustomers, ecApi, places, info, mid, midWrite, limiter, bad, idOf, personId }) {
     const orderLimiter = limiter(10 * 60 * 1000, 30);
+    const photoLimiter = limiter(10 * 60 * 1000, 300);
     const isoOf = (stamp) => (stamp ? String(stamp).replace(' ', 'T') + 'Z' : '');
 
     // los aliados de la persona que están disponibles (una sola vuelta)
@@ -59,6 +60,15 @@ module.exports = function registerEndStorePersonRoutes(app, { shop, fin, persons
     const failFrom = (res, code) => bad(res, `SHOP_${code}`, code === 'NOT_FOUND' ? 404 : CONFLICTS.includes(code) ? 409 : 400);
 
     app.get('/api/public/mi/shop', ...mid(), (req, res) => res.json(catalog(personId(req))));
+
+    // La foto de un producto: solo de un aliado suyo y solo de lo que está a la venta. Va como dato (la app se identifica por encabezado: un <img> suelto no podría pedirla)
+    app.get('/api/public/mi/shop/photo/:linkId/:productId', ...mid(), photoLimiter, (req, res) => {
+        const link = persons.listLinks(personId(req)).find((l) => l.id === idOf(req.params.linkId));
+        if (!link || !ecApi.viewOfClient(link.clientId)) return failFrom(res, 'NOT_FOUND');
+        const photo = shop.publicPhotoOf(link.clientId, idOf(req.params.productId));
+        if (!photo) return failFrom(res, 'NOT_FOUND');
+        res.set('Cache-Control', 'no-store').json({ photo: `data:image/jpeg;base64,${photo.toString('base64')}` });
+    });
 
     app.post('/api/public/mi/shop/orders', ...midWrite(), orderLimiter, (req, res) => {
         const id = personId(req);

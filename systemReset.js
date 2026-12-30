@@ -262,6 +262,7 @@ const TABLES = {
     ec_offers: { action: WIPE, group: 'captures' },
     ec_offer_seen: { action: WIPE, group: 'captures' },
     ec_products: { action: WIPE, group: 'captures' },
+    ec_product_photos: { action: WIPE, group: 'captures' },
     ec_orders: { action: WIPE, group: 'captures' },
     ec_order_lines: { action: WIPE, group: 'captures' },
     ec_store_settings: { action: WIPE, group: 'captures' },

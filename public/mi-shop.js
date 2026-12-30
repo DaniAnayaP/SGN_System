@@ -51,6 +51,12 @@ const TXT = {
         shop_w_h: 'En las tiendas de tus aliados', shop_w_ordered: 'Ya lo pediste a {b}', shop_w_see: 'Ver mi pedido',
         shop_w_from: 'Lo que anotaste: {n}', shop_w_unlink: 'No es {n}: sepáralo', shop_w_notit: 'No es esto', shop_w_clear: 'Quitar de posibles compras: {n}',
         m_buy_s_unlink: 'Separa este producto de lo que anotaste.', m_buy_s_unlink_e: 'La leche es para alguien más: tu «Leche» sigue en el carrito.',
+        shop_p_back: 'Regresar', shop_p_cart: 'Ver carrito ({n})', shop_p_pay: 'Se paga directo al negocio', shop_p_delivery: 'A domicilio +{v}', shop_p_slot: 'Tú escoges día y hora', shop_p_gone: 'Ese producto ya no está a la venta.',
+        shop_p_qty: 'Cuántos', shop_p_less: 'Uno menos', shop_p_more: 'Uno más', shop_p_add: 'Agregar al carrito', shop_p_added: 'Agregado al carrito', shop_p_see: 'Ver carrito', shop_p_update: 'Actualizar carrito', shop_p_remove: 'Quitar del carrito', shop_p_choose: 'Escoger',
+        m_buy_s_prod: 'Abre el producto: su foto, precio, cómo se recibe y descripción.', m_buy_s_prod_e: 'Tocas «Café molido» y ves su foto antes de pedirlo.',
+        m_buy_s_prodqty: 'Cambia cuántos quieres.', m_buy_s_prodqty_e: 'Tocas «＋» para llevar 2.',
+        m_buy_s_prodadd: 'Pone en tu carrito la cantidad que ves. Todavía no se pide nada.', m_buy_s_prodadd_e: 'Agregas 2 y lo pides cuando quieras.',
+        m_buy_s_prodcart: 'Abre tu carrito.', m_buy_s_prodcart_e: 'Para pedir lo que ya agregaste.',
     },
     en: {
         shop_tab_list: 'My list', shop_tab_stores: 'Stores', shop_tab_cart: 'Maybe list', shop_tabs: 'To buy sections', shop_new: 'an order has news',
@@ -92,11 +98,23 @@ const TXT = {
         shop_w_h: 'In your allies’ stores', shop_w_ordered: 'You already ordered it from {b}', shop_w_see: 'See my order',
         shop_w_from: 'You wrote: {n}', shop_w_unlink: 'This is not {n}: split it', shop_w_notit: 'Not this', shop_w_clear: 'Take out of the maybe list: {n}',
         m_buy_s_unlink: 'Separates this product from what you wrote down.', m_buy_s_unlink_e: 'You buy milk for someone else: your “Milk” stays in the maybe list.',
+        shop_p_back: 'Back', shop_p_cart: 'View cart ({n})', shop_p_pay: 'You pay the business directly', shop_p_delivery: 'Home delivery +{v}', shop_p_slot: 'You choose day and time', shop_p_gone: 'That product is no longer for sale.',
+        shop_p_qty: 'How many', shop_p_less: 'One less', shop_p_more: 'One more', shop_p_add: 'Add to cart', shop_p_added: 'Added to cart', shop_p_see: 'View cart', shop_p_update: 'Update cart', shop_p_remove: 'Remove from cart', shop_p_choose: 'Choose',
+        m_buy_s_prod: 'Opens the product: its photo, price, how you get it and description.', m_buy_s_prod_e: 'Tap “Ground coffee” and see its photo before ordering.',
+        m_buy_s_prodqty: 'Changes how many you want.', m_buy_s_prodqty_e: 'Tap “＋” to take 2.',
+        m_buy_s_prodadd: 'Puts the quantity you see in your cart. Nothing is ordered yet.', m_buy_s_prodadd_e: 'Add 2 and order whenever you like.',
+        m_buy_s_prodcart: 'Opens your cart.', m_buy_s_prodcart_e: 'To order what you already added.',
     },
 };
 
 const svg = (inner) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
 const BAG = svg('<path d="M5 8h14l-1 13H6z"/><path d="M9 8a3 3 0 0 1 6 0"/>');
+const CART = svg('<circle cx="9.5" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/><path d="M3 4h2.2l2.1 11.2h10.9L20.5 8H6"/>');
+const BACK = svg('<path d="M14.5 5.5 8 12l6.5 6.5"/>');
+const SHOPFRONT = svg('<path d="M4 9l1.6-5h12.8L20 9"/><path d="M5 12v8h14v-8"/><path d="M4 9a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0"/><path d="M10 20v-4.5h4V20"/>');
+const TRUCK = svg('<path d="M3 6h11v10.5H3z"/><path d="M14 10h4l3 3.2v3.3h-7"/><circle cx="7" cy="17.6" r="1.7"/><circle cx="17" cy="17.6" r="1.7"/>');
+const CLOCK = svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3.2 2"/>');
+const CASH = svg('<rect x="3" y="6.5" width="18" height="11" rx="2"/><circle cx="12" cy="12" r="2.6"/>');
 const ACTIVE = ['sent', 'confirmed', 'ready'];
 const pad = (n) => String(n).padStart(2, '0');
 const localDay = (stamp) => { const d = new Date(stamp); return Number.isNaN(d.getTime()) ? '' : `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
@@ -104,7 +122,7 @@ const localDay = (stamp) => { const d = new Date(stamp); return Number.isNaN(d.g
 window.MiShop = function MiShop(H, ctx) {
     const { S, T, esc } = H;
     H.addTexts('es', TXT.es); H.addTexts('en', TXT.en);
-    const fresh = () => ({ data: null, loading: false, stale: true, error: '', seq: 0, tab: 'list', q: '', ally: 0, cart: null, cartOwner: '', orderId: 0, recv: null, busy: '', uids: {}, gone: false, allOrders: false, opts: {} });
+    const fresh = () => ({ data: null, loading: false, stale: true, error: '', seq: 0, tab: 'list', q: '', ally: 0, cart: null, cartOwner: '', orderId: 0, recv: null, busy: '', uids: {}, gone: false, allOrders: false, opts: {}, photos: new Map() });
     let X = fresh();
     const F = () => H.fin();
     const offline = () => navigator.onLine === false;
@@ -322,7 +340,7 @@ window.MiShop = function MiShop(H, ctx) {
         const s = g.store; const busy = X.busy === `send:${s.linkId}`; const o = optOf(s); const fee = feeOf(g);
         const sum = fee ? `<div class="shop-sub"><span>${esc(T('shop_items'))}</span><span>${esc(fmt(g.totalCents, s.currency))}</span></div><div class="shop-sub"><span>${esc(T('shop_fee'))}</span><span>${esc(fmt(fee, s.currency))}</span></div>` : '';
         return `<section class="mi-card shop-group"><h2>${esc(s.name)}</h2>
-            ${g.lines.map((l) => { const w = wantOf(s.linkId, l.id); return `<div class="shop-line${w ? ' has-from' : ''}"><span class="by-body"><b>${esc(l.name)}</b><small>${esc(T('shop_each', { p: fmt(l.priceCents, s.currency) }))}</small></span>${stepper(s.linkId, l)}<span class="by-amt">${esc(fmt(l.priceCents * l.qty, s.currency))}</span></div>${w ? `<div class="shop-from"><span>${esc(T('shop_w_from', { n: w.name }))}</span><button type="button" data-act="buy-s-unlink" data-id="${s.linkId}" data-value="${l.id}" aria-label="${esc(T('shop_w_unlink', { n: w.name }))}">${esc(T('shop_w_notit'))}</button></div>` : ''}`; }).join('')}
+            ${g.lines.map((l) => { const w = wantOf(s.linkId, l.id); return `<div class="shop-line${w ? ' has-from' : ''}"><button type="button" class="shop-open" data-act="buy-s-prod" data-id="${s.linkId}" data-value="${l.id}"><span class="by-body"><b>${esc(l.name)}</b><small>${esc(T('shop_each', { p: fmt(l.priceCents, s.currency) }))}</small></span></button>${stepper(s.linkId, l)}<span class="by-amt">${esc(fmt(l.priceCents * l.qty, s.currency))}</span></div>${w ? `<div class="shop-from"><span>${esc(T('shop_w_from', { n: w.name }))}</span><button type="button" data-act="buy-s-unlink" data-id="${s.linkId}" data-value="${l.id}" aria-label="${esc(T('shop_w_unlink', { n: w.name }))}">${esc(T('shop_w_notit'))}</button></div>` : ''}`; }).join('')}
             ${howCard(g)}${sum}<div class="shop-total"><span>${esc(T('shop_total'))}</span><strong>${esc(fmt(g.totalCents + fee, s.currency))}</strong></div>${fits(g)}
             ${o.error ? `<p class="mi-err" role="alert">${esc(o.error)}</p>` : ''}
             <button type="button" class="mi-btn block" data-act="buy-s-send" data-id="${s.linkId}"${X.busy || !o.mode || !o.date ? ' disabled' : ''}>${esc(T(busy ? 'shop_sending' : 'shop_send'))}</button></section>`;
@@ -349,7 +367,7 @@ window.MiShop = function MiShop(H, ctx) {
     function itemBlock(w) {
         const o = orderOfWant(w.id); const m = matches(w);
         const ordered = o ? `<section class="mi-card shop-ordered"><b>${esc(T('shop_w_ordered', { b: o.businessName }))}</b><small>${esc([T(`shop_st_${statusOf(o)}`), slotText(o)].filter(Boolean).join(' · '))}</small><button type="button" class="mi-btn block" data-act="buy-s-order" data-id="${o.id}">${esc(T('shop_w_see'))}</button></section>` : '';
-        const list = m.length ? `<h2 class="by-group">${esc(T('shop_w_h'))}</h2><div class="shop-list">${m.slice(0, 5).map(({ s, p }) => `<div class="shop-row"><span class="by-ic">${F().catIcon(p.category)}</span><span class="by-body"><b>${esc(p.name)}</b><small>${esc(s.name)}</small><em>${esc(fmt(p.priceCents, s.currency))}</em></span>${stepper(s.linkId, p, w.id)}</div>`).join('')}</div><div class="shop-foot">${bar()}</div>` : '';
+        const list = m.length ? `<h2 class="by-group">${esc(T('shop_w_h'))}</h2><div class="shop-list">${m.slice(0, 5).map(({ s, p }) => `<div class="shop-row"><button type="button" class="shop-open" data-act="buy-s-prod" data-id="${s.linkId}" data-value="${p.id}" data-want="${w.id}"><span class="by-ic">${F().catIcon(p.category)}</span><span class="by-body"><b>${esc(p.name)}</b><small>${esc(s.name)}</small><em>${esc(fmt(p.priceCents, s.currency))}</em></span></button>${stepper(s.linkId, p, w.id)}</div>`).join('')}</div><div class="shop-foot">${bar()}</div>` : '';
         return { html: `${X.error && (o || m.length) ? `<p class="mi-err" role="alert">${esc(X.error)}</p>` : ''}${ordered}${list}`, found: !!(o || m.length), ordered: !!o };
     }
     const orderRow = (o) => `<button type="button" class="by-row" data-act="buy-s-order" data-id="${o.id}"><span class="by-ic">${BAG}</span><span class="by-body"><b>${esc(o.businessName)}</b><small>${esc([pendingOrder(o) && o.slotDate ? `${dayName(o.slotDate)} ${o.slotFrom}` : F().dayLabel(localDay(o.createdAt)), count(o.lines.length)].join(' · '))}</small><em class="by-chip${['confirmed', 'ready', 'delivered'].includes(statusOf(o)) ? ' on' : ''}">${esc(T(`shop_st_${statusOf(o)}`))}</em></span><span class="by-amt">${esc(fmt(o.totalCents, o.currency))}</span></button>`;
@@ -393,8 +411,56 @@ window.MiShop = function MiShop(H, ctx) {
             ${clear}${r.error ? `<p class="mi-err" role="alert">${esc(r.error)}</p>` : ''}
             <button type="submit" class="mi-btn block" data-act="buy-s-save"${X.busy ? ' disabled' : ''}>${esc(T('shop_save'))}</button></form>`;
     }
+    // ---- la pantalla de un producto (se abre al tocarlo): foto grande, precio, cómo se recibe, descripción y cuántos ----
+    const productOf = (linkId, productId) => { const s = stores().find((x) => x.linkId === linkId); const p = s && s.products.find((x) => x.id === productId); return p ? { s, p } : null; };
+    const photoKey = (linkId, p) => `${linkId}:${p.id}:${p.photo}`;
+    const heroInner = (linkId, p) => { const src = p.photo && X.photos.get(photoKey(linkId, p)); return src ? `<img src="${esc(src)}" alt="">` : F().catIcon(p.category); };
+    // la foto se pide al abrir y se guarda mientras la app siga abierta; llega sin repintar la pantalla
+    async function loadPhoto(linkId, productId) {
+        const hit = productOf(linkId, productId); if (!hit || !hit.p.photo) return;
+        const key = photoKey(linkId, hit.p); if (X.photos.has(key)) return;
+        X.photos.set(key, '');
+        try { const out = await H.api('GET', `/shop/photo/${linkId}/${productId}`); X.photos.set(key, /^data:image\/jpeg;base64,/.test(out.photo) ? out.photo : ''); }
+        catch { X.photos.delete(key); return; } // sin señal se queda el icono y se vuelve a pedir al abrir otra vez
+        const box = document.getElementById('mi-pd-hero');
+        if (box && box.dataset.key === key) box.innerHTML = heroInner(linkId, hit.p);
+    }
+    // abajo: cuántos y el botón. Desde «¿Dónde?» (comprar paso a paso) el botón escoge; si no, va al carrito
+    function prodBar(m) {
+        const choose = m.from === 'wiz';
+        const inCart = choose ? 0 : qtyOf(m.linkId, m.productId);
+        const count = `<div class="mi-pd-qty" role="group" aria-label="${esc(T('shop_p_qty'))}"><button type="button" data-act="buy-s-pless" aria-label="${esc(T('shop_p_less'))}"${m.qty <= (inCart ? 0 : 1) ? ' disabled' : ''}>−</button><b aria-live="polite">${m.qty}</b><button type="button" data-act="buy-s-pplus" aria-label="${esc(T('shop_p_more'))}"${m.qty >= 99 ? ' disabled' : ''}>＋</button></div>`;
+        const go = (act, key, ghost, extra) => `<button type="button" class="mi-btn mi-pd-go${ghost ? ' ghost' : ''}" data-act="${act}"${extra || ''}>${esc(T(key))}</button>`;
+        if (choose) return `${m.single ? count : ''}${go('buy-f-pick', 'shop_p_choose', false, ` data-id="${m.linkId}" data-value="${m.productId}" data-qty="${m.single ? m.qty : ''}"`)}`;
+        const main = !m.qty ? go('buy-s-prodadd', 'shop_p_remove', true) : !inCart ? go('buy-s-prodadd', 'shop_p_add') : inCart === m.qty ? go('buy-s-prodcart', 'shop_p_see') : go('buy-s-prodadd', 'shop_p_update');
+        return `${count}${main}`;
+    }
+    const cartMark = () => { const n = cartCount(); return `${CART}${n ? `<b>${n}</b>` : ''}`; };
+    function prodView(m) {
+        const back = `<button type="button" class="mi-pd-round mi-pd-back" data-act="modal-close" aria-label="${esc(T('shop_p_back'))}">${BACK}</button>`;
+        const shell = (label, inner) => `<div class="mi-pd" role="dialog" aria-modal="true" aria-label="${esc(label)}"><div class="mi-pd-wrap">${back}${inner}</div></div>`;
+        const hit = productOf(m.linkId, m.productId);
+        if (!hit) return shell(T('shop_p_gone'), `<p class="mi-muted mi-pd-gone">${esc(T('shop_p_gone'))}</p>`);
+        const { s, p } = hit;
+        const fact = (icon, text) => `<li><i aria-hidden="true">${icon}</i><span>${esc(text)}</span></li>`;
+        const any = s.modes.pickup || s.modes.delivery;
+        const facts = [s.modes.pickup ? fact(SHOPFRONT, T('shop_pickup')) : '', s.modes.delivery ? fact(TRUCK, s.feeCents ? T('shop_p_delivery', { v: fmt(s.feeCents, s.currency) }) : T('shop_delivery')) : '', any && s.days.length ? fact(CLOCK, T('shop_p_slot')) : ''].join('');
+        const cartBtn = m.from === 'wiz' ? '' : `<button type="button" class="mi-pd-round mi-pd-cart" id="mi-pd-cart" data-act="buy-s-prodcart" aria-label="${esc(T('shop_p_cart', { n: cartCount() }))}">${cartMark()}</button>`;
+        return shell(p.name, `${cartBtn}<div class="mi-pd-scroll"><div class="mi-pd-hero" id="mi-pd-hero" data-key="${esc(photoKey(m.linkId, p))}">${heroInner(m.linkId, p)}</div>
+            <div class="mi-pd-sheet"><i class="mi-pd-grab" aria-hidden="true"></i><h2>${esc(p.name)}</h2><p class="mi-pd-store">${esc(s.name)}</p><p class="mi-pd-price">${esc(fmt(p.priceCents, s.currency))}</p>
+            <p class="mi-pd-pay">${CASH}<span>${esc(T('shop_p_pay'))}</span></p>${any ? `<ul class="mi-pd-facts">${facts}</ul>` : `<p class="shop-warn">${esc(T('shop_no_modes'))}</p>`}
+            ${p.descr ? `<p class="mi-pd-descr">${esc(p.descr)}</p>` : ''}</div></div>
+            <div class="mi-pd-bar" id="mi-pd-bar">${prodBar(m)}</div>`);
+    }
+    // cambiar cuántos no repinta la pantalla (la foto no parpadea ni se regresa arriba)
+    function refreshProd() {
+        const m = S.modal; const foot = document.getElementById('mi-pd-bar'); if (!m || !foot) return;
+        foot.innerHTML = prodBar(m);
+        const mark = document.getElementById('mi-pd-cart'); if (mark) { mark.innerHTML = cartMark(); mark.setAttribute('aria-label', T('shop_p_cart', { n: cartCount() })); }
+    }
     function view() { return X.tab === 'order' ? orderView() : X.tab === 'stores' ? storesView() : cartView(); }
     function modal(m) {
+        if (m.type === 'buy-s-prod') return prodView(m);
         if (m.type !== 'buy-s-cancel') return '';
         return `<div class="mi-modal-bg" role="presentation"><div class="mi-modal" role="dialog" aria-modal="true"><h2>${esc(T('shop_cancel_ask'))}</h2><div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('shop_cancel_no'))}</button><button type="button" class="mi-btn danger" data-act="buy-s-cancel-do" data-id="${m.id}">${esc(T('shop_cancel_yes'))}</button></div></div></div>`;
     }
@@ -448,6 +514,23 @@ window.MiShop = function MiShop(H, ctx) {
                 X.gone = false; H.render(); break;
             }
             case 'buy-s-unlink': setLink(id, Number(v), 0); H.render(); break;
+            case 'buy-s-prod': {
+                const product = Number(v); const choose = el.dataset.from === 'wiz';
+                S.modal = { type: 'buy-s-prod', linkId: id, productId: product, from: choose ? 'wiz' : '', single: choose && el.dataset.single === '1', want: Number(el.dataset.want) || 0, qty: (choose && Number(el.dataset.qty)) || qtyOf(id, product) || 1 };
+                H.render(); loadPhoto(id, product); break;
+            }
+            case 'buy-s-pless': case 'buy-s-pplus': {
+                const m = S.modal; if (!m || m.type !== 'buy-s-prod') break;
+                const min = m.from !== 'wiz' && qtyOf(m.linkId, m.productId) ? 0 : 1; // lo que ya está en el carrito se puede quitar desde aquí
+                m.qty = Math.max(min, Math.min(99, m.qty + (act === 'buy-s-pplus' ? 1 : -1))); refreshProd(); break;
+            }
+            case 'buy-s-prodadd': {
+                const m = S.modal; if (!m || m.type !== 'buy-s-prod') break;
+                put(m.linkId, m.productId, m.qty); if (m.want && m.qty) setLink(m.linkId, m.productId, m.want);
+                if (m.qty) H.toast(T('shop_p_added')); else m.qty = 1;
+                refreshProd(); break;
+            }
+            case 'buy-s-prodcart': S.modal = null; ctx.goCart(); break;
             case 'buy-s-minus': setQty(id, Number(v), qtyOf(id, Number(v)) - 1); H.render(); break;
             case 'buy-s-send': send(id); break;
             case 'buy-s-now': send(id, { productId: Number(v), qty: Number(el.dataset.qty) || 1 }); break;

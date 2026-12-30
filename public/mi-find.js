@@ -493,7 +493,9 @@ window.MiFind = function MiFind(H, K) {
         const left = s.currency === mine() ? leftOf(p.category, by) : null;
         const fit = left === null ? '' : p.priceCents <= left ? `<small class="fd-fit ok">${esc(T('fd_fits'))}</small>` : `<small class="fd-fit bad">${esc(T('fd_passes', { v: short(p.priceCents - Math.max(0, left)) }))}</small>`;
         const on = (w.kind === 'ally' && w.linkId === s.linkId && w.productId === p.id) || (w.kind !== 'ally' && target(w).store === s.name);
-        return `<button type="button" class="fd-store${on ? ' on' : ''}" data-act="buy-f-pick" data-id="${s.linkId}" data-value="${p.id}"><i aria-hidden="true">${esc(initials(s.name))}</i><span><b>${esc(p.name)}</b><small>${esc(s.name)}</small></span><em>${esc(SH().fmt(p.priceCents, s.currency))}${fit}</em></button>`;
+        // tocarlo abre su pantalla; ahí se escoge (cuántos solo aplica cuando la compra es esa única cosa)
+        const single = !many(w) && w.lines.length === 1 && w.lines[0].k === 'a'; const had = w.kind === 'ally' && w.linkId === s.linkId && w.productId === p.id ? w.qty : '';
+        return `<button type="button" class="fd-store${on ? ' on' : ''}" data-act="buy-s-prod" data-from="wiz" data-single="${single ? 1 : ''}" data-qty="${had}" data-id="${s.linkId}" data-value="${p.id}"><i aria-hidden="true">${esc(initials(s.name))}</i><span><b>${esc(p.name)}</b><small>${esc(s.name)}</small></span><em>${esc(SH().fmt(p.priceCents, s.currency))}${fit}</em></button>`;
     }
     const WEB_MARK = { ml: 'ML', az: 'A', go: 'G' };
     const modeSeg = (w) => `<div class="fd-src" role="group" aria-label="${esc(T('fd_mode'))}">${['one', 'each'].map((v) => `<button type="button" data-act="buy-f-mode" data-value="${v}" aria-pressed="${w.mode === v}">${esc(T(`fd_mode_${v}`))}</button>`).join('')}</div>`;
@@ -699,13 +701,13 @@ window.MiFind = function MiFind(H, K) {
         return true;
     }
     // escoger lo de un aliado: si es una sola cosa, es el pedido y pasa a decidir; si son varias, pone el lugar (y el precio)
-    function pick(linkId, productId) {
+    function pick(linkId, productId, qty) {
         const w = X.wiz; const hit = findProduct(linkId, productId); if (!w || !hit) return;
         w.error = '';
         const only = !many(w) && w.lines.length === 1 && w.lines[0].k === 'a';
         if (only) {
             const l = w.lines[0]; if (!clean(l.name)) l.name = hit.p.name;
-            Object.assign(w, { kind: 'ally', linkId, productId, qty: SH().qtyOf(linkId, productId) || 1, now: false, step: 4 });
+            Object.assign(w, { kind: 'ally', linkId, productId, qty: qty || SH().qtyOf(linkId, productId) || 1, now: false, step: 4 });
             setNeedOf(`${linkId}:${productId}`, motiveNeed(w));
             return;
         }

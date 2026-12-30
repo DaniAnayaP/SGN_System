@@ -1,6 +1,13 @@
 /* Mis clientes › Tienda: solo lo que Admin.css todavía no trae para esta pantalla. */
 .cli-panel textarea { width: 100%; min-height: 3.5rem; padding: 0.4rem 0.55rem; border: 1px solid var(--color-border); border-radius: 0.4rem; background: var(--color-bg); color: var(--color-text-primary); font: inherit; resize: vertical; }
 .cli-panel select { width: 100%; min-height: 2.3rem; }
+/* la foto del producto en la ventana de agregar o cambiar */
+.store-photo { display: flex; align-items: center; gap: 0.75rem; }
+.store-photo-box { display: grid; place-items: center; flex: 0 0 auto; width: 6.5rem; height: 6.5rem; overflow: hidden; border: 1px solid var(--color-border); border-radius: 0.6rem; background: var(--color-bg); color: var(--color-text-primary); font-size: 2rem; }
+.store-photo-box i { opacity: 0.45; }
+.store-photo-box img { width: 100%; height: 100%; object-fit: cover; }
+.store-photo-btns { display: grid; gap: 0.4rem; justify-items: start; min-width: 0; }
+.store-photo-btns [hidden] { display: none; }
 .admin-icon-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 .data-table-new-record-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .store-legal { max-width: 52rem; margin: 0 0 0.4rem; }

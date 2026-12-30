@@ -189,7 +189,7 @@ window.MiBuy = function MiBuy(H) {
     const offline = () => navigator.onLine === false;
     // «Tiendas · Carrito · Mi pedido» (mi-shop.js): comprar directo a los aliados. Solo se ve cuando alguno publicó productos.
     const SHOP_PAGES = ['home', 'list', 'item', 'wiz'];
-    const SH = window.MiShop ? window.MiShop(H, { sum: () => B.sum, catName, today: () => today(), onScreen: () => onScreen() && SHOP_PAGES.includes(B.page), wants: () => wants(), openBuy: (id) => { SH.close(); B.from = 'list'; openBuy(id, true); }, stale: () => { B.stale = true; }, reload: () => load(true),
+    const SH = window.MiShop ? window.MiShop(H, { sum: () => B.sum, catName, today: () => today(), onScreen: () => onScreen() && SHOP_PAGES.includes(B.page), wants: () => wants(), openBuy: (id) => { SH.close(); B.from = 'list'; openBuy(id, true); }, goCart: () => { showCart(); H.render(); window.scrollTo(0, 0); }, stale: () => { B.stale = true; }, reload: () => load(true),
         holding: () => holding(), cartTop: () => X.cartTop(), cartExtra: () => X.cartExtra(), cartTail: () => X.fab(), others: (linkId) => X.others(linkId),
         sent: (order, linkId, lines) => { if (B.page === 'wiz') { X.done(); B.page = 'home'; } X.sent(order, linkId, lines); },
         received: (order) => { const need = X.receivedNeed(order.id); if (need && order.movementId) H.api('PUT', `/fin/movements/${order.movementId}/need`, { need }).catch(() => {}); } }) : null;
@@ -830,7 +830,7 @@ window.MiBuy = function MiBuy(H) {
             case 'buy-f-nolink': release(); X.noLink(); paint(); break;
             case 'buy-f-allies': release(); X.browse(); paint(); top(); break;
             case 'buy-f-src': X.src(v); paint(); break;
-            case 'buy-f-pick': release(); X.pick(id, Number(v)); paint(); top(); break;
+            case 'buy-f-pick': release(); S.modal = null; X.pick(id, Number(v), Number(el.dataset.qty) || 0); H.render(); top(); break; // viene del botón «Escoger» de la pantalla del producto
             case 'buy-f-web': X.seen(v); setTimeout(paint, 400); break; // primero se abre la tienda; luego se marca
             case 'buy-f-own': X.own(); paint(); { const i = document.getElementById('mi-find-store'); if (i) i.focus(); } break;
             case 'buy-f-when': release(); X.when(v); paint(); break;

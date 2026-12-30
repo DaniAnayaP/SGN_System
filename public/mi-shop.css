@@ -73,3 +73,41 @@
 .shop-when { display: grid; gap: .15rem; padding: .65rem .8rem; border-radius: 12px; background: var(--mi-soft); overflow-wrap: anywhere; }
 .shop-when b { font-size: .92rem; }
 .shop-when small { color: var(--mi-muted); }
+/* un producto se puede tocar para ver su pantalla */
+.shop-open { display: flex; align-items: center; gap: .6rem; flex: 1 1 auto; min-width: 0; min-height: 2.6rem; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.shop-open:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; border-radius: 10px; }
+/* la pantalla de un producto: foto grande, una hoja que la encima, y abajo (fijo) cuántos y el botón */
+.mi-pd { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 30; display: flex; justify-content: center; background: var(--mi-bg); color: var(--mi-text); }
+.mi-pd-wrap { position: relative; display: flex; flex-direction: column; width: 100%; max-width: 32rem; min-width: 0; min-height: 0; background: var(--mi-card); }
+.mi-pd-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.mi-pd-hero { display: grid; place-items: center; width: 100%; height: clamp(14rem, 40vh, 21rem); height: clamp(14rem, 40dvh, 21rem); overflow: hidden; background: var(--mi-soft); color: var(--fin-on); }
+.mi-pd-hero img { display: block; width: 100%; height: 100%; min-height: 0; object-fit: cover; animation: mi-pd-in .25s ease; }
+.mi-pd-hero svg { width: 5.5rem; height: 5.5rem; opacity: .75; }
+@keyframes mi-pd-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .mi-pd-hero img { animation: none; } }
+.mi-pd-sheet { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: .4rem; margin-top: -1.65rem; padding: .65rem 1.25rem 1.3rem; border-radius: 1.65rem 1.65rem 0 0; background: var(--mi-card); }
+.mi-pd-grab { justify-self: center; width: 2.6rem; height: .3rem; margin-bottom: .45rem; border-radius: 99px; background: var(--mi-line); }
+.mi-pd-sheet h2 { margin: 0; font-size: 1.5rem; line-height: 1.2; overflow-wrap: anywhere; }
+.mi-pd-store { margin: 0; color: var(--mi-muted); font-weight: 700; overflow-wrap: anywhere; }
+.mi-pd-price { margin: .25rem 0 0; font-size: 2.15rem; font-weight: 800; line-height: 1.15; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.mi-pd-pay { display: flex; align-items: center; gap: .4rem; margin: 0; color: var(--mi-ok); font-size: .9rem; font-weight: 800; }
+.mi-pd-pay svg { flex: 0 0 auto; width: 1.2rem; height: 1.2rem; }
+.mi-pd-facts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .5rem; margin: .85rem 0 .3rem; padding: 0; list-style: none; }
+.mi-pd-facts li { display: grid; justify-items: center; align-content: start; gap: .4rem; font-size: .8rem; font-weight: 700; line-height: 1.25; text-align: center; }
+.mi-pd-facts i { display: grid; place-items: center; width: 2.9rem; height: 2.9rem; border-radius: 99px; background: var(--mi-soft); color: var(--fin-on); }
+.mi-pd-facts svg { width: 1.35rem; height: 1.35rem; }
+.mi-pd-sheet .shop-warn { margin: .6rem 0 0; }
+.mi-pd-descr { margin: .55rem 0 0; color: var(--mi-muted); line-height: 1.5; overflow-wrap: anywhere; }
+.mi-pd-round { position: absolute; top: calc(env(safe-area-inset-top) + .75rem); z-index: 2; display: grid; place-items: center; width: 2.9rem; height: 2.9rem; padding: 0; border: 0; border-radius: 99px; background: var(--mi-card); color: var(--mi-text); box-shadow: 0 4px 14px rgba(0, 0, 0, .25); cursor: pointer; }
+.mi-pd-round svg { width: 1.45rem; height: 1.45rem; }
+.mi-pd-back { left: .85rem; }
+.mi-pd-cart { right: .85rem; }
+.mi-pd-cart b { position: absolute; top: -.15rem; right: -.15rem; box-sizing: border-box; min-width: 1.3rem; height: 1.3rem; padding: 0 .3rem; border-radius: 99px; background: var(--mi-primary); color: var(--mi-ink); font-size: .74rem; line-height: 1.3rem; text-align: center; }
+.mi-pd-bar { display: flex; align-items: center; justify-content: center; gap: .75rem; padding: .75rem 1.1rem calc(.75rem + env(safe-area-inset-bottom)); border-top: 1px solid var(--mi-line); background: var(--mi-card); }
+.mi-pd-qty { display: flex; align-items: center; flex: 0 0 auto; gap: .1rem; padding: .2rem; border-radius: 99px; background: var(--mi-soft); }
+.mi-pd-qty button { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: 99px; background: none; color: var(--mi-text); font: inherit; font-size: 1.35rem; font-weight: 800; line-height: 1; cursor: pointer; touch-action: manipulation; }
+.mi-pd-qty button:disabled { opacity: .3; cursor: default; }
+.mi-pd-qty b { min-width: 1.7rem; font-size: 1.1rem; text-align: center; font-variant-numeric: tabular-nums; }
+.mi-pd .mi-pd-go { flex: 1 1 auto; min-width: 0; max-width: 18rem; min-height: 3.15rem; padding-inline: .8rem; border-radius: 99px; white-space: nowrap; }
+.mi-pd button:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+.mi-pd-gone { margin: 6rem 1.25rem; text-align: center; }
