@@ -42,6 +42,10 @@
 /* el centro es solo de la foto o el logo: más grande, limpio o con líneas */
 .hm-w-clean .hm-mav .mi-avatar.big { width: 4.4rem; height: 4.4rem; font-size: 1.8rem; }
 .hm-w-lines .hm-mav .mi-avatar.big { width: 3.6rem; height: 3.6rem; font-size: 1.5rem; }
+/* la foto crece con el anillo y llena su hueco (Daniel, 2026-12-29: «la foto al centro podemos hacerla más grande»). El hueco mide 33% del ancho con líneas y 60% limpio; solo cuando la foto va sola (sin el texto de los primeros pasos). Sin unidades cqw (teléfonos viejos) se queda como arriba */
+.hm-w-clean .hm-wheel, .hm-w-lines .hm-wheel { container-type: inline-size; }
+.hm-w-lines .hm-mid .hm-mav:only-child .mi-avatar.big { width: clamp(3.5rem, calc(33cqw - 1.25rem), 7rem); height: clamp(3.5rem, calc(33cqw - 1.25rem), 7rem); font-size: clamp(1.5rem, 11cqw, 2.8rem); }
+.hm-w-clean .hm-mid .hm-mav:only-child .mi-avatar.big { width: clamp(4.4rem, calc(60cqw - 2.75rem), 7.5rem); height: clamp(4.4rem, calc(60cqw - 2.75rem), 7.5rem); font-size: clamp(1.8rem, 16cqw, 3rem); }
 /* ---- el anillo con líneas (ojito abierto): un lienzo de 340 × 270; el centro del anillo está en (170, 135) ---- */
 .hm-wheel.hm-lines { width: 100%; max-width: 26rem; aspect-ratio: 340 / 270; }
 .hm-lines .hm-mid { inset: auto; left: 50%; top: 50%; transform: translate(-50%, -50%); }
