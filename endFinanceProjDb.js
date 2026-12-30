@@ -127,12 +127,28 @@ module.exports = function endFinanceProjDb(db, deps) {
         const id = db.prepare('INSERT INTO ec_fin_proj_items (person_id, dir, name, class_id, type, amount_cents, freq, rule, start_on, end_on, adjust, who, my_pct, account, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').run(pid(personId), ...values(f), f.account || '', nowIso()).lastInsertRowid;
         return { item: getPlan(personId, id) };
     }
-    function updatePlan(personId, id, f) {
+    // `change` = { mode, base } cuando cambió el monto de algo que se repite: los meses de antes NO se reescriben
+    const updatePlan = db.transaction((personId, id, f, change) => {
         const was = getPlan(personId, id);
         if (!was) return { error: 'NOT_FOUND' };
-        db.prepare('UPDATE ec_fin_proj_items SET dir = ?, name = ?, class_id = ?, type = ?, amount_cents = ?, freq = ?, rule = ?, start_on = ?, end_on = ?, adjust = ?, who = ?, my_pct = ?, account = ?, updated_at = ? WHERE person_id = ? AND id = ?').run(...values(f), f.account === null ? was.account : f.account, nowIso(), pid(personId), pid(id));
+        const repeats = f.freq !== 'once';
+        const past = repeats ? was.rule.past || [] : [];
+        const fields = { ...f, rule: past.length ? { ...f.rule, past } : f.rule };
+        let touch = null; // { base, amountCents }: lo que cambia en ese pago en especial
+        if (change && repeats) {
+            if (!pj.occurrences({ ...fields, start: f.start, end: f.end }, change.base, change.base).length) return { error: 'PJ_DAY' };
+            const cur = markOf(personId, was.id, change.base);
+            if (cur.movementId) return { error: 'PJ_DONE' }; // ese ya se anotó como pagado
+            if (change.mode === 'once') { fields.amountCents = was.amountCents; touch = { base: change.base, amountCents: f.amountCents }; }
+            else {
+                fields.rule = { ...fields.rule, past: pj.pastWith(past, change.base, was.amountCents) };
+                touch = { base: change.base, amountCents: null };
+            }
+        }
+        db.prepare('UPDATE ec_fin_proj_items SET dir = ?, name = ?, class_id = ?, type = ?, amount_cents = ?, freq = ?, rule = ?, start_on = ?, end_on = ?, adjust = ?, who = ?, my_pct = ?, account = ?, updated_at = ? WHERE person_id = ? AND id = ?').run(...values(fields), f.account === null ? was.account : f.account, nowIso(), pid(personId), pid(id));
+        if (touch) writeMark(personId, was.id, touch.base, { ...markOf(personId, was.id, touch.base), amountCents: touch.amountCents });
         return { item: getPlan(personId, id) };
-    }
+    });
     // Quitar una partida no borra lo que ya se anotó con ella en Mis movimientos
     const deletePlan = db.transaction((personId, id) => {
         if (!getPlan(personId, id)) return { error: 'NOT_FOUND' };
@@ -164,7 +180,7 @@ module.exports = function endFinanceProjDb(db, deps) {
         if (!item || !hasDay(item, base)) return { error: 'NOT_FOUND' };
         const cur = markOf(personId, item.id, base);
         if (cur.movementId) return { ok: true, already: true };
-        const mine = pj.shareOf(cur.amountCents !== null ? cur.amountCents : item.amountCents, item.who, item.pct).mineCents;
+        const mine = pj.shareOf(cur.amountCents !== null ? cur.amountCents : pj.amountAt(item, base), item.who, item.pct).mineCents;
         if (!mine) return { error: 'PJ_NOT_MINE' };
         const cfg = getConfig(personId);
         const cls = cfg.classes.find((c) => c.id === item.classId);
@@ -358,7 +374,9 @@ module.exports = function endFinanceProjDb(db, deps) {
             while (m < month) { m = pj.monthShift(m, 1); view = build(m, openingOf(m, view.closingCents)); }
         }
         const template = pj.defaultConfig(null);
-        return { ...view, openingSet: cfg.opening[month] !== undefined, items, config: cfg, spentOk: hasStart(personId), actual: actualByDist(personId, month, cfg), template: { dists: template.dists, classes: template.classes } };
+        // lo que termina dice cuántos pagos le faltan (de hoy en adelante, sin contar lo ya anotado)
+        const counted = items.map((i) => (i.end ? { ...i, left: pj.occurrences(i, today, i.end).filter((base) => !(marks.get(`${i.id}|${base}`) || {}).movementId).length } : i));
+        return { ...view, openingSet: cfg.opening[month] !== undefined, items: counted, config: cfg, spentOk: hasStart(personId), actual: actualByDist(personId, month, cfg), template: { dists: template.dists, classes: template.classes } };
     }
 
     // ---- ¿ya cargó su proyección? (Daniel, 2026-12-30: sin ella completa no se opera Finanzas) ----

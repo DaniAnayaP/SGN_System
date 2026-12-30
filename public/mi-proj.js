@@ -10,8 +10,12 @@
 const ITEM_KINDS = ['loan_in', 'loan_out', 'invest', 'debt'];   // los que ya existían en Mi perfil
 const TABS = ['loan_in', 'loan_out', 'invest', 'card', 'debt', 'tanda'];
 const PART_OF = { loan_in: 'debt', debt: 'debt', loan_out: 'owed', invest: 'inv' };
-const PERIODS = ['month', 'bimonth', 'fortnight', 'week', 'biweek', 'days', 'bymonth', 'nth', 'year'];
-const EVERY = ['week', 'biweek', 'fortnight', 'month', 'bimonth', 'once'];   // «¿Cada cuánto?» del formulario corto
+const PERIODS = ['month', 'bimonth', 'quarter', 'half', 'fortnight', 'week', 'biweek', 'days', 'bymonth', 'nth', 'year'];
+const EVERY = ['week', 'biweek', 'fortnight', 'month', 'bimonth', 'quarter', 'half', 'year'];   // «¿Cada cuánto?» del formulario corto
+const EVERY_N = { bimonth: 2, quarter: 3, half: 6 };                                           // cada N meses
+const TYPES = ['fixed', 'variable', 'partial', 'occasional', 'once'];                          // partial = fijo que termina (tanda, carro)
+const isFix = (t) => t === 'fixed' || t === 'partial';                                         // en el calendario va relleno
+const repeats = (t) => t === 'fixed' || t === 'variable' || t === 'partial';                   // lleva «cada cuánto» y puede tener fin
 const PERS = ['day', 'week', 'biweek', 'half'];   // cómo ver el gráfico: por día, semana, catorcena o quincena (Daniel, 2026-12-29: «yo elegir como quiero verlo»)
 const CONCEPTS = ['nomina', 'invret', 'apoyo', 'rentin', 'negocio'];  // conceptos de ingreso que se ofrecen (y los que la persona agregue)
 const CONCEPT_CLASS = { nomina: 's_salary', rentin: 's_rentin' };
@@ -101,7 +105,7 @@ const TXT = {
         fpj_day: 'Día del mes', fpj_day_h: '31 = el último día del mes.', fpj_day1: 'Primer día', fpj_day2: 'Segundo día', fpj_weekday: 'Día de la semana', fpj_days: 'Días del mes, separados por coma', fpj_days_h: 'Ej. 5, 12, 26', fpj_bymonth_h: 'El día que toca en cada mes. Vacío = ese mes no.', fpj_nth: '¿Cuál?', fpj_n_1: 'El primero', fpj_n_2: 'El segundo', fpj_n_3: 'El tercero', fpj_n_4: 'El cuarto', fpj_n_last: 'El último', fpj_month_l: 'Mes', fpj_date: 'Fecha',
         fpj_adjust: 'Si cae en fin de semana o festivo', fpj_a_prev: 'Se adelanta al día hábil anterior', fpj_a_same: 'Se queda ese día', fpj_a_next: 'Se pasa al siguiente día hábil',
         fpj_who: '¿Quién paga?', fpj_who_get: '¿Quién lo recibe?', fpj_w_me: 'Yo', fpj_w_other: 'Otra persona', fpj_w_both: 'Los dos', fpj_pct: 'Mi parte (%)', fpj_partner: 'Nombre de la otra persona (opcional)',
-        fpj_from: 'Desde', fpj_to: 'Hasta (opcional)', fpj_save: 'Guardar', fpj_saved: 'Partida guardada.', fpj_del: 'Borrar partida', fpj_del_ask: '¿Borrar la partida «{n}»?', fpj_del_body: 'Lo que ya anotaste con ella se queda en Mis movimientos.', fpj_deleted: 'Partida borrada.',
+        fpj_from: 'Desde', fpj_to: 'Hasta (opcional)', fpj_save: 'Guardar', fpj_saved: 'Partida guardada.', fpj_del: 'Borrar partida', fpj_del_ask: '¿Borrar «{n}»?', fpj_del_body: 'Lo que ya anotaste con ella se queda en Mis movimientos.', fpj_deleted: 'Borrado.',
         fpj_s_month: 'Día {d} de cada mes', fpj_s_fortnight: 'Días {a} y {b}', fpj_s_week: 'Cada {w}', fpj_s_biweek: 'Cada 14 días', fpj_s_days: 'Días {l}', fpj_s_bymonth: 'Día distinto cada mes', fpj_s_nth: '{n} {w}', fpj_s_year: '{d} de cada año', fpj_s_once: '{d}', fpj_last_day: 'último',
         fpj_dist_name: 'Nombre de la parte', fpj_counts: 'Cuenta como', fpj_dist_add: '＋ Agregar otra parte', fpj_dist_del: 'Quitar esta parte',
         fpj_class_cat: 'En Mis movimientos se anota como', fpj_cat_none: 'Otros', fpj_class_ok: 'Listo', fpj_class_del: 'Quitar', fpj_add_short: '＋', fpj_suggested: 'Volver a lo sugerido', fpj_cfg_saved: 'Reparto y clasificaciones guardados.', fpj_new_dist: 'Nueva parte',
@@ -126,6 +130,7 @@ const TXT = {
         m_fin_pj_wiz: 'Va a ese paso: qué, cuánto o cuándo.', m_fin_pj_wiz_e: 'Regresas a cambiar el monto.', m_fin_pj_what: 'Elige qué es y pasa al monto.', m_fin_pj_what_e: 'Nómina.', m_fin_pj_day: 'Muestra qué cae ese día.', m_fin_pj_day_e: 'El 15: tu nómina.', m_fin_pj_pick: 'Marca el día en que cae.', m_fin_pj_pick_e: 'Te pagan el 15: tocas el 15.', m_fin_pj_last: 'Cae el último día de cada mes.', m_fin_pj_last_e: 'El 28, 30 o 31, según el mes.', m_fin_pj_calm: 'Ve el mes anterior o el siguiente.', m_fin_pj_calm_e: 'Para un pago de enero.',
         fpj_how_in: '¿Cómo te llega?', fpj_how_out: '¿Con qué lo pagas?', fpj_how_debit_in: 'Tarjeta de débito', fpj_how_debit_out: 'Débito', fpj_how_credit: 'Crédito', fpj_shifted: 'Cambiado: era el {d}', fpj_mv_t2: 'Del {a} al {d}', fpj_mv_less: '‹ Un día antes', fpj_mv_more: 'Un día después ›', fpj_mv_drag: 'O arrástralo en el calendario.', fpj_mv_one: 'Solo {m}', fpj_mv_month: 'Todos los meses', fpj_mv_next: 'Desde ahora', fpj_mv_save: 'Guardar día', fpj_mv_back: 'Regresar al {d}', fpj_mv_which: '¿Cuál vas a mover?', fpj_mv_done_one: 'Listo: solo esta vez cae otro día.', fpj_mv_done_all: 'Listo: desde ahora cae ese día.', e_PJ_MOVE: 'Ese pago no se puede mover así.', fpj_o_what: 'Qué y cuánto', fpj_o_when: 'Cada cuánto y qué día', fpj_o_adjust: 'Si cae en sábado o festivo', fpj_o_range: 'Desde y hasta cuándo', fpj_o_how_in: 'Cómo te llega', fpj_o_how_out: 'Con qué lo pagas', fpj_o_who_in: 'Quién lo recibe', fpj_o_who_out: 'Quién paga', fpj_o_class: 'Clasificación', fpj_o_type: 'Tipo de monto', fpj_o_adj_prev: 'Un día antes', fpj_o_adj_same: 'Se queda', fpj_o_adj_next: 'Un día después', fpj_o_always: 'Siempre', fpj_o_until: 'Hasta {d}', fpj_o_since: 'Desde {d}', m_fin_pj_sec: 'Abre o cierra esa opción especial.', m_fin_pj_sec_e: 'Desde y hasta cuándo, para un pago que termina en junio.', m_fin_pj_move: 'Recorre ese pago un día. Todavía no se guarda.', m_fin_pj_move_e: 'Te depositaron un día antes.', m_fin_pj_move_save: 'Guarda el día nuevo: solo esta vez o de aquí en adelante.', m_fin_pj_move_save_e: '«Solo diciembre» si fue por las fiestas.', m_fin_pj_move_back: 'Lo regresa al día que le tocaba.', m_fin_pj_move_back_e: 'Lo moviste por error.', m_fin_pj_move_cancel: 'Deja el día como estaba.', m_fin_pj_move_cancel_e: 'Solo estabas viendo.', m_fin_pj_move_pick: 'Escoge cuál de ese día vas a mover.', m_fin_pj_move_pick_e: 'La luz, no la renta.',
         fpj_mode_plan: 'Proyección', fpj_steps_aria: 'Pasos de la proyección', fpj_step_in: '1 Ingresos', fpj_step_split: '2 Reparto', fpj_step_out: '3 Egresos', fpj_step_mine: 'Mi mes', fpj_h_in: 'Te va a entrar', fpj_h_in_past: 'Te entraba', fpj_in_empty: 'Empieza por lo que te entra: nómina, una inversión, un apoyo… Cada uno con lo que llega y cada cuánto.', fpj_add_in: '＋ Agregar ingreso', fpj_add_out: '＋ Agregar gasto', fpj_add_in_s: '＋ Ingreso', fpj_add_out_s: '＋ Gasto', fpj_next_split: 'Seguir: repartirlo', fpj_times: '{n} × {v}', fpj_not_month: 'Este mes no', fpj_h_split: 'Repartes', fpj_split_need_in: 'Pon primero lo que te entra y aquí ves cuánto toca a cada parte.', fpj_classes_1: '1 clasificación', fpj_classes_n: '{n} clasificaciones', fpj_save_next: 'Seguir: en qué se va', fpj_part_empty: 'Todavía no hay gastos en esta parte.', fpj_left_part: 'Te quedan {v} en esta parte', fpj_over_part: 'Te pasaste por {v}', fpj_caps: 'Topes por categoría', fpj_see_mine: 'Ver mi mes', fpj_auto_h: 'Lo que ya sabe la app', fpj_ask_in: '¿Cuánto llegó?', fpj_ask_full: 'Completa', fpj_ask_other: 'Otra cantidad', fpj_ask_amount: '¿Cuánto llegó?', fpj_ask_save: 'Anotar', fpj_a_go: 'Ver mi proyección', fpj_a_empty: 'Primero haz tu plan en Anotar › Proyección. Después aquí ves qué está pasando.', fpj_a_now: 'Día {d} · al cierre te quedarían', fpj_a_next_m: 'Al cierre de {m} te quedarían', fpj_a_past: 'Al cierre de {m} te quedaron', fpj_a_plan: 'tu plan decía {v}', fpj_a_in_less: 'Tu {n} llegó {v} menos', fpj_a_in_more: 'Tu {n} llegó {v} más', fpj_a_out_more: '{n} costó {v} más', fpj_a_out_less: '{n} costó {v} menos', fpj_a_in_line: 'Planeaste {a} y llegaron {b}', fpj_a_out_line: 'Planeaste {a} y fueron {b}', fpj_a_pending: 'Sin confirmar: {list}', fpj_a_pending_d: 'Ya pasó su día. Márcalo en Mi mes para que la cuenta salga bien.', fpj_a_part_over: '{n}: te pasaste por {v}', fpj_a_part_ok: '{n}, vas bien', fpj_a_part_line: 'Llevas {a} de {b}', fpj_a_daily: 'Todavía puedes gastar {v} al día', fpj_a_daily_d: 'Sin tocar lo que ya tienes comprometido.', fpj_a_how: 'Cómo se va llenando', fpj_a_s1: 'Haces tu plan', fpj_a_s1_d: 'Anotar › Proyección.', fpj_a_s2: 'Anotas lo que pasa', fpj_a_s2_d: 'O confirmas lo que llegó.', fpj_a_s3: 'Aquí te digo qué cambió', fpj_a_s3_d: 'Lo que llegó de más o de menos, y cómo va cada parte.', fpj_new_in: 'Nuevo ingreso', fpj_edit_in: 'Editar ingreso', fpj_new_out: 'Nuevo gasto', fpj_edit_out: 'Editar gasto', fpj_concept_l: 'Concepto', fpj_concept_new: '＋ Agregar nuevo', fpj_concept_name: 'Nombre del concepto', fpj_c_nomina: 'Nómina', fpj_c_invret: 'Inversión', fpj_c_apoyo: 'Apoyo Bienestar', fpj_c_rentin: 'Renta que cobro', fpj_part_l: 'Parte del reparto', fpj_what: '¿Qué es?', fpj_what_ph: 'Ej. Renta', fpj_amt_in: '¿Cuánto te llega cada vez?', fpj_amt_out: '¿Cuánto es cada vez?', fpj_always: '¿Siempre es igual?', fpj_q_week: 'Semana', fpj_q_biweek: 'Catorcena', fpj_q_fortnight: 'Quincena', fpj_q_month: 'Mes', fpj_q_bimonth: '2 meses', fpj_q_once: 'Una vez', fpj_q_next: '¿Cuándo toca el próximo?', fpj_q_this: 'Este mes', fpj_q_after: 'El siguiente', fpj_fill_aria: 'Cómo llenarlo', fpj_step_n: '{n} de {t}', fpj_step_change: 'Cambiar', fpj_days_other: 'Otros días', fpj_name_add: '＋ Ponerle nombre', fpj_part_ask: '¿De qué parte?', fpj_need_every: 'Falta elegir cada cuánto.', fpj_need_per: 'Falta elegir de qué es la cantidad que escribes.', fpj_need_type: 'Falta elegir si siempre es igual.', fpj_need_how_in: 'Falta elegir cómo te llega.', fpj_need_how_out: 'Falta elegir con qué lo pagas.', fpj_need_days: 'Falta tocar el día.', fpj_need_first: 'Falta elegir cuándo toca el próximo.', fpj_fill_fast: 'Paso a paso', fpj_fill_steps: 'Normal', fpj_fs_what_in: 'Concepto', fpj_fs_what_out: 'En qué', fpj_fs_every_in: 'Te pagan', fpj_fs_every_out: 'Se paga', fpj_fe_week: 'Cada semana', fpj_fe_biweek: 'Cada catorcena', fpj_fe_fortnight: 'Cada quincena', fpj_fe_month: 'Cada mes', fpj_fe_bimonth: 'Cada 2 meses', fpj_fe_once: 'Una sola vez', fpj_fs_amt_once_in: 'Te llegan', fpj_fs_amt_once_out: 'Pagas', fpj_fs_type_all: 'Escribir lo de todo el mes', fpj_fs_type_each: 'Escribir lo de cada vez', fpj_fs_l_day: 'Qué día', fpj_fs_l_days: 'Qué días', fpj_fs_l_from: 'Desde cuándo', fpj_fs_l_date: 'Qué fecha', fpj_fs_q_day: '¿Qué día?', fpj_fs_q_days: '¿Qué días?', fpj_fs_q_from: '¿Cuándo es un día de pago?', fpj_fs_q_date: '¿Qué fecha?', fpj_fs_lastday: 'Último día', fpj_fs_type: 'La cantidad', fpj_fs_first: 'El próximo', fpj_fs_name: 'Nombre', fpj_fs_new: '＋ Agregar nuevo', fpj_fs_next: 'Continuar', fpj_fs_total: 'En {m}', fpj_fs_nextpay: 'Próximo pago', fpj_fs_saved: 'Guardado', fpj_fs_month_in: 'Lo que entra en {m}', fpj_fs_month_out: 'Lo que sale en {m}', fpj_fs_newest: 'Lo nuevo va resaltado.', fpj_fs_ok: 'Listo', fpj_fs_again_in: 'Anotar otro ingreso', fpj_fs_again_out: 'Anotar otro gasto', fpj_fs_p1: '1 y 16', fpj_fs_p2: '10 y 25', fpj_fs_p3: '15 y último', m_fin_pj_fill: 'Cambia entre llenar paso a paso y normal.', m_fin_pj_fill_e: '«Paso a paso» enseña un apartado a la vez.', m_fin_pj_fs_open: 'Te deja ponerle un nombre propio.', m_fin_pj_fs_open_e: 'Ponerle «Renta del local».', m_fin_pj_redo: 'Cambia algo que ya habías elegido.', m_fin_pj_redo_e: 'Tocas «Te pagan» y escoges «Cada mes».', m_fin_pj_other: 'Enseña el calendario para tocar tus dos días.', m_fin_pj_other_e: 'Te pagan el 5 y el 20.', m_fin_pj_fs_set: 'Escoge esa opción.', m_fin_pj_fs_set_e: 'Cada quincena.', m_fin_pj_fs_per: 'Cambia si escribes lo de cada vez o lo de todo el mes.', m_fin_pj_fs_per_e: 'Cuando sabes cuánto ganas al mes.', m_fin_pj_fs_done: 'Termina y regresa a tu plan.', m_fin_pj_fs_done_e: 'Ya quedó guardado.', m_fin_pj_fs_again: 'Empieza a anotar otro.', m_fin_pj_fs_again_e: 'Un segundo ingreso del mismo mes.', fpj_lock_t: 'Primero, tu proyección', fpj_lock_b: 'Para que tus cuentas salgan bien, anota lo que te entra y lo que sale cada mes. Al terminar se abre todo.', fpj_lock_in: 'Tus ingresos', fpj_lock_out: 'Tus egresos', fpj_lock_ok: 'Confirmar que ya está completa', fpj_lock_go: 'Completar mi proyección', fpj_lock_aria: 'bloqueado', fpj_lock_sheet: 'Primero completa tu proyección.', fpj_ready_q: '¿Ya está completa?', fpj_ready_h: 'Revisa que estén todos tus ingresos y egresos. Al confirmarlo se abre todo Finanzas.', fpj_ready_need_in: 'Te falta anotar tus ingresos.', fpj_ready_need_out: 'Te falta anotar tus egresos.', fpj_ready_go_in: 'Anotar ingresos', fpj_ready_go_out: 'Anotar egresos', fpj_ready_yes: 'Mi proyección ya está completa', fpj_ready_done: 'Listo. Ya puedes usar todo Finanzas.', fpj_also_q: '¿Pagas tarjeta, deuda o tanda?', fpj_also_card: 'Tarjeta', e_PJ_INCOMPLETE: 'Antes anota al menos un ingreso y un egreso.', m_fin_pj_ready: 'Confirma que tu proyección ya está completa y abre el resto de Finanzas.', m_fin_pj_ready_e: 'Ya anotaste tu sueldo y tus gastos del mes.', m_fin_plan_go: 'Te lleva a completar tu proyección.', m_fin_plan_go_e: 'Cuando todavía te falta anotar un egreso.', fpj_all_set: 'Todo repartido ✓', fpj_left_n: 'Te falta {m} %', fpj_over_n: 'Te pasaste {m} %', fpj_keep_next: 'Así está bien, seguir', fpj_save_go: 'Guardar y seguir', fpj_miss_btn: 'Falta {m} %', fpj_extra_btn: 'Sobra {m} %', fpj_rest_here: 'Poner aquí el {m} %', fpj_detail: 'Detalle', fpj_less1: 'Quitar 1 %', fpj_more1: 'Sumar 1 %', m_fin_pj_nudge: 'Sube o baja esta parte de 1 en 1.', m_fin_pj_nudge_e: 'De 15 % pasa a 16 %.', m_fin_pj_rest: 'Pone en esta parte lo que falta para llegar al 100 %.', m_fin_pj_rest_e: 'Te falta 5 %: se suma aquí.', m_fin_pj_detail: 'Abre el nombre y las clasificaciones de esta parte.', m_fin_pj_detail_e: 'Para agregar una clasificación en Ocio.', fpj_more_opts: 'Más opciones', fpj_saved_in: 'Ingreso guardado.', fpj_saved_out: 'Gasto guardado.', fpj_save_in: 'Guardar ingreso', fpj_save_out: 'Guardar gasto', fpj_f_bimonth: 'Cada 2 meses', fpj_s_bimonth: 'Cada 2 meses, el día {d}', fpj_d_need: 'Necesidades básicas', fpj_d_save: 'Ahorros', fpj_d_dev: 'Desarrollo personal', fpj_d_want: 'Ocio', fpj_d_invest: 'Inversión', fpj_d_give: 'Donativos', fpj_d_care: 'Cuidado personal', m_fin_pj_go: 'Te lleva a ese paso de tu proyección.', m_fin_pj_go_e: '1 Entra, 2 Reparto, 3 Gastos y Mi mes.', m_fin_pj_part: 'Abre o cierra esa parte del reparto.', m_fin_pj_part_e: 'Cambias su porcentaje o ves sus gastos.', m_fin_pj_new_in: 'Agrega algo que te entra.', m_fin_pj_new_in_e: 'Tu nómina, cada quincena.', m_fin_pj_new_out: 'Agrega un gasto a tu plan.', m_fin_pj_new_out_e: 'La renta, el día 1.', m_fin_pj_full: 'Abre todas las opciones: quién paga, fines de semana, desde y hasta.', m_fin_pj_full_e: 'Un pago que se divide con otra persona.', m_fin_pj_got: 'Anota que llegó completo.', m_fin_pj_got_e: 'Cayó tu nómina igual que siempre.', m_fin_pj_got_other: 'Para decir cuánto llegó de verdad.', m_fin_pj_got_other_e: 'Faltaste un día y llegaron $600 menos.', m_fin_pj_got_cancel: 'Cierra sin anotar.', m_fin_pj_got_cancel_e: 'Todavía no cae.', m_fin_pj_plan: 'Te lleva a tu plan para verlo o cambiarlo.', m_fin_pj_plan_e: 'Anotar › Proyección.', m_fin_mode: 'Abre tu proyección: lo que te entra, cómo lo repartes, tus gastos y tu mes.', m_fin_mode_e: 'Tu nómina y tu renta van aquí; el café de hoy, en «Gasto».', fpj_cl_t_serv: 'Servicios', fpj_cl_t_food: 'Alimentos', fpj_cl_t_super: 'Súper', fpj_cl_t_trans: 'Transporte', fpj_cl_t_fuel: 'Combustibles', fpj_cl_t_laundry: 'Lavandería', fpj_cl_t_phone: 'Telefonía y comunicación', fpj_cl_t_emerg: 'Emergencia médica', fpj_cl_t_house: 'Casa', fpj_cl_t_car: 'Vehículo', fpj_cl_t_trip: 'Viaje', fpj_cl_t_edu: 'Educación', fpj_cl_t_books: 'Libros', fpj_cl_t_body: 'Desarrollo físico', fpj_cl_t_skills: 'Habilidades personales', fpj_cl_t_tools: 'Herramientas de trabajo', fpj_cl_t_ent: 'Entretenimiento', fpj_cl_t_vac: 'Viajes y vacaciones', fpj_cl_t_events: 'Eventos y conciertos', fpj_cl_t_activ: 'Actividades recreativas', fpj_cl_t_hobby: 'Pasatiempos y hobbies', fpj_cl_t_subsent: 'Suscripciones de entretenimiento', fpj_cl_t_date: 'Salidas en pareja', fpj_cl_t_social: 'Reuniones sociales', fpj_cl_t_gastro: 'Experiencias gastronómicas', fpj_cl_t_party: 'Celebraciones', fpj_cl_t_culture: 'Actividades culturales', fpj_cl_t_shop: 'Compras recreativas', fpj_cl_t_ownbiz: 'Negocios propios', fpj_cl_t_thirdbiz: 'Negocios de terceros', fpj_cl_t_fininv: 'Inversiones financieras', fpj_cl_t_tips: 'Propinas', fpj_cl_t_help: 'Apoyo a terceros', fpj_cl_t_charity: 'Caridad', fpj_cl_t_face: 'Cuidado facial', fpj_cl_t_bodyc: 'Cuidado corporal', fpj_cl_t_hair: 'Cuidado capilar', fpj_cl_t_beauty: 'Belleza y estética', fpj_cl_t_makeup: 'Maquillaje', fpj_cl_t_dress: 'Vestimenta y calzado', fpj_cl_t_acc: 'Accesorios', fpj_cl_t_perf: 'Perfumería', fpj_cl_t_wellf: 'Bienestar físico', fpj_cl_t_welle: 'Bienestar emocional', fpj_cl_t_aesth: 'Tratamientos estéticos',
+        fpj_ty_partial: 'Parcial', fpj_f_quarter: 'Cada 3 meses', fpj_f_half: 'Cada 6 meses', fpj_s_quarter: 'Cada 3 meses, el día {d}', fpj_s_half: 'Cada 6 meses, el día {d}', fpj_fe_quarter: 'Cada 3 meses', fpj_fe_half: 'Cada 6 meses', fpj_fe_year: 'Cada año', fpj_q_quarter: '3 meses', fpj_q_half: '6 meses', fpj_q_year: 'Año', fpj_wz_each_quarter: '{v} cada 3 meses', fpj_wz_each_half: '{v} cada 6 meses', fpj_wz_each_year: '{v} al año', fpj_wz_live_quarter: '1 pago cada 3 meses', fpj_wz_live_half: '1 pago cada 6 meses', fpj_wz_live_year: '1 pago al año', fpj_wz_tap_next_in: 'Toca el día del próximo pago que te llega', fpj_wz_tap_next_out: 'Toca el día del próximo pago', fpj_tyq_in: '¿Qué tipo de ingreso es?', fpj_tyq_out: '¿Qué tipo de gasto es?', fpj_tyl: 'Tipo', fpj_tys_fixed: 'Siempre igual', fpj_tys_variable: 'Cambia cada vez', fpj_tys_partial_out: 'Tanda, carro', fpj_tys_partial_in: 'Por un tiempo', fpj_tys_occasional: 'De vez en cuando', fpj_tys_once: 'Solo una vez', fpj_end_q: '¿Tiene fecha de término?', fpj_end_no: 'No, sigue igual', fpj_end_yes: 'Sí, termina', fpj_end_count_in: '¿Cuántos pagos te faltan por recibir?', fpj_end_count_out: '¿Cuántos pagos te faltan?', fpj_end_month: '¿En qué mes termina?', fpj_end_pick: 'Elige el mes', fpj_end_ph: 'Ej. 8', fpj_end_bymonth: 'Mejor elijo el mes', fpj_end_bycount: 'Mejor pongo cuántos pagos', fpj_end_l: 'Termina', fpj_end_l_partial: 'Te faltan', fpj_end_n: '{n} pagos', fpj_end_1: '1 pago', fpj_fs_ends_out: 'Terminas de pagar en {m}', fpj_fs_ends_in: 'Te llega hasta {m}', fpj_fs_apart: 'Para que no te pese: aparta {v} al mes', fpj_need_count: 'Falta cuántos pagos quedan.', fpj_need_endmonth: 'Falta elegir el mes.', fpj_need_end: 'Falta decir si tiene fecha de término.', fpj_need_kind: 'Falta elegir el tipo.', fpj_need_scope: 'Falta elegir cómo cambia el monto y desde qué pago.', e_PJ_END: 'Falta cuándo termina.', e_PJ_DONE: 'Ese pago ya quedó anotado. Elige el siguiente.', fpj_amtq_in_fixed: '¿Cuánto te llega cada vez?', fpj_amtq_in_variable: '¿Cuánto calculas que llega cada vez?', fpj_amtq_in_occasional: '¿Cuánto calculas que llega?', fpj_amtq_in_once: '¿Cuánto te llega?', fpj_amtq_out_fixed: '¿Cuánto es cada pago?', fpj_amtq_out_variable: '¿Cuánto calculas cada pago?', fpj_amtq_out_occasional: '¿Cuánto calculas?', fpj_amtq_out_once: '¿Cuánto es?', fpj_aml_each_in: 'Cada vez', fpj_aml_each_out: 'Cada pago', fpj_aml_calc: 'Calculas', fpj_aml_once_in: 'Te llegan', fpj_aml_once_out: 'Pagas', fpj_scope_q: '¿Cómo cambia?', fpj_scope_once: 'Solo una vez', fpj_scope_forward: 'Ya se queda así', fpj_scope_l: 'Cambia', fpj_sfrom_q_once: '¿Cuál pago cambia?', fpj_sfrom_q_forward: '¿Desde cuál pago?', fpj_sfrom_l_once: 'El pago del', fpj_sfrom_l_forward: 'Desde el', fpj_dq_once: '¿Qué día es?', fpj_dq_occasional_in: '¿Cuándo calculas que llegue?', fpj_dq_occasional_out: '¿Cuándo calculas que toque?', fpj_dq_next_in: '¿Cuándo te llega el próximo?', fpj_dq_next_out: '¿Cuándo toca el próximo?', fpj_dl_next: 'El próximo', fpj_dl_date: 'Fecha', fpj_save_changes: 'Guardar cambios', fpj_saved_changes: 'Cambios guardados.', fpj_del_in: 'Borrar este ingreso', fpj_del_out: 'Borrar este gasto', fpj_edit_mark: 'Editar', fpj_togo: 'faltan {n}', fpj_togo1: 'falta 1', fpj_ended: 'ya terminó', fpj_n_pays: '{n} pagos', fpj_fo_q: '¿En qué se te va?', fpj_fo_h: 'Lo que se repite, lo pones una sola vez.', fpj_fo_phone: 'Telefonía', fpj_out_empty: 'Todavía no hay gastos aquí.', fpj_h_goes: 'En {m} te va a salir', fpj_h_goes_past: 'En {m} te salió', fpj_h_left_v: 'Te quedan {v}', fpj_h_miss_v: 'Te faltan {v}', fpj_parts_open: 'Cómo va cada parte', fpj_newpart_q: '¿En qué parte va?', fpj_list_back: 'Ver la lista', m_fin_pj_first_out: 'Empieza un gasto con «en qué» ya elegido.', m_fin_pj_first_out_e: 'Tocas Servicios y sigues con la luz.', m_fin_pj_parts: 'Abre o cierra cuánto llevas en cada parte de tu reparto.', m_fin_pj_parts_e: 'Ves si ya te pasaste en Gustos.',
     },
     en: {
         fpj_t_loan_in: 'I borrowed', fpj_t_loan_out: 'I lent', fpj_t_invest: 'Investment', fpj_t_card: 'Credit card', fpj_t_debt: 'Debt', fpj_t_tanda: 'Savings circle',
@@ -149,7 +154,7 @@ const TXT = {
         fpj_day: 'Day of the month', fpj_day_h: '31 = last day of the month.', fpj_day1: 'First day', fpj_day2: 'Second day', fpj_weekday: 'Day of the week', fpj_days: 'Days of the month, separated by commas', fpj_days_h: 'E.g. 5, 12, 26', fpj_bymonth_h: 'The day for each month. Empty = not that month.', fpj_nth: 'Which one?', fpj_n_1: 'The first', fpj_n_2: 'The second', fpj_n_3: 'The third', fpj_n_4: 'The fourth', fpj_n_last: 'The last', fpj_month_l: 'Month', fpj_date: 'Date',
         fpj_adjust: 'If it falls on a weekend or holiday', fpj_a_prev: 'Move to the previous business day', fpj_a_same: 'Keep that day', fpj_a_next: 'Move to the next business day',
         fpj_who: 'Who pays?', fpj_who_get: 'Who receives it?', fpj_w_me: 'Me', fpj_w_other: 'Another person', fpj_w_both: 'Both', fpj_pct: 'My share (%)', fpj_partner: 'Name of the other person (optional)',
-        fpj_from: 'From', fpj_to: 'Until (optional)', fpj_save: 'Save', fpj_saved: 'Item saved.', fpj_del: 'Delete item', fpj_del_ask: 'Delete the item “{n}”?', fpj_del_body: 'What you already noted with it stays in Entries.', fpj_deleted: 'Item deleted.',
+        fpj_from: 'From', fpj_to: 'Until (optional)', fpj_save: 'Save', fpj_saved: 'Item saved.', fpj_del: 'Delete item', fpj_del_ask: 'Delete “{n}”?', fpj_del_body: 'What you already noted with it stays in Entries.', fpj_deleted: 'Deleted.',
         fpj_s_month: 'Day {d} of each month', fpj_s_fortnight: 'Days {a} and {b}', fpj_s_week: 'Every {w}', fpj_s_biweek: 'Every 14 days', fpj_s_days: 'Days {l}', fpj_s_bymonth: 'A different day each month', fpj_s_nth: '{n} {w}', fpj_s_year: '{d} every year', fpj_s_once: '{d}', fpj_last_day: 'last',
         fpj_dist_name: 'Name of the part', fpj_counts: 'Counts as', fpj_dist_add: '＋ Add another part', fpj_dist_del: 'Remove this part',
         fpj_class_cat: 'In Entries it is noted as', fpj_cat_none: 'Other', fpj_class_ok: 'Done', fpj_class_del: 'Remove', fpj_add_short: '＋', fpj_suggested: 'Back to the suggestion', fpj_cfg_saved: 'Split and classes saved.', fpj_new_dist: 'New part',
@@ -173,6 +178,7 @@ const TXT = {
         m_fin_pj_wiz: 'Goes to that step: what, how much or when.', m_fin_pj_wiz_e: 'You go back to change the amount.', m_fin_pj_what: 'Chooses what it is and moves to the amount.', m_fin_pj_what_e: 'Salary.', m_fin_pj_day: 'Shows what falls on that day.', m_fin_pj_day_e: 'The 15th: your salary.', m_fin_pj_pick: 'Marks the day it falls on.', m_fin_pj_pick_e: 'You are paid on the 15th: tap 15.', m_fin_pj_last: 'It falls on the last day of each month.', m_fin_pj_last_e: 'The 28th, 30th or 31st, depending on the month.', m_fin_pj_calm: 'Shows the previous or next month.', m_fin_pj_calm_e: 'For a payment in January.',
         fpj_how_in: 'How does it arrive?', fpj_how_out: 'How do you pay it?', fpj_how_debit_in: 'Debit card', fpj_how_debit_out: 'Debit', fpj_how_credit: 'Credit', fpj_shifted: 'Changed: it was {d}', fpj_mv_t2: 'From {a} to {d}', fpj_mv_less: '‹ One day earlier', fpj_mv_more: 'One day later ›', fpj_mv_drag: 'Or drag it on the calendar.', fpj_mv_one: 'Only {m}', fpj_mv_month: 'Every month', fpj_mv_next: 'From now on', fpj_mv_save: 'Save day', fpj_mv_back: 'Back to {d}', fpj_mv_which: 'Which one are you moving?', fpj_mv_done_one: 'Done: just this time it falls on another day.', fpj_mv_done_all: 'Done: from now on it falls on that day.', e_PJ_MOVE: 'That payment cannot be moved that way.', fpj_o_what: 'What and how much', fpj_o_when: 'How often and which day', fpj_o_adjust: 'Weekend or holiday', fpj_o_range: 'From and until', fpj_o_how_in: 'How it arrives', fpj_o_how_out: 'How you pay it', fpj_o_who_in: 'Who receives it', fpj_o_who_out: 'Who pays', fpj_o_class: 'Class', fpj_o_type: 'Type of amount', fpj_o_adj_prev: 'One day earlier', fpj_o_adj_same: 'Stays', fpj_o_adj_next: 'One day later', fpj_o_always: 'Always', fpj_o_until: 'Until {d}', fpj_o_since: 'From {d}', m_fin_pj_sec: 'Opens or closes that special option.', m_fin_pj_sec_e: 'From and until, for a payment that ends in June.', m_fin_pj_move: 'Moves that payment one day. Not saved yet.', m_fin_pj_move_e: 'It was deposited a day early.', m_fin_pj_move_save: 'Saves the new day: just this time or from now on.', m_fin_pj_move_save_e: '“Only December” if it was the holidays.', m_fin_pj_move_back: 'Returns it to its usual day.', m_fin_pj_move_back_e: 'You moved it by mistake.', m_fin_pj_move_cancel: 'Leaves the day as it was.', m_fin_pj_move_cancel_e: 'You were only looking.', m_fin_pj_move_pick: 'Chooses which one of that day you are moving.', m_fin_pj_move_pick_e: 'The power bill, not the rent.',
         fpj_mode_plan: 'Plan', fpj_steps_aria: 'Plan steps', fpj_step_in: '1 Income', fpj_step_split: '2 Split', fpj_step_out: '3 Expenses', fpj_step_mine: 'My month', fpj_h_in: 'Coming in', fpj_h_in_past: 'Was coming in', fpj_in_empty: 'Start with what comes in: salary, an investment, a grant… Each with how much and how often.', fpj_add_in: '＋ Add income', fpj_add_out: '＋ Add expense', fpj_add_in_s: '＋ Income', fpj_add_out_s: '＋ Expense', fpj_next_split: 'Next: split it', fpj_times: '{n} × {v}', fpj_not_month: 'Not this month', fpj_h_split: 'You split', fpj_split_need_in: 'First add what comes in and see here how much goes to each part.', fpj_classes_1: '1 class', fpj_classes_n: '{n} classes', fpj_save_next: 'Next: where it goes', fpj_part_empty: 'No expenses in this part yet.', fpj_left_part: '{v} left in this part', fpj_over_part: 'Over by {v}', fpj_caps: 'Limits by category', fpj_see_mine: 'See my month', fpj_auto_h: 'What the app already knows', fpj_ask_in: 'How much arrived?', fpj_ask_full: 'All of it', fpj_ask_other: 'Another amount', fpj_ask_amount: 'How much arrived?', fpj_ask_save: 'Note it', fpj_a_go: 'See my plan', fpj_a_empty: 'First make your plan in Add › Plan. Then you will see here what is happening.', fpj_a_now: 'Day {d} · you would end with', fpj_a_next_m: 'At the end of {m} you would have', fpj_a_past: 'At the end of {m} you had', fpj_a_plan: 'your plan said {v}', fpj_a_in_less: '{n} came in {v} short', fpj_a_in_more: '{n} came in {v} higher', fpj_a_out_more: '{n} cost {v} more', fpj_a_out_less: '{n} cost {v} less', fpj_a_in_line: 'You planned {a} and got {b}', fpj_a_out_line: 'You planned {a} and it was {b}', fpj_a_pending: 'Not confirmed: {list}', fpj_a_pending_d: 'Their day has passed. Mark them in My month so the figure is right.', fpj_a_part_over: '{n}: over by {v}', fpj_a_part_ok: '{n}, on track', fpj_a_part_line: '{a} of {b} so far', fpj_a_daily: 'You can still spend {v} a day', fpj_a_daily_d: 'Without touching what is already committed.', fpj_a_how: 'How this fills up', fpj_a_s1: 'You make your plan', fpj_a_s1_d: 'Add › Plan.', fpj_a_s2: 'You note what happens', fpj_a_s2_d: 'Or confirm what arrived.', fpj_a_s3: 'Here I tell you what changed', fpj_a_s3_d: 'What came in higher or lower, and how each part is going.', fpj_new_in: 'New income', fpj_edit_in: 'Edit income', fpj_new_out: 'New expense', fpj_edit_out: 'Edit expense', fpj_concept_l: 'Concept', fpj_concept_new: '＋ Add new', fpj_concept_name: 'Name of the concept', fpj_c_nomina: 'Salary', fpj_c_invret: 'Investment', fpj_c_apoyo: 'Welfare grant', fpj_c_rentin: 'Rent I collect', fpj_part_l: 'Part of the split', fpj_what: 'What is it?', fpj_what_ph: 'E.g. Rent', fpj_amt_in: 'How much arrives each time?', fpj_amt_out: 'How much is it each time?', fpj_always: 'Is it always the same?', fpj_q_week: 'Week', fpj_q_biweek: '14 days', fpj_q_fortnight: 'Twice a month', fpj_q_month: 'Month', fpj_q_bimonth: '2 months', fpj_q_once: 'Once', fpj_q_next: 'When is the next one?', fpj_q_this: 'This month', fpj_q_after: 'Next month', fpj_fill_aria: 'How to fill it in', fpj_step_n: '{n} of {t}', fpj_step_change: 'Change', fpj_days_other: 'Other days', fpj_name_add: '＋ Give it a name', fpj_part_ask: 'Which part?', fpj_need_every: 'Choose how often.', fpj_need_per: 'Choose what the amount you type is.', fpj_need_type: 'Choose whether it is always the same.', fpj_need_how_in: 'Choose how you receive it.', fpj_need_how_out: 'Choose what you pay it with.', fpj_need_days: 'Tap the day.', fpj_need_first: 'Choose when the next one is.', fpj_fill_fast: 'Step by step', fpj_fill_steps: 'Regular', fpj_fs_what_in: 'Concept', fpj_fs_what_out: 'What for', fpj_fs_every_in: 'You are paid', fpj_fs_every_out: 'It is paid', fpj_fe_week: 'Every week', fpj_fe_biweek: 'Every 14 days', fpj_fe_fortnight: 'Every half month', fpj_fe_month: 'Every month', fpj_fe_bimonth: 'Every 2 months', fpj_fe_once: 'Just once', fpj_fs_amt_once_in: 'You get', fpj_fs_amt_once_out: 'You pay', fpj_fs_type_all: 'Type the whole month instead', fpj_fs_type_each: 'Type each payment instead', fpj_fs_l_day: 'Which day', fpj_fs_l_days: 'Which days', fpj_fs_l_from: 'From when', fpj_fs_l_date: 'Which date', fpj_fs_q_day: 'Which day?', fpj_fs_q_days: 'Which days?', fpj_fs_q_from: 'When is one payday?', fpj_fs_q_date: 'Which date?', fpj_fs_lastday: 'Last day', fpj_fs_type: 'The amount', fpj_fs_first: 'The next one', fpj_fs_name: 'Name', fpj_fs_new: '＋ Add new', fpj_fs_next: 'Continue', fpj_fs_total: 'In {m}', fpj_fs_nextpay: 'Next payment', fpj_fs_saved: 'Saved', fpj_fs_month_in: 'What comes in in {m}', fpj_fs_month_out: 'What goes out in {m}', fpj_fs_newest: 'What is new is highlighted.', fpj_fs_ok: 'Done', fpj_fs_again_in: 'Add another income', fpj_fs_again_out: 'Add another expense', fpj_fs_p1: '1 and 16', fpj_fs_p2: '10 and 25', fpj_fs_p3: '15 and last', m_fin_pj_fill: 'Switches between step by step and regular filling.', m_fin_pj_fill_e: '“Step by step” shows one question at a time.', m_fin_pj_fs_open: 'Lets you give it your own name.', m_fin_pj_fs_open_e: 'Calling it “Shop rent”.', m_fin_pj_redo: 'Changes something you had already chosen.', m_fin_pj_redo_e: 'Tap “You are paid” and choose “Every month”.', m_fin_pj_other: 'Shows the calendar so you can tap your two days.', m_fin_pj_other_e: 'You are paid on the 5th and the 20th.', m_fin_pj_fs_set: 'Picks that choice.', m_fin_pj_fs_set_e: 'Every half month.', m_fin_pj_fs_per: 'Switches between each payment and the whole month.', m_fin_pj_fs_per_e: 'When you know your monthly pay.', m_fin_pj_fs_done: 'Finishes and goes back to your plan.', m_fin_pj_fs_done_e: 'It is already saved.', m_fin_pj_fs_again: 'Starts another one.', m_fin_pj_fs_again_e: 'A second income for the month.', fpj_lock_t: 'First, your plan', fpj_lock_b: 'So your numbers come out right, add what comes in and what goes out every month. Everything opens when you finish.', fpj_lock_in: 'Your income', fpj_lock_out: 'Your expenses', fpj_lock_ok: 'Confirm that it is complete', fpj_lock_go: 'Complete my plan', fpj_lock_aria: 'locked', fpj_lock_sheet: 'Complete your plan first.', fpj_ready_q: 'Is it complete?', fpj_ready_h: 'Check that all your income and expenses are there. Confirming it opens all of Finances.', fpj_ready_need_in: 'You still need to add your income.', fpj_ready_need_out: 'You still need to add your expenses.', fpj_ready_go_in: 'Add income', fpj_ready_go_out: 'Add expenses', fpj_ready_yes: 'My plan is complete', fpj_ready_done: 'Done. You can now use all of Finances.', fpj_also_q: 'Do you pay a card, a debt or a savings circle?', fpj_also_card: 'Card', e_PJ_INCOMPLETE: 'Add at least one income and one expense first.', m_fin_pj_ready: 'Confirms your plan is complete and opens the rest of Finances.', m_fin_pj_ready_e: 'You already added your pay and your monthly expenses.', m_fin_plan_go: 'Takes you to finish your plan.', m_fin_plan_go_e: 'When you still need to add an expense.', fpj_all_set: 'All assigned ✓', fpj_left_n: '{m}% left', fpj_over_n: '{m}% over', fpj_keep_next: 'Looks good, continue', fpj_save_go: 'Save and continue', fpj_miss_btn: '{m}% missing', fpj_extra_btn: '{m}% too much', fpj_rest_here: 'Put the {m}% here', fpj_detail: 'Details', fpj_less1: 'Remove 1%', fpj_more1: 'Add 1%', m_fin_pj_nudge: 'Raises or lowers this part by 1.', m_fin_pj_nudge_e: 'From 15% it goes to 16%.', m_fin_pj_rest: 'Puts what is missing to reach 100% into this part.', m_fin_pj_rest_e: '5% is missing: it is added here.', m_fin_pj_detail: 'Opens the name and categories of this part.', m_fin_pj_detail_e: 'To add a category under Leisure.', fpj_more_opts: 'More options', fpj_saved_in: 'Income saved.', fpj_saved_out: 'Expense saved.', fpj_save_in: 'Save income', fpj_save_out: 'Save expense', fpj_f_bimonth: 'Every 2 months', fpj_s_bimonth: 'Every 2 months, on day {d}', fpj_d_need: 'Basic needs', fpj_d_save: 'Savings', fpj_d_dev: 'Personal growth', fpj_d_want: 'Leisure', fpj_d_invest: 'Investment', fpj_d_give: 'Giving', fpj_d_care: 'Personal care', m_fin_pj_go: 'Takes you to that step of your plan.', m_fin_pj_go_e: '1 Income, 2 Split, 3 Expenses and My month.', m_fin_pj_part: 'Opens or closes that part of the split.', m_fin_pj_part_e: 'You change its percentage or see its expenses.', m_fin_pj_new_in: 'Adds something that comes in.', m_fin_pj_new_in_e: 'Your salary, twice a month.', m_fin_pj_new_out: 'Adds an expense to your plan.', m_fin_pj_new_out_e: 'The rent, on day 1.', m_fin_pj_full: 'Opens every option: who pays, weekends, from and until.', m_fin_pj_full_e: 'A payment shared with another person.', m_fin_pj_got: 'Notes that it arrived in full.', m_fin_pj_got_e: 'Your salary arrived as usual.', m_fin_pj_got_other: 'To say how much really arrived.', m_fin_pj_got_other_e: 'You missed a day and got $600 less.', m_fin_pj_got_cancel: 'Closes without noting.', m_fin_pj_got_cancel_e: 'It has not arrived yet.', m_fin_pj_plan: 'Takes you to your plan to see or change it.', m_fin_pj_plan_e: 'Add › Plan.', m_fin_mode: 'Opens your plan: what comes in, how you split it, your expenses and your month.', m_fin_mode_e: 'Your salary and rent go here; today’s coffee, in “Expense”.', fpj_cl_t_serv: 'Utilities', fpj_cl_t_food: 'Food', fpj_cl_t_super: 'Groceries', fpj_cl_t_trans: 'Transport', fpj_cl_t_fuel: 'Fuel', fpj_cl_t_laundry: 'Laundry', fpj_cl_t_phone: 'Phone and internet', fpj_cl_t_emerg: 'Medical emergency', fpj_cl_t_house: 'Home', fpj_cl_t_car: 'Vehicle', fpj_cl_t_trip: 'Travel', fpj_cl_t_edu: 'Education', fpj_cl_t_books: 'Books', fpj_cl_t_body: 'Physical training', fpj_cl_t_skills: 'Personal skills', fpj_cl_t_tools: 'Work tools', fpj_cl_t_ent: 'Entertainment', fpj_cl_t_vac: 'Trips and holidays', fpj_cl_t_events: 'Events and concerts', fpj_cl_t_activ: 'Recreational activities', fpj_cl_t_hobby: 'Hobbies', fpj_cl_t_subsent: 'Entertainment subscriptions', fpj_cl_t_date: 'Date nights', fpj_cl_t_social: 'Social gatherings', fpj_cl_t_gastro: 'Dining experiences', fpj_cl_t_party: 'Celebrations', fpj_cl_t_culture: 'Cultural activities', fpj_cl_t_shop: 'Leisure shopping', fpj_cl_t_ownbiz: 'Own businesses', fpj_cl_t_thirdbiz: 'Other people’s businesses', fpj_cl_t_fininv: 'Financial investments', fpj_cl_t_tips: 'Tips', fpj_cl_t_help: 'Helping others', fpj_cl_t_charity: 'Charity', fpj_cl_t_face: 'Face care', fpj_cl_t_bodyc: 'Body care', fpj_cl_t_hair: 'Hair care', fpj_cl_t_beauty: 'Beauty salon', fpj_cl_t_makeup: 'Makeup', fpj_cl_t_dress: 'Clothes and shoes', fpj_cl_t_acc: 'Accessories', fpj_cl_t_perf: 'Perfume', fpj_cl_t_wellf: 'Physical well-being', fpj_cl_t_welle: 'Emotional well-being', fpj_cl_t_aesth: 'Aesthetic treatments',
+        fpj_ty_partial: 'Partial', fpj_f_quarter: 'Every 3 months', fpj_f_half: 'Every 6 months', fpj_s_quarter: 'Every 3 months, day {d}', fpj_s_half: 'Every 6 months, day {d}', fpj_fe_quarter: 'Every 3 months', fpj_fe_half: 'Every 6 months', fpj_fe_year: 'Every year', fpj_q_quarter: '3 months', fpj_q_half: '6 months', fpj_q_year: 'Year', fpj_wz_each_quarter: '{v} every 3 months', fpj_wz_each_half: '{v} every 6 months', fpj_wz_each_year: '{v} a year', fpj_wz_live_quarter: '1 payment every 3 months', fpj_wz_live_half: '1 payment every 6 months', fpj_wz_live_year: '1 payment a year', fpj_wz_tap_next_in: 'Tap the day of your next payment', fpj_wz_tap_next_out: 'Tap the day of the next payment', fpj_tyq_in: 'What kind of income is it?', fpj_tyq_out: 'What kind of expense is it?', fpj_tyl: 'Kind', fpj_tys_fixed: 'Always the same', fpj_tys_variable: 'Changes each time', fpj_tys_partial_out: 'Savings circle, car', fpj_tys_partial_in: 'For a while', fpj_tys_occasional: 'Once in a while', fpj_tys_once: 'Just one time', fpj_end_q: 'Does it have an end date?', fpj_end_no: 'No, it keeps going', fpj_end_yes: 'Yes, it ends', fpj_end_count_in: 'How many payments are still to come?', fpj_end_count_out: 'How many payments are left?', fpj_end_month: 'Which month does it end?', fpj_end_pick: 'Pick the month', fpj_end_ph: 'E.g. 8', fpj_end_bymonth: 'I’d rather pick the month', fpj_end_bycount: 'I’d rather say how many payments', fpj_end_l: 'Ends', fpj_end_l_partial: 'Left to go', fpj_end_n: '{n} payments', fpj_end_1: '1 payment', fpj_fs_ends_out: 'You finish paying in {m}', fpj_fs_ends_in: 'It keeps arriving until {m}', fpj_fs_apart: 'So it does not hurt: set aside {v} a month', fpj_need_count: 'Say how many payments are left.', fpj_need_endmonth: 'Pick the month.', fpj_need_end: 'Say whether it has an end date.', fpj_need_kind: 'Pick the kind.', fpj_need_scope: 'Say how the amount changes and from which payment.', e_PJ_END: 'Say when it ends.', e_PJ_DONE: 'That payment is already noted. Pick the next one.', fpj_amtq_in_fixed: 'How much do you get each time?', fpj_amtq_in_variable: 'About how much each time?', fpj_amtq_in_occasional: 'About how much will it be?', fpj_amtq_in_once: 'How much do you get?', fpj_amtq_out_fixed: 'How much is each payment?', fpj_amtq_out_variable: 'About how much is each payment?', fpj_amtq_out_occasional: 'About how much?', fpj_amtq_out_once: 'How much is it?', fpj_aml_each_in: 'Each time', fpj_aml_each_out: 'Each payment', fpj_aml_calc: 'Estimate', fpj_aml_once_in: 'You get', fpj_aml_once_out: 'You pay', fpj_scope_q: 'How does it change?', fpj_scope_once: 'Just this once', fpj_scope_forward: 'It stays like this', fpj_scope_l: 'Change', fpj_sfrom_q_once: 'Which payment changes?', fpj_sfrom_q_forward: 'Starting with which payment?', fpj_sfrom_l_once: 'Payment of', fpj_sfrom_l_forward: 'Starting', fpj_dq_once: 'Which day is it?', fpj_dq_occasional_in: 'When do you expect it?', fpj_dq_occasional_out: 'When do you expect it?', fpj_dq_next_in: 'When does the next one arrive?', fpj_dq_next_out: 'When is the next one?', fpj_dl_next: 'Next one', fpj_dl_date: 'Date', fpj_save_changes: 'Save changes', fpj_saved_changes: 'Changes saved.', fpj_del_in: 'Delete this income', fpj_del_out: 'Delete this expense', fpj_edit_mark: 'Edit', fpj_togo: '{n} to go', fpj_togo1: '1 to go', fpj_ended: 'finished', fpj_n_pays: '{n} payments', fpj_fo_q: 'Where does it go?', fpj_fo_h: 'What repeats, you enter just once.', fpj_fo_phone: 'Phone', fpj_out_empty: 'No expenses here yet.', fpj_h_goes: 'In {m} you will pay out', fpj_h_goes_past: 'In {m} you paid out', fpj_h_left_v: 'You keep {v}', fpj_h_miss_v: 'You are short {v}', fpj_parts_open: 'How each part is going', fpj_newpart_q: 'Which part does it go in?', fpj_list_back: 'Back to the list', m_fin_pj_first_out: 'Starts an expense with “what” already picked.', m_fin_pj_first_out_e: 'Tap Utilities and go on with the power bill.', m_fin_pj_parts: 'Opens or closes what you have spent in each part of your split.', m_fin_pj_parts_e: 'You see whether Treats went over.',
     },
 };
 
@@ -180,7 +186,7 @@ window.MiProj = function MiProj(K) {
     const { S, T, esc, H, F } = K;
     H.addTexts('es', TXT.es); H.addTexts('en', TXT.en);
     const P = {};
-    const leave = () => Object.assign(P, P.adj ? { month: K.curMonth() } : {}, { row: '', amtKey: '', opening: null, form: null, cfg: null, tanda: null, tev: null, error: '', busy: false, ask: null, partOpen: '', outOpen: null, fresh: null, calDay: null, adj: null, move: null, accKey: '' });
+    const leave = () => Object.assign(P, P.adj ? { month: K.curMonth() } : {}, { row: '', amtKey: '', opening: null, form: null, cfg: null, tanda: null, tev: null, error: '', busy: false, ask: null, partOpen: '', showParts: false, fresh: null, calDay: null, adj: null, move: null, accKey: '' });
     const startAdjust = (month) => { Object.assign(P, { adj: { month, row: '', amount: '', error: '' }, month, row: '', fresh: null, calDay: null, move: null }); }; // «Ajustar» desde el Inicio
     const reset = () => { leave(); Object.assign(P, { month: K.curMonth(), view: 'mine', acc: 'debit', drafts: {}, step: '', base: 0, cmp: { mode: 'months', month: '', real: '' } }); };
     reset();
@@ -289,6 +295,16 @@ window.MiProj = function MiProj(K) {
         return `<section class="fpj-calcard fpj-tone in fpj-first"><p class="fpj-vq">${esc(T('fpj_first_q'))}</p><p class="fpj-small fpj-mid">${esc(T('fpj_first_h'))}</p>
             <div class="fpj-tiles two">${['nomina', 'invret', 'apoyo'].map((k) => tile(k, WZ_IC[k], T(`fpj_c_${k}`))).join('')}${tile('', '<circle cx="12" cy="12" r="8"/><path d="M12 8v8M8 12h8"/>', T('fpj_first_other'))}</div></section>`;
     }
+    // «3 Egresos» vacío: una sola pregunta, como en Ingresos (Daniel, 2026-12-30)
+    function firstOut(d) {
+        if (K.paused()) return `<section class="mi-card"><p class="mi-muted" style="margin:0">${esc(T('fpj_out_empty'))}</p></section>`;
+        const out = d.config.classes.filter((c) => c.dir === 'out');
+        const usual = ['t_serv', 't_food', 't_super', 't_trans', 't_phone'].map((id) => out.find((c) => c.id === id)).filter(Boolean);
+        const list = usual.length >= 3 ? usual : out.slice(0, 5);
+        const tile = (value, icon, label) => `<button type="button" class="fpj-tile" data-act="fin-pj-first-out" data-value="${esc(value)}">${icon}<span>${esc(label)}</span></button>`;
+        return `<section class="fpj-calcard fpj-tone out fpj-first"><p class="fpj-vq">${esc(T('fpj_fo_q'))}</p><p class="fpj-small fpj-mid">${esc(T('fpj_fo_h'))}</p>
+            <div class="fpj-tiles two">${list.map((c) => tile(c.id, classIcon(c), c.id === 't_phone' && !c.name ? T('fpj_fo_phone') : className(c))).join('')}${tile('', ic('<circle cx="12" cy="12" r="8"/><path d="M12 8v8M8 12h8"/>'), T('fpj_wz_other'))}</div></section>`;
+    }
     // ---- ajustar solo ese mes ----
     const groupMonth = (entries) => {
         const map = new Map();
@@ -370,7 +386,7 @@ window.MiProj = function MiProj(K) {
     const monthIn = (d) => sumOf(d.entries.filter((e) => e.dir === 'in' && !e.skipped));
     const incomeOf = (d) => monthIn(d) || d.config.incomeCents || 0;   // con lo que se reparte: lo proyectado del mes
     const mineOf = (cents, who, pct) => (who === 'other' ? 0 : who === 'both' ? Math.round(cents * pct / 100) : cents);
-    const parity = (month) => { const [y, m] = month.split('-').map(Number); return (y * 12 + m - 1) % 2; };
+    const monthNum = (month) => { const [y, m] = month.split('-').map(Number); return y * 12 + m - 1; };
     const classMap = (cfg) => new Map(cfg.classes.map((c) => [c.id, c]));
     const distOfClass = (cfg, classId) => { const c = classMap(cfg).get(classId); return c && c.dist && cfg.dists.some((x) => x.id === c.dist) ? c.dist : ''; };
     // lo de una partida en el mes que se ve: cuántas veces cae y cuánto suma (lo mío)
@@ -378,12 +394,21 @@ window.MiProj = function MiProj(K) {
         const list = d.entries.filter((e) => e.src === 'item' && e.id === it.id && !e.skipped);
         return { n: list.length, cents: sumOf(list), each: list.length ? list[0].mineCents : 0, same: list.every((e) => e.mineCents === list[0].mineCents) };
     }
-    const itemSub = (it) => `${T(`fpj_ty_${it.type}`)} · ${summaryOf(it)}`;
-    const li = (attrs, name, sub, amount, small, cls, tag) => {
-        const inner = `<span class="fpj-main"><b>${esc(name)}${tag ? `<em class="fpj-new">${esc(tag)}</em>` : ''}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span><span class="fpj-amt"><strong>${amount}</strong>${small ? `<small>${esc(small)}</small>` : ''}</span>`;
+    const togo = (n) => T(n === 1 ? 'fpj_togo1' : 'fpj_togo', { n });
+    const itemSub = (it) => [T(`fpj_ty_${it.type}`), it.end ? (it.left ? togo(it.left) : T('fpj_ended')) : '', summaryOf(it)].filter(Boolean).join(' · ');
+    const li = (attrs, name, sub, amount, small, cls, tag, mark) => {
+        const inner = `<span class="fpj-main"><b>${esc(name)}${tag ? `<em class="fpj-new">${esc(tag)}</em>` : ''}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span><span class="fpj-amt"><strong>${amount}</strong>${small ? `<small>${esc(small)}</small>` : ''}</span>${mark || ''}`;
         return attrs ? `<button type="button" class="fpj-li${cls ? ` ${cls}` : ''}" ${attrs}>${inner}</button>` : `<div class="fpj-li${cls ? ` ${cls}` : ''}">${inner}</div>`;
     };
-    const heroLine = (label, value, under, neg) => `<div class="fpj-hero"><small>${esc(label)}</small><b class="${neg ? 'fpj-neg' : ''}">${esc(value)}</b>${under ? `<small>${esc(under)}</small>` : ''}</div>`;
+    // un renglón de lo que entra o sale: lo del mes y, a la vista, cómo cambiarlo (Daniel, 2026-12-30: «¡cómo lo edito!»)
+    function itemRow(d, it) {
+        const off = K.paused(); const m = ofItem(d, it); const nu = isFresh(it);
+        const cents = m.n ? m.cents : mineOf(it.amountCents, it.who, it.pct);
+        const small = !m.n ? T('fpj_not_month') : m.n > 1 ? (m.same ? T('fpj_times', { n: m.n, v: money(m.each) }) : T('fpj_n_pays', { n: m.n })) : '';
+        return li(off ? '' : `data-act="fin-pj-edit" data-id="${it.id}"`, it.name, itemSub(it), `<span class="${it.dir === 'in' ? 'fpj-inc' : 'fpj-exp'}">${esc(money(cents))}</span>`, small, [m.n ? '' : 'off', nu ? 'fresh' : ''].join(' ').trim(), nu ? T('fpj_new_tag') : '',
+            off ? '' : `<span class="fpj-pen">${PENCIL}<small>${esc(T('fpj_edit_mark'))}</small></span>`);
+    }
+    const heroLine = (label, value, under, neg, underCls) => `<div class="fpj-hero"><small>${esc(label)}</small><b class="${neg ? 'fpj-neg' : ''}">${esc(value)}</b>${under ? `<small class="${underCls || ''}">${esc(under)}</small>` : ''}</div>`;
     const bigBtn = (act, text, value, ghost) => `<button type="button" class="mi-btn ${ghost ? 'ghost ' : ''}block" data-act="${act}"${value ? ` data-value="${esc(value)}"` : ''}>${esc(text)}</button>`;
 
     // ---- el calendario del mes (Daniel, 2026-12-29: ver qué días entra el dinero y si es fijo o variable): fijo relleno, variable punteado ----
@@ -474,14 +499,14 @@ window.MiProj = function MiProj(K) {
         const cells = {};
         const going = P.move ? list.find((e) => e.key === P.move.key) : null; // el que se está moviendo se pinta donde va a quedar
         const at = (e) => (going && e === going ? P.move.to : e.date);
-        list.forEach((e) => { if (at(e).slice(0, 7) === P.month) putCell(cells, dayOf(at(e)), e.mineCents, e.type === 'fixed', !!freshId && e.src === 'item' && e.id === freshId); });
+        list.forEach((e) => { if (at(e).slice(0, 7) === P.month) putCell(cells, dayOf(at(e)), e.mineCents, isFix(e.type), !!freshId && e.src === 'item' && e.id === freshId); });
         const view = lookNow();
         const picked = P.calDay && P.calDay.dir === dir ? P.calDay : null;
         const inPick = (n) => !!picked && n >= picked.d && n <= (picked.to || picked.d);
         const sel = picked && (Object.keys(cells).some((n) => inPick(Number(n))) || going) ? picked.d : 0;
-        const fix = sumOf(list.filter((e) => e.type === 'fixed'));
+        const fix = sumOf(list.filter((e) => isFix(e.type)));
         const onDay = sel ? list.filter((e) => at(e).slice(0, 7) === P.month && inPick(dayOf(at(e)))) : [];
-        const rows = onDay.length ? `<div class="fpj-day">${onDay.map((e) => `<p><span><b>${esc(e.name || T(`fpj_from_${e.src}`))}</b><small>${esc(`${dayText(at(e))} · ${T(e.type === 'fixed' ? 'fpj_ty_fixed' : 'fpj_ty_variable')}`)}</small></span><strong>${esc(money(e.mineCents))}</strong></p>`).join('')}</div>` : '';
+        const rows = onDay.length ? `<div class="fpj-day">${onDay.map((e) => `<p><span><b>${esc(e.name || T(`fpj_from_${e.src}`))}</b><small>${esc(`${dayText(at(e))} · ${T(isFix(e.type) ? 'fpj_ty_fixed' : 'fpj_ty_variable')}`)}</small></span><strong>${esc(money(e.mineCents))}</strong></p>`).join('')}</div>` : '';
         // se mueve uno a la vez: el que ya va en camino o el primero del día tocado (si hay varios, se escoge cuál)
         const can = onDay.filter(canMove);
         const one = going || can.find((e) => picked && e.key === picked.key) || can[0];
@@ -499,7 +524,7 @@ window.MiProj = function MiProj(K) {
     // ---- cayó otro día (Daniel, 2026-12-29: «nada más sea arrastrar o algo para modificar») ----
     const MOVE_MAX = 10;
     const canMove = (e) => e.src === 'item' && !e.done && !e.skipped && e.mineCents > 0 && !K.paused();
-    const ALL_FREQS = { month: 'fpj_mv_month', fortnight: 'fpj_mv_month', week: 'fpj_mv_next', biweek: 'fpj_mv_next', bimonth: 'fpj_mv_next' };
+    const ALL_FREQS = { month: 'fpj_mv_month', fortnight: 'fpj_mv_month', week: 'fpj_mv_next', biweek: 'fpj_mv_next', bimonth: 'fpj_mv_next', quarter: 'fpj_mv_next', half: 'fpj_mv_next' };
     const nearBase = (e, date) => Math.abs(Date.parse(`${date}T00:00:00Z`) - Date.parse(`${e.base}T00:00:00Z`)) <= MOVE_MAX * DAY_MS;
     function moveBox(e, canDrag) {
         const to = P.move && P.move.key === e.key ? P.move.to : e.date;
@@ -544,6 +569,7 @@ window.MiProj = function MiProj(K) {
         if (d.items.length) K.markPlan();
         if (step === 'split') return `${nav}${splitStep(d)}`;
         if (step === 'in' && !d.items.some((i) => i.dir === 'in') && !d.entries.some((e) => e.dir === 'in')) return `${nav}${inStep(d)}`;
+        if (step === 'out' && !d.items.some((i) => i.dir === 'out') && !d.entries.some((e) => e.dir === 'out')) return `${nav}${firstOut(d)}`;
         const top = F.status && F.status.plan && !F.status.plan.ready ? (step === 'mine' ? readyCard() : '') : validCard(d); // sin completar no se pregunta por el mes que viene
         return `${nav}${monthChip(d)}${top}${step === 'in' ? inStep(d) : step === 'out' ? outStep(d) : mineStep(d)}`;
     }
@@ -556,11 +582,8 @@ window.MiProj = function MiProj(K) {
         const some = items.length + auto.length > 0;
         const add = off ? '' : bigBtn('fin-pj-new-in', T('fpj_add_in'), '', some);
         if (!some) return firstCard();
-        const rows = items.map((it) => {
-            const m = ofItem(d, it); const nu = isFresh(it);
-            return li(off ? '' : `data-act="fin-pj-edit" data-id="${it.id}"`, it.name, m.n ? itemSub(it) : `${T('fpj_not_month')} · ${itemSub(it)}`, `<span class="fpj-inc">${esc(money(m.cents))}</span>`, m.n > 1 && m.same ? T('fpj_times', { n: m.n, v: money(m.each) }) : '', [m.n ? '' : 'off', nu ? 'fresh' : ''].join(' ').trim(), nu ? T('fpj_new_tag') : '');
-        }).join('') + auto.map((e) => li('', e.name, T(`fpj_from_${e.src}`), `<span class="fpj-inc">${esc(money(e.mineCents))}</span>`, shortDay(e.date), '')).join('');
-        return `${heroLine(T(P.month < K.curMonth() ? 'fpj_h_in_past' : 'fpj_h_in'), money(monthIn(d)))}${plusLine(d, 'in')}${calCard(d, 'in')}<div class="fpj-box">${rows}</div>${add}${bigBtn('fin-pj-go', T('fpj_next_split'), 'split')}`;
+        const rows = items.map((it) => itemRow(d, it)).join('') + auto.map((e) => li('', e.name, T(`fpj_from_${e.src}`), `<span class="fpj-inc">${esc(money(e.mineCents))}</span>`, shortDay(e.date), '')).join('');
+        return `${heroLine(T(P.month < K.curMonth() ? 'fpj_h_in_past' : 'fpj_h_in'), money(monthIn(d)))}${plusLine(d, 'in')}${calCard(d, 'in')}<div class="fpj-box fpj-rows">${rows}</div>${add}${bigBtn('fin-pj-go', T('fpj_next_split'), 'split')}`;
     }
 
     // ---- paso 2: cómo lo reparte ----
@@ -649,33 +672,25 @@ window.MiProj = function MiProj(K) {
         return `${top}<form class="fin-form" id="mi-fin-pj-cfg-form" novalidate><div class="fpj-slices">${rows}</div>${off || c.dists.length >= MAX_PARTS ? '' : `<button type="button" class="fpj-sl-add" data-act="fin-pj-dist-add">${esc(T('fpj_dist_add'))}</button>`}${err(c.error)}${off ? '' : `<button type="submit" class="mi-btn fpj-sl-go" id="fpj-save-next" ${c.busy || s.n !== 100 ? 'disabled' : ''}>${esc(s.go)}</button><button type="button" class="fc-link fpj-sl-sug" id="fpj-sug" data-act="fin-pj-suggested"${s.sug ? '' : ' hidden'}>${esc(T('fpj_suggested'))}</button>`}</form>`;
     }
 
-    // ---- paso 3: en qué se va ----
+    // ---- paso 3: en qué se va. Igual que Ingresos: total, calendario y una lista; el reparto queda guardado hasta que se pide ----
     function outStep(d) {
-        const cfg = d.config; const income = incomeOf(d); const off = K.paused();
+        const income = incomeOf(d); const off = K.paused();
         const items = d.items.filter((i) => i.dir === 'out');
-        const byPart = (id) => items.filter((it) => distOfClass(cfg, it.classId) === id);
-        if (P.outOpen === null) { const first = cfg.dists.find((x) => byPart(x.id).length) || cfg.dists[0]; P.outOpen = first ? first.id : ''; }
-        const itemRow = (it) => {
-            const m = ofItem(d, it); const c = classMap(cfg).get(it.classId);
-            const sub = [c && className(c) !== it.name ? className(c) : '', m.n ? itemSub(it) : `${T('fpj_not_month')} · ${itemSub(it)}`].filter(Boolean).join(' · ');
-            const nu = isFresh(it);
-            return li(off ? '' : `data-act="fin-pj-edit" data-id="${it.id}"`, it.name, sub, `<span class="fpj-exp">${esc(money(m.cents))}</span>`, '', [m.n ? '' : 'off', nu ? 'fresh' : ''].join(' ').trim(), nu ? T('fpj_new_tag') : '');
-        };
-        const parts = cfg.dists.map((x) => {
-            const mine = byPart(x.id);
-            if (!x.pct && !mine.length) return '';
-            const spent = mine.reduce((n, it) => n + ofItem(d, it).cents, 0);
-            const goal = Math.round(income * x.pct / 100); const left = goal - spent; const open = P.outOpen === x.id;
-            const body = open ? `<div class="fpj-edit">${mine.length ? mine.map(itemRow).join('') : `<p class="fpj-small">${esc(T('fpj_part_empty'))}</p>`}${income ? `<p class="fpj-total ${left < 0 ? 'bad' : 'ok'}">${esc(T(left < 0 ? 'fpj_over_part' : 'fpj_left_part', { v: money(Math.abs(left)) }))}</p>` : ''}${off ? '' : bigBtn('fin-pj-new-out', T('fpj_add_out'), x.id, true)}</div>` : '';
-            return `<div class="fpj-part${open ? ' open' : ''}"><button type="button" class="fpj-pname two" data-act="fin-pj-part" data-value="${esc(x.id)}" aria-expanded="${open}"><b>${esc(distName(x))} ${open ? '⌃' : '⌄'}</b><span class="${goal && left < 0 ? 'fpj-neg' : ''}">${esc(income ? T('fpj_of', { a: money(spent), b: money(goal) }) : money(spent))}</span></button><div class="fin-bar" role="presentation"><i class="${goal && left < 0 ? 'over' : ''}" style="width:${goal ? Math.min(100, Math.round(spent / goal * 100)) : 0}%"></i></div>${body}</div>`;
-        }).join('');
-        const loose = items.filter((it) => !distOfClass(cfg, it.classId));
         const auto = d.entries.filter((e) => e.dir === 'out' && e.src !== 'item' && !e.skipped);
-        const looseHtml = loose.length ? `<p class="fin-lbl">${esc(T('fpj_noclass'))}</p><div class="fpj-box">${loose.map(itemRow).join('')}</div>` : '';
-        const autoHtml = auto.length ? `<p class="fin-lbl">${esc(T('fpj_auto_h'))}</p><div class="fpj-box">${auto.map((e) => li('', e.name || T('fpj_from_card'), `${T(`fpj_from_${e.src}`)} · ${shortDay(e.date)}`, `<span class="fpj-exp">${esc(money(e.mineCents))}</span>`, '', '')).join('')}</div>` : '';
+        const rows = items.map((it) => itemRow(d, it)).join('') + auto.map((e) => li('', e.name || T('fpj_from_card'), `${T(`fpj_from_${e.src}`)} · ${shortDay(e.date)}`, `<span class="fpj-exp">${esc(money(e.mineCents))}</span>`, '', '')).join('');
         const goes = sumOf(d.entries.filter((e) => e.dir === 'out' && !e.skipped));
-        const top = income ? heroLine(T(income < goes ? 'fpj_h_missing' : 'fpj_h_left'), money(Math.abs(income - goes)), '', income < goes) : heroLine(T('fpj_h_out'), money(goes));
-        return `${top}${plusLine(d, 'out')}${calCard(d, 'out')}<div class="fpj-box">${parts}</div>${looseHtml}${autoHtml}${off ? '' : bigBtn('fin-pj-new-out', T('fpj_add_out'), '', true)}${alsoRow()}<button type="button" class="fc-link" data-act="fin-pf" data-value="bud">${esc(T('fpj_caps'))} ›</button>${bigBtn('fin-pj-go', T('fpj_see_mine'), 'mine')}`;
+        const rest = income ? T(income < goes ? 'fpj_h_miss_v' : 'fpj_h_left_v', { v: money(Math.abs(income - goes)) }) : '';
+        const top = heroLine(T(P.month < K.curMonth() ? 'fpj_h_goes_past' : 'fpj_h_goes', { m: K.monthName(P.month) }), money(goes), rest, false, income && income < goes ? 'fpj-neg' : '');
+        return `${top}${plusLine(d, 'out')}${calCard(d, 'out')}<div class="fpj-box fpj-rows">${rows}</div>${off ? '' : bigBtn('fin-pj-new-out', T('fpj_add_out'), '', true)}<button type="button" class="fc-link" data-act="fin-pj-parts" aria-expanded="${!!P.showParts}">${esc(T('fpj_parts_open'))} ${P.showParts ? '⌃' : '⌄'}</button>${P.showParts ? partsBox(d, items, income) : ''}${alsoRow()}${bigBtn('fin-pj-go', T('fpj_see_mine'), 'mine')}`;
+    }
+    // «Cómo va cada parte» del reparto
+    function partsBox(d, items, income) {
+        const cfg = d.config;
+        const line = (name, spent, goal) => `<div class="fpj-part"><div class="fpj-pname two"><b>${esc(name)}</b><span class="${goal && spent > goal ? 'fpj-neg' : ''}">${esc(goal ? T('fpj_of', { a: money(spent), b: money(goal) }) : money(spent))}</span></div><div class="fin-bar" role="presentation"><i class="${goal && spent > goal ? 'over' : ''}" style="width:${goal ? Math.min(100, Math.round(spent / goal * 100)) : 0}%"></i></div></div>`;
+        const spentOf = (list) => list.reduce((n, it) => n + ofItem(d, it).cents, 0);
+        const rows = cfg.dists.map((x) => { const mine = items.filter((it) => distOfClass(cfg, it.classId) === x.id); return x.pct || mine.length ? line(distName(x), spentOf(mine), Math.round(income * x.pct / 100)) : ''; }).join('');
+        const loose = items.filter((it) => !distOfClass(cfg, it.classId));
+        return `<div class="fpj-box">${rows}${loose.length ? line(T('fpj_noclass'), spentOf(loose), 0) : ''}</div><button type="button" class="fc-link" data-act="fin-pf" data-value="bud">${esc(T('fpj_caps'))} ›</button>`;
     }
 
     // Mientras no diga «ya está completa», aquí está el botón que abre el resto de Finanzas
@@ -782,8 +797,7 @@ window.MiProj = function MiProj(K) {
 
     // ============ ANÁLISIS › PROYECCIÓN: qué está pasando (solo se ve) ============
     const plannedClosing = (d) => d.entries.filter((e) => !e.skipped).reduce((n, e) => {
-        const it = e.src === 'item' ? d.items.find((x) => x.id === e.id) : null;
-        const cents = it ? mineOf(it.amountCents, it.who, it.pct) : e.mineCents;
+        const cents = e.planCents === undefined ? e.mineCents : mineOf(e.planCents, e.who, e.pct);
         return n + (e.dir === 'in' ? cents : -cents);
     }, d.real ? d.real.openingCents : d.openingCents);
     function observations(d) {
@@ -791,7 +805,7 @@ window.MiProj = function MiProj(K) {
         for (const e of d.entries) {
             const it = e.src === 'item' && e.done && e.changed ? byId.get(e.id) : null;
             if (!it) continue;
-            const plan = mineOf(it.amountCents, it.who, it.pct); const diff = e.mineCents - plan;
+            const plan = mineOf(e.planCents === undefined ? it.amountCents : e.planCents, it.who, it.pct); const diff = e.mineCents - plan;
             if (!diff) continue;
             const inn = e.dir === 'in';
             out.push([inn ? diff < 0 : diff > 0, T(inn ? (diff < 0 ? 'fpj_a_in_less' : 'fpj_a_in_more') : (diff > 0 ? 'fpj_a_out_more' : 'fpj_a_out_less'), { n: e.name, v: money(Math.abs(diff)) }), T(inn ? 'fpj_a_in_line' : 'fpj_a_out_line', { a: money(plan), b: money(e.mineCents) })]);
@@ -833,7 +847,7 @@ window.MiProj = function MiProj(K) {
     function summaryOf(it) {
         const r = it.rule || {}; const day = (d) => (d === 31 ? T('fpj_last_day') : d);
         if (it.freq === 'month') return T('fpj_s_month', { d: day(r.day) });
-        if (it.freq === 'bimonth') return T('fpj_s_bimonth', { d: day(r.day) });
+        if (EVERY_N[it.freq]) return T(`fpj_s_${it.freq}`, { d: day(r.day) });
         if (it.freq === 'fortnight') return T('fpj_s_fortnight', { a: day(r.days[0]), b: day(r.days[1]) });
         if (it.freq === 'week') return T('fpj_s_week', { w: weekday(r.weekday) });
         if (it.freq === 'biweek') return T('fpj_s_biweek');
@@ -843,13 +857,14 @@ window.MiProj = function MiProj(K) {
         if (it.freq === 'year') return T('fpj_s_year', { d: shortDay(`2024-${String(r.month).padStart(2, '0')}-${String(r.day).padStart(2, '0')}`) });
         return T('fpj_s_once', { d: K.dateLabel(r.date) });
     }
-    const blankForm = (d) => ({ cfg: (d && d.config) || null, id: 0, dir: 'out', name: '', amount: '', type: 'fixed', classId: '', newName: '', newDist: 'need', freq: 'month', day: '1', day2: '31', weekday: '5', nth: '-1', month: '1', days: '', months: Array(12).fill(''), date: K.localDate(), start: '', end: '', adjust: 'prev', who: 'me', pct: '50', partner: (d && d.config.partner) || '', account: 'debit', first: 'this', quick: false, concept: '', newConcept: '', distPick: '', per: 'each', said: {}, edit: '', other: false, error: '', busy: false });
+    const blankForm = (d) => ({ cfg: (d && d.config) || null, id: 0, dir: 'out', name: '', amount: '', type: 'fixed', classId: '', newName: '', newDist: 'need', freq: 'month', day: '1', day2: '31', weekday: '5', nth: '-1', month: '1', days: '', months: Array(12).fill(''), date: K.localDate(), start: '', end: '', adjust: 'prev', who: 'me', pct: '50', partner: (d && d.config.partner) || '', account: 'debit', anchor: '', hasEnd: '', endMode: 'count', count: '', endMonth: '', endTouched: false, scope: '', from: '', orig: 0, wasRepeats: false, left: 0, askScope: false, doneMonth: '', quick: false, concept: '', newConcept: '', distPick: '', per: 'each', said: {}, edit: '', other: false, error: '', busy: false });
     function formFrom(it, d) {
         const r = it.rule || {}; const f = blankForm(d);
-        Object.assign(f, { id: it.id, dir: it.dir, name: it.name, amount: K.shortText(it.amountCents), type: it.type, classId: it.classId, freq: it.freq === 'once' ? 'month' : it.freq, start: it.start, end: it.end, adjust: it.adjust, who: it.who, account: it.account || 'debit' });
+        Object.assign(f, { id: it.id, dir: it.dir, name: it.name, amount: K.shortText(it.amountCents), type: it.type, classId: it.classId, freq: it.freq === 'once' && it.type === 'once' ? 'month' : it.freq, start: it.start, end: it.end, adjust: it.adjust, who: it.who, account: it.account || 'debit' });
+        Object.assign(f, { said: { type: true }, orig: it.amountCents, wasRepeats: it.freq !== 'once', hasEnd: it.end ? 'yes' : repeats(it.type) ? 'no' : '', endMode: 'month', endMonth: it.end ? it.end.slice(0, 7) : '', left: it.left || 0 });
         if (it.who === 'both') f.pct = String(it.pct);
         if (r.day) f.day = String(r.day);
-        if (it.freq === 'bimonth') f.first = r.parity === parity(K.curMonth()) ? 'this' : 'next';
+        if (EVERY_N[it.freq]) f.anchor = Array.from({ length: EVERY_N[it.freq] }, (_, i) => K.monthShift(K.curMonth(), i)).find((m) => monthNum(m) % EVERY_N[it.freq] === r.parity) || '';
         if (it.freq === 'fortnight') { f.day = String(r.days[0]); f.day2 = String(r.days[1]); }
         if (it.freq === 'days') f.days = r.days.join(', ');
         if (it.freq === 'bymonth') f.months = r.months.map((v) => (v ? String(v) : ''));
@@ -860,7 +875,7 @@ window.MiProj = function MiProj(K) {
         return f;
     }
     // ¿Cabe en el formulario corto sin perder nada de lo que ya tiene?
-    const simple = (it) => EVERY.includes(it.freq) && it.who === 'me' && (it.adjust === 'prev' || (it.dir === 'out' && it.adjust === 'same')) && (it.freq === 'biweek' || !it.start) && !it.end && it.type !== 'occasional';
+    const simple = (it) => (EVERY.includes(it.freq) || (it.freq === 'once' && !repeats(it.type))) && (it.type !== 'occasional' || it.freq === 'once') && it.who === 'me' && (it.adjust === 'prev' || (it.dir === 'out' && it.adjust === 'same')) && (it.freq === 'biweek' || !it.start);
     // los conceptos de ingreso: los suyos y los de siempre
     const concepts = (d) => Array.from(new Set((d ? d.items.filter((i) => i.dir === 'in').map((i) => i.name) : []).concat(CONCEPTS.map((k) => T(`fpj_c_${k}`)))));
     function quickForm(dir, distPick, item, d) {
@@ -868,10 +883,12 @@ window.MiProj = function MiProj(K) {
         Object.assign(f, { quick: true, dir, distPick: distPick || (item ? distOfClass(d.config, item.classId) : '') });
         // un gasto se queda en su día (el del 1 no se brinca al mes anterior); un ingreso sí se adelanta si cae en día inhábil
         // lo nuevo no trae NADA marcado: cada cosa la elige la persona (Daniel, 2026-12-30). `said` = lo que ya contestó
-        if (!item) Object.assign(f, { day: '', day2: '', weekday: '', date: '' }, dir === 'out' ? { adjust: 'same' } : {});
+        if (!item) Object.assign(f, { day: '', day2: '', weekday: '', date: '', month: '' }, dir === 'out' ? { adjust: 'same' } : {});
         else if (dir === 'in') { f.concept = concepts(d).includes(item.name) ? item.name : '+'; f.newConcept = f.concept === '+' ? item.name : ''; }
         else { const c = classMap(d.config).get(item.classId); if (c && className(c) === item.name) f.name = ''; } // el nombre era el de la clasificación: si la cambia, cambia con ella
-        Object.assign(f, { wiz: item ? 2 : 1, calMonth: P.month, fast: fillNow() === 'fast', view: 'form', said: item ? { what: true, every: true, per: true, amount: true, days: true, first: true, how: true, type: true } : {} });
+        // al editar se ve todo contestado de una vez, con «Cambiar» en cada cosa
+        Object.assign(f, { wiz: item ? 2 : 1, calMonth: P.month, fast: !!item || fillNow() === 'fast', view: 'form', said: item ? { what: true, type: true, end: true, every: true, per: true, amount: true, days: true, how: true } : {} });
+        if (item && isNav(everyOf(f))) { const next = nextDate(f); if (next) f.calMonth = next.slice(0, 7); }
         return f;
     }
     function formView() {
@@ -884,8 +901,8 @@ window.MiProj = function MiProj(K) {
     }
     const dayNum = (id, ff, key, value, hint) => fieldInput(id, ff, T(key), value, 'inputmode="numeric" maxlength="2"', hint ? T(hint) : '');
     const weekDays = () => [1, 2, 3, 4, 5, 6, 0].map((i) => [i, cap(weekday(i))]);
-    const firstChips = (f, cur = f.first) => `<p class="fin-lbl">${esc(T('fpj_q_next'))}</p>${chips('fin-pj-chip', 'first', [['this', `${T('fpj_q_this')} (${monthWord(Number(K.curMonth().slice(5)))})`], ['next', `${T('fpj_q_after')} (${monthWord(Number(K.monthShift(K.curMonth(), 1).slice(5)))})`]], cur, T('fpj_q_next'))}`;
-    const saveRow = (f, label) => `${err(f.error)}<button type="submit" class="mi-btn block" ${f.busy ? 'disabled' : ''}>${esc(T(f.busy ? 'f_saving' : label))}</button>${f.id ? `<button type="button" class="mi-btn danger block" data-act="fin-pj-del-ask">${esc(T('fpj_del'))}</button>` : ''}`;
+    const anchorChips = (f) => `<p class="fin-lbl">${esc(T('fpj_q_next'))}</p>${chips('fin-pj-chip', 'anchor', Array.from({ length: EVERY_N[f.freq] || 2 }, (_, i) => { const m = K.monthShift(K.curMonth(), i); return [m, cap(K.monthName(m))]; }), f.anchor, T('fpj_q_next'))}`;
+    const saveRow = (f, label) => `${err(f.error)}<button type="submit" class="mi-btn block" ${f.busy ? 'disabled' : ''}>${esc(T(f.busy ? 'f_saving' : f.id ? 'fpj_save_changes' : label))}</button>${wizEnd(f)}`;
     // ---- el corto, en tres pasos: qué es · cuánto · cuándo (tocando los días en el calendario) ----
     const whatName = (f) => (f.dir === 'in' ? (f.concept === '+' ? f.newConcept : f.concept).trim() : f.classId === '+' ? f.newName.trim() : f.name.trim() || (f.cfg.classes.some((c) => c.id === f.classId) ? className(f.cfg.classes.find((c) => c.id === f.classId)) : ''));
     const classIcon = (c) => WZ_IC[c.id] || WZ_IC[c.cat] || (c.dist === 'save' ? WZ_IC.save : c.dist === 'invest' ? WZ_IC.invret : WZ_IC.other_exp);
@@ -896,7 +913,7 @@ window.MiProj = function MiProj(K) {
         const every = everyOf(f);
         if (every === 'once') return shortDay(f.date);
         if (every === 'week') return cap(weekday(Number(f.weekday)));
-        if (every === 'biweek') return f.start ? T('fpj_wz_from', { d: shortDay(f.start) }) : '—';
+        if (isNav(every)) return shortDay(nextDate(f)) || '—';
         if (every === 'fortnight') return f.day && f.day2 ? T('fpj_wz_and', { a: f.day, b: f.day2 }) : '—';
         return T('fpj_wz_dayn', { d: f.day });
     }
@@ -907,7 +924,7 @@ window.MiProj = function MiProj(K) {
     }
     const wizTabs = (f) => `<div class="fpj-crumbs" role="group" aria-label="${esc(T('fpj_wz_steps'))}">${[1, 2, 3].map((n) => { const v = crumbValue(f, n); const done = f.wiz !== n && v !== '—'; return `<button type="button" class="${done ? 'done' : ''}" data-act="fin-pj-wiz" data-value="${n}" aria-pressed="${f.wiz === n}" aria-label="${esc(T('fpj_wz_crumb_aria', { s: T(`fpj_wz_step${n}`), v }))}"><small>${esc(T(`fpj_wz_step${n}`))}</small><b id="mi-fin-pj-crumb${n}">${esc(v)}</b>${done ? PENCIL : ''}</button>`; }).join('')}</div>`;
     const wizMain = (f, text) => `${err(f.error)}<button type="submit" class="mi-btn block" ${f.busy ? 'disabled' : ''}>${esc(f.busy ? T('f_saving') : text)}</button>`;
-    const wizEnd = (f) => (f.id ? `<button type="button" class="mi-btn danger block" data-act="fin-pj-del-ask">${esc(T('fpj_del'))}</button>` : '');
+    const wizEnd = (f) => (f.id ? `<button type="button" class="mi-btn danger block" data-act="fin-pj-del-ask">${esc(T(`fpj_del_${f.dir}`))}</button>` : '');
     function wizWhat(f) {
         if (f.dir === 'in') {
             const base = CONCEPTS.map((k) => [T(`fpj_c_${k}`), WZ_IC[k]]);
@@ -922,16 +939,29 @@ window.MiProj = function MiProj(K) {
     const howList = (dir) => (dir === 'in' ? [['cash', K.accName('cash')], ['debit', T('fpj_how_debit_in')]] : [['cash', K.accName('cash')], ['debit', T('fpj_how_debit_out')], ['credit', T('fpj_how_credit')]]);
     const howChips = (f) => chips('fin-pj-chip', 'account', howList(f.dir), f.account, T(`fpj_how_${f.dir}`));
     const wizPick = (k, opts, cur, title) => `<p class="fin-lbl fpj-mid">${esc(title)}</p><div class="fpj-look" role="group" aria-label="${esc(title)}">${opts.map(([v, l]) => `<button type="button" data-act="fin-pj-chip" data-k="${k}" data-value="${v}" aria-pressed="${cur === v}">${esc(l)}</button>`).join('')}</div>`;
+    // la pregunta de la cantidad cambia con el tipo y no supone cada cuánto (eso se elige después)
+    const amountQ = (f) => T(perOf(f) === 2 ? `fpj_wz_amt_${f.dir}_month` : `fpj_amtq_${f.dir}_${!f.said.type || f.type === 'partial' ? 'fixed' : f.type}`);
+    // «hasta cuándo»: cuántos pagos faltan o el mes en que termina (lo mismo en paso a paso y en los tres pasos)
+    function endInputs(f) {
+        const link = (mode, key) => `<button type="button" class="fc-link" data-act="fin-pj-chip" data-k="endMode" data-value="${mode}">${esc(T(key))}</button>`;
+        if (f.endMode === 'month') {
+            const months = Array.from({ length: 241 }, (_, i) => K.monthShift(K.curMonth(), i));
+            if (f.endMonth && f.endMonth < months[0]) months.unshift(f.endMonth);
+            return `<div class="fpj-bamt">${select('mi-fin-pj-endmonth', 'pjEndMonth', T('fpj_end_month'), [['', T('fpj_end_pick')]].concat(months.map((m) => [m, cap(K.monthLabel(m))])), f.endMonth)}</div>${link('count', 'fpj_end_bycount')}`;
+        }
+        return `<div class="fpj-bamt">${fieldInput('mi-fin-pj-count', 'pjCount', T(`fpj_end_count_${f.dir}`), f.count, `inputmode="numeric" maxlength="3" enterkeyhint="next" placeholder="${esc(T('fpj_end_ph'))}"`)}</div>${link('month', 'fpj_end_bymonth')}`;
+    }
     function wizAmount(f) {
-        const inn = f.dir === 'in'; const every = everyOf(f);
+        const inn = f.dir === 'in'; const every = everyOf(f); const rep = !f.said.type || repeats(f.type);
         const c = inn ? null : f.cfg.classes.find((x) => x.id === f.classId);
-        const often = `<p class="fin-lbl fpj-mid">${esc(T(`fpj_wz_freq_${f.dir}`))}</p>${chips('fin-pj-chip', 'every', EVERY.map((v) => [v, T(`fpj_q_${v}`)]), f.said.every ? every : '', T(`fpj_wz_freq_${f.dir}`))}`;
-        const per = f.said.every && every === 'fortnight' ? wizPick('per', ['each', 'month'].map((v) => [v, T(`fpj_wz_per_${v}`)]), f.said.per ? f.per : '', T('fpj_wz_per_q')) : '';
-        // cada cosa con su pregunta y sus opciones juntas, para que no se revuelvan (Daniel, 2026-12-29)
-        const same = f.type === 'once' ? '' : wizPick('type', [['fixed', T('fpj_wz_same')], ['variable', T('fpj_wz_varies')]], f.said.type ? f.type : '', T('fpj_always'));
+        const kind = `<p class="fin-lbl fpj-mid">${esc(T(`fpj_tyq_${f.dir}`))}</p>${chips('fin-pj-chip', 'type', TYPES.map((v) => [v, T(`fpj_ty_${v}`)]), f.said.type ? f.type : '', T(`fpj_tyq_${f.dir}`))}`;
+        const end = f.said.type && repeats(f.type) ? `${f.type === 'partial' ? '' : wizPick('hasEnd', ['no', 'yes'].map((v) => [v, T(`fpj_end_${v}`)]), f.hasEnd, T('fpj_end_q'))}${f.hasEnd === 'yes' ? endInputs(f) : ''}` : '';
         const how = wizPick('account', howList(f.dir), f.said.how ? f.account : '', T(`fpj_how_${f.dir}`));
+        const often = rep ? `<p class="fin-lbl fpj-mid">${esc(T(`fpj_wz_freq_${f.dir}`))}</p>${chips('fin-pj-chip', 'every', EVERY.map((v) => [v, T(`fpj_q_${v}`)]), f.said.every ? every : '', T(`fpj_wz_freq_${f.dir}`))}` : '';
+        // cada cosa con su pregunta y sus opciones juntas, para que no se revuelvan (Daniel, 2026-12-29)
+        const per = rep && f.said.every && every === 'fortnight' ? wizPick('per', ['each', 'month'].map((v) => [v, T(`fpj_wz_per_${v}`)]), f.said.per ? f.per : '', T('fpj_wz_per_q')) : '';
         const alias = inn ? '' : fieldInput('mi-fin-pj-name', 'pjName', T('fpj_wz_alias'), f.name, `maxlength="40" placeholder="${esc(f.classId === '+' ? f.newName : c ? className(c) : '')}"`);
-        return `${often}${per}${fieldInput('mi-fin-pj-amount', 'pjAmount', T(`fpj_wz_amt_${f.dir}_${!f.said.every ? 'once' : perOf(f) === 2 ? 'month' : every}`), f.amount, 'class="fin-big" inputmode="decimal" data-money placeholder="$0" maxlength="20"')}<div class="fpj-live" id="mi-fin-pj-live" role="status">${liveText(f)}</div>${same}${how}${alias}${wizMain(f, T(f.id ? 'fpj_save' : 'fpj_wz_next'))}${wizEnd(f)}`;
+        return `${kind}${end}${fieldInput('mi-fin-pj-amount', 'pjAmount', amountQ(f), f.amount, 'class="fin-big" inputmode="decimal" data-money placeholder="$0" maxlength="20"')}<div class="fpj-live" id="mi-fin-pj-live" role="status">${liveText(f)}</div>${how}${often}${per}${alias}${wizMain(f, T(f.id ? 'fpj_save' : 'fpj_wz_next'))}${wizEnd(f)}`;
     }
     // «$9,000 cada quincena · 2 pagos · $18,000 al mes»: así se nota de inmediato si la cantidad es la que iba
     function liveText(f) {
@@ -944,8 +974,9 @@ window.MiProj = function MiProj(K) {
     const perOf = (f) => (f.quick && f.per === 'month' && everyOf(f) === 'fortnight' ? 2 : 1);
     const eachCents = (f) => { const c = K.parseAmount(f.amount); return c === null ? null : Math.round(c / perOf(f)); };
     const eachText = (f) => (perOf(f) === 1 ? f.amount : K.shortText(eachCents(f)));
-    const firstMonth = (f) => (f.first === 'next' ? K.monthShift(K.curMonth(), 1) : K.curMonth());
-    const pickMonth = (f) => (everyOf(f) === 'once' ? f.calMonth : everyOf(f) === 'bimonth' && parity(P.month) !== parity(firstMonth(f)) ? K.monthShift(P.month, 1) : P.month);
+    const isNav = (every) => every === 'once' || every === 'biweek' || every === 'year' || !!EVERY_N[every]; // la fecha se escoge en un calendario que pasa de mes
+    const firstMonth = (f) => f.anchor || K.curMonth(); // un mes en el que sí toca (para «cada 2, 3 o 6 meses»)
+    const pickMonth = (f) => (isNav(everyOf(f)) ? f.calMonth : P.month);
     // los días del mes en que cae con lo que va elegido. Es la misma cuenta del servidor (monthDates): lo que cae en fin de semana o festivo se recorre
     const pad2 = (n) => String(n).padStart(2, '0');
     const plusDays = (date, n) => new Date(Date.parse(`${date}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
@@ -956,29 +987,71 @@ window.MiProj = function MiProj(K) {
         for (let i = 0; i < 15 && (dowOf(d) % 6 === 0 || off.has(d)); i += 1) d = plusDays(d, mode === 'next' ? 1 : -1);
         return d;
     }
+    // las fechas de calendario (sin recorrer) que le tocan a un mes (occurrences, en el servidor)
+    function baseIn(f, month) {
+        const every = everyOf(f); const n = daysOf(month);
+        const on = (day) => `${month}-${pad2(Math.min(Number(day), n))}`;
+        const all = () => Array.from({ length: n }, (_, i) => on(i + 1));
+        if (every === 'once') return f.date && f.date.slice(0, 7) === month ? [f.date] : [];
+        if (every === 'week') return f.weekday === '' ? [] : all().filter((d) => dowOf(d) === Number(f.weekday));
+        if (every === 'nth') { const list = all().filter((d) => dowOf(d) === Number(f.weekday)); const at = Number(f.nth) === -1 ? list[list.length - 1] : list[Number(f.nth) - 1]; return at ? [at] : []; }
+        if (every === 'biweek') {
+            if (!f.start) return [];
+            const out = []; let d = f.start; const lo = `${month}-01`;
+            if (d < lo) d = plusDays(d, Math.ceil((Date.parse(`${lo}T00:00:00Z`) - Date.parse(`${d}T00:00:00Z`)) / 86400000 / 14) * 14);
+            for (; d <= on(n); d = plusDays(d, 14)) out.push(d);
+            return out;
+        }
+        if (EVERY_N[every] && (monthNum(month) - monthNum(firstMonth(f))) % EVERY_N[every] !== 0) return [];
+        if (every === 'year' && Number(month.slice(5)) !== Number(f.month)) return [];
+        const list = every === 'fortnight' ? [f.day, f.day2] : every === 'days' ? String(f.days).split(/[\s,;]+/) : every === 'bymonth' ? [f.months[Number(month.slice(5)) - 1]] : [f.day];
+        return Array.from(new Set(list.filter((day) => Number(day) >= 1).map(on))).sort();
+    }
+    // el día del pago número n contando desde hoy («me faltan 8»)
+    function nthDate(f, n) {
+        const today = K.localDate(); let left = n;
+        for (let i = 0; i < 900; i += 1) for (const b of baseIn(f, K.monthShift(K.curMonth(), i))) { if (b >= today && !(f.start && b < f.start)) { left -= 1; if (!left) return b; } }
+        return '';
+    }
+    const countOk = (f) => Number(f.count) >= 1 && Number(f.count) <= 600;
+    const endReady = (f) => f.hasEnd === 'no' || (f.hasEnd === 'yes' && ((!!f.end && !f.endTouched) || (f.endMode === 'month' ? !!f.endMonth : countOk(f))));
+    // hasta cuándo dura: '' = no termina (o todavía no se puede saber)
+    function endOf(f) {
+        if (!f.quick) return f.end || '';
+        if (!repeats(f.type) || f.hasEnd !== 'yes') return '';
+        if (f.end && !f.endTouched) return f.end;
+        if (f.endMode === 'month') return f.endMonth ? `${f.endMonth}-${pad2(daysOf(f.endMonth))}` : '';
+        return countOk(f) && daysDone(f) ? nthDate(f, Number(f.count)) : '';
+    }
     // [{ day, moved }] de ese mes; dos pagos que terminan el mismo día se cuentan los dos
     function previewDays(f, month) {
-        const every = everyOf(f); const base = [];
-        if (every === 'once') { if (f.date) base.push(f.date); }
-        else if (every === 'week') { if (f.weekday !== '') for (let i = -10; i <= daysOf(month) + 10; i += 1) { const d = plusDays(`${month}-01`, i); if (dowOf(d) === Number(f.weekday)) base.push(d); } }
-        else if (every === 'biweek') { if (f.start) { const lo = plusDays(`${month}-01`, -10); const hi = plusDays(`${month}-01`, daysOf(month) + 10); for (let d = f.start; d <= hi; d = plusDays(d, 14)) if (d >= lo) base.push(d); } }
-        else [-1, 0, 1].map((n) => K.monthShift(month, n)).forEach((m) => {
-            if (every === 'bimonth' && parity(m) !== parity(firstMonth(f))) return;
-            (every === 'fortnight' ? [f.day, f.day2] : [f.day]).forEach((day) => { if (Number(day) >= 1) base.push(`${m}-${pad2(Math.min(Number(day), daysOf(m)))}`); });
-        });
-        const d = data(P.month); const off = new Set((d && d.holidays) || []);
-        return Array.from(new Set(base)).map((b) => { const at = adjusted(b, f.adjust, off); return { at, moved: at !== b }; }).filter((x) => x.at.slice(0, 7) === month).map((x) => ({ day: dayOf(x.at), moved: x.moved }));
+        const d = data(P.month); const off = new Set((d && d.holidays) || []); const end = endOf(f); const once = everyOf(f) === 'once';
+        const base = [-1, 0, 1].flatMap((i) => baseIn(f, K.monthShift(month, i))).filter((b) => once || ((!end || b <= end) && !(f.start && b < f.start)));
+        return Array.from(new Set(base)).map((b) => ({ base: b, at: adjusted(b, f.adjust, off) })).filter((x) => x.at.slice(0, 7) === month).map((x) => ({ day: dayOf(x.at), moved: x.at !== x.base }));
     }
+    // los próximos pagos: su fecha de calendario y el día en que de veras caen
+    function upcoming(f, n) {
+        if (everyOf(f) === 'once') return f.date ? [{ base: f.date, at: f.date }] : [];
+        const d = data(P.month); const off = new Set((d && d.holidays) || []); const today = K.localDate(); const end = endOf(f);
+        const paid = new Set(((d && d.entries) || []).filter((e) => e.done && e.src === 'item' && e.id === f.id).map((e) => e.base));
+        const out = [];
+        for (let i = -1; i < 60 && out.length < n; i += 1) for (const b of baseIn(f, K.monthShift(K.curMonth(), i))) {
+            const at = adjusted(b, f.adjust, off);
+            if (out.length < n && at >= today && !paid.has(b) && (!end || b <= end) && !(f.start && b < f.start)) out.push({ base: b, at });
+        }
+        return out;
+    }
+    const nextDate = (f) => { const x = upcoming(f, 1)[0]; return x ? x.at : ''; };
+    const longDay = (date) => fmt(date, { day: 'numeric', month: 'short', year: date.slice(0, 4) !== K.localDate().slice(0, 4) ? 'numeric' : undefined }).replace(/\./g, '');
+    const monthNav = (month) => `<div class="fin-month"><button type="button" class="mi-icon-btn" data-act="fin-pj-calm" data-value="-1" aria-label="${esc(T('f_prev'))}">‹</button><b>${esc(cap(K.monthLabel(month)))}</b><button type="button" class="mi-icon-btn" data-act="fin-pj-calm" data-value="1" aria-label="${esc(T('f_next_m'))}">›</button></div>`;
+    const lastBtn = (f) => { const every = everyOf(f); return every === 'month' || every === 'fortnight' || EVERY_N[every] ? `<button type="button" class="fpj-last" data-act="fin-pj-last" aria-pressed="${f.day === '31' || (every === 'fortnight' && f.day2 === '31')}">${esc(T('fpj_wz_last'))}</button>` : ''; };
     function wizWhen(f) {
         const every = everyOf(f); const month = pickMonth(f);
         const cents = eachCents(f) || 0; const days = previewDays(f, month);
-        const cells = {}; days.forEach((x) => putCell(cells, x.day, cents, f.type === 'fixed', false));
+        const cells = {}; days.forEach((x) => putCell(cells, x.day, cents, isFix(f.type), false));
         const half = every === 'fortnight' && !(f.day && f.day2); // falta escoger el segundo día
-        const head = every === 'once'
-            ? `<div class="fin-month"><button type="button" class="mi-icon-btn" data-act="fin-pj-calm" data-value="-1" aria-label="${esc(T('f_prev'))}">‹</button><b>${esc(cap(K.monthLabel(month)))}</b><button type="button" class="mi-icon-btn" data-act="fin-pj-calm" data-value="1" aria-label="${esc(T('f_next_m'))}">›</button></div>`
-            : `<p class="fpj-calm">${esc(cap(K.monthLabel(month)))}</p>`;
-        const last = ['month', 'bimonth', 'fortnight'].includes(every) ? `<button type="button" class="fpj-last" data-act="fin-pj-last" aria-pressed="${f.day === '31' || (every === 'fortnight' && f.day2 === '31')}">${esc(T('fpj_wz_last'))}</button>` : '';
-        const tap = T(every === 'biweek' ? `fpj_wz_tap_biweek_${f.dir}` : `fpj_wz_tap_${every === 'bimonth' ? 'month' : every}`);
+        const head = isNav(every) ? monthNav(month) : `<p class="fpj-calm">${esc(cap(K.monthLabel(month)))}</p>`;
+        const tap = T(every === 'biweek' ? `fpj_wz_tap_biweek_${f.dir}` : every === 'year' || EVERY_N[every] ? `fpj_wz_tap_next_${f.dir}` : `fpj_wz_tap_${every}`);
         const done = daysDone(f);
         const count = half && (f.day || f.day2) ? T('fpj_wz_two') : !done ? T('fpj_wz_pickday') : T('fpj_wz_sum0', { m: K.monthName(month) });
         const moved = f.dir === 'in' && f.adjust === 'prev' && days.some((x) => x.moved);
@@ -988,14 +1061,13 @@ window.MiProj = function MiProj(K) {
         if (byBars) {
             const known = data(month); const all = {};
             const before = known ? known.entries.filter((e) => e.dir === f.dir && !e.skipped && !(e.src === 'item' && e.id === f.id)) : [];
-            before.forEach((e) => putCell(all, dayOf(e.date), e.mineCents, e.type === 'fixed', false));
-            days.forEach((x) => putCell(all, x.day, cents, f.type === 'fixed', true));
+            before.forEach((e) => putCell(all, dayOf(e.date), e.mineCents, isFix(e.type), false));
+            days.forEach((x) => putCell(all, x.day, cents, isFix(f.type), true));
             const paid = known && known.items.find((i) => i.dir === f.dir && i.freq === 'biweek' && i.start);
             picture = `${bars({ month, cells: all, context: true, anchor: every === 'biweek' && f.start ? f.start : paid ? paid.start : '' })}${before.length ? `<p class="fpj-small fpj-mid">${esc(T('fpj_bars_ctx'))}</p>` : ''}`;
-        } else picture = `${calendar({ month, cells, act: 'fin-pj-pick', pick: true })}${last}`;
+        } else picture = `${calendar({ month, cells, act: 'fin-pj-pick', pick: true })}${lastBtn(f)}`;
         const sum = total ? `<div class="fpj-live" role="status"><b>${esc(T('fpj_wz_total', { v: tidy(total), m: K.monthName(month) }))}</b><small>${esc(days.length === 1 ? T('fpj_wz_count1', { v: tidy(cents) }) : T('fpj_wz_countn', { n: days.length, v: tidy(cents) }))}</small></div>` : `<p class="fpj-total ok" role="status">${esc(count)}</p>`;
-        return `${every === 'bimonth' ? firstChips(f, f.said.first ? f.first : '') : ''}
-            <p class="fpj-small fpj-mid">${esc(byBars ? T('fpj_bars_pick') : tap)}</p><section class="fpj-calcard">${lookSwitch(view)}${head}${picture}</section>
+        return `<p class="fpj-small fpj-mid">${esc(byBars ? T('fpj_bars_pick') : tap)}</p><section class="fpj-calcard">${lookSwitch(view)}${head}${picture}</section>
             ${sum}${moved ? `<p class="fpj-small fpj-mid">${esc(T('fpj_wz_adj'))}</p>` : ''}
             ${wizMain(f, T(f.id ? 'fpj_save' : `fpj_wz_add_${f.dir}`))}${f.id ? '' : `<p class="fpj-small fpj-mid">${esc(T('fpj_wz_change'))}</p>`}<button type="button" class="fc-link" data-act="fin-pj-full">${esc(T('fpj_more_opts'))} ›</button>${wizEnd(f)}`;
     }
@@ -1005,7 +1077,6 @@ window.MiProj = function MiProj(K) {
     const fillSwitch = (f) => `<div class="fpj-look fpj-fill" role="group" aria-label="${esc(T('fpj_fill_aria'))}">${['fast', 'steps'].map((v) => `<button type="button" data-act="fin-pj-fill" data-value="${v}" aria-pressed="${(f.fast ? 'fast' : 'steps') === v}">${esc(T(`fpj_fill_${v}`))}</button>`).join('')}</div>`;
     const whenKey = (every) => (every === 'fortnight' ? 'days' : every === 'biweek' ? 'from' : every === 'once' ? 'date' : 'day');
     const howName = (f) => { const x = howList(f.dir).find((h) => h[0] === f.account); return x ? x[1] : ''; };
-    const typeName = (f) => T(f.type === 'variable' ? 'fpj_wz_varies' : f.type === 'occasional' ? 'fpj_ty_occasional' : 'fpj_wz_same');
     const newName = (f) => (f.dir === 'in' ? f.concept === '+' : f.classId === '+');
     function kindName(f) {
         if (f.dir === 'in') return (f.concept === '+' ? f.newConcept : f.concept).trim();
@@ -1015,32 +1086,29 @@ window.MiProj = function MiProj(K) {
     function daysText(f) {
         const every = everyOf(f);
         const day = (d) => (Number(d) === 31 ? T('fpj_last_day') : d);
-        if (every === 'once') return shortDay(f.date);
+        if (every === 'once') return f.date ? longDay(f.date) : '';
         if (every === 'week') return cap(weekday(Number(f.weekday)));
-        if (every === 'biweek') return f.start ? cap(T('fpj_wz_from', { d: shortDay(f.start) })) : '';
+        if (isNav(every)) { const next = nextDate(f); return next ? longDay(next) : '—'; }
         if (every === 'fortnight') return f.day && f.day2 ? T('fpj_wz_and', { a: day(f.day), b: day(f.day2) }) : '';
         return Number(f.day) === 31 ? T('fpj_fs_lastday') : f.day ? T('fpj_wz_dayn', { d: f.day }) : '';
     }
-    // lo que suma en el mes que se está viendo (para «2 meses», en el que sí toca)
-    const monthSum = (f) => { const month = pickMonth(f); return { month, n: previewDays(f, month).length }; };
+    // lo que suma en el mes del próximo pago, para que el total y «Próximo pago» hablen del mismo mes
+    const monthSum = (f) => { const next = nextDate(f); const month = next ? next.slice(0, 7) : P.month; return { month, n: previewDays(f, month).length }; };
     function fsNote(f) { // con quincena se ve al momento la otra cuenta, para notar si la cantidad es la que iba
-        const cents = eachCents(f); if (!cents || everyOf(f) !== 'fortnight') return '';
+        const cents = eachCents(f); if (!cents || !f.said.every || everyOf(f) !== 'fortnight') return '';
         return perOf(f) === 2 ? T('fpj_wz_each_fortnight', { v: tidy(cents) }) : T('fpj_wz_live_fortnight', { v: tidy(cents * 2) });
     }
-    function nextDate(f) {
-        if (everyOf(f) === 'once') return f.date;
-        const today = K.localDate();
-        for (let i = 0; i < 4; i += 1) {
-            const month = K.monthShift(K.curMonth(), i);
-            const found = previewDays(f, month).map((x) => `${month}-${pad2(x.day)}`).filter((date) => date >= today).sort()[0];
-            if (found) return found;
-        }
-        return '';
-    }
-    // ============ «Paso a paso»: un apartado a la vez, de arriba hacia abajo. Nada viene marcado y lo contestado se cambia cuando sea (Daniel, 2026-12-30) ============
-    const stepsOf = (f) => { const every = everyOf(f); return ['what', 'every', 'amount', 'days', every === 'bimonth' ? 'first' : '', 'how', every === 'once' ? '' : 'type'].filter(Boolean); };
+    // ============ «Paso a paso»: un apartado a la vez, de arriba hacia abajo, en el orden que dictó Daniel (2026-12-30):
+    // en qué → tipo → hasta cuándo → cuánto → con qué → cada cuánto → qué día. Nada viene marcado y lo contestado se cambia cuando sea ============
+    // cambió la cantidad de algo que ya se repetía: hay que saber si es solo una vez o ya se queda así
+    const changed = (f) => { const c = f.id && f.wasRepeats && f.said.type && everyOf(f) !== 'once' ? eachCents(f) : 0; return !!c && c !== f.orig; };
+    const needsScope = (f) => changed(f) && (!daysDone(f) || upcoming(f, 1).length > 0);
+    const stepsOf = (f) => {
+        const asks = needsScope(f) ? ['scope', 'from'] : []; const ready = daysDone(f); const rep = !f.said.type || repeats(f.type);
+        return ['what', 'type', f.said.type && repeats(f.type) ? 'end' : '', 'amount', ...(ready ? asks : []), 'how', rep ? 'every' : '', 'days', ...(ready ? [] : asks)].filter(Boolean);
+    };
     const curStep = (f) => { const steps = stepsOf(f); return steps.includes(f.edit) ? f.edit : steps.find((id) => !f.said[id]) || ''; };
-    const STEP_OF = { concept: 'what', classId: 'what', every: 'every', pair: 'days', weekday: 'days', first: 'first', account: 'how', type: 'type' };
+    const STEP_OF = { concept: 'what', classId: 'what', type: 'type', hasEnd: 'end', every: 'every', pair: 'days', weekday: 'days', account: 'how', scope: 'scope', from: 'from' };
     const answer = (f, step) => { f.said[step] = true; f.edit = ''; f.error = ''; };
     function daysDone(f) {
         const every = everyOf(f);
@@ -1048,6 +1116,8 @@ window.MiProj = function MiProj(K) {
         if (every === 'week') return f.weekday !== '';
         if (every === 'biweek') return !!f.start;
         if (every === 'fortnight') return !!(f.day && f.day2);
+        if (every === 'year') return !!(f.day && f.month);
+        if (EVERY_N[every]) return !!(f.day && f.anchor);
         return !!f.day;
     }
     // uno ya guardado «sin clasificación» ya está contestado: su «qué» es el nombre que tiene
@@ -1057,28 +1127,46 @@ window.MiProj = function MiProj(K) {
         if (!whatShown(f)) delete f.said.what;
         if (!eachCents(f)) delete f.said.amount;
         if (!daysDone(f)) delete f.said.days;
+        if (f.said.end && !endReady(f)) delete f.said.end;
     }
     const showAsk = () => { const el = document.getElementById('fpj-ask') || document.getElementById('fpj-end'); if (el) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
     function stepTitle(f, id) {
         const every = everyOf(f);
         if (id === 'what') return T(`fpj_wz_what_${f.dir}`);
+        if (id === 'type') return T(`fpj_tyq_${f.dir}`);
+        if (id === 'end') return T(f.type !== 'partial' ? 'fpj_end_q' : f.endMode === 'month' ? 'fpj_end_month' : `fpj_end_count_${f.dir}`);
+        if (id === 'amount') return amountQ(f);
+        if (id === 'scope') return T('fpj_scope_q');
+        if (id === 'from') return T(`fpj_sfrom_q_${f.scope || 'forward'}`);
         if (id === 'every') return T(`fpj_wz_freq_${f.dir}`);
-        if (id === 'amount') return T(`fpj_wz_amt_${f.dir}_${perOf(f) === 2 ? 'month' : every}`);
-        if (id === 'days') return T(`fpj_fs_q_${whenKey(every)}`);
-        if (id === 'first') return T('fpj_q_next');
-        return id === 'how' ? T(`fpj_how_${f.dir}`) : T('fpj_always');
+        if (id === 'how') return T(`fpj_how_${f.dir}`);
+        if (f.type === 'once') return T('fpj_dq_once');
+        if (every === 'once') return T(`fpj_dq_occasional_${f.dir}`);
+        if (every === 'biweek') return T('fpj_fs_q_from');
+        if (every === 'year' || EVERY_N[every]) return T(`fpj_dq_next_${f.dir}`);
+        return T(every === 'fortnight' ? 'fpj_fs_q_days' : 'fpj_fs_q_day');
     }
+    function endText(f) {
+        if (f.hasEnd !== 'yes') return T('fpj_end_no');
+        if (f.end && !f.endTouched) return `${cap(K.monthLabel(f.end.slice(0, 7)))}${f.left ? ` · ${togo(f.left)}` : ''}`;
+        if (f.endMode === 'month') return f.endMonth ? cap(K.monthLabel(f.endMonth)) : '—';
+        return Number(f.count) === 1 ? T('fpj_end_1') : T('fpj_end_n', { n: Number(f.count) });
+    }
+    const fromText = (f) => { const d = data(P.month); return f.from ? longDay(adjusted(f.from, f.adjust, new Set((d && d.holidays) || []))) : ''; };
     // [rótulo, lo elegido] de un apartado ya contestado
     function stepText(f, id) {
-        const every = everyOf(f);
-        if (id === 'what') return [T(`fpj_fs_what_${f.dir}`), whatShown(f)];
-        if (id === 'every') return [T(`fpj_fs_every_${f.dir}`), T(`fpj_fe_${every}`)];
-        if (id === 'amount') return [T(`fpj_fs_amt_once_${f.dir}`), T(`fpj_wz_each_${every}`, { v: tidy(eachCents(f) || 0) })];
-        if (id === 'days') return [T(`fpj_fs_l_${whenKey(every)}`), daysText(f)];
-        if (id === 'first') return [T('fpj_fs_first'), T(f.first === 'next' ? 'fpj_q_after' : 'fpj_q_this')];
-        return id === 'how' ? [T(`fpj_o_how_${f.dir}`), howName(f)] : [T('fpj_fs_type'), typeName(f)];
+        const every = everyOf(f); const dir = f.dir;
+        if (id === 'what') return [T(`fpj_fs_what_${dir}`), whatShown(f)];
+        if (id === 'type') return [T('fpj_tyl'), T(`fpj_ty_${f.type}`)];
+        if (id === 'end') return [T(f.type === 'partial' && f.endTouched && f.endMode === 'count' ? 'fpj_end_l_partial' : 'fpj_end_l'), endText(f)];
+        if (id === 'amount') return [T(f.type === 'once' ? `fpj_aml_once_${dir}` : f.type === 'variable' || f.type === 'occasional' ? 'fpj_aml_calc' : `fpj_aml_each_${dir}`), tidy(eachCents(f) || 0)];
+        if (id === 'scope') return [T('fpj_scope_l'), T(`fpj_scope_${f.scope}`)];
+        if (id === 'from') return [T(`fpj_sfrom_l_${f.scope || 'forward'}`), fromText(f)];
+        if (id === 'every') return [T(`fpj_fs_every_${dir}`), T(`fpj_fe_${every}`)];
+        if (id === 'days') return [T(every === 'once' ? 'fpj_dl_date' : isNav(every) ? 'fpj_dl_next' : `fpj_fs_l_${whenKey(every)}`), daysText(f)];
+        return [T(`fpj_o_how_${dir}`), howName(f)];
     }
-    const pickBtn = (k, v, label, on) => `<button type="button" class="fpj-pickbtn" data-act="fin-pj-fs-set" data-k="${k}" data-value="${esc(v)}" aria-pressed="${!!on}">${esc(label)}</button>`;
+    const pickBtn = (k, v, label, on, sub) => `<button type="button" class="fpj-pickbtn" data-act="fin-pj-fs-set" data-k="${k}" data-value="${esc(v)}" aria-pressed="${!!on}">${esc(label)}${sub ? `<small>${esc(sub)}</small>` : ''}</button>`;
     const picks = (inner, cls) => `<div class="fpj-picks${cls ? ` ${cls}` : ''}">${inner}</div>`;
     const goBtn = (f, ok) => `<button type="submit" class="mi-btn fpj-go" id="mi-fin-pj-go" ${ok && !f.busy ? '' : 'disabled'}>${esc(T('fpj_fs_next'))}</button>`;
     function whatBody(f) {
@@ -1089,19 +1177,24 @@ window.MiProj = function MiProj(K) {
             const list = all.map((n) => pickBtn('concept', n, n, f.concept === n)).join('') + pickBtn('concept', '+', T('fpj_fs_new'), f.concept === '+');
             return `${picks(list)}${f.concept === '+' ? own('mi-fin-pj-newconcept', 'pjNewConcept', T('fpj_concept_name'), f.newConcept, 40) : ''}`;
         }
-        const parts = f.cfg.dists.map((x) => [x.id, distName(x)]);
-        if (!f.distPick) return `<p class="fpj-small">${esc(T('fpj_part_ask'))}</p>${picks(parts.map(([id, name]) => `<button type="button" class="fpj-pickbtn" data-act="fin-pj-chip" data-k="distPick" data-value="${esc(id)}" aria-pressed="false">${esc(name)}</button>`).join(''))}`;
-        const list = f.cfg.classes.filter((c) => c.dir === 'out' && c.dist === f.distPick).map((c) => pickBtn('classId', c.id, className(c), f.classId === c.id)).join('') + pickBtn('classId', '+', T('fpj_fs_new'), f.classId === '+');
-        return `${chips('fin-pj-chip', 'distPick', parts, f.distPick, T('fpj_part_l'))}${picks(list)}${f.classId === '+' ? own('mi-fin-pj-newname', 'pjNewName', T('fpj_class_name'), f.newName, 30) : ''}`;
+        // en qué se gasta: se escoge la clasificación y la parte del reparto sale sola. Solo para algo nuevo se pregunta la parte
+        if (f.classId === '+') {
+            const parts = f.cfg.dists.map((x) => pickBtn('distPick', x.id, distName(x), f.distPick === x.id)).join('');
+            return `${fieldInput('mi-fin-pj-newname', 'pjNewName', T('fpj_class_name'), f.newName, 'maxlength="30"')}<p class="fin-lbl">${esc(T('fpj_newpart_q'))}</p>${picks(parts)}${goBtn(f, !!(f.newName.trim() && f.distPick))}<button type="button" class="fc-link" data-act="fin-pj-fs-set" data-k="classId" data-value="">${esc(T('fpj_list_back'))}</button>`;
+        }
+        const open = f.openPart || f.distPick || (f.cfg.dists[0] || {}).id;
+        const groups = f.cfg.dists.map((x) => {
+            const list = f.cfg.classes.filter((c) => c.dir === 'out' && c.dist === x.id); if (!list.length) return '';
+            const on = x.id === open;
+            return `<button type="button" class="fpj-grph" data-act="fin-pj-chip" data-k="openPart" data-value="${esc(x.id)}" aria-expanded="${on}"><span>${esc(distName(x))}</span><i aria-hidden="true">${on ? '⌃' : '⌄'}</i></button>${on ? picks(list.map((c) => pickBtn('classId', c.id, className(c), f.classId === c.id)).join('')) : ''}`;
+        }).join('');
+        return `${groups}${picks(pickBtn('classId', '+', T('fpj_fs_new'), false), 'one')}`;
     }
     function dayCalendar(f) {
-        const every = everyOf(f); const month = pickMonth(f); const cells = {};
-        previewDays(f, month).forEach((x) => putCell(cells, x.day, eachCents(f) || 0, f.type !== 'variable', false));
-        const head = every === 'once'
-            ? `<div class="fin-month"><button type="button" class="mi-icon-btn" data-act="fin-pj-calm" data-value="-1" aria-label="${esc(T('f_prev'))}">‹</button><b>${esc(cap(K.monthLabel(month)))}</b><button type="button" class="mi-icon-btn" data-act="fin-pj-calm" data-value="1" aria-label="${esc(T('f_next_m'))}">›</button></div>`
-            : `<p class="fpj-calm">${esc(cap(K.monthLabel(month)))}</p>`;
-        const last = ['month', 'bimonth', 'fortnight'].includes(every) ? `<button type="button" class="fpj-last" data-act="fin-pj-last" aria-pressed="${f.day === '31' || (every === 'fortnight' && f.day2 === '31')}">${esc(T('fpj_wz_last'))}</button>` : '';
-        return `<section class="fpj-calcard" data-dir="${f.dir}">${head}${calendar({ month, cells, act: 'fin-pj-pick', pick: true })}${last}</section>`;
+        const month = pickMonth(f); const cells = {};
+        previewDays(f, month).forEach((x) => putCell(cells, x.day, eachCents(f) || 0, f.type !== 'variable' && f.type !== 'occasional', false));
+        const head = isNav(everyOf(f)) ? monthNav(month) : `<p class="fpj-calm">${esc(cap(K.monthLabel(month)))}</p>`;
+        return `<section class="fpj-calcard" data-dir="${f.dir}">${head}${calendar({ month, cells, act: 'fin-pj-pick', pick: true })}${lastBtn(f)}</section>`;
     }
     function daysBody(f) {
         const every = everyOf(f);
@@ -1116,19 +1209,30 @@ window.MiProj = function MiProj(K) {
     function stepBody(f, id, title) {
         if (id === 'what') return whatBody(f);
         if (id === 'days') return daysBody(f);
+        if (id === 'type') return picks(TYPES.map((v) => pickBtn('type', v, T(`fpj_ty_${v}`), f.said.type && f.type === v, T(v === 'partial' ? `fpj_tys_partial_${f.dir}` : `fpj_tys_${v}`))).join(''), 'odd');
+        if (id === 'end') {
+            const yesNo = f.type === 'partial' ? '' : picks(['no', 'yes'].map((v) => pickBtn('hasEnd', v, T(`fpj_end_${v}`), f.hasEnd === v)).join(''));
+            return `${yesNo}${f.hasEnd === 'yes' ? `${f.type === 'partial' ? endInputs(f) : `<div class="fpj-endq">${endInputs(f)}</div>`}${goBtn(f, endReady(f))}` : ''}`;
+        }
         if (id === 'every') return `${picks(EVERY.map((v) => pickBtn('every', v, T(`fpj_fe_${v}`), f.said.every && everyOf(f) === v)).join(''))}<button type="button" class="fc-link" data-act="fin-pj-full">${esc(T('fpj_more_opts'))} ›</button>`;
-        if (id === 'amount') return `<div class="fpj-bamt">${fieldInput('mi-fin-pj-amount', 'pjAmount', title, f.amount, 'class="fin-big" inputmode="decimal" enterkeyhint="next" data-money placeholder="$0" maxlength="20"')}<p class="fpj-bnote" id="mi-fin-pj-fsnote" role="status">${esc(fsNote(f))}</p>${everyOf(f) === 'fortnight' ? `<button type="button" class="fc-link" data-act="fin-pj-fs-per">${esc(T(perOf(f) === 2 ? 'fpj_fs_type_each' : 'fpj_fs_type_all'))}</button>` : ''}</div>${goBtn(f, eachCents(f) > 0)}`;
-        if (id === 'first') return picks([['this', 'fpj_q_this', 0], ['next', 'fpj_q_after', 1]].map(([v, key, n]) => pickBtn('first', v, `${T(key)} (${monthWord(Number(K.monthShift(K.curMonth(), n).slice(5)))})`, f.said.first && f.first === v)).join(''));
-        if (id === 'how') return picks(howList(f.dir).map(([v, label]) => pickBtn('account', v, label, f.said.how && f.account === v)).join(''));
-        return picks(pickBtn('type', 'fixed', T('fpj_wz_same'), f.said.type && f.type === 'fixed') + pickBtn('type', 'variable', T('fpj_wz_varies'), f.said.type && f.type === 'variable'));
+        if (id === 'amount') return `<div class="fpj-bamt">${fieldInput('mi-fin-pj-amount', 'pjAmount', title, f.amount, 'class="fin-big" inputmode="decimal" enterkeyhint="next" data-money placeholder="$0" maxlength="20"')}<p class="fpj-bnote" id="mi-fin-pj-fsnote" role="status">${esc(fsNote(f))}</p></div>${goBtn(f, eachCents(f) > 0)}`;
+        if (id === 'scope') return picks(['once', 'forward'].map((v) => pickBtn('scope', v, T(`fpj_scope_${v}`), f.scope === v)).join(''));
+        if (id === 'from') return picks(upcoming(f, 3).map((u) => pickBtn('from', u.base, longDay(u.at), f.from === u.base)).join(''), 'three');
+        return picks(howList(f.dir).map(([v, label]) => pickBtn('account', v, label, f.said.how && f.account === v)).join(''));
     }
-    // ya está todo: cuánto suma, cuándo toca y «Guardar»
+    // ya está todo: cuánto suma, cuándo toca, hasta cuándo y «Guardar»
     function stepEnd(f) {
-        const once = everyOf(f) === 'once'; const cents = eachCents(f) || 0;
-        const { month, n } = monthSum(f); const next = nextDate(f);
-        const lines = [!once && n ? `${T('fpj_fs_total', { m: K.monthName(month) })}: ${tidy(cents * n)}` : '', !once && next ? `${T('fpj_fs_nextpay')}: ${cap(fmt(next, { weekday: 'long', day: 'numeric', month: 'short' }))}` : ''].filter(Boolean);
+        const every = everyOf(f); const once = every === 'once'; const cents = eachCents(f) || 0;
+        const { month, n } = monthSum(f); const next = nextDate(f); const end = endOf(f);
+        const months = EVERY_N[every] || (every === 'year' ? 12 : 0);
+        const lines = [
+            !once && n ? `${T('fpj_fs_total', { m: K.monthName(month) })}: ${tidy(cents * n)}` : '',
+            !once && next ? `${T('fpj_fs_nextpay')}: ${cap(fmt(next, { weekday: 'long', day: 'numeric', month: 'short' }))}` : '',
+            end ? T(`fpj_fs_ends_${f.dir}`, { m: K.monthLabel(end.slice(0, 7)) }) : '',
+            months && f.dir === 'out' && cents ? T('fpj_fs_apart', { v: tidy(Math.round((changed(f) && f.scope === 'once' ? f.orig : cents) / months)) }) : '', // un cambio de una sola vez no cambia cuánto apartar
+        ].filter(Boolean);
         const alias = f.dir !== 'out' ? '' : f.naming || f.name.trim() ? fieldInput('mi-fin-pj-name', 'pjName', T('fpj_wz_alias'), f.name, `maxlength="40" placeholder="${esc(kindName(f))}"`) : `<button type="button" class="fc-link" data-act="fin-pj-fs-open" data-value="name">${esc(T('fpj_name_add'))}</button>`;
-        return `<div class="fpj-final" id="fpj-end">${lines.map((l) => `<p>${esc(l)}</p>`).join('')}${alias}${err(f.error)}<button type="submit" class="mi-btn fpj-go" ${f.busy ? 'disabled' : ''}>${esc(T(f.busy ? 'f_saving' : 'fpj_save'))}</button><button type="button" class="fc-link" data-act="fin-pj-full">${esc(T('fpj_more_opts'))} ›</button></div>`;
+        return `<div class="fpj-final" id="fpj-end">${lines.map((l) => `<p>${esc(l)}</p>`).join('')}${alias}${err(f.error)}<button type="submit" class="mi-btn fpj-go" ${f.busy ? 'disabled' : ''}>${esc(T(f.busy ? 'f_saving' : f.id ? 'fpj_save_changes' : 'fpj_save'))}</button><button type="button" class="fc-link" data-act="fin-pj-full">${esc(T('fpj_more_opts'))} ›</button></div>`;
     }
     function fastForm(f) {
         if (f.view === 'done') return fastDone(f);
@@ -1139,7 +1243,7 @@ window.MiProj = function MiProj(K) {
             const [label, value] = stepText(f, id);
             return `<button type="button" class="fpj-done" data-act="fin-pj-redo" data-value="${id}"><span><small>${esc(label)}</small><b>${esc(value)}</b></span><em>${PENCIL}${esc(T('fpj_step_change'))}</em></button>`;
         }).join('');
-        const top = f.id || !steps.some((id) => f.said[id]) ? fillSwitch(f) : ''; // ya empezado, no estorba
+        const top = !f.id && !steps.some((id) => id !== 'what' && f.said[id]) ? fillSwitch(f) : ''; // ya empezado, no estorba
         return `<form class="fin-form fpj-wiz fpj-fast fpj-tone ${f.dir}" id="mi-fin-pj-form" novalidate>${top}${cards}${cur ? '' : stepEnd(f)}${wizEnd(f)}</form>`;
     }
     // «‹ Atrás»: regresa un apartado (lo elegido se queda marcado)
@@ -1152,23 +1256,24 @@ window.MiProj = function MiProj(K) {
     }
     // «Guardado», con el mes a la vista: lo que ya había, tenue; lo nuevo, resaltado
     function fastDone(f) {
-        const d = data(P.month);
+        const month = f.doneMonth || P.month; // lo que empieza en otro mes se enseña en el suyo, sin mover el mes que se veía
+        const d = data(month);
         const head = `<div class="fpj-ok" role="status"><span class="fpj-check">${ic('<path d="M5 13l4.5 4.5L19 8"/>')}</span><div><b>${esc(T('fpj_fs_saved'))}</b><small>${esc(`${whatName(f)} · ${tidy(eachCents(f) || 0)} · ${T(`fpj_fe_${everyOf(f)}`)}`)}</small></div></div>`;
-        let chart = K.waiting('proj', P.month);
+        let chart = K.waiting('proj', month);
         if (d) {
             const list = d.entries.filter((e) => e.dir === f.dir && !e.skipped);
             const fresh = (e) => e.src === 'item' && e.id === f.savedId;
-            const cells = {}; list.forEach((e) => putCell(cells, dayOf(e.date), e.mineCents, e.type === 'fixed', fresh(e)));
+            const cells = {}; list.forEach((e) => putCell(cells, dayOf(e.date), e.mineCents, isFix(e.type), fresh(e)));
             const view = f.look === 'cal' ? 'cal' : 'bars';
             const paid = d.items.find((i) => i.dir === f.dir && i.freq === 'biweek' && i.start);
-            const look = { month: P.month, cells, act: '', context: true, pop: true, anchor: paid ? paid.start : '' };
-            const fix = sumOf(list.filter((e) => e.type === 'fixed'));
+            const look = { month, cells, act: '', context: true, pop: true, anchor: paid ? paid.start : '' };
+            const fix = sumOf(list.filter((e) => isFix(e.type)));
             const legend = (cls, key, v) => `<span><i class="${cls}"></i>${esc(T(key))} <b>${esc(money(v))}</b></span>`;
-            chart = `<section class="fpj-calcard" data-dir="${f.dir}"><h3 class="fpj-fs-h">${esc(T(`fpj_fs_month_${f.dir}`, { m: K.monthName(P.month) }))}</h3>${lookSwitch(view)}${view === 'bars' ? bars(look) : calendar(look)}<p class="fpj-leg">${legend('fix', 'fpj_ty_fixed', fix)}${legend('var', 'fpj_ty_variable', sumOf(list) - fix)}</p><p class="fpj-small fpj-mid">${esc(T('fpj_fs_newest'))}</p></section>`;
+            chart = `<section class="fpj-calcard" data-dir="${f.dir}"><h3 class="fpj-fs-h">${esc(T(`fpj_fs_month_${f.dir}`, { m: K.monthName(month) }))}</h3>${lookSwitch(view)}${view === 'bars' ? bars(look) : calendar(look)}<p class="fpj-leg">${legend('fix', 'fpj_ty_fixed', fix)}${legend('var', 'fpj_ty_variable', sumOf(list) - fix)}</p><p class="fpj-small fpj-mid">${esc(T('fpj_fs_newest'))}</p></section>`;
         }
         return `<div class="fin-form fpj-fast fpj-tone ${f.dir}">${head}${chart}<button type="button" class="mi-btn block" data-act="fin-pj-fs-done">${esc(T('fpj_fs_ok'))}</button><button type="button" class="fc-link" data-act="fin-pj-fs-again">${esc(T(`fpj_fs_again_${f.dir}`))}</button></div>`;
     }
-    // «Continuar» (un nombre propio o la cantidad) y, con todo contestado, «Guardar»
+    // «Continuar» (un nombre propio, hasta cuándo o la cantidad) y, con todo contestado, «Guardar»
     function fastNext() {
         const f = P.form; if (!f || f.busy || !f.cfg) return undefined;
         const step = curStep(f);
@@ -1177,21 +1282,33 @@ window.MiProj = function MiProj(K) {
         if (step === 'what') {
             if (!newName(f) || !kindName(f)) return no('fpj_wz_pick');
             if (K.looksLikeCard(kindName(f))) return no('e_CARD_NUMBER');
-        } else if (step === 'amount') { if (!eachCents(f)) return no('e_AMOUNT'); } else return undefined;
+            if (f.dir === 'out' && !f.distPick) return no('fpj_part_ask');
+        } else if (step === 'end') {
+            if (f.hasEnd !== 'yes' || !endReady(f)) return no(f.endMode === 'month' ? 'fpj_need_endmonth' : 'fpj_need_count');
+        } else if (step === 'amount') {
+            if (!eachCents(f)) return no('e_AMOUNT');
+            f.scope = ''; f.from = ''; delete f.said.scope; delete f.said.from;
+        } else return undefined;
         answer(f, step); H.render(); showAsk(); return undefined;
+    }
+    // al cambiar de ritmo o entre «se repite» y «una vez», el día que había ya no sirve
+    function resetDays(f) {
+        Object.assign(f, { day: '', day2: '', weekday: '', start: '', date: '', month: '', anchor: '', calMonth: P.month, lastPick: '', other: false, scope: '', from: '', per: 'each' });
+        ['days', 'per', 'scope', 'from'].forEach((k) => delete f.said[k]);
+    }
+    function setType(f, v) {
+        const was = f.said.type ? f.type : '';
+        f.type = v; f.said.type = true;
+        if (was === v) return;
+        if (!repeats(v)) { delete f.said.end; if (!was || repeats(was)) { f.freq = 'once'; resetDays(f); delete f.said.every; } }
+        else if (f.freq === 'once') { f.freq = 'month'; resetDays(f); delete f.said.every; }
+        if (v === 'partial') { f.hasEnd = 'yes'; delete f.said.end; } else if (was === 'partial') { f.hasEnd = ''; delete f.said.end; }
     }
     function setEvery(f, v) {
         const before = f.said.every ? everyOf(f) : '';
-        if (v === 'once') { if (f.type !== 'once') f.wasType = f.type; f.type = 'once'; }
-        else {
-            if (f.freq === 'biweek' && v !== 'biweek') f.start = ''; // el inicio era de la catorcena
-            f.freq = v; if (f.type === 'once') f.type = f.wasType || 'fixed';
-        }
-        if (v !== before) {
-            Object.assign(f, { day: '', day2: '', weekday: '', start: '', date: '', calMonth: P.month, lastPick: '', other: false });
-            delete f.said.days; delete f.said.first; delete f.said.per; f.per = 'each';
-            if (before && f.fast) { f.amount = ''; delete f.said.amount; }
-        }
+        if (f.freq === 'biweek' && v !== 'biweek') f.start = ''; // el inicio era de la catorcena
+        f.freq = v;
+        if (v !== before) resetDays(f);
         f.said.every = true;
     }
     function wizard(f) {
@@ -1204,9 +1321,9 @@ window.MiProj = function MiProj(K) {
     // de «Más opciones» se regresa al paso «Cuándo» con lo cambiado, si el formulario corto lo puede mostrar
     function backToWiz() {
         const f = P.form;
-        if (!f || f.quick || !f.back || !EVERY.includes(everyOf(f))) return false;
+        if (!f || f.quick || !f.back || !(EVERY.includes(everyOf(f)) || everyOf(f) === 'once') || (f.start && everyOf(f) !== 'biweek')) return false;
         if (f.dir === 'in') { const list = concepts(data(P.month)); f.concept = !f.name ? '' : list.includes(f.name) ? f.name : '+'; f.newConcept = f.concept === '+' ? f.name : ''; }
-        Object.assign(f, { quick: true, wiz: 3, view: 'form', back: false, edit: '', error: '' });
+        Object.assign(f, { quick: true, wiz: 3, view: 'form', back: false, edit: '', error: '', askScope: false, hasEnd: f.end ? 'yes' : repeats(f.type) ? 'no' : '', endMode: 'month', endMonth: f.end ? f.end.slice(0, 7) : '', endTouched: false, distPick: f.dir === 'out' ? distOfClass(f.cfg, f.classId) || f.distPick : f.distPick });
         const now = snapOf(f); Object.keys(now).forEach((k) => { if (f.snap && now[k] !== f.snap[k]) f.said[k] = true; }); // lo que cambió en «Más opciones» ya está contestado
         tidySaid(f);
         H.render(); window.scrollTo(0, 0);
@@ -1222,30 +1339,36 @@ window.MiProj = function MiProj(K) {
         if (K.looksLikeCard(whatName(f)) || K.looksLikeCard(f.newName) || K.looksLikeCard(f.name)) return no(1, 'e_CARD_NUMBER');
         f.said.what = true;
         if (want === 2) return goWiz(2);
-        if (!f.said.every) return no(2, 'fpj_need_every');
-        if (everyOf(f) === 'fortnight' && !f.said.per) return no(2, 'fpj_need_per');
+        if (!f.said.type) return no(2, 'fpj_need_kind');
+        if (repeats(f.type)) {
+            if (!f.hasEnd) return no(2, 'fpj_need_end');
+            if (!endReady(f)) return no(2, f.endMode === 'month' ? 'fpj_need_endmonth' : 'fpj_need_count');
+            f.said.end = true;
+        }
         if (!eachCents(f)) return no(2, 'e_AMOUNT');
-        if (everyOf(f) !== 'once' && !f.said.type) return no(2, 'fpj_need_type');
         if (!f.said.how) return no(2, `fpj_need_how_${f.dir}`);
+        if (repeats(f.type) && !f.said.every) return no(2, 'fpj_need_every');
+        if (everyOf(f) === 'fortnight' && !f.said.per) return no(2, 'fpj_need_per');
         f.said.amount = true;
         if (want === 3) return goWiz(3);
         if (!daysDone(f)) return no(3, everyOf(f) === 'fortnight' && f.day ? 'fpj_wz_two' : everyOf(f) === 'biweek' ? 'fpj_wz_pickday' : 'fpj_need_days');
-        if (everyOf(f) === 'bimonth' && !f.said.first) return no(3, 'fpj_need_first');
         return submitItem();
     }
     // tocar un día del calendario: según cada cuánto, qué queda elegido. Tocar lo ya marcado no lo mueve
     function pickDay(day) {
-        const f = P.form; const every = everyOf(f); const month = pickMonth(f);
-        if (every === 'once') { f.date = `${f.calMonth}-${pad2(day)}`; return; }
+        const f = P.form; const every = everyOf(f); const month = pickMonth(f); const date = `${month}-${pad2(day)}`;
+        if (every === 'once') { f.date = date; return; }
         if (every === 'fortnight') { pickPair(f, day, month); return; }
         if (every === 'biweek') { // la serie empieza en su primer día de este mes, para que se vean todos
             if (previewDays(f, month).some((x) => x.day === day)) return;
-            let first = `${month}-${pad2(day)}`;
+            let first = date;
             while (plusDays(first, -14) >= `${K.curMonth()}-01`) first = plusDays(first, -14);
             f.start = first; return;
         }
+        if (EVERY_N[every]) { f.day = String(day); f.anchor = month; return; }
+        if (every === 'year') { f.month = String(Number(month.slice(5))); f.day = String(day); return; }
         if (previewDays(f, month).some((x) => x.day === day) || (every !== 'week' && Math.min(Number(f.day), daysOf(month)) === day)) return;
-        if (every === 'week') f.weekday = String(dowOf(`${month}-${pad2(day)}`));
+        if (every === 'week') f.weekday = String(dowOf(date));
         else f.day = String(day);
     }
     // quincena: los dos días. Tocar uno marcado lo quita; tocar otro cambia el que no acaba de escoger (la primera vez, el más cercano)
@@ -1266,10 +1389,10 @@ window.MiProj = function MiProj(K) {
     const CHEV = ic('<path d="M9 6l6 6-6 6"/>');
     const sec = (f, id, label, value, body) => `<div class="fpj-sec"><button type="button" class="fpj-sech" data-act="fin-pj-sec" data-value="${id}" aria-expanded="${f.open === id}"><span>${esc(label)}</span><b>${esc(value)}</b>${CHEV}</button>${f.open === id ? `<div class="fpj-secb">${body()}</div>` : ''}</div>`;
     function whenValue(f) {
-        if (f.type === 'once') return shortDay(f.date);
+        if (f.type === 'once' || f.freq === 'once') return shortDay(f.date);
         const day = (d) => (Number(d) === 31 ? T('fpj_last_day') : d);
         if (f.freq === 'month') return T('fpj_s_month', { d: day(f.day) });
-        if (f.freq === 'bimonth') return T('fpj_s_bimonth', { d: day(f.day) });
+        if (EVERY_N[f.freq]) return T(`fpj_s_${f.freq}`, { d: day(f.day) });
         if (f.freq === 'fortnight') return T('fpj_s_fortnight', { a: day(f.day), b: day(f.day2) });
         if (f.freq === 'week') return T('fpj_s_week', { w: weekday(Number(f.weekday)) });
         return T(`fpj_f_${f.freq}`);
@@ -1278,7 +1401,7 @@ window.MiProj = function MiProj(K) {
         const cfg = f.cfg;
         const classes = cfg.classes.filter((c) => c.dir === f.dir);
         const options = [['', T('fpj_class_none')]].concat(classes.map((c) => [c.id, f.dir === 'out' ? `${distName(cfg.dists.find((x) => x.id === c.dist))} · ${className(c)}` : className(c)]), [['+', T('fpj_class_add')]]);
-        const once = f.type === 'once';
+        const once = f.type === 'once' || f.freq === 'once';
         const mine = classes.find((c) => c.id === f.classId);
         const cents = K.parseAmount(f.amount);
         const what = () => `${fieldInput('mi-fin-pj-name', 'pjName', T('fpj_name'), f.name, 'maxlength="40"')}${fieldInput('mi-fin-pj-amount', 'pjAmount', T('fpj_amount'), f.amount, 'class="fin-big" inputmode="decimal" data-money placeholder="$0" maxlength="20"')}`;
@@ -1286,7 +1409,7 @@ window.MiProj = function MiProj(K) {
             if (once) return dateInput('mi-fin-pj-date', 'pjDate', T('fpj_date'), f.date);
             let out = select('mi-fin-pj-freq', 'pjFreq', T('fpj_freq'), PERIODS.map((p) => [p, T(`fpj_f_${p}`)]), f.freq);
             if (f.freq === 'month') out += dayNum('mi-fin-pj-day', 'pjDay', 'fpj_day', f.day, 'fpj_day_h');
-            else if (f.freq === 'bimonth') out += dayNum('mi-fin-pj-day', 'pjDay', 'fpj_day', f.day, 'fpj_day_h') + firstChips(f);
+            else if (EVERY_N[f.freq]) out += dayNum('mi-fin-pj-day', 'pjDay', 'fpj_day', f.day, 'fpj_day_h') + anchorChips(f);
             else if (f.freq === 'fortnight') out += `<div class="fpj-two">${dayNum('mi-fin-pj-day', 'pjDay', 'fpj_day1', f.day)}${dayNum('mi-fin-pj-day2', 'pjDay2', 'fpj_day2', f.day2)}</div><p class="fpj-small">${esc(T('fpj_day_h'))}</p>`;
             else if (f.freq === 'week') out += select('mi-fin-pj-weekday', 'pjWeekday', T('fpj_weekday'), weekDays(), f.weekday);
             else if (f.freq === 'biweek') out += dateInput('mi-fin-pj-start', 'pjStart', T('fpj_from'), f.start);
@@ -1309,9 +1432,11 @@ window.MiProj = function MiProj(K) {
             sec(f, 'how', T(`fpj_o_how_${f.dir}`), how ? how[1] : '—', () => howChips(f)),
             sec(f, 'who', T(`fpj_o_who_${f.dir}`), T(`fpj_w_${f.who}`), share),
             sec(f, 'class', T('fpj_o_class'), f.classId === '+' ? f.newName || '—' : mine ? className(mine) : T('fpj_class_none'), cls),
-            sec(f, 'type', T('fpj_o_type'), T(`fpj_ty_${f.type}`), () => chips('fin-pj-chip', 'type', ['fixed', 'variable', 'occasional', 'once'].map((v) => [v, T(`fpj_ty_${v}`)]), f.type, T('fpj_type'))),
+            sec(f, 'type', T('fpj_o_type'), T(`fpj_ty_${f.type}`), () => chips('fin-pj-chip', 'type', TYPES.map((v) => [v, T(`fpj_ty_${v}`)]), f.type, T('fpj_type'))),
         ];
-        return `<form class="fin-form fpj-full" id="mi-fin-pj-form" novalidate><div class="fpj-secs">${rows.join('')}</div>${saveRow(f, 'fpj_save')}</form>`;
+        // cambió la cantidad de algo que se repite: desde qué pago (al guardar se pide si falta)
+        const asks = f.askScope && needsScope(f) ? `<div class="fpj-scope">${wizPick('scope', ['once', 'forward'].map((v) => [v, T(`fpj_scope_${v}`)]), f.scope, T('fpj_scope_q'))}${f.scope ? wizPick('from', upcoming(f, 3).map((u) => [u.base, longDay(u.at)]), f.from, T(`fpj_sfrom_q_${f.scope}`)) : ''}</div>` : '';
+        return `<form class="fin-form fpj-full" id="mi-fin-pj-form" novalidate><div class="fpj-secs">${rows.join('')}</div>${asks}${saveRow(f, 'fpj_save')}</form>`;
     }
 
     // ---- lo que la pantalla necesita cargar ----
@@ -1407,6 +1532,11 @@ window.MiProj = function MiProj(K) {
                 openForm(0, 'in');
                 if (P.form && v) { Object.assign(P.form, { concept: T(`fpj_c_${v}`), wiz: 2 }); P.form.said.what = true; H.render(); }
             } break;
+            case 'fin-pj-first-out': {
+                openForm(0, 'out');
+                if (P.form && v) { Object.assign(P.form, { classId: v, distPick: distOfClass(P.form.cfg, v), wiz: 2 }); P.form.said.what = true; H.render(); }
+            } break;
+            case 'fin-pj-parts': P.showParts = !P.showParts; H.render(); break;
             case 'fin-pj-valid': {
                 const d = data(P.adj ? P.adj.month : P.month); const n = d && d.next;
                 if (!n || P.busy) break;
@@ -1450,7 +1580,7 @@ window.MiProj = function MiProj(K) {
             case 'fin-pj-adj-add': {
                 if (!P.adj) break;
                 openForm(0, v === 'in' ? 'in' : 'out');
-                if (P.form) { Object.assign(P.form, { wasType: 'fixed', type: 'once', date: `${P.adj.month}-01`, calMonth: P.adj.month }); H.render(); window.scrollTo(0, 0); }
+                if (P.form) { Object.assign(P.form, { type: 'once', freq: 'once', date: '', calMonth: P.adj.month }); P.form.said.type = true; H.render(); window.scrollTo(0, 0); }
                 break;
             }
             case 'fin-pj-cmp': P.cmp.mode = ['months', 'real', 'now'].includes(v) ? v : 'months'; H.render(); break;
@@ -1461,7 +1591,7 @@ window.MiProj = function MiProj(K) {
                 const x = P.cfg.dists.find((y) => y.id === v);
                 if (x) { x.pct = String(clampPct((Number(x.pct) || 0) + (act === 'fin-pj-rest' ? 100 - sumPct() : Number(el.dataset.d)))); paintSplit(); }
             } break;
-            case 'fin-pj-part': if (P.step === 'split') { P.partOpen = P.partOpen === v ? '' : v; P.partDetail = ''; } else P.outOpen = P.outOpen === v ? '' : v; if (P.cfg) P.cfg.edit = ''; H.render(); break;
+            case 'fin-pj-part': P.partOpen = P.partOpen === v ? '' : v; P.partDetail = ''; if (P.cfg) P.cfg.edit = ''; H.render(); break;
             case 'fin-pj-plan': K.openPlan(''); break;
             case 'fin-pj-view': P.view = v; H.render(); break;
             case 'fin-pj-row': P.row = P.row === v ? '' : v; P.amtKey = ''; P.move = null; H.render(); break;
@@ -1500,18 +1630,25 @@ window.MiProj = function MiProj(K) {
             case 'fin-pj-fs-open': if (P.form) { P.form.naming = true; H.render(); const input = document.getElementById('mi-fin-pj-name'); if (input) input.focus(); } break; // «Ponerle nombre»
             case 'fin-pj-fs-set': if (P.form) {
                 const f = P.form; const k = el.dataset.k;
-                if (k === 'every') setEvery(f, v); else if (k === 'pair') { [f.day, f.day2] = v.split(','); f.other = false; } else f[k] = v;
-                if (v === '+') { delete f.said[STEP_OF[k]]; f.error = ''; } else answer(f, STEP_OF[k]);
+                const focus = (id) => { const input = document.getElementById(id); if (input) input.focus(); else showAsk(); };
+                f.error = '';
+                if (k === 'classId' && (v === '+' || !v)) { f.classId = v; f.distPick = ''; delete f.said.what; H.render(); focus('mi-fin-pj-newname'); break; } // algo nuevo (o regresar a la lista)
+                if (k === 'distPick') { f.distPick = v; H.render(); showAsk(); break; }
+                if (k === 'hasEnd' && v === 'yes') { f.hasEnd = v; f.endTouched = true; delete f.said.end; H.render(); showAsk(); break; }
+                if (k === 'every') setEvery(f, v); else if (k === 'type') setType(f, v); else if (k === 'pair') { [f.day, f.day2] = v.split(','); f.other = false; } else f[k] = v;
+                if (k === 'classId') f.distPick = distOfClass(f.cfg, v);
+                if (k === 'hasEnd') f.endTouched = true;
+                if (k === 'scope') { f.from = ''; delete f.said.from; }
+                if (v === '+') delete f.said[STEP_OF[k]]; else answer(f, STEP_OF[k]);
                 H.render();
-                const input = v === '+' && document.getElementById(k === 'concept' ? 'mi-fin-pj-newconcept' : 'mi-fin-pj-newname'); if (input) input.focus(); else showAsk();
+                if (v === '+') focus('mi-fin-pj-newconcept'); else showAsk();
             } break;
             case 'fin-pj-redo': if (P.form) { // «Cambiar» un apartado ya contestado
                 const f = P.form; tidySaid(f); Object.assign(f, { edit: v, error: '', other: false });
-                if (v === 'days') { if (everyOf(f) === 'fortnight') { f.day = ''; f.day2 = ''; delete f.said.days; } f.calMonth = everyOf(f) === 'once' && f.date ? f.date.slice(0, 7) : P.month; }
+                if (v === 'days') { if (everyOf(f) === 'fortnight') { f.day = ''; f.day2 = ''; delete f.said.days; } f.calMonth = ((isNav(everyOf(f)) && nextDate(f)) || P.month).slice(0, 7); }
                 H.render(); showAsk();
             } break;
             case 'fin-pj-other': if (P.form) { P.form.other = true; H.render(); showAsk(); } break;
-            case 'fin-pj-fs-per': if (P.form) { const f = P.form; const each = eachCents(f); f.per = perOf(f) === 2 ? 'each' : 'month'; if (each !== null) f.amount = K.shortText(f.per === 'month' ? each * 2 : each); H.render(); } break;
             case 'fin-pj-fs-done': closeForm(); break;
             case 'fin-pj-fs-again': if (P.form) { const { dir } = P.form; P.form = null; openForm(0, dir); } break;
             case 'fin-pj-wiz': if (P.form && P.form.quick && Number(v) !== P.form.wiz) wizNext(Number(v)); break;
@@ -1534,8 +1671,8 @@ window.MiProj = function MiProj(K) {
             case 'fin-pj-pick': case 'fin-pj-last': if (P.form) {
                 const f = P.form;
                 if (act === 'fin-pj-pick') pickDay(Number(v));
-                else if (everyOf(f) === 'fortnight') pickPair(f, 31, `${P.month.slice(0, 4)}-01`); else f.day = '31'; // «31» es el último: se compara en un mes de 31 días
-                f.error = '';
+                else if (everyOf(f) === 'fortnight') pickPair(f, 31, `${P.month.slice(0, 4)}-01`); else { f.day = '31'; if (EVERY_N[everyOf(f)]) f.anchor = pickMonth(f); } // «31» es el último: se compara en un mes de 31 días
+                f.error = ''; f.from = ''; delete f.said.from;
                 const done = daysDone(f);
                 if (!done) delete f.said.days; else if (f.fast) answer(f, 'days'); else f.said.days = true;
                 H.render(); if (done && f.fast) showAsk();
@@ -1545,8 +1682,9 @@ window.MiProj = function MiProj(K) {
                 const f = P.form;
                 if (f.dir === 'in') { f.name = f.concept === '+' ? f.newConcept.trim() : f.concept; if (!f.id) f.classId = conceptClass(f.concept); }
                 if (f.classId === '+') f.newDist = f.distPick || f.newDist;
-                f.amount = eachText(f); f.per = 'each';
+                f.end = endOf(f); f.amount = eachText(f); f.per = 'each';
                 if (f.weekday === '') f.weekday = '5';
+                if (!f.month) f.month = '1';
                 if (!f.date) f.date = K.localDate();
                 f.snap = snapOf(f);
                 f.quick = false; f.back = true; f.open = ''; f.error = ''; H.render(); window.scrollTo(0, 0);
@@ -1554,12 +1692,13 @@ window.MiProj = function MiProj(K) {
             case 'fin-pj-chip': if (P.form) {
                 const k = el.dataset.k; const f = P.form;
                 const other = f[k] !== v;
-                if (k === 'every') setEvery(f, v); else f[k] = v;
+                if (k === 'every') setEvery(f, v); else if (k === 'type' && f.quick) setType(f, v); else f[k] = v;
                 if (k === 'dir' || (k === 'distPick' && other)) { f.classId = ''; delete f.said.what; }
-                if (k === 'type' || k === 'per' || k === 'first') f.said[k] = true; else if (k === 'account') f.said.how = true;
+                if (k === 'type' && !f.quick) { f.said.type = true; if (repeats(v) && f.freq === 'once') f.freq = 'month'; }
+                if (k === 'per') f.said.per = true; else if (k === 'account') f.said.how = true; else if (k === 'hasEnd') f.endTouched = true; else if (k === 'scope') f.from = '';
                 f.error = ''; H.render();
             } break;
-            case 'fin-pj-del-ask': if (P.form && P.form.id) { S.modal = { type: 'fin-pj-del', id: P.form.id, name: P.form.name }; H.render(); } break;
+            case 'fin-pj-del-ask': if (P.form && P.form.id) { S.modal = { type: 'fin-pj-del', id: P.form.id, name: whatName(P.form) || P.form.name }; H.render(); } break;
             case 'fin-pj-del-do': S.modal = null; await call('DELETE', `/fin/proj/items/${id}`, undefined, () => { H.toast(T('fpj_deleted')); reload(); closeForm(); }); break;
             case 'fin-pj-origin':
                 if (v === 'tanda') { F.addTab = 'tanda'; K.goSec('add', 'done'); }
@@ -1612,8 +1751,8 @@ window.MiProj = function MiProj(K) {
     // ---- guardar ----
     const putConfig = (cfg) => H.api('PUT', '/fin/proj/config', cfg);
     const configBody = (cfg, extra) => ({ dists: cfg.dists, classes: cfg.classes, partner: cfg.partner || '', income: cfg.incomeCents ? K.shortText(cfg.incomeCents) : '', ...extra });
-    const SEC_OF = { PJ_DAY: 'when', PJ_DAYS: 'when', PJ_MONTHS: 'when', PJ_FREQ: 'when', PJ_START: 'when', PJ_DATE: 'range', PJ_SHARE: 'who', PJ_PARTNER: 'who', AMOUNT: 'what', PJ_NAME: 'what', ACCOUNT: 'how' };
-    const snapOf = (f) => ({ what: `${f.concept}|${f.newConcept}|${f.classId}|${f.newName}`, every: everyOf(f), amount: String(f.amount), days: `${f.day}|${f.day2}|${f.weekday}|${f.start}|${f.date}`, first: f.first, how: f.account, type: f.type });
+    const SEC_OF = { PJ_DAY: 'when', PJ_DAYS: 'when', PJ_MONTHS: 'when', PJ_FREQ: 'when', PJ_START: 'when', PJ_DATE: 'range', PJ_SHARE: 'who', PJ_PARTNER: 'who', AMOUNT: 'what', PJ_NAME: 'what', ACCOUNT: 'how', PJ_END: 'range' };
+    const snapOf = (f) => ({ what: `${f.concept}|${f.newConcept}|${f.classId}|${f.newName}`, type: f.type, end: f.end, every: everyOf(f), amount: String(f.amount), days: `${f.day}|${f.day2}|${f.weekday}|${f.start}|${f.date}|${f.month}|${f.anchor}`, how: f.account });
     const conceptClass = (name) => { const k = CONCEPTS.find((c) => T(`fpj_c_${c}`) === name); return CONCEPT_CLASS[k] || 's_otherin'; };
     async function submitItem() {
         const f = P.form; if (!f || f.busy || !f.cfg) return;
@@ -1631,6 +1770,12 @@ window.MiProj = function MiProj(K) {
         if (K.looksLikeCard(f.partner)) return no('e_CARD_NUMBER', 'who');
         if (K.parseAmount(f.amount) === null) return no('e_AMOUNT', 'what');
         if (f.classId === '+' && !f.newName.trim()) return no('e_PJ_CLASS_NAME', 'class');
+        if (EVERY_N[everyOf(f)] && !f.anchor) return no('fpj_need_first', 'when');
+        const end = endOf(f);
+        if (f.quick && repeats(f.type) && f.hasEnd === 'yes' && !end) return no('fpj_need_count');
+        if (f.type === 'partial' && !end) return no('e_PJ_END', 'range');
+        const asks = needsScope(f); // se calcula antes de guardar: los próximos pagos salen de lo que está escrito
+        if (asks && !(f.scope && f.from)) { f.askScope = true; return no('fpj_need_scope'); }
         f.error = ''; f.busy = true; H.render();
         try {
             let classId = f.quick && f.dir === 'in' && !f.id ? conceptClass(f.concept) : f.classId;
@@ -1642,18 +1787,18 @@ window.MiProj = function MiProj(K) {
                 await putConfig(configBody(d.config, { classes, partner }));
                 P.cfg = null; // lo que se estuviera cambiando del reparto se vuelve a leer: si no, se perdería la clasificación nueva
             }
-            const first = f.first === 'next' ? K.monthShift(K.curMonth(), 1) : K.curMonth();
-            const body = { first, dir: f.dir, name, amount: K.normAmount(eachText(f)), type: f.type, freq: f.freq, day: f.day, day2: f.day2, weekday: f.weekday, nth: f.nth, month: f.month, days: f.days, months: f.months, date: f.date, start: f.start, end: f.end, adjust: f.adjust, who: f.who, pct: f.pct, classId, account: f.dir === 'in' && f.account === 'credit' ? 'debit' : f.account };
+            const first = firstMonth(f);
+            const body = { first, dir: f.dir, name, amount: K.normAmount(eachText(f)), type: f.type, freq: f.freq, day: f.day, day2: f.day2, weekday: f.weekday, nth: f.nth, month: f.month, days: f.days, months: f.months, date: f.date, start: f.start, end, adjust: f.adjust, who: f.who, pct: f.pct, classId, account: f.dir === 'in' && f.account === 'credit' ? 'debit' : f.account, ...(asks ? { change: { mode: f.scope, base: f.from } } : {}) };
             const out = await H.api(f.id ? 'PUT' : 'POST', f.id ? `/fin/proj/items/${f.id}` : '/fin/proj/items', body);
             // lo recién agregado se ve: su renglón, sus días en el calendario y cuánto sumó
             P.fresh = !f.id && out && out.item ? { id: out.item.id, dir: f.dir, at: 0 } : null; P.calDay = null;
-            if (f.dir === 'out') P.outOpen = f.quick ? f.distPick : distOfClass(f.cfg, classId);
-            if (f.type === 'once' && f.date.slice(0, 7) >= K.monthShift(K.curMonth(), -MONTHS_BACK) && f.date.slice(0, 7) <= K.monthShift(K.curMonth(), MONTHS_AHEAD)) P.month = f.date.slice(0, 7);
-            if (f.quick && f.fast) { // se queda para enseñar el mes con lo nuevo
-                if (f.type !== 'once') P.month = pickMonth(f);
+            if (everyOf(f) === 'once' && f.date.slice(0, 7) >= K.monthShift(K.curMonth(), -MONTHS_BACK) && f.date.slice(0, 7) <= K.monthShift(K.curMonth(), MONTHS_AHEAD)) P.month = f.date.slice(0, 7);
+            if (f.quick && f.fast && !f.id) { // lo nuevo se queda para enseñar su mes; al salir se regresa al que se veía
+                const next = everyOf(f) !== 'once' && isNav(everyOf(f)) ? nextDate(f) : '';
+                if (next && next.slice(0, 7) <= K.monthShift(K.curMonth(), MONTHS_AHEAD)) f.doneMonth = next.slice(0, 7);
                 Object.assign(f, { view: 'done', busy: false, sheet: '', savedId: f.id || (out && out.item && out.item.id) || 0 }); reload(); H.render(); window.scrollTo(0, 0); return undefined;
             }
-            H.toast(T(f.quick ? (f.dir === 'in' ? 'fpj_saved_in' : 'fpj_saved_out') : 'fpj_saved')); reload(); closeForm();
+            H.toast(T(f.id ? 'fpj_saved_changes' : f.quick ? (f.dir === 'in' ? 'fpj_saved_in' : 'fpj_saved_out') : 'fpj_saved')); reload(); closeForm();
         } catch (e) { if (K.bad(e, true)) return; f.busy = false; f.error = H.errText(e); if (f.fast) f.view = 'form'; const at = !f.quick && SEC_OF[e.code]; if (at) f.open = at; H.render(); }
         return undefined;
     }
@@ -1749,6 +1894,8 @@ window.MiProj = function MiProj(K) {
         const digits = (n) => { el.value = el.value.replace(/\D+/g, '').slice(0, n); return el.value; };
         const f = P.form; const c = P.cfg;
         if (f) {
+            if (ff === 'pjCount') { f.count = digits(3); f.endTouched = true; const go = document.getElementById('mi-fin-pj-go'); if (go) go.disabled = !countOk(f); return true; }
+            if (ff === 'pjEndMonth') { f.endMonth = v; f.endTouched = true; H.render(); return true; }
             const plain = { pjName: 'name', pjAmount: 'amount', pjNewName: 'newName', pjNewDist: 'newDist', pjDays: 'days', pjDate: 'date', pjStart: 'start', pjEnd: 'end', pjPartner: 'partner', pjAdjust: 'adjust', pjNewConcept: 'newConcept' };
             if (plain[ff]) {
                 f[plain[ff]] = v;
@@ -1758,7 +1905,7 @@ window.MiProj = function MiProj(K) {
                     const note = document.getElementById('mi-fin-pj-fsnote'); if (note) note.textContent = fsNote(f);
                 }
                 const go = document.getElementById('mi-fin-pj-go');
-                if (go && (ff === 'pjAmount' || ff === 'pjNewConcept' || ff === 'pjNewName')) go.disabled = ff === 'pjAmount' ? !(eachCents(f) > 0) : !v.trim();
+                if (go && (ff === 'pjAmount' || ff === 'pjNewConcept' || ff === 'pjNewName')) go.disabled = ff === 'pjAmount' ? !(eachCents(f) > 0) : ff === 'pjNewName' && f.fast ? !(v.trim() && f.distPick) : !v.trim();
                 return true;
             }
             if (ff === 'pjDay') { f.day = digits(2); return true; }

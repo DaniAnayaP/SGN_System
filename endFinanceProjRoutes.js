@@ -90,7 +90,7 @@ module.exports = function endFinanceProjRoutes(app, { fin, read, gate, mid, midW
     app.put(`${BASE}/proj/items/:id`, ...midWrite(), (req, res) => {
         const parsed = pj.readItem(req.body);
         if (parsed.code) return bad(res, parsed.code);
-        const out = proj.updatePlan(personId(req), idOf(req.params.id), parsed.fields);
+        const out = proj.updatePlan(personId(req), idOf(req.params.id), parsed.fields, parsed.change);
         if (out.error) return bad(res, out.error, status(out.error));
         res.json(out);
     });

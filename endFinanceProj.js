@@ -7,8 +7,9 @@
 const ef = require('./endFinance');
 const { officialDays } = require('./endChecadorPlan'); // descansos obligatorios (art. 74 de la LFT), los mismos del checador
 
-const TYPES = ['fixed', 'variable', 'occasional', 'once'];
-const FREQS = ['month', 'fortnight', 'week', 'biweek', 'days', 'bymonth', 'nth', 'year', 'once', 'bimonth']; // bimonth = cada 2 meses (2026-12-29)
+const TYPES = ['fixed', 'variable', 'partial', 'occasional', 'once']; // partial = fijo que termina (tanda, carro), 2026-12-30
+const FREQS = ['month', 'fortnight', 'week', 'biweek', 'days', 'bymonth', 'nth', 'year', 'once', 'bimonth', 'quarter', 'half']; // cada 2, 3 y 6 meses
+const EVERY_N = { bimonth: 2, quarter: 3, half: 6 };
 const ADJUST = ['prev', 'same', 'next'];   // si cae en fin de semana o festivo: un día hábil antes · se queda · el siguiente hábil
 const WHO = ['me', 'other', 'both'];
 const BASES = ['need', 'want', 'save', 'invest']; // las cuatro de «Mi reparto»: cada distribución propia cuenta dentro de una
@@ -81,10 +82,10 @@ function occurrences(item, from, to) {
     if (lo > hi) return [];
     const add = (d) => { if (d >= lo && d <= hi) out.add(d); };
     if (item.freq === 'once') add(rule.date);
-    else if (item.freq === 'bimonth') {
+    else if (EVERY_N[item.freq]) {
         let [y, m] = parts(lo); const [hy, hm] = parts(hi);
         while (y < hy || (y === hy && m <= hm)) {
-            if (monthIndex(y, m) % 2 === rule.parity) add(onDay(y, m, rule.day));
+            if (monthIndex(y, m) % EVERY_N[item.freq] === rule.parity) add(onDay(y, m, rule.day));
             m += 1; if (m > 12) { m = 1; y += 1; }
         }
     }
@@ -121,7 +122,7 @@ function monthDates(item, month, marks) {
 }
 
 // ---- «todos los meses»: la regla nueva cuando un pago se cambia de día para siempre ----
-const MOVE_ALL = ['month', 'fortnight', 'week', 'biweek', 'bimonth', 'once'];   // los ritmos donde «ese día» se entiende para los que siguen
+const MOVE_ALL = ['month', 'fortnight', 'week', 'biweek', 'bimonth', 'quarter', 'half', 'once'];   // los ritmos donde «ese día» se entiende para los que siguen
 const sameSlot = (base, day) => { const [y, m] = parts(base); return onDay(y, m, day) === base; };
 // Devuelve { rule, start, end, rebase(baseVieja) } o { code }. `base` es la del pago que se movió y `date` el día que quedó
 function moveRule(item, base, date) {
@@ -132,7 +133,7 @@ function moveRule(item, base, date) {
     const onMonth = (b, d) => { const [y, m] = parts(addDays(b, delta)); return onDay(y, m, d); };
     let rebase = (b) => b;
     if (item.freq === 'month') { rule.day = day; rebase = (b) => onMonth(b, day); }
-    else if (item.freq === 'bimonth') { const [y, m] = parts(date); rule.day = day; rule.parity = monthIndex(y, m) % 2; rebase = (b) => onMonth(b, day); }
+    else if (EVERY_N[item.freq]) { const [y, m] = parts(date); rule.day = day; rule.parity = monthIndex(y, m) % EVERY_N[item.freq]; rebase = (b) => onMonth(b, day); }
     else if (item.freq === 'fortnight') {
         const old = (rule.days || []).find((d) => sameSlot(base, d));
         const other = (rule.days || []).find((d) => d !== old);
@@ -144,6 +145,7 @@ function moveRule(item, base, date) {
     else { rule.date = date; rebase = () => date; }
     const start = item.freq === 'biweek' ? addDays(item.start, delta) : item.start && item.start > date ? date : item.start;
     const end = item.end && item.end < date ? date : item.end;
+    if (rule.past) rule.past = rule.past.map((p) => ({ ...p, to: rebase(p.to) })); // desde qué pago cambió el monto se recorre igual
     return { rule, start, end, rebase };
 }
 
@@ -151,6 +153,20 @@ function moveRule(item, base, date) {
 function shareOf(cents, who, pct) {
     const mine = who === 'other' ? 0 : who === 'both' ? Math.round(cents * pct / 100) : cents;
     return { mineCents: mine, otherCents: cents - mine };
+}
+
+// ---- el monto puede cambiar sin tocar lo que ya pasó (Daniel, 2026-12-30: «ya se queda así») ----
+// rule.past = [{ to, cents }] en orden: lo que caía ANTES de `to` era de `cents`; desde ahí manda el monto de la partida
+function amountAt(item, base) {
+    const hit = ((item.rule && item.rule.past) || []).find((p) => base < p.to);
+    return hit ? hit.cents : item.amountCents;
+}
+// El historial nuevo cuando, desde el pago `from`, la partida pasa a otro monto (`current` = el que tenía)
+function pastWith(past, from, current) {
+    const kept = past.filter((p) => p.to <= from);
+    const last = kept.length ? kept[kept.length - 1].to : '';
+    if (last < from) { const next = past.find((p) => p.to > last); kept.push({ to: from, cents: next ? next.cents : current }); }
+    return kept.slice(-24);
 }
 
 // ---- el mes proyectado ----
@@ -161,9 +177,10 @@ function buildMonth({ month, items, marks = new Map(), extra = [], openingCents 
         for (const { base, was, date } of monthDates(item, month, marks)) {
             const mark = marks.get(`${item.id}|${base}`) || {};
             const changed = mark.amountCents !== null && mark.amountCents !== undefined;
-            const amountCents = changed ? mark.amountCents : item.amountCents;
+            const planCents = amountAt(item, base);
+            const amountCents = changed ? mark.amountCents : planCents;
             entries.push({
-                key: `i${item.id}:${base}`, src: 'item', id: item.id, base, date, dir: item.dir, name: item.name, type: item.type, classId: item.classId || '', amountCents,
+                key: `i${item.id}:${base}`, src: 'item', id: item.id, base, date, dir: item.dir, name: item.name, type: item.type, classId: item.classId || '', amountCents, planCents,
                 estimate: item.type === 'variable' && !changed, changed, moved: was !== base, was, shifted: date !== was, account: item.account || '', who: item.who, pct: item.pct, ...shareOf(amountCents, item.who, item.pct),
                 done: !!mark.movementId, skipped: !!mark.skip,
             });
@@ -205,7 +222,7 @@ function monthShot(entries) {
         const key = `${e.src}:${e.id}`;
         const row = items.get(key) || { key, name: e.name || '', src: e.src, dir: e.dir, cents: 0 };
         row.cents += e.mineCents; items.set(key, row);
-        totals[`${e.dir === 'in' ? 'in' : 'out'}${e.type === 'fixed' ? 'Fix' : 'Var'}`] += e.mineCents;
+        totals[`${e.dir === 'in' ? 'in' : 'out'}${e.type === 'fixed' || e.type === 'partial' ? 'Fix' : 'Var'}`] += e.mineCents;
     }
     return { ...totals, inCents: totals.inFix + totals.inVar, outCents: totals.outFix + totals.outVar, items: Array.from(items.values()) };
 }
@@ -307,10 +324,18 @@ function readItem(input) {
     } else if (freq === 'nth') { const n = int(b.nth, -1, 4); const w = int(b.weekday, 0, 6); if (n === null || n === 0 || w === null) return fail('PJ_DAY'); rule = { nth: n, weekday: w }; }
     else if (freq === 'year') { const m = int(b.month, 1, 12); const d = day(b.day); if (m === null || d === null || d > lastDayOf(2024, m)) return fail('PJ_DAY'); rule = { month: m, day: d }; }
     else if (freq === 'once') { if (!isDate(b.date)) return fail('PJ_DATE'); rule = { date: b.date }; }
-    else if (freq === 'bimonth') { const d = day(b.day); if (d === null) return fail('PJ_DAY'); if (!isMonth(b.first)) return fail('PJ_DATE'); const [y, m] = parts(b.first); rule = { day: d, parity: monthIndex(y, m) % 2 }; }
+    else if (EVERY_N[freq]) { const d = day(b.day); if (d === null) return fail('PJ_DAY'); if (!isMonth(b.first)) return fail('PJ_DATE'); const [y, m] = parts(b.first); rule = { day: d, parity: monthIndex(y, m) % EVERY_N[freq] }; }
     const start = b.start ? b.start : ''; const end = b.end ? b.end : '';
     if ((start && !isDate(start)) || (end && !isDate(end)) || (start && end && end < start)) return fail('PJ_DATE');
     if (freq === 'biweek' && !start) return fail('PJ_START');
+    if (b.type === 'partial' && (freq === 'once' || !end)) return fail('PJ_END'); // lo parcial siempre termina
+    // cambió el monto de algo que se repite: «solo una vez» (ese pago) o «ya se queda así» (desde ese pago)
+    let change = null;
+    if (b.change !== undefined && b.change !== null) {
+        const c = typeof b.change === 'object' ? b.change : {};
+        if (!['once', 'forward'].includes(c.mode) || !isDate(c.base)) return fail('PJ_DATE');
+        change = { mode: c.mode, base: c.base };
+    }
     const adjust = b.adjust === undefined || b.adjust === '' ? 'prev' : b.adjust;
     if (!ADJUST.includes(adjust)) return fail('PJ_ADJUST');
     const who = b.who === undefined || b.who === '' ? 'me' : b.who;
@@ -321,7 +346,7 @@ function readItem(input) {
     // cómo llega o con qué se paga: solo el tipo, nunca un número. Si no viene (versión anterior de la app) se queda como estaba
     const account = b.account === undefined || b.account === null ? null : b.account;
     if (account !== null && account !== '' && !(b.dir === 'in' ? ['cash', 'debit'] : ['cash', 'debit', 'credit']).includes(account)) return fail('ACCOUNT');
-    return { fields: { dir: b.dir, name, amountCents, type: b.type, freq, rule, start: freq === 'once' ? '' : start, end: freq === 'once' ? '' : end, adjust, who, pct, classId, account } };
+    return { fields: { dir: b.dir, name, amountCents, type: b.type, freq, rule, start: freq === 'once' ? '' : start, end: freq === 'once' ? '' : end, adjust, who, pct, classId, account }, change };
 }
 
 // Con qué categoría se anota en Mis movimientos lo que se marcó como «Ya pasó»
@@ -363,6 +388,6 @@ function tandaDates(t) {
 module.exports = {
     validationWindow, monthShot, VALID_DAYS,
     TYPES, FREQS, ADJUST, WHO, BASES, TANDA_FREQS, MAX_ITEMS, MAX_DISTS, MAX_CLASSES, MAX_TANDAS, MAX_TURNS, NAME_MAX, CLASS_NAME_MAX, DIST_NAME_MAX, PARTNER_MAX, AHEAD_MONTHS, SUGGESTED, SUGGESTED_IN, TEMPLATE, TEMPLATE_DISTS,
-    addDays, dowOf, onDay, monthShift, isDate, isMonth, isOff, holidaysAround, adjustDate, nthOfMonth, occurrences, monthDates, moveRule, MOVE_MAX, daysBetween, shareOf, buildMonth,
+    addDays, dowOf, onDay, monthShift, isDate, isMonth, isOff, holidaysAround, adjustDate, nthOfMonth, occurrences, monthDates, moveRule, MOVE_MAX, daysBetween, shareOf, buildMonth, amountAt, pastWith, EVERY_N,
     defaultConfig, splitFrom, reconcile, readConfig, readItem, movementCategory, readTanda, tandaDates,
 };
