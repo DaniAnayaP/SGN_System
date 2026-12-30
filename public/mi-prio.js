@@ -33,7 +33,7 @@ const getRules = () => ({ ...ACTIVE });
 // De qué tipo es cada renglón → qué regla le toca. pay = pago de Finanzas · inv = facturas por pedir · trial = fin de una prueba · trn = fecha límite de Capacitación · event = evento del Calendario ·
 // appt = cita con un aliado · note = nota con fecha · own = fecha especial tuya · fest = fecha festiva · invite = invitación de Capacitación · spaces = avisos nuevos de Plan Equipo ·
 // tip / phrase = el «Consejo del día» y la «Frase del día» (Daniel, 2026-12-22: «son de hoy»): renglones de «Hoy», No importantes de fábrica; solo el «⋮» de la persona los sube
-const KINDS = ['pay', 'inv', 'trial', 'trn', 'event', 'appt', 'note', 'own', 'fest', 'invite', 'spaces', 'tip', 'phrase'];
+const KINDS = ['pay', 'valid', 'inv', 'trial', 'trn', 'event', 'appt', 'note', 'own', 'fest', 'invite', 'spaces', 'tip', 'phrase'];
 
 const utc = (ymd) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd || ''); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : NaN; };
 const daysTo = (ymd, today) => Math.round((utc(ymd) - utc(today)) / 86400000);
@@ -54,6 +54,7 @@ function auto(r, now) {
     };
     switch (r.kind) {
         case 'pay': return deadline(!!r.late, ACTIVE.payDays);
+        case 'valid': return { level: 'important', why: 'week' }; // validar el mes que viene (solo sale en los últimos 3 días del mes)
         case 'trial': return deadline(!!r.late, 0); // el fin de una prueba no es un pago: sigue como siempre
         case 'inv': return r.late ? { level: 'urgent', why: 'late' } : r.noDeadline ? { level: 'important', why: 'new' } : deadline(false, ACTIVE.payDays); // facturas por pedir: con fecha límite cercana, como un pago; sin una cercana, Importante
         case 'trn': { // una fecha límite de Capacitación: hoy o antes de una semana es Importante; ya vencida, Urgente

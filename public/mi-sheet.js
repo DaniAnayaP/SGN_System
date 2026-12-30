@@ -21,6 +21,22 @@ const TXT = {
         sh_s_add: 'Nuevo espacio', sh_s_list: 'Mis espacios', sh_s_spaces: 'Espacios', sh_s_notices: 'Avisos nuevos',
         sh_t_add: 'Armar un plan', sh_t_active: 'Planes activos', sh_t_inv: 'Invitaciones',
         sh_m_list: 'Mis publicaciones',
+        sh_td1: 'Te toca 1 cosa', sh_td: 'Te tocan {n} cosas', sh_td0: 'Al día', sh_td_load: 'Leyendo…', sh_td_none: 'Aquí ya no te toca nada', sh_td_err: 'No pude leer tus pendientes.', sh_of: '{i} de {n}', sh_later1: 'Dejaste 1 para después', sh_later: 'Dejaste {n} para después', sh_again1: 'Verla ahora', sh_again: 'Verlas ahora',
+        sh_due_today: 'Vence hoy', sh_due_late: 'Venció el {date}', sh_amt: 'Monto', sh_paid_with: 'Pagué con', sh_pay_yes: 'Sí, ya lo pagué', sh_amt_change: 'Cambiar monto', sh_not_yet: 'Todavía no', sh_paid: 'Pago anotado: {amt}', sh_paid_h: 'Pago anotado',
+        sh_v_when: 'Se acaba el mes', sh_v_last: 'Hoy es el último día', sh_v_q: '¿{month} queda igual?', sh_v_in: 'Entra', sh_v_out: 'Sale', sh_v_left: 'Te quedan', sh_v_short: 'Te faltan', sh_v_yes: 'Sí, queda igual', sh_v_adjust: 'Ajustar', sh_v_done: '{month} queda validado',
+        sh_inv_t: 'Factura de «{name}»', sh_inv_t0: 'Factura de un gasto', sh_inv_late: 'Ya venció', sh_inv_due: 'Pídela antes del {date}', sh_inv_todo: 'Por pedir', sh_inv_bought: 'Comprado', sh_inv_up: 'Subir factura', sh_inv_review: 'Revisar gasto', sh_inv_quick: 'Lo anotaste rápido: revísalo antes de pedirla.', sh_inv_asked: 'Ya la pedí', sh_inv_none: 'No hay factura', sh_inv_asked_ok: 'Anotado: ya la pediste', sh_inv_none_ok: 'Anotado: no hay factura',
+        sh_row_today: 'Hoy', sh_row_late: 'Atrasado', sh_go_invite: 'Ver invitaciones', sh_go_trn: 'Ver capacitación', sh_go_spaces: 'Ver avisos', sh_go_event: 'Ver en el calendario', sh_go_trial: 'Ver cómo seguir',
+        sh_next: 'Siguiente', sh_other: 'Anotar otra cosa', sh_rest: 'Ver lo demás', sh_undo: 'Deshacer', sh_undone: 'Deshecho',
+        m_home_sh_pay: 'Anota que ya pagaste: queda en Finanzas con la fecha de hoy. Umbral solo lo apunta; no mueve dinero.', m_home_sh_pay_e: 'Pagaste la tarjeta de la tienda: eliges «Débito» y tocas «Sí, ya lo pagué».',
+        m_home_sh_edit: 'Para anotar otra cantidad, por ejemplo si diste solo un abono.', m_home_sh_edit_e: 'Debías $1,800 y diste $500: escribes 500.',
+        m_home_sh_skip: 'Lo deja pendiente y pasa al siguiente. No cambia nada.', m_home_sh_skip_e: 'Tocas «Todavía no» y el pago sigue ahí.',
+        m_home_sh_valid: 'Dices que el plan del mes que viene queda como está. Lo puedes ajustar después.', m_home_sh_valid_e: 'Ganas lo mismo y pagas lo mismo: «Sí, queda igual».',
+        m_home_sh_adjust: 'Abre la proyección del mes que viene para cambiar lo que no va a ser igual.', m_home_sh_adjust_e: 'En enero la renta sube: la ajustas solo ahí.',
+        m_home_sh_up: 'Abre ese gasto para subir el XML de su factura, o para revisarlo si lo anotaste rápido.', m_home_sh_up_e: 'Ya te llegó por correo: la subes desde aquí.',
+        m_home_sh_inv: '«Ya la pedí» lo deja esperando al negocio; «No hay factura» lo cierra. Los dos quitan el número.', m_home_sh_inv_e: 'La pediste en la caja: tocas «Ya la pedí».',
+        m_home_sh_undo: 'Regresa lo último que confirmaste, por si te equivocaste.', m_home_sh_undo_e: 'Tocaste «Sí, ya lo pagué» de más: «Deshacer».',
+        m_home_sh_more: 'Deja los pendientes y abre la hoja de siempre de este servicio.', m_home_sh_more_e: 'Ibas a anotar un gasto: «Anotar otra cosa».',
+        m_home_sh_row: 'Te lleva a donde se atiende ese pendiente.', m_home_sh_row_e: 'Una invitación de capacitación: «Ver invitaciones».',
     },
     en: {
         sh_quick: 'Quick add', sh_go: 'Go', sh_go_aria: 'Go to {svc}',
@@ -34,6 +50,22 @@ const TXT = {
         sh_s_add: 'New space', sh_s_list: 'My spaces', sh_s_spaces: 'Spaces', sh_s_notices: 'New notices',
         sh_t_add: 'Make a plan', sh_t_active: 'Active plans', sh_t_inv: 'Invitations',
         sh_m_list: 'My posts',
+        sh_td1: 'You have 1 thing to do', sh_td: 'You have {n} things to do', sh_td0: 'All caught up', sh_td_load: 'Loading…', sh_td_none: 'Nothing left for you here', sh_td_err: 'I could not read what is pending.', sh_of: '{i} of {n}', sh_later1: 'You left 1 for later', sh_later: 'You left {n} for later', sh_again1: 'See it now', sh_again: 'See them now',
+        sh_due_today: 'Due today', sh_due_late: 'Was due {date}', sh_amt: 'Amount', sh_paid_with: 'Paid with', sh_pay_yes: 'Yes, I paid it', sh_amt_change: 'Change amount', sh_not_yet: 'Not yet', sh_paid: 'Payment recorded: {amt}', sh_paid_h: 'Payment recorded',
+        sh_v_when: 'The month is ending', sh_v_last: 'Today is the last day', sh_v_q: 'Does {month} stay the same?', sh_v_in: 'In', sh_v_out: 'Out', sh_v_left: 'You keep', sh_v_short: 'You are short', sh_v_yes: 'Yes, same as planned', sh_v_adjust: 'Adjust', sh_v_done: '{month} is confirmed',
+        sh_inv_t: 'Invoice from “{name}”', sh_inv_t0: 'Invoice for an expense', sh_inv_late: 'Overdue', sh_inv_due: 'Request it before {date}', sh_inv_todo: 'To request', sh_inv_bought: 'Bought', sh_inv_up: 'Upload invoice', sh_inv_review: 'Review expense', sh_inv_quick: 'You saved it quickly: review it before asking for the invoice.', sh_inv_asked: 'I asked for it', sh_inv_none: 'No invoice', sh_inv_asked_ok: 'Noted: you asked for it', sh_inv_none_ok: 'Noted: there is no invoice',
+        sh_row_today: 'Today', sh_row_late: 'Overdue', sh_go_invite: 'See invitations', sh_go_trn: 'See training', sh_go_spaces: 'See notices', sh_go_event: 'See in the calendar', sh_go_trial: 'See how to continue',
+        sh_next: 'Next', sh_other: 'Add something else', sh_rest: 'See the rest', sh_undo: 'Undo', sh_undone: 'Undone',
+        m_home_sh_pay: 'Records that you paid: it stays in Finances with today’s date. Umbral only writes it down; it moves no money.', m_home_sh_pay_e: 'You paid the store card: pick “Debit” and tap “Yes, I paid it”.',
+        m_home_sh_edit: 'To record a different amount, for example if you only paid part of it.', m_home_sh_edit_e: 'You owed $1,800 and paid $500: type 500.',
+        m_home_sh_skip: 'Leaves it pending and moves to the next one. Nothing changes.', m_home_sh_skip_e: 'Tap “Not yet” and the payment stays there.',
+        m_home_sh_valid: 'You say next month’s plan stays as it is. You can adjust it later.', m_home_sh_valid_e: 'Same income, same bills: “Yes, same as planned”.',
+        m_home_sh_adjust: 'Opens next month’s projection to change what will be different.', m_home_sh_adjust_e: 'Rent goes up in January: adjust it only there.',
+        m_home_sh_up: 'Opens that expense to upload its invoice XML, or to review it if you saved it quickly.', m_home_sh_up_e: 'It arrived by email: upload it from here.',
+        m_home_sh_inv: '“I asked for it” leaves it waiting for the business; “No invoice” closes it. Both remove the number.', m_home_sh_inv_e: 'You asked at the register: tap “I asked for it”.',
+        m_home_sh_undo: 'Takes back the last thing you confirmed, in case of a mistake.', m_home_sh_undo_e: 'You tapped “Yes, I paid it” by mistake: “Undo”.',
+        m_home_sh_more: 'Leaves the pending items and opens this service’s usual sheet.', m_home_sh_more_e: 'You came to add an expense: “Add something else”.',
+        m_home_sh_row: 'Takes you where that pending item is handled.', m_home_sh_row_e: 'A training invitation: “See invitations”.',
     },
 };
 
@@ -69,7 +101,8 @@ window.MiSheet = function MiSheet(C) {
 
     const dialog = () => document.querySelector('.hm-sheet.sh');
     const amountEl = () => document.getElementById('mi-sh-amt');
-    const typing = () => !!(document.activeElement && document.activeElement.id === 'mi-sh-amt');
+    const payEl = () => document.getElementById('mi-sh-pamt');
+    const typing = () => !!(document.activeElement && ['mi-sh-amt', 'mi-sh-pamt'].includes(document.activeElement.id));
 
     // ---------- piezas ----------
     const kpi = (label, value, dot) => `<span class="sh-kpi"><small>${dot ? `<i class="sh-d-${dot}" aria-hidden="true"></i>` : ''}${esc(label)}</small><b>${value}</b></span>`;
@@ -127,8 +160,8 @@ window.MiSheet = function MiSheet(C) {
         const c = i.counts || {}; const nav = H.inv && H.inv.navState ? H.inv.navState() : {};
         const alerts = !!(nav.hasEntities || i.billed || Object.keys(c).some((k) => c[k]));
         const parts = [['inv-main', IC.receipt, T('svn_inv'), ''], alerts ? ['inv-alerts', IC.bell, T('svn_inv_alerts'), ''] : null, ['inv-biz', IC.shop, T('svn_inv_ents'), '']];
-        const a = kpis([kpi(T('sh_i_toask'), String(i.open), i.open ? 'out' : ''), kpi(T('sh_i_late'), String(c.late || 0), c.late ? 'bad' : ''), kpi(T('sh_i_done'), String(c.done || 0), c.done ? 'in' : '')])
-            + line(i.open ? (i.next ? T('sh_i_next', { date: C.shortDate(i.next) }) : '') : T('sh_i_ok')) + main('inv-add', T('sh_i_add')) + tiles(parts);
+        const a = kpis([kpi(T('sh_i_toask'), String(i.toAsk), i.toAsk ? 'out' : ''), kpi(T('sh_i_late'), String(c.late || 0), c.late ? 'bad' : ''), kpi(T('sh_i_done'), String(c.done || 0), c.done ? 'in' : '')])
+            + line(i.toAsk ? (i.toAskNext ? T('sh_i_next', { date: C.shortDate(i.toAskNext) }) : '') : T('sh_i_ok')) + main('inv-add', T('sh_i_add')) + tiles(parts);
         return shell(d, u, a);
     }
 
@@ -189,6 +222,107 @@ window.MiSheet = function MiSheet(C) {
         return shell(d, u, metric(d.id) + note);
     }
 
+    // ---------- lo pendiente: primero se confirma (Daniel, 2026-12-29: «que le picas y aparece la pantalla de confirmación») ----------
+    // Sale en lugar de la hoja de siempre cuando el color tiene número. De a uno: se confirma (o se deja para después) y pasa al siguiente; «Deshacer» regresa lo último.
+    const okPay = () => okAmount(Q.amount);
+    const plain = (cents) => (cents % 100 === 0 ? String(cents / 100) : (cents / 100).toFixed(2));
+    const btn = (act_, label, cls, extra) => `<button type="button" class="${cls}" data-act="${act_}"${extra || ''}${Q.busy ? ' disabled' : ''}>${label}</button>`;
+    const fact = (label, value, cls) => `<div class="sh-fact${cls ? ` ${cls}` : ''}"><span>${esc(label)}</span>${value}</div>`;
+    const monthCap = (month) => { const m = C.monthName(`${month}-01`); return m.charAt(0).toUpperCase() + m.slice(1); };
+    const other = (d) => btn('home-sh-more', `<span>${esc(T(C.canAdd(d.id) ? 'sh_other' : 'sh_rest'))}</span>${IC.chev}`, 'sh-more');
+    const whenOf = (it) => {
+        if (it.type === 'pay') return it.late ? T('sh_due_late', { date: C.shortDate(it.due) }) : T('sh_due_today');
+        if (it.type === 'valid') return T(it.daysLeft === 1 ? 'sh_v_last' : 'sh_v_when');
+        if (it.type === 'inv') return it.late ? T('sh_inv_late') : it.deadline ? T('sh_inv_due', { date: C.shortDate(it.deadline) }) : T('sh_inv_todo');
+        return T(it.late ? 'sh_row_late' : 'sh_row_today');
+    };
+    function card(it, many) {
+        const err = Q.error ? `<p class="mi-err" role="alert">${esc(Q.error)}</p>` : '';
+        const skip = (label) => btn('home-sh-skip', esc(T(label)), 'sh-ghost');
+        if (it.type === 'pay') {
+            const accounts = H.fin.quickKit.accounts().map((a) => `<button type="button" data-act="home-sh-acc" data-v="${a}" aria-pressed="${Q.account === a}">${esc(H.fin.quickKit.accName(a))}</button>`).join('');
+            const amount = Q.edit
+                ? `<label class="sh-pamt"><span aria-hidden="true">$</span><input id="mi-sh-pamt" type="text" inputmode="decimal" data-money="bare" enterkeyhint="done" autocomplete="off" maxlength="20" value="${esc(Q.amount)}" aria-label="${esc(T('sh_amt'))}"></label>`
+                : `<b>${C.amt(it.cents, it.cur)}</b>`;
+            return `<h3>${esc(T('hm_t_debt', { name: it.name }))}</h3>${fact(T('sh_amt'), amount)}<p class="sh-lbl">${esc(T('sh_paid_with'))}</p><div class="sh-chips sh-accs" role="group" aria-label="${esc(T('sh_paid_with'))}">${accounts}</div>${err}`
+                + `<form id="mi-sh-pform" class="sh-pform" novalidate><button type="submit" class="sh-yes" data-act="home-sh-pay"${Q.busy || (Q.edit && !okPay()) ? ' disabled' : ''}>${esc(T(Q.busy ? 'sh_saving' : 'sh_pay_yes'))}</button></form>`
+                + `<div class="sh-two">${Q.edit ? '' : btn('home-sh-edit', esc(T('sh_amt_change')), 'sh-ghost')}${skip('sh_not_yet')}</div>`;
+        }
+        if (it.type === 'valid') {
+            const left = it.inCents - it.outCents;
+            return `<h3>${esc(T('sh_v_q', { month: monthCap(it.month) }))}</h3>${fact(T('sh_v_in'), `<b class="in">${C.amt(it.inCents, it.cur)}</b>`)}${fact(T('sh_v_out'), `<b class="out">${C.amt(it.outCents, it.cur)}</b>`)}${fact(T(left < 0 ? 'sh_v_short' : 'sh_v_left'), `<b>${C.amt(Math.abs(left), it.cur)}</b>`, 'big')}${err}`
+                + btn('home-sh-valid', esc(T(Q.busy ? 'sh_saving' : 'sh_v_yes')), 'sh-yes')
+                + `<div class="sh-two">${btn('home-sh-adjust', esc(T('sh_v_adjust')), 'sh-ghost')}${skip('sh_not_yet')}</div>`;
+        }
+        if (it.type === 'inv') {
+            // un gasto del registro rápido se revisa primero: hasta entonces no se puede marcar como pedida ni subirle factura
+            return `<h3>${esc(it.merchant ? T('sh_inv_t', { name: it.merchant }) : T('sh_inv_t0'))}</h3>${fact(T('sh_amt'), `<b>${C.amt(it.cents, 'MXN')}</b>`)}${it.bought ? fact(T('sh_inv_bought'), `<em>${esc(C.shortDate(it.bought))}</em>`) : ''}${it.quick ? `<p class="sh-det">${esc(T('sh_inv_quick'))}</p>` : ''}${err}`
+                + btn('home-sh-up', esc(T(it.quick ? 'sh_inv_review' : 'sh_inv_up')), 'sh-yes')
+                + `<div class="sh-two">${it.quick ? '' : btn('home-sh-inv', esc(T('sh_inv_asked')), 'sh-ghost', ' data-v="request"')}${btn('home-sh-inv', esc(T('sh_inv_none')), 'sh-ghost', ' data-v="no_invoice"')}${it.quick && many ? btn('home-sh-skip', esc(T('sh_next')), 'sh-ghost', ' data-v="next"') : ''}</div>`;
+        }
+        const go = `sh_go_${it.kind === 'invite' || it.kind === 'trn' || it.kind === 'spaces' || it.kind === 'trial' ? it.kind : 'event'}`;
+        const sub = [it.detail, it.time].filter(Boolean).join(' · ');
+        return `<h3>${esc(it.title)}</h3>${sub ? `<p class="sh-det">${esc(sub)}</p>` : ''}${err}${btn('home-sh-row', esc(T(go)), 'sh-yes')}${many ? `<div class="sh-two">${skip('sh_not_yet')}</div>` : ''}`;
+    }
+    function todoSheet(d, u) {
+        const list = C.todo(d.id);
+        if (list === null) return shell(d, u, '<div class="sh-wait"><div class="mi-spin" role="status"></div></div>', T('sh_td_load'));
+        const left = list.filter((x) => !Q.gone.has(x.key) && !Q.skip.has(x.key));
+        const done = Q.done ? `<p class="sh-done" role="status">${IC.check}<span>${esc(Q.done.text)}</span>${Q.done.undo ? btn('home-sh-undo', esc(T('sh_undo')), 'sh-undo') : ''}</p>` : '';
+        const failed = d.id === 'invoices' && HM.invList && HM.invList.err;
+        const open = list.filter((x) => !Q.gone.has(x.key)); const total = open.reduce((s, x) => s + x.n, 0); // lo que sigue pendiente, aunque se haya dejado para después (es lo que dice el número del color)
+        const head = total ? T(total === 1 ? 'sh_td1' : 'sh_td', { n: total }) : T('sh_td0');
+        if (!left.length) {
+            const later = open.length; // nada de «Al día» si dejó algo para después
+            const msg = failed ? T('sh_td_err') : later ? T(later === 1 ? 'sh_later1' : 'sh_later', { n: later }) : T('sh_td_none');
+            const again = later ? btn('home-sh-skip', esc(T(later === 1 ? 'sh_again1' : 'sh_again')), 'sh-yes', ' data-v="again"') : '';
+            return shell(d, u, `<div class="sh-conf">${done}<div class="sh-allok">${failed || later ? '' : IC.check}<b>${esc(msg)}</b></div>${again}${other(d)}</div>`, failed ? '' : head);
+        }
+        const it = left[0]; Q.item = it;
+        const seen = Q.gone.size + Q.skip.size;
+        const pos = seen + left.length > 1 ? ` · ${T('sh_of', { i: seen + 1, n: seen + left.length })}` : '';
+        const fresh = Q.shown !== it.key; Q.shown = it.key; // solo entra con movimiento cuando cambia de pendiente, no cada que se repinta
+        const next = it.type === 'inv' && !it.quick && left.length > 1 ? btn('home-sh-skip', esc(T('sh_next')), 'sh-more', ' data-v="next"') : '';
+        const body = `<div class="sh-conf">${done}<div class="sh-item${fresh ? ' sh-in' : ''}"><span class="sh-when${it.late ? ' late' : ''}">${esc(whenOf(it))}${esc(pos)}</span>${card(it, left.length > 1)}</div>${next}${other(d)}</div>`;
+        return shell(d, u, body, head);
+    }
+
+    // corre una confirmación: se bloquea mientras viaja, y si salió bien ese pendiente ya no vuelve a salir en esta hoja
+    async function settle(run, done) {
+        const m = Q.modal; const it = Q.item; if (Q.busy || !it) return;
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+        Q.busy = true; Q.error = ''; H.render();
+        const r = await run(it);
+        if (Q.modal !== m) { if (r && r.ok) C.reload(); return; }
+        Q.busy = false;
+        if (!r || r.gone) return;
+        if (r.ok) { Q.done = { key: it.key, ...done(it, r) }; if (!Q.done.keep) Q.gone.add(it.key); Q.edit = false; Q.uid = ''; Q.amount = ''; C.reload(); } else Q.error = r.error || '';
+        if (S.modal === m) H.render();
+    }
+    function pay() {
+        const it = Q.item; if (!it || it.type !== 'pay') return;
+        if (Q.edit && !okPay()) return;
+        if (!Q.uid) Q.uid = H.fin.quickKit.newUid();
+        settle((x) => H.fin.payItem({ id: x.id, uid: Q.uid, amount: Q.edit ? Q.amount : plain(x.cents), account: Q.account }),
+            (x, r) => { // si solo fue una parte, el mismo pendiente sigue ahí con lo que falta
+                const restore = C.paid(x.id, r.cents);
+                return { text: C.hidden() ? T('sh_paid_h') : T('sh_paid', { amt: C.money(r.cents, x.cur) }), keep: r.cents < x.cents, undo: () => H.fin.undoPay(x.id, r.eventId).then((u) => { if (u && u.ok) restore(); return u; }) };
+            });
+    }
+    async function undo() {
+        const m = Q.modal; const done = Q.done; if (Q.busy || !done || !done.undo) return;
+        Q.busy = true; Q.error = ''; H.render();
+        const r = await done.undo();
+        if (Q.modal !== m) { if (r && r.ok) C.reload(); return; }
+        Q.busy = false;
+        if (!r || r.gone) return;
+        if (r.ok) { Q.gone.delete(done.key); Q.done = null; Q.shown = ''; H.toast(T('sh_undone')); C.reload(); } else Q.error = r.error || '';
+        if (S.modal === m) H.render();
+    }
+    // lo que abre otra pantalla: se cierra la hoja y se va por el camino de siempre
+    const leave = (go) => { S.modal = null; H.render(); go(); };
+    const pressAttrs = (attrs) => { let act_ = ''; const data = {}; String(attrs || '').replace(/data-([a-z-]+)="([^"]*)"/g, (all, k, v) => { if (k === 'act') act_ = v; else data[k.replace(/-([a-z])/g, (x, c) => c.toUpperCase())] = v; return all; }); if (act_) H.press(act_, data); };
+
     function build(d, u) {
         const svc = d.id;
         if (svc === 'finance') return finance(d, u);
@@ -206,12 +340,12 @@ window.MiSheet = function MiSheet(C) {
     }
 
     function modal(m, d, u) {
-        if (Q.modal !== m) Object.assign(Q, { modal: m, kind: 'expense', cat: { expense: 'food', income: 'salary' }, amount: '', uid: '', busy: false, dup: null, error: '', refocus: false, wantAmount: !!m.amount, drawn: false, scroll: [] });
+        if (Q.modal !== m) Object.assign(Q, { modal: m, kind: 'expense', cat: { expense: 'food', income: 'salary' }, amount: '', uid: '', busy: false, dup: null, error: '', refocus: false, wantAmount: !!m.amount, drawn: false, scroll: [], gone: new Set(), skip: new Set(), done: null, edit: false, wantPay: false, item: null, shown: '' });
         else { // se vuelve a pintar la misma hoja: se recuerda dónde iba el cursor y cuánto se habían deslizado las filas (la hoja vieja todavía está en la página)
-            if (typing()) { Q.refocus = true; Q.caret = document.activeElement.selectionStart; }
+            if (typing()) { Q.refocus = document.activeElement.id; Q.caret = document.activeElement.selectionStart; }
             Q.scroll = [...document.querySelectorAll('.hm-sheet.sh .sh-chips')].map((x) => x.scrollLeft);
         }
-        return build(d, u);
+        return m.todo ? todoSheet(d, u) : build(d, u);
     }
 
     // después de pintar: las filas vuelven a donde estaban y, si se estaba escribiendo, el cursor regresa al monto. true = el foco ya quedó puesto
@@ -223,13 +357,16 @@ window.MiSheet = function MiSheet(C) {
             const box = x.getBoundingClientRect(); const chip = on.getBoundingClientRect();
             if (chip.right > box.right - 2) x.scrollLeft += chip.right - box.right + 12; else if (chip.left < box.left) x.scrollLeft -= box.left - chip.left + 12;
         });
+        if (Q.wantPay) { // «Cambiar monto»: el cursor cae en la cantidad, ya seleccionada
+            Q.wantPay = false; Q.drawn = true; const p = payEl(); if (p) { p.focus({ preventScroll: true }); p.select(); return true; }
+        }
         if (!Q.refocus && !Q.wantAmount) {
             if (!Q.drawn) { Q.drawn = true; return false; } // recién abierta: el foco va a la ×, como en las demás hojas
             if (!dlg.contains(document.activeElement)) dlg.focus({ preventScroll: true }); // se volvió a pintar: el foco se queda en la hoja (sin marco alrededor de la ×)
             return true;
         }
         Q.drawn = true;
-        const input = amountEl(); const keep = Q.refocus; Q.refocus = false; Q.wantAmount = false;
+        const keep = Q.refocus; const input = keep === 'mi-sh-pamt' ? payEl() : amountEl(); Q.refocus = false; Q.wantAmount = false;
         if (!input) return false;
         input.focus({ preventScroll: true });
         if (keep && Q.caret !== null) { try { input.setSelectionRange(Q.caret, Q.caret); } catch { /* sin cursor */ } }
@@ -284,17 +421,28 @@ window.MiSheet = function MiSheet(C) {
             case 'home-sh-acc': Q.account = v; el.parentNode.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === el))); break;
             case 'home-sh-dup': if (v === 'other') save(true); else { Q.dup = null; Q.amount = ''; Q.uid = ''; H.render(); } break;
             case 'home-sh-go': case 'home-sh-do': { const go = GO[el.dataset.go]; if (!go) break; S.modal = null; H.render(); go(); break; }
+            case 'home-sh-edit': if (Q.item && !Q.busy) { Q.edit = true; Q.amount = C.hidden() ? '' : plain(Q.item.cents); Q.uid = ''; Q.error = ''; Q.wantPay = true; H.render(); } break;
+            case 'home-sh-skip': if (v === 'again') { if (!Q.busy) { Q.skip.clear(); Q.shown = ''; Q.done = null; H.render(); } } else if (Q.item && !Q.busy) { if (v === 'next' && C.todo(Q.modal.svc).filter((x) => !Q.gone.has(x.key) && !Q.skip.has(x.key)).length < 2) break; Q.skip.add(Q.item.key); Q.done = null; Q.edit = false; Q.amount = ''; Q.uid = ''; Q.error = ''; if (!C.todo(Q.modal.svc).some((x) => !Q.gone.has(x.key) && !Q.skip.has(x.key))) { S.modal = null; } H.render(); } break;
+            case 'home-sh-valid': settle((x) => H.fin.validateNext(x.month), (x) => ({ text: T('sh_v_done', { month: monthCap(x.month) }) })); break;
+            case 'home-sh-adjust': { const it = Q.item; if (it && it.month) leave(() => H.fin.openAdjust(it.month)); break; }
+            case 'home-sh-inv': if (v === 'request' || v === 'no_invoice') settle((x) => H.inv.mark(x.id, v), (x) => ({ text: T(v === 'request' ? 'sh_inv_asked_ok' : 'sh_inv_none_ok'), undo: () => H.inv.mark(x.id, v === 'request' ? 'unrequest' : 'reopen') })); break;
+            case 'home-sh-up': { const it = Q.item; if (it && it.id) leave(() => H.inv.openUpload(it.id)); break; }
+            case 'home-sh-row': { const it = Q.item; if (it && it.attrs) leave(() => pressAttrs(it.attrs)); break; }
+            case 'home-sh-undo': undo(); break;
+            case 'home-sh-more': { const svc = Q.modal.svc; S.modal = { type: 'home-svc', svc }; H.render(); break; }
             default: break;
         }
     }
     // lo que se escribe en el monto: se guarda y prende «Guardar», sin volver a pintar
     function input(event) {
-        const t = event.target; if (!t || t.id !== 'mi-sh-amt') return false;
+        const t = event.target;
+        if (t && t.id === 'mi-sh-pamt') { Q.amount = t.value; Q.uid = ''; if (Q.error) { Q.error = ''; document.querySelectorAll('.sh-conf .mi-err').forEach((x) => x.remove()); } const b = document.querySelector('.sh-yes'); if (b) b.disabled = Q.busy || !okPay(); return true; }
+        if (!t || t.id !== 'mi-sh-amt') return false;
         Q.amount = t.value; Q.uid = ''; if (Q.dup || Q.error) { Q.dup = null; Q.error = ''; document.querySelectorAll('.sh-form .sh-warn, .sh-form .mi-err').forEach((x) => x.remove()); }
         const b = document.querySelector('.sh-save'); if (b) b.disabled = Q.busy || !okAmount(Q.amount);
         return true;
     }
-    const submit = () => { save(false); };
+    const submit = () => { if (Q.modal && Q.modal.todo) pay(); else save(false); }; // Enter en la cantidad
 
     return { modal, focus, click, input, submit, patch, typing };
 };

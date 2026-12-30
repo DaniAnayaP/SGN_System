@@ -102,3 +102,38 @@
     .sh .sh-tiles button { padding-inline: .1rem; }
     .sh-tiles b { font-size: .72rem; }
 }
+
+/* lo pendiente: se confirma ahí mismo (2026-12-29) */
+.sh-conf, .sh-item { display: flex; flex-direction: column; gap: .6rem; min-width: 0; }
+.sh-item.sh-in, .sh-done { animation: sh-in .28s ease-out both; }
+@keyframes sh-in { from { opacity: 0; transform: translateX(.7rem); } }
+.sh-when { font-size: .82rem; font-weight: 800; color: var(--mi-warn); }
+.sh-when.late { color: var(--mi-bad); }
+.sh-conf h3 { margin: 0; font-size: 1.25rem; line-height: 1.2; overflow-wrap: anywhere; }
+.sh-fact { display: flex; align-items: center; justify-content: space-between; gap: .6rem; min-width: 0; padding-top: .55rem; border-top: 1px solid var(--mi-line); color: var(--mi-muted); font-size: .9rem; }
+.sh-fact b { color: var(--mi-text); font-size: 1.4rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.sh-fact b.in { color: var(--mi-ok); }
+.sh-fact b.out { color: var(--mi-bad); }
+.sh-fact em { font-style: normal; font-weight: 800; color: var(--mi-text); }
+.sh-lbl { margin: 0; font-size: .86rem; color: var(--mi-muted); }
+.sh-det { margin: 0; font-size: .9rem; color: var(--mi-muted); }
+.sh-pamt { display: flex; align-items: center; gap: .3rem; width: 11rem; max-width: 62%; min-height: 2.8rem; padding: 0 .65rem; border: 1.5px solid var(--hm-acc); border-radius: 12px; cursor: text; }
+.sh-pamt span { font-weight: 800; }
+.sh-pamt input { width: 100%; min-width: 0; padding: 0; border: 0; background: transparent; color: var(--mi-text); font: inherit; font-size: 1.4rem; font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; }
+.sh-pamt input:focus, .sh-pamt input:focus-visible { outline: 0; }
+.sh-pform { display: flex; margin: 0; }
+.sh .sh-yes { display: flex; align-items: center; justify-content: center; text-align: center; width: 100%; min-height: 3.1rem; padding: 0 1rem; border: 1px solid var(--mi-primary); border-radius: 14px; background: var(--mi-primary); color: var(--mi-ink); font-size: 1rem; font-weight: 800; }
+.sh .sh-yes:disabled, .sh .sh-ghost:disabled { opacity: .5; cursor: default; }
+.sh-two { display: flex; gap: .5rem; justify-content: center; }
+.sh-two:empty { display: none; }
+.sh .sh-two button { display: flex; align-items: center; justify-content: center; text-align: center; flex: 1 1 0; min-width: 0; min-height: 2.9rem; padding: 0 .4rem; border: 1px solid var(--mi-line); border-radius: 14px; background: transparent; font-size: .9rem; font-weight: 800; white-space: nowrap; }
+.sh .sh-more { align-self: center; display: flex; align-items: center; gap: .15rem; min-height: 2.4rem; padding: 0 .8rem; border: 0; background: transparent; color: var(--mi-muted); font-size: .88rem; font-weight: 700; }
+.sh-more svg { width: 1rem; height: 1rem; }
+.sh-done { display: flex; align-items: center; gap: .5rem; margin: 0; min-height: 2.6rem; padding: .25rem .35rem .25rem .7rem; border-radius: 12px; background: var(--mi-soft); font-size: .88rem; font-weight: 700; }
+.sh-done > svg { width: 1.15rem; height: 1.15rem; flex: 0 0 auto; color: var(--mi-ok); }
+.sh-done > span { flex: 1 1 auto; min-width: 0; }
+.sh .sh-undo { flex: 0 0 auto; min-height: 2.2rem; padding: 0 .6rem; border: 0; background: transparent; color: var(--hm-acc); font-weight: 800; }
+.sh-allok { display: grid; justify-items: center; gap: .5rem; padding: 1.4rem 0 .6rem; text-align: center; }
+.sh-allok svg { width: 2.8rem; height: 2.8rem; color: var(--mi-ok); }
+.sh-wait { display: grid; place-items: center; min-height: 9rem; }
+@media (prefers-reduced-motion: reduce) { .sh-item.sh-in, .sh-done { animation: none; } }

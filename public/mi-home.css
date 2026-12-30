@@ -174,6 +174,27 @@
 .hm-dock:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
 .hm-daily { display: grid; gap: .6rem; min-width: 0; } /* «Del día» (2026-12-21): en Inicio, antes de «Lo próximo» (2026-12-22); las tarjetas del día van apiladas aquí */
 .hm-dockon { padding-bottom: 4.2rem; } /* para que el aviso no tape lo último de la pantalla */
+/* el aviso y el ＋ en una sola fila fija (2026-12-29); si el aviso no está, el ＋ se queda a la derecha */
+.hm-foot { position: fixed; left: 0; right: 0; bottom: calc(3.5rem + env(safe-area-inset-bottom) + .6rem); z-index: 5; width: min(calc(100% - 1.6rem), 30.4rem); margin: 0 auto; display: flex; align-items: center; justify-content: flex-end; gap: .6rem; pointer-events: none; }
+.hm-foot > * { pointer-events: auto; }
+.hm-foot .hm-dock { position: static; flex: 1 1 auto; width: auto; min-width: 0; margin: 0; }
+.hm-foot .hm-dock span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hm-foot .hm-dock em { flex: 0 0 auto; }
+.hm-plus { flex: 0 0 auto; width: 3.1rem; height: 3.1rem; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--mi-primary); color: var(--mi-ink); box-shadow: 0 8px 20px rgba(0, 0, 0, .35); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.hm-plus svg { width: 1.6rem; height: 1.6rem; }
+.hm-plus:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+/* el número de pendientes en cada color del anillo */
+.hm-bdg { position: absolute; z-index: 2; min-width: 1.6rem; height: 1.6rem; margin: -.8rem 0 0 -.8rem; padding: 0 .3rem; border: 0; border-radius: 99px; background: #f2b84b; color: #2b1c00; font: inherit; font-size: .82rem; font-weight: 800; line-height: 1.6rem; text-align: center; font-variant-numeric: tabular-nums; box-shadow: 0 0 0 2px var(--mi-card); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+@media (max-width: 22rem) { .hm-bdg { min-width: 1.35rem; height: 1.35rem; margin: -.68rem 0 0 -.68rem; font-size: .74rem; line-height: 1.35rem; } }
+.hm-go .hm-bdg { animation: hm-pop .4s ease-out both; animation-delay: calc(1.1s - var(--el, 0s)); }
+@media (prefers-reduced-motion: reduce) { .hm-go .hm-bdg { animation: none; } }
+/* «¿Qué anotas?» */
+.hm-addgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+.hm-addgrid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+.hm-at { display: grid; justify-items: center; align-content: center; gap: .45rem; min-height: 6.2rem; padding: .7rem .3rem; border: 1px solid var(--mi-line); border-radius: 18px; background: var(--mi-card); color: var(--mi-text); font: inherit; font-size: .88rem; font-weight: 800; line-height: 1.15; text-align: center; cursor: pointer; }
+.hm-at i { width: 3rem; height: 3rem; display: grid; place-items: center; border-radius: 50%; background: var(--svc); color: #fff; }
+.hm-at i svg { width: 1.5rem; height: 1.5rem; }
+.hm-at span { max-width: 100%; overflow-wrap: anywhere; }
 @keyframes hm-dock-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .hm-dock { animation: none; } }
 @keyframes hm-fade { from { opacity: 0; } }

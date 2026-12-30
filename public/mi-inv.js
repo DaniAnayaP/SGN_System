@@ -599,6 +599,21 @@ window.MiInv = function MiInv(H) {
         return open().then(() => { if (S.view === 'inv' && I.page === 'main' && !S.modal && activeEntities().length) { if (QK && QK.canQuick()) QK.open(); else startForm(null); } });
     }
 
+    // Desde el Inicio («Subir factura», mi-sheet.js): ese gasto, listo para subir su XML
+    function openUpload(id) {
+        open();
+        return openDetail(id).then(() => {
+            if (S.view !== 'inv' || I.page !== 'detail' || !I.detail || !I.detail.expense || I.detail.expense.incomplete) return; // «Por completar»: solo se abre, para revisarlo
+            I.up = { xml: null, pdf: null, busy: false, error: '' }; H.render();
+            const c = document.getElementById('mi-inv-upload'); if (c) c.scrollIntoView({ block: 'center' });
+        });
+    }
+    // «Ya la pedí» y «No hay factura» desde el Inicio (y su «Deshacer»): las mismas rutas de siempre. { ok } | { error } | { gone }
+    async function mark(id, action) {
+        if (offline()) return { error: T('f_d_offline') };
+        try { await H.api('POST', `/inv/expenses/${encodeURIComponent(id)}/status`, { action }); reloadData(true); return { ok: true }; } catch (e) { if (bad(e, true)) return { gone: true }; return { error: err(e) }; }
+    }
+
     // ---- cola: enviar lo guardado sin internet (el servidor no duplica si el id se repite) ----
     async function sync() {
         if (I.syncing || !visible() || !I.queue.items.length || offline()) return;
@@ -1828,6 +1843,6 @@ window.MiInv = function MiInv(H) {
     if (PJ) window.MiProyectos = { openProject: (id) => PJ.openProject(id), openList: () => PJ.openList() }; // los gráficos del inicio abren un proyecto o la lista por aquí
     window.addEventListener('online', () => { if (S.token && visible()) { loadQueue(); sync(); repaint(); } });
     window.addEventListener('offline', () => { repaint(); });
-    return { visible, tile, logo, view, modal, click, submit, input: (event) => field(event.target), change: changed, afterMe, reset, purgeLocal, open, quickAdd, pendingCount, dataCard, navState, attachProfile, entSummary, entSummaryLoad, pfOpen, pfView };
+    return { visible, tile, logo, view, modal, click, submit, input: (event) => field(event.target), change: changed, afterMe, reset, purgeLocal, open, openUpload, mark, quickAdd, pendingCount, dataCard, navState, attachProfile, entSummary, entSummaryLoad, pfOpen, pfView };
 };
 })();

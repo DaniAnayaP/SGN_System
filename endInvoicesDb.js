@@ -539,16 +539,18 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
         const sc = iv.SCOPES.includes(filt.scope) ? filt.scope : ''; const en = Number(filt.entityId) > 0 ? Number(filt.entityId) : 0; // el Resumen también se puede ver por ámbito o por empresa
         const extra = `${sc ? ' AND scope = ?' : ''}${en ? ' AND entity_id = ?' : ''}`; const extraArgs = [...(sc ? [sc] : []), ...(en ? [en] : [])];
         const rows = db.prepare(`SELECT status, CASE WHEN status IN ('to_request', 'requested') AND deadline_on < ? THEN 1 ELSE 0 END AS late, COUNT(*) AS n, SUM(amount_cents) AS cents FROM ec_inv_expenses WHERE person_id = ?${extra} GROUP BY status, late`).all(today, pid(personId), ...extraArgs);
-        const counts = { to_request: 0, requested: 0, invoiced: 0, problem: 0, no_invoice: 0, overdue: 0 }; let pendingCents = 0; let invoicedCents = 0;
+        const counts = { to_request: 0, requested: 0, invoiced: 0, problem: 0, no_invoice: 0, overdue: 0 }; let pendingCents = 0; let invoicedCents = 0; let toAsk = 0; let toAskLate = 0; // toAsk: lo que de veras falta pedir (sin lo que ya pidió)
         for (const r of rows) {
             const key = r.late ? 'overdue' : r.status;
             counts[key] += r.n;
+            if (r.status === 'to_request') { toAsk += r.n; if (r.late) toAskLate += r.n; }
             if (['to_request', 'requested'].includes(r.status)) pendingCents += r.cents; // lo que sigue por facturar (incluye lo vencido)
             if (r.status === 'invoiced') invoicedCents += r.cents;
         }
         const soon = db.prepare(`${SELECT_EXPENSE} WHERE e.person_id = ? AND ${OPEN} AND e.deadline_on >= ? AND e.deadline_on <= ?${extra.replace(/ AND (scope|entity_id)/g, ' AND e.$1')} ORDER BY e.deadline_on, e.id LIMIT 5`).all(pid(personId), today, require('./endCustomers').addDays(today, 7), ...extraArgs).map(mapExpense);
         const incomplete = db.prepare(`SELECT COUNT(*) AS n FROM ec_inv_expenses WHERE person_id = ? AND incomplete = 1${extra}`).get(pid(personId), ...extraArgs).n; // los que siguen «Por completar»
-        return { counts, pendingCents, invoicedCents, soon, incomplete, total: Object.values(counts).reduce((a, b) => a + b, 0) };
+        const first = db.prepare(`SELECT MIN(deadline_on) AS d FROM ec_inv_expenses WHERE person_id = ? AND status = 'to_request' AND deadline_on >= ? AND deadline_on <= ?${extra}`).get(pid(personId), today, require('./endCustomers').addDays(today, 7), ...extraArgs); // la primera que vence en la semana y todavía no pide
+        return { counts, toAsk, toAskLate, toAskNext: (first && first.d) || '', pendingCents, invoicedCents, soon, incomplete, total: Object.values(counts).reduce((a, b) => a + b, 0) };
     }
     const dataCounts = (personId) => {
         const one = (sql) => db.prepare(sql).get(pid(personId)).n;

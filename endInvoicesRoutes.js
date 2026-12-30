@@ -240,7 +240,7 @@ module.exports = function registerEndInvoicesRoutes(app, deps) {
     // ---- gastos ----
     app.get('/api/public/mi/inv/summary', ...mid, (req, res) => {
         const today = todayFor(req); const s = inv.summary(personId(req), today, { scope: asText(req.query.scope), entityId: idOf(req.query.entity) });
-        res.json({ today, counts: s.counts, pendingCents: s.pendingCents, invoicedCents: s.invoicedCents, incomplete: s.incomplete || 0, total: s.total, soon: s.soon.map((e) => expenseBody(e, today)) });
+        res.json({ today, counts: s.counts, toAsk: s.toAsk, toAskLate: s.toAskLate, toAskNext: s.toAskNext, pendingCents: s.pendingCents, invoicedCents: s.invoicedCents, incomplete: s.incomplete || 0, total: s.total, soon: s.soon.map((e) => expenseBody(e, today)) });
     });
     app.get('/api/public/mi/inv/expenses', ...mid, (req, res) => {
         const today = todayFor(req);

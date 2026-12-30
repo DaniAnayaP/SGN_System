@@ -532,7 +532,8 @@ Object.assign(BY_ACT, { 'chk-open': 'svc_open', 'chk-umbral': 'chk_umbral', 'chk
 ['chk-e-show', 'chk-e-hide', 'chk-e-retry', 'chk-e-see', 'chk-e-no', 'chk-e-del', 'chk-e-card', 'chk-e-ok', 'chk-e-del-do'].forEach((a) => { BY_ACT[a] = a.replace(/-/g, '_'); }); // «Mis empleos» (2026-12-23): sus textos m_chk_e_* están en chk-emp.js
 Object.assign(BY_ACT, { 'tr-flink': 'tr_flink', 'tr-lk-plan': 'tr_lk_plan', 'tr-lk-item': 'tr_lk_item', 'tr-lk-open': 'tr_lk_open', 'tr-lk-save': 'tr_lk_save', 'tr-planmat-add': 'tr_planmat_add', 'tr-planmat-rm': 'tr_planmat_rm', 'tr-fring': 'tr_fring', 'tr-fwarn': 'tr_fwarn', 'tr-fclear': 'tr_fclear' });
 Object.assign(BY_ACT, { 'tr-biz': 'tr_biz_open', 'tr-biz-link': 'tr_biz_linkbtn', 'tr-biz-code-back': 'tr_biz_codeback', 'tr-biz-unlink-ask': 'tr_biz_unlink_ask', 'tr-biz-unlink-do': 'tr_biz_unlink_do', 'tr-biz-start': 'tr_biz_start', 'tr-biz-done': 'tr_biz_done', 'tr-biz-undo': 'tr_biz_undo', 'tr-biz-mat': 'tr_biz_mat' }); // «De mi negocio» (Capacitación pieza 4)
-Object.assign(BY_ACT, Object.fromEntries(['kind', 'cat', 'acc', 'save', 'dup', 'go', 'do'].map((k) => [`home-sh-${k}`, `home_sh_${k}`]))); // la hoja de cada servicio en Inicio (mi-sheet.js)
+Object.assign(BY_ACT, Object.fromEntries(['kind', 'cat', 'acc', 'save', 'dup', 'go', 'do', 'pay', 'edit', 'skip', 'valid', 'adjust', 'up', 'inv', 'row', 'undo', 'more'].map((k) => [`home-sh-${k}`, `home_sh_${k}`]))); // la hoja de cada servicio en Inicio y lo pendiente (mi-sheet.js)
+Object.assign(BY_ACT, { 'home-add': 'home_add', 'home-add-go': 'home_add_go' }); // el ＋ de Inicio (textos en mi-home.js)
 Object.assign(BY_ACT, { 'home-flt': 'home_flt', 'home-prio': 'home_prio', 'home-prio-set': 'home_prio_set', 'home-prio-auto': 'home_prio_auto', 'home-more': 'home_more', 'home-ck-f': 'home_ck_f', 'home-ir': 'home_ir', 'home-quick': 'home_quick' }); // Hoy · Mañana · Lo próximo con importancia (los textos los trae mi-prio.js)
 Object.assign(BY_ACT, { 'home-start': 'home_start', 'buy-f-price': 'buy_f_price', 'home-res-kind': 'home_res_kind', 'fin-res-kind': 'fin_res_kind', 'fin-res-go': 'fin_res_go' }); // el «Resumen» de Finanzas (mi-res.js)
 Object.assign(BY_ACT, { 'demo-reset': 'demo_reset', 'demo-exit': 'demo_exit' }); // la banda de la demo (los textos los trae mi-demo.js)
@@ -553,6 +554,7 @@ Object.assign(BY_ACT, { 'pu-seg': 'pu_when', 'pu-win': 'pu_win', 'pu-win-add': '
 NAV.add('ap-tab');
 ['amg-retry', 'amg-chip', 'amg-close', 'amg-goal', 'amg-open', 'amg-g-open', 'amg-g-keep', 'amg-g-look', 'amg-try-chip'].forEach((a) => NAV.add(a));
 NAV.add('home-ir'); // «Ir» solo lleva al servicio
+['home-add', 'home-add-go', 'home-sh-more', 'home-sh-row', 'home-sh-adjust', 'home-sh-up'].forEach((a) => NAV.add(a)); // solo cambian de pantalla (se pueden recorrer con el Modo ayuda)
 NAV.add('home-start'); // el renglón de «Con cuánto empiezo» solo lleva a ese campo
 NAV.add('home-offer-go'); // los puntitos de «Todavía no lo tienes» solo cambian de servicio
 ['tp-open', 'tp-umbral', 'tp-tab', 'tp-topic', 'tp-topics-back', 'tp-read', 'tp-home-read', 'tp-reader-back', 'tp-profile'].forEach((a) => NAV.add(a));

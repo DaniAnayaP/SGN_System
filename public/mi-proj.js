@@ -178,6 +178,7 @@ window.MiProj = function MiProj(K) {
     H.addTexts('es', TXT.es); H.addTexts('en', TXT.en);
     const P = {};
     const leave = () => Object.assign(P, P.adj ? { month: K.curMonth() } : {}, { row: '', amtKey: '', opening: null, form: null, cfg: null, tanda: null, tev: null, error: '', busy: false, ask: null, partOpen: '', outOpen: null, fresh: null, calDay: null, adj: null });
+    const startAdjust = (month) => { Object.assign(P, { adj: { month, row: '', amount: '', error: '' }, month, row: '', fresh: null, calDay: null }); }; // «Ajustar» desde el Inicio
     const reset = () => { leave(); Object.assign(P, { month: K.curMonth(), view: 'mine', acc: 'debit', drafts: {}, step: '', base: 0, cmp: { mode: 'months', month: '', real: '' } }); };
     reset();
 
@@ -1292,6 +1293,6 @@ window.MiProj = function MiProj(K) {
     const tabChanged = () => { P.tev = null; F.cardForm = null; };
     const saved = (kind) => { delete P.drafts[kind]; };
 
-    return { has, tabs, addView, planView, formOpen, setStep, monthView, wants, click, submit, field, modal, leave, reset, tabChanged, saved };
+    return { has, tabs, addView, planView, formOpen, setStep, monthView, wants, click, submit, field, modal, leave, reset, startAdjust, tabChanged, saved };
 };
 })();

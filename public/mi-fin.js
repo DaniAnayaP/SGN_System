@@ -1577,6 +1577,27 @@ window.MiFin = function MiFin(H) {
             return { error: H.errText(e), uid: f.uid };
         }
     }
+    // ---- lo que se confirma desde el Inicio (mi-sheet.js): las MISMAS rutas y reglas que las pantallas de Finanzas ----
+    // «Sí, ya lo pagué»: un abono como el de «Abonar», con la fecha de hoy y sin nota; solo con internet; el mismo uid en un reintento no duplica. { ok, eventId, cents } | { error } | { gone }
+    async function payItem({ id, uid, amount, account }) {
+        if (offline()) return { error: T('f_d_offline') };
+        const cents = parseAmount(amount); if (cents === null) return { error: T('e_AMOUNT') };
+        try {
+            const out = await H.api('POST', `/fin/items/${encodeURIComponent(id)}/events`, { uid, amount: normAmount(amount), account: ACCOUNTS.includes(account) ? account : 'cash', date: localDate(), note: '' });
+            invalidate();
+            return { ok: true, cents, eventId: Math.max(0, ...((out && out.events) || []).map((e) => Number(e.id) || 0)) }; // el recién creado es el de número más alto
+        } catch (e) { if (bad(e, true)) return { gone: true }; return { error: H.errText(e) }; }
+    }
+    // una llamada que cambia algo: { ok } | { error } | { gone }
+    async function change(method, url, body) {
+        if (offline()) return { error: T('f_d_offline') };
+        try { await H.api(method, url, body); invalidate(); return { ok: true }; } catch (e) { if (bad(e, true)) return { gone: true }; return { error: H.errText(e) }; }
+    }
+    const undoPay = (itemId, eventId) => change('DELETE', `/fin/items/${encodeURIComponent(itemId)}/events/${encodeURIComponent(eventId)}`);
+    const validateNext = (month) => change('POST', '/fin/proj/validate', { month, today: localDate() }); // «Sí, queda igual»
+    // «Ajustar»: abre Anotar › Proyección ya ajustando ese mes
+    function openAdjust(month) { const done = open({ sec: 'add', mode: 'plan' }); if (PJ) { PJ.startAdjust(month); H.render(); } return done; }
+
     // Lo que la hoja de Inicio necesita para dibujar el mismo «Anotar»: categorías, sus dibujos, las cuentas y los nombres
     const quickKit = { cats: (kind) => (kind === 'income' ? INCOME : EXPENSE).slice(), icon: (c) => CAT_IC[c] || '', accounts: () => ACCOUNTS.slice(), accName: (a) => accName(a), newUid: () => newUid() };
     function quincena(which) {
@@ -1915,6 +1936,6 @@ window.MiFin = function MiFin(H) {
     if (window.MiProj) PJ = window.MiProj({ S, T, esc, H, F, MORE, curMonth, localDate, money, monthShift, monthLabel, monthName, dateLabel, catName, accName, shortText, parseAmount, normAmount, looksLikeCard, dget, waiting, paused, offline, bad, invalidate, backRow, openPart, leaveProfile, leavePart, goSec, openPlan, addMode, markPlan: () => { if (F.setup === false) F.setup = null; }, blankForm, blankItemForm, itemFormHtml, blankCardUi, moreCtx });
     // lo que «Por comprar» (mi-buy.js) usa de Finanzas: el mismo dinero, las mismas categorías y cuentas; `touched` = algo cambió (lo cargado se vuelve a pedir)
     const kit = { money, accName, dateLabel, dayLabel, monthName, monthShort, catIcon: (c) => CAT_IC[c] || '', expenseCats: () => EXPENSE.slice(), accounts: () => ACCOUNTS.slice(), shortAmount: (cents) => shortText(cents), parseAmount, normAmount, newUid: () => newUid(), goSec, touched: invalidate };
-    return { visible, tile, logo, view, modal, click, submit, after, catName, input: (event) => (event.target.tagName === 'SELECT' && event.target.dataset.ff ? true : field(event.target)), change: (event) => field(event.target), afterMe, reset, purgeLocal, open, openProfile, quickAdd, quickSave, quickKit, sync, pendingCount, dataCard, navState, topTools, setupState, setupLoad, ...kit };
+    return { visible, tile, logo, view, modal, click, submit, after, catName, input: (event) => (event.target.tagName === 'SELECT' && event.target.dataset.ff ? true : field(event.target)), change: (event) => field(event.target), afterMe, reset, purgeLocal, open, openProfile, quickAdd, quickSave, quickKit, payItem, undoPay, validateNext, openAdjust, sync, pendingCount, dataCard, navState, topTools, setupState, setupLoad, ...kit };
 };
 })();
