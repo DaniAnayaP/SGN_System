@@ -2057,6 +2057,10 @@ const SEEDS = [
         title: { es: 'Umbral: «Reparto» más claro', en: 'Umbral: a clearer “Split” step' },
         what: { es: 'Quitamos de «Reparto» la lista «Clases de ingreso», que repetía lo que ya escoges en «Concepto» y confundía. La app sigue clasificando tus ingresos sola y no se pierde nada de lo anotado.', en: 'We removed the “Income types” list from the split step: it repeated what you already choose as concept and was confusing. The app still classifies your income by itself and nothing you added is lost.' },
         benefits: { es: ['Solo ves lo que sí repartes', 'Menos cosas que entender'], en: ['You only see what you actually split', 'Fewer things to figure out'] } },
+    { key: 'app2-finanzas-candado-proyeccion-2026-12-30', authorizedAt: '2026-12-30T06:23:24Z', liveAt: '2026-12-30T06:25:55Z', scopes: ['app2'],
+      title: { es: 'Finanzas personales empieza por tu proyección', en: 'Personal finances starts with your plan' },
+      what: { es: 'Mientras tu proyección no esté completa, el resto de Finanzas se ve con candado. Anota tus ingresos y tus egresos y toca «Mi proyección ya está completa». Los pasos ahora se llaman «Ingresos» y «Egresos».', en: 'Until your plan is complete, the rest of Finances shows a padlock. Add your income and expenses and tap «My plan is complete». The steps are now called «Income» and «Expenses».' },
+      benefits: { es: ['Tus cuentas salen con la información completa', 'Sabes en todo momento qué te falta'], en: ['Your numbers are worked out with complete information', 'You always know what is still missing'] } },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
