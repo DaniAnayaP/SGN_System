@@ -72,6 +72,10 @@ module.exports = function endFinanceProjDb(db, deps) {
             PRIMARY KEY (tanda_id, kind, turn)
         );
     `);
+    // columnas que llegaron después (2026-12-30): cómo llega o se paga, y el día al que la persona movió un pago
+    const column = (table, name, def) => { if (!db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === name)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${name} ${def}`); };
+    column('ec_fin_proj_items', 'account', "TEXT NOT NULL DEFAULT ''");
+    column('ec_fin_proj_marks', 'moved_on', "TEXT NOT NULL DEFAULT ''");
     const pid = (v) => Number(v) || 0;
     const json = (s, fallback) => { try { const v = JSON.parse(s); return v && typeof v === 'object' ? v : fallback; } catch { return fallback; } };
 
@@ -110,18 +114,19 @@ module.exports = function endFinanceProjDb(db, deps) {
     }
 
     // ---- partidas ----
-    const mapItem = (r) => ({ id: r.id, dir: r.dir, name: r.name, classId: r.class_id, type: r.type, amountCents: r.amount_cents, freq: r.freq, rule: json(r.rule, {}), start: r.start_on, end: r.end_on, adjust: r.adjust, who: r.who, pct: r.my_pct });
+    const mapItem = (r) => ({ id: r.id, dir: r.dir, name: r.name, classId: r.class_id, type: r.type, amountCents: r.amount_cents, freq: r.freq, rule: json(r.rule, {}), start: r.start_on, end: r.end_on, adjust: r.adjust, who: r.who, pct: r.my_pct, account: r.account || '' });
     const listPlan = (personId) => db.prepare('SELECT * FROM ec_fin_proj_items WHERE person_id = ? ORDER BY dir, name, id').all(pid(personId)).map(mapItem);
     const getPlan = (personId, id) => { const r = db.prepare('SELECT * FROM ec_fin_proj_items WHERE person_id = ? AND id = ?').get(pid(personId), pid(id)); return r ? mapItem(r) : null; };
     const values = (f) => [f.dir, f.name, f.classId, f.type, f.amountCents, f.freq, JSON.stringify(f.rule), f.start, f.end, f.adjust, f.who, f.pct];
     function createPlan(personId, f) {
         if (db.prepare('SELECT COUNT(*) AS n FROM ec_fin_proj_items WHERE person_id = ?').get(pid(personId)).n >= pj.MAX_ITEMS) return { error: 'PJ_TOO_MANY' };
-        const id = db.prepare('INSERT INTO ec_fin_proj_items (person_id, dir, name, class_id, type, amount_cents, freq, rule, start_on, end_on, adjust, who, my_pct, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').run(pid(personId), ...values(f), nowIso()).lastInsertRowid;
+        const id = db.prepare('INSERT INTO ec_fin_proj_items (person_id, dir, name, class_id, type, amount_cents, freq, rule, start_on, end_on, adjust, who, my_pct, account, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').run(pid(personId), ...values(f), f.account || '', nowIso()).lastInsertRowid;
         return { item: getPlan(personId, id) };
     }
     function updatePlan(personId, id, f) {
-        if (!getPlan(personId, id)) return { error: 'NOT_FOUND' };
-        db.prepare('UPDATE ec_fin_proj_items SET dir = ?, name = ?, class_id = ?, type = ?, amount_cents = ?, freq = ?, rule = ?, start_on = ?, end_on = ?, adjust = ?, who = ?, my_pct = ?, updated_at = ? WHERE person_id = ? AND id = ?').run(...values(f), nowIso(), pid(personId), pid(id));
+        const was = getPlan(personId, id);
+        if (!was) return { error: 'NOT_FOUND' };
+        db.prepare('UPDATE ec_fin_proj_items SET dir = ?, name = ?, class_id = ?, type = ?, amount_cents = ?, freq = ?, rule = ?, start_on = ?, end_on = ?, adjust = ?, who = ?, my_pct = ?, account = ?, updated_at = ? WHERE person_id = ? AND id = ?').run(...values(f), f.account === null ? was.account : f.account, nowIso(), pid(personId), pid(id));
         return { item: getPlan(personId, id) };
     }
     // Quitar una partida no borra lo que ya se anotó con ella en Mis movimientos
@@ -133,14 +138,14 @@ module.exports = function endFinanceProjDb(db, deps) {
     });
 
     // ---- un día en especial: otro monto, no aplica, o «Ya pasó» ----
-    const marksOf = (personId) => new Map(db.prepare(`SELECT k.item_id, k.base_on, k.amount_cents, k.skip, m.id AS movement_id FROM ec_fin_proj_marks k LEFT JOIN ec_fin_movements m ON m.id = k.movement_id AND m.person_id = k.person_id WHERE k.person_id = ?`)
-        .all(pid(personId)).map((r) => [`${r.item_id}|${r.base_on}`, { amountCents: r.amount_cents, skip: !!r.skip, movementId: r.movement_id || 0 }]));
+    const marksOf = (personId) => new Map(db.prepare(`SELECT k.item_id, k.base_on, k.amount_cents, k.skip, k.moved_on, m.id AS movement_id FROM ec_fin_proj_marks k LEFT JOIN ec_fin_movements m ON m.id = k.movement_id AND m.person_id = k.person_id WHERE k.person_id = ?`)
+        .all(pid(personId)).map((r) => [`${r.item_id}|${r.base_on}`, { amountCents: r.amount_cents, skip: !!r.skip, movementId: r.movement_id || 0, movedOn: r.moved_on || '' }]));
     function writeMark(personId, itemId, base, mark) {
-        if (mark.amountCents === null && !mark.skip && !mark.movementId) { db.prepare('DELETE FROM ec_fin_proj_marks WHERE person_id = ? AND item_id = ? AND base_on = ?').run(pid(personId), pid(itemId), base); return; }
-        db.prepare('INSERT INTO ec_fin_proj_marks (person_id, item_id, base_on, amount_cents, skip, movement_id, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(person_id, item_id, base_on) DO UPDATE SET amount_cents = excluded.amount_cents, skip = excluded.skip, movement_id = excluded.movement_id, updated_at = excluded.updated_at')
-            .run(pid(personId), pid(itemId), base, mark.amountCents, mark.skip ? 1 : 0, mark.movementId || 0, nowIso());
+        if (mark.amountCents === null && !mark.skip && !mark.movementId && !mark.movedOn) { db.prepare('DELETE FROM ec_fin_proj_marks WHERE person_id = ? AND item_id = ? AND base_on = ?').run(pid(personId), pid(itemId), base); return; }
+        db.prepare('INSERT INTO ec_fin_proj_marks (person_id, item_id, base_on, amount_cents, skip, movement_id, moved_on, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(person_id, item_id, base_on) DO UPDATE SET amount_cents = excluded.amount_cents, skip = excluded.skip, movement_id = excluded.movement_id, moved_on = excluded.moved_on, updated_at = excluded.updated_at')
+            .run(pid(personId), pid(itemId), base, mark.amountCents, mark.skip ? 1 : 0, mark.movementId || 0, mark.movedOn || '', nowIso());
     }
-    const markOf = (personId, itemId, base) => marksOf(personId).get(`${pid(itemId)}|${base}`) || { amountCents: null, skip: false, movementId: 0 };
+    const markOf = (personId, itemId, base) => marksOf(personId).get(`${pid(itemId)}|${base}`) || { amountCents: null, skip: false, movementId: 0, movedOn: '' };
     // ¿Ese día de verdad le toca a esa partida?
     const hasDay = (item, base) => pj.isDate(base) && pj.occurrences(item, base, base).length > 0;
     function setDay(personId, itemId, base, change) {
@@ -165,6 +170,35 @@ module.exports = function endFinanceProjDb(db, deps) {
         writeMark(personId, item.id, base, { ...cur, skip: false, movementId: made.movement.id });
         return { ok: true };
     });
+    // Cambiar de día un pago que todavía no pasa: solo ese (queda en su marca) o de ahí en adelante (cambia la regla de la partida)
+    const moveDay = db.transaction((personId, itemId, base, date, all) => {
+        const item = getPlan(personId, itemId);
+        if (!item || !hasDay(item, base)) return { error: 'NOT_FOUND' };
+        if (Math.abs(pj.daysBetween(base, date)) > pj.MOVE_MAX) return { error: 'DATE' };
+        const cur = markOf(personId, item.id, base);
+        if (cur.movementId) return { error: 'PJ_MOVE' };
+        if (!all) {
+            writeMark(personId, item.id, base, { ...cur, movedOn: date === pj.adjustDate(base, item.adjust) ? '' : date });
+            return { ok: true };
+        }
+        const next = pj.moveRule(item, base, date);
+        if (next.code) return { error: next.code };
+        // las marcas (ya pasó, otro monto, saltado) se pasan a la fecha que les toca con la regla nueva; lo ya anotado conserva el día que tenía
+        const marks = [...marksOf(personId)].filter(([key]) => key.startsWith(`${item.id}|`)).map(([key, mark]) => ({ old: key.split('|')[1], mark }));
+        db.prepare('DELETE FROM ec_fin_proj_marks WHERE person_id = ? AND item_id = ?').run(pid(personId), item.id);
+        db.prepare('UPDATE ec_fin_proj_items SET rule = ?, start_on = ?, end_on = ?, updated_at = ? WHERE person_id = ? AND id = ?').run(JSON.stringify(next.rule), next.start, next.end, nowIso(), pid(personId), item.id);
+        const moved = next.rebase(base);
+        for (const { old, mark } of marks) {
+            if (old === base) continue;
+            const to = next.rebase(old);
+            const kept = mark.movementId ? mark.movedOn || pj.adjustDate(old, item.adjust) : mark.movedOn;
+            const near = kept && Math.abs(pj.daysBetween(to, kept)) <= pj.MOVE_MAX ? kept : '';
+            writeMark(personId, item.id, to, { ...mark, movedOn: near === pj.adjustDate(to, item.adjust) ? '' : near });
+        }
+        // el que se arrastró queda justo donde se puso, aunque ese mes caiga en fin de semana o festivo
+        writeMark(personId, item.id, moved, { ...cur, movedOn: date === pj.adjustDate(moved, item.adjust) ? '' : date });
+        return { ok: true };
+    });
     function undoDone(personId, itemId, base) {
         const cur = markOf(personId, itemId, base);
         if (!cur.movementId || !getMovement(pid(personId), cur.movementId)) return { error: 'NOT_FOUND' };
@@ -176,7 +210,7 @@ module.exports = function endFinanceProjDb(db, deps) {
     // Cambiar (o quitar) algo SOLO en ese mes: se marca cada uno de sus días; los demás meses no se mueven
     const setMonth = db.transaction((personId, itemId, month, change) => {
         const item = getPlan(personId, itemId);
-        const bases = item ? pj.monthDates(item, month).map((x) => x.base) : [];
+        const bases = item ? pj.monthDates(item, month, marksOf(personId)).map((x) => x.base) : [];
         if (!bases.length) return { error: 'NOT_FOUND' };
         for (const base of bases) {
             const cur = markOf(personId, item.id, base);
@@ -341,5 +375,5 @@ module.exports = function endFinanceProjDb(db, deps) {
         for (const table of ['ec_fin_tanda_events', 'ec_fin_tandas', 'ec_fin_proj_valid', 'ec_fin_proj_marks', 'ec_fin_proj_items', 'ec_fin_proj_cfg']) db.prepare(`DELETE FROM ${table} WHERE person_id = ?`).run(pid(personId));
     }
 
-    return { planMonth, getConfig, saveConfig, setOpening, listPlan, getPlan, createPlan, updatePlan, deletePlan, setDay, markDone, undoDone, listTandas, getTanda, createTanda, deleteTanda, tandaEvent, monthView, movementMarks, dropMovement, count, deleteAll, setMonth, validOf, validate, firstMonth, shotOf };
+    return { planMonth, getConfig, saveConfig, setOpening, listPlan, getPlan, createPlan, updatePlan, deletePlan, setDay, markDone, undoDone, moveDay, listTandas, getTanda, createTanda, deleteTanda, tandaEvent, monthView, movementMarks, dropMovement, count, deleteAll, setMonth, validOf, validate, firstMonth, shotOf };
 };

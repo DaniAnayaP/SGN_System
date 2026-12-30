@@ -106,12 +106,45 @@ function occurrences(item, from, to) {
     }
     return Array.from(out).sort();
 }
-// Las que CAEN en ese mes ya recorridas: un sueldo del día 1 que se adelanta cuenta en el mes anterior
-function monthDates(item, month) {
+// Las que CAEN en ese mes ya recorridas: un sueldo del día 1 que se adelanta cuenta en el mes anterior.
+// Si la persona movió un pago (marks.movedOn, a lo más MOVE_MAX días de su fecha), manda el día que puso
+const MOVE_MAX = 10;
+function monthDates(item, month, marks) {
     const [y, m] = parts(month);
-    return occurrences(item, addDays(`${month}-01`, -10), addDays(onDay(y, m, 31), 10))
-        .map((base) => ({ base, date: adjustDate(base, item.adjust) }))
+    return occurrences(item, addDays(`${month}-01`, -MOVE_MAX), addDays(onDay(y, m, 31), MOVE_MAX))
+        .map((base) => {
+            const was = adjustDate(base, item.adjust);
+            const mark = marks && marks.get(`${item.id}|${base}`);
+            return { base, was, date: (mark && mark.movedOn) || was };
+        })
         .filter((x) => x.date.slice(0, 7) === month);
+}
+
+// ---- «todos los meses»: la regla nueva cuando un pago se cambia de día para siempre ----
+const MOVE_ALL = ['month', 'fortnight', 'week', 'biweek', 'bimonth', 'once'];   // los ritmos donde «ese día» se entiende para los que siguen
+const sameSlot = (base, day) => { const [y, m] = parts(base); return onDay(y, m, day) === base; };
+// Devuelve { rule, start, end, rebase(baseVieja) } o { code }. `base` es la del pago que se movió y `date` el día que quedó
+function moveRule(item, base, date) {
+    if (!MOVE_ALL.includes(item.freq)) return { code: 'PJ_MOVE' };
+    const rule = { ...item.rule };
+    const day = parts(date)[2]; const delta = daysBetween(base, date);
+    // con día del mes: el pago que antes era el de `b` es ahora el del mes donde cae `b` recorrido (del 1 al 31: el de enero pasa a diciembre)
+    const onMonth = (b, d) => { const [y, m] = parts(addDays(b, delta)); return onDay(y, m, d); };
+    let rebase = (b) => b;
+    if (item.freq === 'month') { rule.day = day; rebase = (b) => onMonth(b, day); }
+    else if (item.freq === 'bimonth') { const [y, m] = parts(date); rule.day = day; rule.parity = monthIndex(y, m) % 2; rebase = (b) => onMonth(b, day); }
+    else if (item.freq === 'fortnight') {
+        const old = (rule.days || []).find((d) => sameSlot(base, d));
+        const other = (rule.days || []).find((d) => d !== old);
+        if (old === undefined || day === other) return { code: 'PJ_DAY' };
+        rule.days = [other, day].sort((a, b) => a - b);
+        rebase = (b) => (sameSlot(b, old) ? onMonth(b, day) : b);
+    } else if (item.freq === 'week') { rule.weekday = dowOf(date); rebase = (b) => addDays(b, delta); }
+    else if (item.freq === 'biweek') rebase = (b) => addDays(b, delta);
+    else { rule.date = date; rebase = () => date; }
+    const start = item.freq === 'biweek' ? addDays(item.start, delta) : item.start && item.start > date ? date : item.start;
+    const end = item.end && item.end < date ? date : item.end;
+    return { rule, start, end, rebase };
 }
 
 // Quién paga (o recibe): lo mío y lo de la otra persona, sin perder un centavo
@@ -125,13 +158,13 @@ function shareOf(cents, who, pct) {
 function buildMonth({ month, items, marks = new Map(), extra = [], openingCents = 0 }) {
     const entries = [];
     for (const item of items) {
-        for (const { base, date } of monthDates(item, month)) {
+        for (const { base, was, date } of monthDates(item, month, marks)) {
             const mark = marks.get(`${item.id}|${base}`) || {};
             const changed = mark.amountCents !== null && mark.amountCents !== undefined;
             const amountCents = changed ? mark.amountCents : item.amountCents;
             entries.push({
                 key: `i${item.id}:${base}`, src: 'item', id: item.id, base, date, dir: item.dir, name: item.name, type: item.type, classId: item.classId || '', amountCents,
-                estimate: item.type === 'variable' && !changed, changed, moved: date !== base, who: item.who, pct: item.pct, ...shareOf(amountCents, item.who, item.pct),
+                estimate: item.type === 'variable' && !changed, changed, moved: was !== base, was, shifted: date !== was, account: item.account || '', who: item.who, pct: item.pct, ...shareOf(amountCents, item.who, item.pct),
                 done: !!mark.movementId, skipped: !!mark.skip,
             });
         }
@@ -285,7 +318,10 @@ function readItem(input) {
     const pct = who === 'both' ? int(b.pct === undefined || b.pct === '' ? 50 : b.pct, 0, 100) : who === 'me' ? 100 : 0;
     if (pct === null) return fail('PJ_SHARE');
     const classId = typeof b.classId === 'string' && /^[a-z0-9_]{1,16}$/.test(b.classId) ? b.classId : '';
-    return { fields: { dir: b.dir, name, amountCents, type: b.type, freq, rule, start: freq === 'once' ? '' : start, end: freq === 'once' ? '' : end, adjust, who, pct, classId } };
+    // cómo llega o con qué se paga: solo el tipo, nunca un número. Si no viene (versión anterior de la app) se queda como estaba
+    const account = b.account === undefined || b.account === null ? null : b.account;
+    if (account !== null && account !== '' && !(b.dir === 'in' ? ['cash', 'debit'] : ['cash', 'debit', 'credit']).includes(account)) return fail('ACCOUNT');
+    return { fields: { dir: b.dir, name, amountCents, type: b.type, freq, rule, start: freq === 'once' ? '' : start, end: freq === 'once' ? '' : end, adjust, who, pct, classId, account } };
 }
 
 // Con qué categoría se anota en Mis movimientos lo que se marcó como «Ya pasó»
@@ -327,6 +363,6 @@ function tandaDates(t) {
 module.exports = {
     validationWindow, monthShot, VALID_DAYS,
     TYPES, FREQS, ADJUST, WHO, BASES, TANDA_FREQS, MAX_ITEMS, MAX_DISTS, MAX_CLASSES, MAX_TANDAS, MAX_TURNS, NAME_MAX, CLASS_NAME_MAX, DIST_NAME_MAX, PARTNER_MAX, AHEAD_MONTHS, SUGGESTED, SUGGESTED_IN, TEMPLATE, TEMPLATE_DISTS,
-    addDays, dowOf, onDay, monthShift, isDate, isMonth, isOff, holidaysAround, adjustDate, nthOfMonth, occurrences, monthDates, shareOf, buildMonth,
+    addDays, dowOf, onDay, monthShift, isDate, isMonth, isOff, holidaysAround, adjustDate, nthOfMonth, occurrences, monthDates, moveRule, MOVE_MAX, daysBetween, shareOf, buildMonth,
     defaultConfig, splitFrom, reconcile, readConfig, readItem, movementCategory, readTanda, tandaDates,
 };

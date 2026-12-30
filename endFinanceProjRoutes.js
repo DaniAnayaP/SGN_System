@@ -123,6 +123,14 @@ module.exports = function endFinanceProjRoutes(app, { fin, read, gate, mid, midW
         if (out.error) return bad(res, out.error, status(out.error));
         res.json(out);
     });
+    // Cayó otro día: se mueve solo ese pago o (all) todos los que siguen
+    app.put(`${BASE}/proj/items/:id/move`, ...midWrite(), (req, res) => {
+        const b = body(req);
+        if (!pj.isDate(b.base) || !pj.isDate(b.date)) return bad(res, 'DATE'); // puede ser un día que todavía no llega
+        const out = proj.moveDay(personId(req), idOf(req.params.id), b.base, b.date, b.all === true);
+        if (out.error) return bad(res, out.error, status(out.error));
+        res.json(out);
+    });
     // «Ya pasó»: se anota en Mis movimientos (una sola vez)
     app.post(`${BASE}/proj/items/:id/done`, ...midWrite(), (req, res) => {
         const b = body(req);
