@@ -2065,6 +2065,10 @@ const SEEDS = [
       title: { es: '«Reparto» ahora se llena deslizando', en: 'Fill in your split by sliding' },
       what: { es: 'En Finanzas personales, cada parte del reparto es un renglón con su barra: deslízalo, usa − ＋ o escribe el número. Arriba ves al momento cuánto falta o cuánto te pasaste.', en: 'In Personal finances, each part of your split is a row with its own bar: slide it, use − ＋ or type the number. At the top you see right away how much is left or over.' },
       benefits: { es: ['Si te gusta lo sugerido, es un solo toque', 'Ves las partes juntas y comparas de un vistazo'], en: ['If you like the suggestion, it takes a single tap', 'You see the parts together and compare at a glance'] } },
+    { key: 'app2-proyeccion-paso-a-paso-2026-12-30', authorizedAt: '2026-12-30T06:52:47Z', liveAt: '2026-12-30T07:12:22Z', scopes: ['app2'],
+      title: { es: 'Anotar un ingreso o un gasto, paso a paso', en: 'Add income or an expense step by step' },
+      what: { es: 'En Finanzas personales, al agregar un ingreso o un gasto a tu proyección ahora se pregunta un apartado a la vez, de arriba hacia abajo. Lo que ya contestaste se queda a la vista y lo cambias cuando quieras. Nada viene marcado.', en: 'In Personal finances, adding income or an expense to your plan now asks one thing at a time, from top to bottom. What you already answered stays in view and you can change it at any time. Nothing comes pre-selected.' },
+      benefits: { es: ['Solo queda lo que tú elegiste', 'Antes de guardar ya estás viendo todo junto'], en: ['Only what you chose is saved', 'Before saving you already see everything together'] } },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
