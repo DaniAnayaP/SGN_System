@@ -37,7 +37,7 @@ module.exports = function endFinanceProjRoutes(app, { fin, read, gate, mid, midW
     });
     // «Mi proyección ya está completa»: abre el resto de Finanzas
     app.post(`${BASE}/proj/ready`, ...midWrite(), (req, res) => {
-        const out = proj.markReady(personId(req), today(body(req).today));
+        const out = proj.markReady(personId(req), today(body(req).today)); // sin «sample»: la persona sí necesita ingreso y egreso
         if (out.error) return bad(res, out.error, 409);
         res.json(out);
     });

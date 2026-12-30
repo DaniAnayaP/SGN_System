@@ -371,9 +371,9 @@ module.exports = function endFinanceProjDb(db, deps) {
         const ready = !!db.prepare('SELECT 1 FROM ec_fin_proj_ready WHERE person_id = ?').get(pid(personId));
         return { ready, hasIn, hasOut };
     }
-    function markReady(personId, today) {
+    function markReady(personId, today, sample) { // sample: la demo con datos de ejemplo abre todo, para que se pueda ver
         const state = planState(personId, today);
-        if (!state.hasIn || !state.hasOut) return { error: 'PJ_INCOMPLETE' };
+        if (!sample && (!state.hasIn || !state.hasOut)) return { error: 'PJ_INCOMPLETE' };
         db.prepare('INSERT OR IGNORE INTO ec_fin_proj_ready (person_id, ready_at) VALUES (?, ?)').run(pid(personId), nowIso());
         return { plan: { ...state, ready: true } };
     }

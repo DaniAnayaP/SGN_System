@@ -140,6 +140,7 @@ module.exports = function registerEndDemo(app, deps) {
 
         step('finance', () => {
             endFinance.acceptConsent(personId, 'MXN');
+            endFinance.proj.markReady(personId, dayStr(0), true); // sin candado: quien prueba la demo ve Análisis, Compras y Movimientos
             const mv = (kind, category, amount, date, note, account) => {
                 const p = ef.readMovement({ uid: uid(), kind, category, amount, date, note, account: account || 'debit' }); if (p.code) throw new Error(`movement ${p.code}`);
                 const made = endFinance.createMovement(personId, p.fields); if (made.error) throw new Error(`movement ${made.error}`); return 1;
