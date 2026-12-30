@@ -543,3 +543,65 @@ body:has(input:focus, textarea:focus, select:focus) .fpj-fab { display: none; }
 /* la cuenta del plan: el resultado al final, separado */
 .fpj-plan-end { margin-top: .35rem; padding-top: .65rem; border-top: 2px solid var(--mi-line); }
 .mi-card > .fpj-sum:first-child { border-top: 0; padding-top: 0; }
+
+/* ---- «Mi mes»: tres vistas de las mismas cifras (Daniel, 2026-12-30) ---- */
+.mi-card.fpj-mm { display: block; padding: 0; overflow: hidden; }
+.fpj-mm p { margin: 0; }
+.fpj-mmtop, .fpj-mmbody { display: grid; grid-template-columns: minmax(0, 1fr); gap: .15rem; padding: .6rem .85rem .6rem; }
+.fpj-mmbody { gap: .4rem; padding-bottom: .85rem; }
+.fpj-mmtop { background: color-mix(in srgb, var(--pj-in-ink) 11%, var(--mi-card)); }
+.fpj-mmtop.bad { background: color-mix(in srgb, var(--pj-out-ink) 12%, var(--mi-card)); }
+.fpj-mmhead { display: flex; align-items: center; justify-content: space-between; gap: .4rem; min-width: 0; }
+.fpj-mmper { min-width: 0; overflow: hidden; color: var(--mi-muted); font-size: .72rem; font-weight: 800; letter-spacing: .05em; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
+.fpj-mmpick { display: flex; flex: 0 0 auto; gap: 2px; padding: 2px; border-radius: 99px; background: color-mix(in srgb, var(--mi-muted) 15%, var(--mi-card)); }
+.fpj-mmpick button { display: flex; align-items: center; justify-content: center; gap: .3rem; min-width: 2.2rem; height: 2rem; padding: 0 .5rem; border: 0; border-radius: 99px; background: transparent; color: var(--mi-muted); font: inherit; font-size: .76rem; font-weight: 800; cursor: pointer; }
+.fpj-mmpick button svg { flex: 0 0 auto; width: 1.05rem; height: 1.05rem; }
+.fpj-mmpick button[aria-pressed="true"] { background: var(--mi-card); color: var(--mi-text); box-shadow: 0 1px 3px rgba(0, 0, 0, .18); }
+.fpj-mmpick button:focus-visible, .fpj-chg:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 1px; }
+.fpj-mmlbl { color: var(--mi-muted); font-size: .85rem; font-weight: 700; }
+.fpj-mm .fc-big { font-size: 2.2rem; }
+.fpj-mm .fc-big.neg { color: var(--pj-out-ink); }
+.fpj-mm3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.fpj-mm3 > * { display: grid; min-width: 0; padding: .4rem .25rem .45rem .7rem; }
+.fpj-mm3 > * + * { border-left: 1px solid var(--mi-line); }
+.fpj-mm3 > button { justify-items: start; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.fpj-mm3 > button:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: -3px; }
+.fpj-mm3 span svg { width: .8rem; height: .8rem; vertical-align: -1px; color: var(--mi-text); }
+.fpj-mm3 span { overflow: hidden; color: var(--mi-muted); font-size: .74rem; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.fpj-mm3 b { overflow-wrap: anywhere; font-size: .9rem; font-variant-numeric: tabular-nums; }
+.fpj-mmbar { display: flex; gap: 2px; overflow: hidden; background: var(--mi-line); }
+.fpj-mmbar i { display: block; }
+.fpj-mmbar .s { background: var(--pj-out); }
+.fpj-mmbar .q { background: var(--pj-in); }
+.fpj-mmbar.thin { height: 6px; }
+.fpj-mmbar.tall { height: 1.8rem; border-radius: 10px; }
+.fpj-mmtail { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: .4rem; padding: .5rem .75rem .65rem; }
+.fpj-mmtail > form, .fpj-mmtail > .fin-warn { justify-self: stretch; }
+.fpj-mmnote { color: var(--mi-muted); font-size: .76rem; }
+.fpj-mmsum { color: var(--mi-muted); font-size: .82rem; font-weight: 700; }
+.fpj-mmsum b { color: var(--mi-text); }
+.fpj-mmpar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: .3rem .6rem; }
+.fpj-mmpar p { display: grid; }
+.fpj-mmpar .r { margin-left: auto; text-align: right; }
+.fpj-mmpar small { color: var(--mi-muted); font-size: .76rem; font-weight: 700; }
+.fpj-mmpar strong { font-size: 1.05rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fpj-mmpar strong.q { font-size: 1.6rem; font-weight: 800; }
+.fpj-stairs { display: block; width: 100%; height: auto; }
+.fpj-stairs text { fill: var(--mi-muted); font-size: 11.5px; font-weight: 700; }
+.fpj-stairs text.v { fill: var(--mi-text); font-weight: 800; }
+.fpj-stairs text.v.sm { font-size: 10px; }
+.fpj-stairs .ini { fill: var(--pj-in); opacity: .35; }
+.fpj-stairs .in { fill: var(--pj-in); opacity: .6; }
+.fpj-stairs .out { fill: var(--pj-out); opacity: .82; }
+.fpj-stairs .end { fill: var(--pj-in); }
+.fpj-stairs .short { fill: var(--pj-out); }
+.fpj-stairs .join { stroke: var(--mi-muted); stroke-dasharray: 3 3; }
+.fpj-stairs .zero { stroke: var(--mi-line); }
+/* el mes y «Enero validado» en un solo renglón */
+.fpj-monthbar.split { justify-content: space-between; gap: .4rem; }
+.fpj-monthbar.split .fpj-msel { padding: 0 .8rem; border: 1px solid var(--mi-line); background: var(--mi-card); color: var(--mi-text); }
+.fpj-okline { display: flex; align-items: center; gap: .45rem; min-width: 0; }
+.fpj-okline .fpj-state { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.fpj-chg { flex: 0 0 auto; min-height: 2.2rem; padding: 0 .8rem; border: 0; border-radius: 99px; background: color-mix(in srgb, var(--mi-muted) 15%, var(--mi-card)); color: var(--mi-text); font: inherit; font-size: .82rem; font-weight: 800; cursor: pointer; }
+.fpj-msel::after { flex: 0 0 auto; }
+@media (max-width: 22rem) { .fpj-monthbar.split { gap: .25rem; } .fpj-monthbar.split .fpj-msel { gap: .3rem; padding: 0 .55rem; font-size: .82rem; } .fpj-okline { gap: .25rem; } .fpj-okline .fpj-state { font-size: .74rem; } .fpj-chg { padding: 0 .5rem; font-size: .74rem; } .fpj-mmtop, .fpj-mmbody { padding-inline: .65rem; } .fpj-mmper { font-size: .72rem; letter-spacing: 0; text-transform: none; } .fpj-mmpick button { min-width: 1.9rem; padding: 0 .4rem; } }
