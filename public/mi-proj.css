@@ -168,7 +168,6 @@ button.fpj-li { cursor: pointer; }
 .fpj-last[aria-pressed="true"] { border-color: var(--cal-line); box-shadow: inset 0 0 0 1px var(--cal-line); color: var(--cal-ink); }
 .fpj-wiz .fin-chiprow[data-keepx="pj-every"] { gap: .28rem; }
 .fpj-wiz .fin-chiprow[data-keepx="pj-every"] > button { flex: 1 0 auto; padding-inline: .42rem; font-size: .86rem; }
-.fpj-wiz .fin-chiprow[data-keepx="pj-type"] { justify-content: center; }
 @media (prefers-reduced-motion: reduce) { .fpj-cal-g .pop { animation: none; } }
 @media (max-width: 22rem) { .fpj-cal-g, .fpj-cal-h { gap: .16rem; } .fpj-cal-g small { font-size: .58rem; } .fpj-tile { font-size: .74rem; min-height: 5.2rem; } .fpj-wiz #mi-fin-pj-amount { font-size: 2rem; } }
 

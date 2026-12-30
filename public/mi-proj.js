@@ -854,14 +854,17 @@ window.MiProj = function MiProj(K) {
     }
     const howList = (dir) => (dir === 'in' ? [['cash', K.accName('cash')], ['debit', T('fpj_how_debit_in')]] : [['cash', K.accName('cash')], ['debit', T('fpj_how_debit_out')], ['credit', T('fpj_how_credit')]]);
     const howChips = (f) => chips('fin-pj-chip', 'account', howList(f.dir), f.account, T(`fpj_how_${f.dir}`));
+    const wizPick = (k, opts, cur, title) => `<p class="fin-lbl fpj-mid">${esc(title)}</p><div class="fpj-look" role="group" aria-label="${esc(title)}">${opts.map(([v, l]) => `<button type="button" data-act="fin-pj-chip" data-k="${k}" data-value="${v}" aria-pressed="${cur === v}">${esc(l)}</button>`).join('')}</div>`;
     function wizAmount(f) {
         const inn = f.dir === 'in'; const every = everyOf(f);
         const c = inn ? null : f.cfg.classes.find((x) => x.id === f.classId);
         const often = `<p class="fin-lbl fpj-mid">${esc(T(`fpj_wz_freq_${f.dir}`))}</p>${chips('fin-pj-chip', 'every', EVERY.map((v) => [v, T(`fpj_q_${v}`)]), every, T(`fpj_wz_freq_${f.dir}`))}`;
-        const per = every === 'fortnight' ? `<p class="fin-lbl fpj-mid">${esc(T('fpj_wz_per_q'))}</p><div class="fpj-look" role="group" aria-label="${esc(T('fpj_wz_per_q'))}">${['each', 'month'].map((v) => `<button type="button" data-act="fin-pj-chip" data-k="per" data-value="${v}" aria-pressed="${f.per === v}">${esc(T(`fpj_wz_per_${v}`))}</button>`).join('')}</div>` : '';
-        const same = f.type === 'once' ? '' : chips('fin-pj-chip', 'type', [['fixed', T('fpj_wz_same')], ['variable', T('fpj_wz_varies')]], f.type, T('fpj_always'));
+        const per = every === 'fortnight' ? wizPick('per', ['each', 'month'].map((v) => [v, T(`fpj_wz_per_${v}`)]), f.per, T('fpj_wz_per_q')) : '';
+        // cada cosa con su pregunta y sus opciones juntas, para que no se revuelvan (Daniel, 2026-12-29)
+        const same = f.type === 'once' ? '' : wizPick('type', [['fixed', T('fpj_wz_same')], ['variable', T('fpj_wz_varies')]], f.type, T('fpj_always'));
+        const how = wizPick('account', howList(f.dir), f.account, T(`fpj_how_${f.dir}`));
         const alias = inn ? '' : fieldInput('mi-fin-pj-name', 'pjName', T('fpj_wz_alias'), f.name, `maxlength="40" placeholder="${esc(f.classId === '+' ? f.newName : c ? className(c) : '')}"`);
-        return `${often}${per}${fieldInput('mi-fin-pj-amount', 'pjAmount', T(`fpj_wz_amt_${f.dir}_${perOf(f) === 2 ? 'month' : every}`), f.amount, 'class="fin-big" inputmode="decimal" data-money placeholder="$0" maxlength="20"')}<div class="fpj-live" id="mi-fin-pj-live" role="status">${liveText(f)}</div><p class="fin-lbl fpj-mid">${esc(T(`fpj_how_${f.dir}`))}</p>${howChips(f)}${same}${alias}${wizMain(f, T(f.id ? 'fpj_save' : 'fpj_wz_next'))}${wizEnd(f)}`;
+        return `${often}${per}${fieldInput('mi-fin-pj-amount', 'pjAmount', T(`fpj_wz_amt_${f.dir}_${perOf(f) === 2 ? 'month' : every}`), f.amount, 'class="fin-big" inputmode="decimal" data-money placeholder="$0" maxlength="20"')}<div class="fpj-live" id="mi-fin-pj-live" role="status">${liveText(f)}</div>${same}${how}${alias}${wizMain(f, T(f.id ? 'fpj_save' : 'fpj_wz_next'))}${wizEnd(f)}`;
     }
     // «$9,000 cada quincena · 2 pagos · $18,000 al mes»: así se nota de inmediato si la cantidad es la que iba
     function liveText(f) {

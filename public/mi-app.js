@@ -2038,8 +2038,24 @@ root.addEventListener('change', (event) => {
     else if (field === 'appName') { saveProfile({ appName: t.value }).then((ok) => { const p = person(); if (ok && p && p.appName !== S.lookName0) { S.lookName0 = p.appName; iosReplaceNote(); } }); } // iPhone: tras cambiar el nombre hay que reponer el ícono
 });
 document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && S.sessionAsk) { sessionAskCancel(); return; } if (event.key === 'Escape' && S.modal && S.modal.type !== 'crop') { S.modal = null; render(); } });
+// «Cuando bajo la pantalla tiembla el encabezado» (Daniel, 2026-12-29, iPhone con el teclado abierto): Safari recorre lo que se ve y la barra se acomodaba un instante tarde en cada movimiento. Como en las apps del teléfono, al jalar la página se guarda el teclado y la barra se queda quieta. En una ventana o en una lista que se desliza sola no se toca.
+let dragFrom = null; let kbDragAt = 0;
+const scrollsItself = (el) => { for (let n = el; n && n !== document.body; n = n.parentElement) { if (n.scrollHeight > n.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(n).overflowY)) return true; } return false; };
+if (isIos()) {
+    document.addEventListener('touchstart', (event) => {
+        const t = event.target; const f = event.touches[0];
+        dragFrom = event.touches.length === 1 && isTyping() && t && t.closest && !t.closest('[role="dialog"], .mi-modal-bg') && !scrollsItself(t) ? { x: f.clientX, y: f.clientY } : null;
+    }, { passive: true });
+    document.addEventListener('touchmove', (event) => {
+        if (!dragFrom) return;
+        const dx = Math.abs(event.touches[0].clientX - dragFrom.x); const dy = Math.abs(event.touches[0].clientY - dragFrom.y);
+        if (dx < 8 && dy < 8) return;
+        dragFrom = null;
+        if (dy > dx && event.touches.length === 1 && isTyping()) { kbDragAt = Date.now(); document.activeElement.blur(); }
+    }, { passive: true });
+}
 // iPhone: al cerrar un selector (horas, menús) la barra de abajo a veces se queda a media pantalla hasta que se mueve la página; un empujoncito de 1 px la regresa a su lugar
-if (isIos()) document.addEventListener('focusout', () => { setTimeout(() => { const a = document.activeElement; if (a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)) return; const y = window.scrollY; window.scrollTo(window.scrollX, y + 1); window.scrollTo(window.scrollX, y); }, 250); });
+if (isIos()) document.addEventListener('focusout', () => { setTimeout(() => { const a = document.activeElement; if ((a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)) || Date.now() - kbDragAt < 1500) return; const y = window.scrollY; window.scrollTo(window.scrollX, y + 1); window.scrollTo(window.scrollX, y); }, 250); });
 window.addEventListener('beforeinstallprompt', (event) => { event.preventDefault(); S.installEvent = event; if (S.token && S.me && S.tab === 'me' && !S.modal && !S.view) render(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { hiddenAt = Date.now(); return; } checkVersion(hiddenAt > 0 && Date.now() - hiddenAt >= 30000); });
 window.addEventListener('online', () => { checkVersion(false); });
