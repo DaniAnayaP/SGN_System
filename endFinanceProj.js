@@ -57,6 +57,7 @@ const monthIndex = (y, m) => y * 12 + m - 1;   // para «cada 2 meses»: los mes
 
 const holidayCache = new Map();
 const holidaysOf = (year) => { if (!holidayCache.has(year)) holidayCache.set(year, new Set(officialDays(year))); return holidayCache.get(year); };
+const holidaysAround = (month) => { const y = Number(month.slice(0, 4)); return [y - 1, y, y + 1].flatMap((n) => Array.from(holidaysOf(String(n)))); };   // la pantalla los usa para la vista previa
 const isOff = (date) => { const w = dowOf(date); return w === 0 || w === 6 || holidaysOf(date.slice(0, 4)).has(date); };
 function adjustDate(date, mode) {
     if (mode === 'same') return date;
@@ -305,6 +306,6 @@ function tandaDates(t) {
 
 module.exports = {
     TYPES, FREQS, ADJUST, WHO, BASES, TANDA_FREQS, MAX_ITEMS, MAX_DISTS, MAX_CLASSES, MAX_TANDAS, MAX_TURNS, NAME_MAX, CLASS_NAME_MAX, DIST_NAME_MAX, PARTNER_MAX, AHEAD_MONTHS, SUGGESTED, SUGGESTED_IN, TEMPLATE, TEMPLATE_DISTS,
-    addDays, dowOf, onDay, monthShift, isDate, isMonth, isOff, adjustDate, nthOfMonth, occurrences, monthDates, shareOf, buildMonth,
+    addDays, dowOf, onDay, monthShift, isDate, isMonth, isOff, holidaysAround, adjustDate, nthOfMonth, occurrences, monthDates, shareOf, buildMonth,
     defaultConfig, splitFrom, reconcile, readConfig, readItem, movementCategory, readTanda, tandaDates,
 };

@@ -100,3 +100,60 @@ button.fpj-li { cursor: pointer; }
 .fpj-say span { color: var(--mi-muted); font-size: .84rem; overflow-wrap: anywhere; }
 .fin-chiprow[data-keepx="pj-every"] > button { flex: 1 0 auto; padding-inline: .55rem; }
 @media (max-width: 22rem) { .fpj-hero b { font-size: 2rem; } .fpj-steps button { font-size: .72rem; } .fpj-part { padding-inline: .65rem; column-gap: .35rem; } .fpj-pct input { width: 2.8rem; } .fpj-part > strong { min-width: 3.8rem; font-size: .9rem; } }
+
+/* ---- agregar en tres pasos y el calendario del mes (2026-12-29): fijo relleno, variable punteado ---- */
+.fpj-tone { --cal: #1a5fa8; --cal-line: var(--fc-in); --cal-ink: var(--fc-in-ink); }
+.fpj-tone.out { --cal: #b0500f; --cal-line: var(--fc-out); --cal-ink: #b0500f; }
+:root[data-theme="dark"] .fpj-tone.out { --cal-ink: #ff9a5c; }
+.fpj-calcard { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; min-width: 0; padding: .6rem .5rem; background: var(--mi-card); border: 1px solid var(--mi-line); border-radius: var(--mi-radius); box-shadow: var(--mi-shadow); }
+.fpj-cal { display: grid; gap: .25rem; min-width: 0; }
+.fpj-cal-h, .fpj-cal-g { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .22rem; }
+.fpj-cal-h span { text-align: center; color: var(--mi-muted); font-size: .68rem; font-weight: 800; text-transform: uppercase; }
+.fpj-cal-g > * { display: grid; justify-items: center; align-content: center; min-width: 0; min-height: 2.7rem; padding: .1rem 0; border: 2px solid transparent; border-radius: 10px; background: transparent; color: var(--mi-text); font: inherit; line-height: 1.15; }
+.fpj-cal-g button { cursor: pointer; }
+.fpj-cal-g b { font-size: .84rem; font-weight: 700; }
+.fpj-cal-g small { min-height: .75rem; font-size: .62rem; font-weight: 800; white-space: nowrap; letter-spacing: -.01em; }
+.fpj-cal-g .today b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.fpj-cal-g .fix { background: var(--cal); border-color: var(--cal); color: #fff; }
+.fpj-cal-g .var { border: 2px dashed var(--cal-line); background: color-mix(in srgb, var(--cal-line) 14%, transparent); }
+.fpj-cal-g .mix { background: var(--cal); border: 2px dashed #fff; box-shadow: 0 0 0 2px var(--cal); color: #fff; }
+.fpj-cal-g .fresh { box-shadow: 0 0 0 2px color-mix(in srgb, var(--cal-line) 45%, transparent); }
+.fpj-cal-g .sel { outline: 3px solid var(--mi-text); outline-offset: 1px; }
+.fpj-cal-g button:focus-visible, .fpj-tile:focus-visible, .fpj-last:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 1px; }
+.fpj-cal-g .pop { animation: fpj-pop .6s ease-out; }
+@keyframes fpj-pop { 0% { transform: scale(.55); } 70% { transform: scale(1.14); } 100% { transform: scale(1); } }
+.fpj-leg { display: flex; flex-wrap: wrap; justify-content: center; gap: .2rem 1.1rem; margin: 0; color: var(--mi-muted); font-size: .8rem; font-weight: 700; }
+.fpj-leg i { display: inline-block; box-sizing: border-box; width: .85rem; height: .85rem; margin-right: .3rem; vertical-align: -2px; border-radius: 4px; }
+.fpj-leg i.fix { background: var(--cal); }
+.fpj-leg i.var { border: 2px dashed var(--cal-line); }
+.fpj-leg b { color: var(--mi-text); font-variant-numeric: tabular-nums; }
+.fpj-day { display: grid; border-top: 1px solid var(--mi-line); }
+.fpj-day p { display: flex; justify-content: space-between; align-items: center; gap: .6rem; margin: 0; padding: .45rem .35rem 0; }
+.fpj-day p span { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.fpj-day small { color: var(--mi-muted); font-size: .76rem; }
+.fpj-day strong { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fpj-plus { margin: -.45rem 0 0; color: var(--cal-ink); font-weight: 800; text-align: center; overflow-wrap: anywhere; }
+.fpj-new { margin-inline-start: .4rem; padding: .05rem .42rem; border-radius: 999px; background: var(--mi-primary); color: #fff; font-size: .66rem; font-style: normal; font-weight: 800; vertical-align: 2px; }
+.fpj-li.fresh, .fpj-edit > .fpj-li.fresh { background: color-mix(in srgb, var(--mi-primary) 10%, var(--mi-card)); }
+.fpj-edit > .fpj-li.fresh { padding-inline: .5rem; border-radius: 10px; }
+
+.fpj-wiz { min-width: 0; }
+.fpj-steps.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.fpj-q { margin: 0; font-size: 1.25rem; text-align: center; }
+.fpj-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+.fpj-tile { display: grid; justify-items: center; align-content: center; gap: .35rem; min-width: 0; min-height: 5.6rem; padding: .55rem .25rem; border: 1px solid var(--mi-line); border-radius: var(--mi-radius); background: var(--mi-card); box-shadow: var(--mi-shadow); color: var(--mi-text); font: inherit; font-size: .8rem; font-weight: 800; line-height: 1.15; text-align: center; overflow-wrap: anywhere; cursor: pointer; }
+.fpj-tile svg { width: 1.8rem; height: 1.8rem; color: var(--cal-ink); }
+.fpj-tile[aria-pressed="true"] { border-color: var(--cal-line); box-shadow: inset 0 0 0 1px var(--cal-line); background: color-mix(in srgb, var(--cal-line) 10%, var(--mi-card)); }
+.fpj-ctx { display: flex; justify-content: center; align-items: center; gap: .45rem; margin: 0; overflow-wrap: anywhere; }
+.fpj-ctx svg { flex: none; width: 1.35rem; height: 1.35rem; color: var(--cal-ink); }
+.fpj-wiz #mi-fin-pj-amount { min-height: 4.2rem; font-size: 2.3rem; font-weight: 800; text-align: center; }
+.fpj-wiz .mi-field label[for="mi-fin-pj-amount"] { text-align: center; }
+.fpj-calm { margin: 0; font-weight: 800; text-align: center; }
+.fpj-mid { text-align: center; }
+.fpj-last { justify-self: center; min-height: 2.3rem; padding: .2rem .9rem; border: 1px solid var(--mi-line); border-radius: 999px; background: var(--mi-card); color: var(--mi-text); font: inherit; font-size: .82rem; font-weight: 700; cursor: pointer; }
+.fpj-last[aria-pressed="true"] { border-color: var(--cal-line); box-shadow: inset 0 0 0 1px var(--cal-line); color: var(--cal-ink); }
+.fpj-wiz .fin-chiprow[data-keepx="pj-every"] { gap: .28rem; }
+.fpj-wiz .fin-chiprow[data-keepx="pj-every"] > button { flex: 1 0 auto; padding-inline: .42rem; font-size: .86rem; }
+.fpj-wiz .fin-chiprow[data-keepx="pj-type"] { justify-content: center; }
+@media (prefers-reduced-motion: reduce) { .fpj-cal-g .pop { animation: none; } }
+@media (max-width: 22rem) { .fpj-cal-g, .fpj-cal-h { gap: .16rem; } .fpj-cal-g small { font-size: .58rem; } .fpj-tile { font-size: .74rem; min-height: 5.2rem; } .fpj-wiz #mi-fin-pj-amount { font-size: 2rem; } }
