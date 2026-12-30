@@ -2013,6 +2013,11 @@ const SEEDS = [
         what: { es: 'En Umbral, Finanzas personales y Compras: al teclear una cantidad ya se ve con el signo de pesos y las comas, por ejemplo $24,000.', en: 'In Umbral, Personal finances and Shopping: as you type an amount it now shows the currency sign and commas, for example $24,000.' },
         benefits: { es: ['Se lee de un vistazo cuánto estás anotando.', 'Menos errores con los ceros.'], en: ['You read at a glance how much you are noting.', 'Fewer mistakes with zeros.'] },
     },
+    { key: 'umbral-agregar-con-calendario-2026-12-29', authorizedAt: '2026-12-30T00:53:00Z', liveAt: '2026-12-30T00:54:00Z', scopes: ['app2'],
+        title: { es: 'Agregar ingresos y gastos: tres pasos y calendario del mes', en: 'Add income and expenses: three steps and a month calendar' },
+        what: { es: 'En Umbral, Finanzas personales › Anotar › Proyección: escoges qué es, luego cuánto y al final tocas los días. Un calendario del mes marca cuándo entra o sale el dinero: lo fijo va relleno y lo variable punteado. Lo recién agregado se ve como «Nuevo».', en: 'In Umbral, Personal finances › Add › Plan: you choose what it is, then how much, and finally you tap the days. A month calendar shows when money comes in or goes out: fixed is filled and variable is dashed. What you just added shows as “New”.' },
+        benefits: { es: ['Ves de un vistazo qué días del mes entra y sale dinero.', 'Distingues lo fijo de lo variable.', 'Antes de guardar ya ves cuántas veces cae y cuánto suma.'], en: ['See at a glance which days of the month money comes in and goes out.', 'Tell fixed from variable.', 'Before saving you already see how many times it falls and how much it adds up to.'] },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
