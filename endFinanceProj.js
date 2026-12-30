@@ -171,7 +171,8 @@ function pastWith(past, from, current) {
 
 // ---- el mes proyectado ----
 // items = partidas; marks = Map «id|fecha» → { amountCents, skip, movementId }; extra = renglones automáticos ya armados (tanda, tarjeta, deudas)
-function buildMonth({ month, items, marks = new Map(), extra = [], openingCents = 0 }) {
+// since = el día en que anotó «con cuánto empiezo», si fue dentro del mes: lo de antes ya venía dentro de esa cifra y no se vuelve a sumar
+function buildMonth({ month, items, marks = new Map(), extra = [], openingCents = 0, since = '' }) {
     const entries = [];
     for (const item of items) {
         for (const { base, was, date } of monthDates(item, month, marks)) {
@@ -191,20 +192,22 @@ function buildMonth({ month, items, marks = new Map(), extra = [], openingCents 
     entries.sort((a, b) => a.date.localeCompare(b.date) || (a.dir === b.dir ? 0 : a.dir === 'in' ? -1 : 1) || a.name.localeCompare(b.name) || a.key.localeCompare(b.key));
     const totals = { inCents: 0, outCents: 0, otherInCents: 0, otherOutCents: 0, bothCents: 0 };
     let balance = openingCents; let short = null; const byClass = {}; let shared = false;
+    const tally = { since, inCents: 0, outCents: 0 }; // la cuenta «inicias · entra · sale · cierras»
     for (const e of entries) {
         if (e.who !== 'me') shared = true;
+        const counts = !since || e.date >= since;
         if (!e.skipped) {
             const inn = e.dir === 'in';
             totals[inn ? 'inCents' : 'outCents'] += e.mineCents;
             totals[inn ? 'otherInCents' : 'otherOutCents'] += e.otherCents;
             if (!inn && e.who === 'both') totals.bothCents += e.amountCents;
             if (!inn) byClass[e.classId] = (byClass[e.classId] || 0) + e.mineCents;
-            balance += inn ? e.mineCents : -e.mineCents;
+            if (counts) { tally[inn ? 'inCents' : 'outCents'] += e.mineCents; balance += inn ? e.mineCents : -e.mineCents; }
         }
-        e.balanceCents = balance;
-        if (balance < 0 && !short) short = { date: e.date, cents: -balance };
+        e.balanceCents = counts ? balance : null;
+        if (counts && balance < 0 && !short) short = { date: e.date, cents: -balance };
     }
-    return { month, entries, openingCents, closingCents: balance, totals, short, shared, byClass };
+    return { month, entries, openingCents, closingCents: balance, totals, tally, short, shared, byClass };
 }
 
 // ---- validar el mes que viene (Daniel, 2026-12-29: «las proyecciones son casi iguales siempre, debe tener la opción de validar en los últimos 3 días») ----

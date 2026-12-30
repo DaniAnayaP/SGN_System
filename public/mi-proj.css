@@ -60,7 +60,7 @@
 .fpj-chips button.add { min-width: 2.3rem; border-style: dashed; color: var(--fc-in-ink); }
 
 /* ---- Anotar › Proyección (2026-12-29): pasos, renglones, reparto y «qué está pasando» ---- */
-.fpj-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .3rem; }
+.fpj-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .3rem; }
 .fpj-steps button { position: relative; min-width: 0; min-height: 2.6rem; padding: .5rem .1rem .2rem; border: 0; border-top: 4px solid var(--mi-line); background: transparent; color: var(--mi-muted); font: inherit; font-size: .8rem; font-weight: 800; white-space: nowrap; cursor: pointer; }
 .fpj-steps button.done { border-top-color: color-mix(in srgb, var(--mi-primary) 45%, var(--mi-line)); }
 .fpj-steps button[aria-pressed="true"] { border-top-color: var(--mi-primary); color: var(--mi-text); }
@@ -527,3 +527,19 @@ body:has(input:focus, textarea:focus, select:focus) .fpj-fab { display: none; }
 .fpj-pickl small { color: var(--mi-muted); font-size: .76rem; }
 .fpj-pickl strong { flex: none; white-space: nowrap; }
 @media (max-width: 22rem) { .fpj-reg-more span { display: none; } .fpj-rline { gap: .4rem; padding-inline: .5rem; } .fpj-rn b, .fpj-rline > strong { font-size: .84rem; } }
+/* «Mi mes» aparte (es el resumen) y los tres apartados palomeados (opción A, 2026-12-30) */
+.fpj-tabs { display: flex; align-items: stretch; gap: .3rem; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.fpj-tabs::-webkit-scrollbar { display: none; }
+.fpj-tabs button { min-height: 3rem; border: 1px solid var(--mi-line); border-radius: 12px; background: var(--mi-card); color: var(--mi-text); font: inherit; font-size: .8rem; font-weight: 800; white-space: nowrap; cursor: pointer; }
+.fpj-tabs .res { flex: 0 0 auto; padding: 0 .85rem; font-size: .88rem; }
+.fpj-tabs .raya { flex: 0 0 1px; margin: .3rem .1rem; background: var(--mi-line); }
+.fpj-tabs .ok { flex: 1 0 auto; display: grid; justify-items: center; align-content: center; gap: .1rem; padding: .3rem .3rem; }
+.fpj-tabs .ok i { font-style: normal; line-height: 1; color: var(--mi-primary); }
+.fpj-tabs button[aria-pressed="true"] { border-color: var(--mi-primary); background: var(--mi-primary); color: var(--mi-ink); }
+.fpj-tabs button[aria-pressed="true"] i { color: var(--mi-ink); }
+.fpj-tabs button:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: -3px; }
+.fpj-tabs button[aria-pressed="true"]:focus-visible { outline-color: var(--mi-ink); }
+@media (max-width: 22rem) { .fpj-tabs { gap: .2rem; } .fpj-tabs button { font-size: .72rem; } .fpj-tabs .res { padding: 0 .55rem; font-size: .8rem; } .fpj-tabs .ok { padding-inline: .15rem; } }
+/* la cuenta del plan: el resultado al final, separado */
+.fpj-plan-end { margin-top: .35rem; padding-top: .65rem; border-top: 2px solid var(--mi-line); }
+.mi-card > .fpj-sum:first-child { border-top: 0; padding-top: 0; }

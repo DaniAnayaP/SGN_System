@@ -330,10 +330,16 @@ module.exports = function endFinanceProjDb(db, deps) {
         return out;
     }
     // Lo que tenía en efectivo y débito (libro Personal) antes de que empezara el mes: solo si ya dijo «Con cuánto empiezo»
-    function balanceBefore(personId, month) {
+    function balanceBefore(personId, month, day = `${month}-01`) {
         if (!hasStart(personId)) return 0;
         return db.prepare("SELECT COALESCE(SUM(CASE kind WHEN 'income' THEN amount_cents ELSE -amount_cents END), 0) AS c FROM ec_fin_movements WHERE person_id = ? AND space_id IS NULL AND book_id = 0 AND account IN ('cash', 'debit') AND (occurred_on < ? OR category = ?)")
-            .get(pid(personId), `${month}-01`, ef.START_CATEGORY).c;
+            .get(pid(personId), day, ef.START_CATEGORY).c;
+    }
+    // el día de ese mes en que anotó «con cuánto empiezo» (cuenta principal), o '' si no fue en ese mes
+    function declaredDay(personId, month) {
+        const r = db.prepare('SELECT start_days FROM ec_fin_state WHERE person_id = ?').get(pid(personId));
+        let days = {}; try { days = JSON.parse((r && r.start_days) || '{}'); } catch { /* sin fecha anotada */ }
+        return ['0:cash', '0:debit'].map((k) => String(days[k] || '')).filter((d) => d.slice(0, 7) === month).sort().pop() || '';
     }
     // Lo que de verdad ha gastado en el mes, por parte del reparto (para «qué está pasando»). Lo confirmado desde la proyección cae en su clasificación;
     // lo anotado suelto, en la parte que más usa esa categoría. Lo que no se puede saber queda aparte (no se adivina).
@@ -364,7 +370,10 @@ module.exports = function endFinanceProjDb(db, deps) {
         const items = listPlan(personId);
         const marks = marksOf(personId);
         const nowMonth = today.slice(0, 7);
-        const build = (m, openingCents) => pj.buildMonth({ month: m, items, marks, extra: automatic(personId, m, today), openingCents });
+        const build = (m, openingCents) => {
+            const since = cfg.opening[m] === undefined ? declaredDay(personId, m) : '';
+            return pj.buildMonth({ month: m, items, marks, extra: automatic(personId, m, today), openingCents: since ? balanceBefore(personId, m, since) : openingCents, since });
+        };
         const openingOf = (m, carried) => (cfg.opening[m] !== undefined ? cfg.opening[m] : carried);
         let view;
         if (month <= nowMonth) view = build(month, openingOf(month, balanceBefore(personId, month)));
