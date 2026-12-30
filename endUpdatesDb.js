@@ -2085,6 +2085,12 @@ const SEEDS = [
         title: { es: 'Finanzas: «Mi mes» dice con cuánto inicias y con cuánto cierras', en: 'Finances: “My month” shows what you start and end with' },
         what: { es: 'En Umbral, al abrir «Mi mes» ves tu plan como una cuenta: con cuánto inicias, los ingresos proyectados, los egresos proyectados y, si todo sale según tu plan, con cuánto cierras. Arriba, «Mi mes» va aparte de Ingresos, Reparto y Egresos.', en: 'In Umbral, “My month” now reads as a simple sum: what you start with, projected income, projected expenses and, if everything goes to plan, what you end with. At the top, “My month” sits apart from Income, Split and Expenses.' },
         benefits: { es: ['Entiendes tu mes leyendo de arriba hacia abajo.', 'Ya no parece que te falte terminar de llenar.', 'Si anotaste tu dinero a medio mes, no se cuenta dos veces.'], en: ['You read your month from top to bottom.', 'It no longer looks as if you still have something to fill in.', 'If you noted your money mid-month, it is not counted twice.'] } },
+    { key: 'app2-analisis-comparar-2026-12-30', authorizedAt: '2026-12-30T20:54:39Z', liveAt: '2026-12-30T21:15:58Z', scopes: ['app2'],
+        title: { es: 'Análisis: compara tu mes con otro', en: 'Analysis: compare your month with another' },
+        what: { es: 'En Finanzas personales, el resumen ya se ve por semana, catorcena, quincena, mes o año, y en la gráfica puedes poner encima otro mes para compararlo.',
+            en: 'In Personal finances, the summary now works by week, 14 days, half month, month or year, and you can lay another month over the chart to compare.' },
+        benefits: { es: ['Compara contra el mes que elijas, el que más te sobró, el que más gastaste, tu promedio o tu plan', 'Toca la gráfica y ve cuánto había cada día', 'En «Año» ves con cuánto cerró cada mes'],
+            en: ['Compare with any month, the one you kept the most, the one you spent the most, your average or your plan', 'Tap the chart to see what you had each day', 'In “Year” you see how each month closed'] } },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
