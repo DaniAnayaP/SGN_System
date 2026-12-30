@@ -2097,6 +2097,18 @@ const SEEDS = [
             en: 'In Personal finances, “My month” can be seen as Result, Steps or Bar, and the month now shares one line with “validated”.' },
         benefits: { es: ['Escoge la vista que entiendas más rápido y la app la recuerda', 'La escalera enseña cómo sube y baja tu dinero', 'Menos espacio perdido arriba'],
             en: ['Pick the view you read fastest and the app remembers it', 'Steps show how your money goes up and down', 'Less wasted space at the top'] } },
+    { key: 'app2-egresos-te-sobran-2026-12-30', authorizedAt: '2026-12-30T23:09:59Z', liveAt: '2026-12-30T23:11:32Z', scopes: ['app2'],
+      title: { es: 'Egresos: más claro lo que te sobra', en: 'Expenses: what you have left, clearer' },
+      what: { es: 'En Proyección › Egresos el renglón ahora dice «De tus ingresos de [mes] te sobran» o «A tus ingresos de [mes] les faltan», con la cantidad.', en: 'In Plan › Expenses the line now says how much you have left from that month’s income, or how much is missing.' },
+      benefits: { es: ['Se entiende de qué mes es el dinero.', 'No se confunde con lo que tienes hoy.'], en: ['You can tell which month’s money it is.', 'It is not mistaken for what you have today.'] } },
+    { key: 'app2-elegir-mes-2026-12-30', authorizedAt: '2026-12-30T23:09:59Z', liveAt: '2026-12-30T23:19:01Z', scopes: ['app2'],
+      title: { es: 'Cambiar de mes, ahora con botones grandes', en: 'Switching month, now with big buttons' },
+      what: { es: 'Al tocar el mes en tu Proyección se abre una hoja con el año arriba y los doce meses para escoger.', en: 'Tapping the month in your Plan opens a sheet with the year on top and all twelve months to choose from.' },
+      benefits: { es: ['Escoges el mes de un toque.', '«Hoy» te marca en qué mes estás.'], en: ['Pick a month with one tap.', '“Today” shows you the current month.'] } },
+    { key: 'app2-acostado-tableta-2026-12-30', authorizedAt: '2026-12-30T23:09:59Z', liveAt: '2026-12-30T23:37:13Z', scopes: ['app2'],
+      title: { es: 'Voltea tu celular o usa tableta', en: 'Turn your phone, or use a tablet' },
+      what: { es: 'Con el celular acostado o en tableta, la pantalla se acomoda: la barra pasa al lado y en «Mi mes» ves tu resultado junto al calendario.', en: 'With your phone sideways or on a tablet the screen rearranges: the bar moves to the side and “My month” shows your result next to the calendar.' },
+      benefits: { es: ['Ves más de un vistazo.', 'Los gráficos ya no se estiran.'], en: ['See more at a glance.', 'Charts are no longer stretched.'] } },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
