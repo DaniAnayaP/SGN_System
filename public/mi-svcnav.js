@@ -53,6 +53,7 @@ const IC = {
     sliders: svg('<path d="M4 6h8M16 6h4"/><circle cx="14" cy="6" r="2"/><path d="M4 12h2M10 12h10"/><circle cx="8" cy="12" r="2"/><path d="M4 18h10M18 18h2"/><circle cx="16" cy="18" r="2"/>'),
     scale: svg('<path d="M12 3v18"/><path d="M5 7h14"/><path d="M5 7l-3 7a3 3 0 0 0 6 0z"/><path d="M19 7l-3 7a3 3 0 0 0 6 0z"/>'),
     people: svg('<circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14a5 5 0 0 1 5 5"/>'),
+    lock: svg('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'),
     clock: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
     home: svg('<path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h14V10"/>'),
     play: svg('<circle cx="12" cy="12" r="9"/><path d="M10 8.5l5.5 3.5-5.5 3.5z"/>'),
@@ -85,6 +86,7 @@ window.MiSvcNav = function MiSvcNav(H) {
             const sec = (id, key, icon) => ({ act: 'fin-sec', data: { value: id }, label: T(key), icon, current: (st.tab || st.sec) === id });
             if (!st.ready) return { name: T('svn_fin'), items: [{ ...sec('ana', 'svn_fin_ana', IC.summary), current: true }] };
             const items = [sec('ana', 'svn_fin_ana', IC.summary), sec('add', 'svn_fin_add', IC.plus), sec('buy', 'svn_fin_buy', IC.bag), sec('mov', 'svn_fin_mov', IC.list)];
+            if (st.locked) items.forEach((i) => { if (i.data.value !== 'add') i.locked = true; }); // sin la proyección completa (mi-fin.js): se ve, con candado
             return { name: T('svn_fin'), items: x.buy ? items : items.filter((i) => i.data.value !== 'buy') };
         }
         if (svc === 'inv') {
@@ -183,7 +185,7 @@ window.MiSvcNav = function MiSvcNav(H) {
     function nav(sec) {
         const svc = which(); if (!svc) return '';
         const { name, items } = itemsFor(svc);
-        const tabs = items.map((it) => `<button type="button" class="mi-tab" data-act="${it.act}"${attrs(it.data)}${it.current ? ' aria-current="page"' : ''}${it.haspopup ? ' aria-haspopup="dialog"' : ''}${it.badge ? ` aria-label="${esc(`${it.label} (${it.badge})`)}"` : ''}><span class="mi-ti">${it.icon}${it.badge ? `<em class="mi-tab-bd" aria-hidden="true">${it.badge > 9 ? '9+' : it.badge}</em>` : ''}</span><span>${esc(it.label)}</span></button>`).join('');
+        const tabs = items.map((it) => `<button type="button" class="mi-tab${it.locked ? ' svn-shut' : ''}" data-act="${it.act}"${attrs(it.data)}${it.current ? ' aria-current="page"' : ''}${it.haspopup ? ' aria-haspopup="dialog"' : ''}${it.badge ? ` aria-label="${esc(`${it.label} (${it.badge})`)}"` : it.locked ? ` aria-label="${esc(`${it.label} (${T('fpj_lock_aria')})`)}"` : ''}><span class="mi-ti">${it.icon}${it.locked ? `<em class="svn-lock" aria-hidden="true">${IC.lock}</em>` : ''}${it.badge ? `<em class="mi-tab-bd" aria-hidden="true">${it.badge > 9 ? '9+' : it.badge}</em>` : ''}</span><span>${esc(it.label)}</span></button>`).join('');
         const total = items.length + 1;
         const named = sec ? `<span class="svn-name">${IC.wallet}<span>${esc(sec.name)}</span></span>` : '';
         return `<nav class="mi-nav svn-nav${sec ? ' svn-named' : ''}" aria-label="${esc(name)}"><div class="mi-nav-in${total >= 5 ? ' svn-many' : ''}"><button type="button" class="mi-tab mi-umb svn-umbral" data-act="svcnav-umbral" aria-label="${esc(T('svn_umbral_aria'))}"><span class="mi-umb-c">${IC.umbral}</span><span>${esc(T('svn_umbral'))}</span></button>${tabs}</div>${named}</nav>`;

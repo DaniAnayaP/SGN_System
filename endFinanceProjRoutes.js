@@ -25,13 +25,19 @@ module.exports = function endFinanceProjRoutes(app, { fin, read, gate, mid, midW
         // en los últimos 3 días del mes va también el resumen del que viene, para preguntar si queda igual
         let next = null;
         if (win.open) { const shot = proj.shotOf(id, win.month, now); next = { month: win.month, daysLeft: win.daysLeft, validatedAt: done(win.month), inCents: shot.inCents, outCents: shot.outCents }; }
-        res.json({ ...fin.projView(id, month, now), today: now, currency: req.fin.state.currency, holidays: pj.holidaysAround(month), validatedAt: done(month), next });
+        res.json({ ...fin.projView(id, month, now), today: now, currency: req.fin.state.currency, holidays: pj.holidaysAround(month), validatedAt: done(month), next, plan: proj.planState(id, now) });
     });
     // Validar el mes que viene: solo en los últimos 3 días del mes
     app.post(`${BASE}/proj/validate`, ...midWrite(), (req, res) => {
         const b = body(req); const now = today(b.today); const win = pj.validationWindow(now);
         if (!win.open || b.month !== win.month) return bad(res, 'DATE');
         const out = proj.validate(personId(req), win.month, now);
+        if (out.error) return bad(res, out.error, 409);
+        res.json(out);
+    });
+    // «Mi proyección ya está completa»: abre el resto de Finanzas
+    app.post(`${BASE}/proj/ready`, ...midWrite(), (req, res) => {
+        const out = proj.markReady(personId(req), today(body(req).today));
         if (out.error) return bad(res, out.error, 409);
         res.json(out);
     });

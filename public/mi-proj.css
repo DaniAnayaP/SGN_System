@@ -320,3 +320,25 @@ button.fpj-brow { cursor: pointer; }
 .fpj-brow:focus-visible, .fpj-opt:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: -3px; }
 @media (max-width: 22rem) { .fpj-brow > span { font-size: .82rem; } .fpj-brow > b { font-size: .88rem; } .fpj-pairs .fpj-opt { font-size: .76rem; } }
 @media (prefers-reduced-motion: reduce) { .fpj-sheet.in, .fpj-check { animation: none; } }
+
+/* el candado de Finanzas mientras la proyección no está completa (Daniel, 2026-12-30): se ve bloqueado, no se esconde */
+.fin-lock { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: .6rem; text-align: center; }
+.fin-lock h2 { margin: 0; font-size: 1.15rem; }
+.fin-lock p { margin: 0; color: var(--mi-muted); font-size: .9rem; }
+.fin-lock-ic { display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 50%; background: var(--mi-primary); color: #fff; }
+.fin-lock-ic svg { width: 1.5rem; height: 1.5rem; }
+.fin-lock ul { display: grid; gap: .45rem; width: 100%; margin: .2rem 0; padding: 0; list-style: none; text-align: left; }
+.fin-lock li { display: flex; align-items: center; gap: .6rem; font-size: .93rem; font-weight: 700; }
+.fin-lock li i { display: grid; flex: none; place-items: center; width: 1.35rem; height: 1.35rem; border: 2px solid var(--mi-line); border-radius: 50%; font-size: .8rem; font-style: normal; }
+.fin-lock li.ok { color: var(--mi-muted); }
+.fin-lock li.ok i { border-color: var(--pj-in); background: var(--pj-in); color: #fff; }
+.fin-seg button.fin-shut { display: inline-flex; align-items: center; justify-content: center; gap: .3rem; opacity: .6; }
+.fin-seg button.fin-shut svg { flex: none; width: .85rem; height: .85rem; }
+.svn-nav .mi-tab.svn-shut { opacity: .55; }
+.svn-nav .mi-tab .mi-ti { position: relative; }
+.svn-nav .mi-tab .svn-lock { position: absolute; right: -.55rem; top: -.2rem; display: grid; place-items: center; width: .95rem; height: .95rem; border-radius: 50%; background: var(--mi-card); font-style: normal; }
+.svn-nav .mi-tab .svn-lock svg { width: .65rem; height: .65rem; }
+.fpj-ready { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; border: 2px solid var(--mi-primary); text-align: center; }
+.fpj-ready h3 { margin: 0; font-size: 1.05rem; }
+.fpj-ready p { margin: 0; color: var(--mi-muted); font-size: .88rem; }
+.fpj-also { justify-content: center; }

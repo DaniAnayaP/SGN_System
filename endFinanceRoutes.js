@@ -60,6 +60,7 @@ module.exports = function registerEndFinanceRoutes(app, deps) {
         return {
             books: id && i.state && i.state.consentAt ? fin.listBooks(id) : [],
             cards: id && i.state && i.state.consentAt ? fin.cards.list(id) : [],
+            plan: id && i.state && i.state.consentAt ? fin.proj.planState(id, ef.todayUtc()) : null, // ¿ya completó su proyección? (abre el resto de Finanzas)
             enabled: i.enabled, active: i.active, paused: i.paused, pausedSince: i.state ? i.state.pausedSince : '', daysLeft: daysLeft(i.state), consent: !!(i.state && i.state.consentAt), consentAt: i.state ? i.state.consentAt : '',
             currency: (i.state && i.state.currency) || 'MXN', provider: null, // (sin negocio que lo ofrezca: la página ya no pone «Lo ofrece …»)
             categories: { expense: ef.EXPENSE_CATEGORIES, income: ef.INCOME_CATEGORIES }, accounts: ef.ACCOUNTS,
@@ -77,7 +78,7 @@ module.exports = function registerEndFinanceRoutes(app, deps) {
     // ---- resumen del mes ----
     app.get('/api/public/mi/fin/summary', ...mid(), (req, res) => {
         const month = ef.readMonth(req.query.month);
-        res.json({ ...fin.summary(personId(req), month, ef.readBookView(req.query.book)), currency: req.fin.state.currency });
+        res.json({ ...fin.summary(personId(req), month, ef.readBookView(req.query.book)), currency: req.fin.state.currency, plan: fin.proj.planState(personId(req), ef.todayUtc()) });
     });
 
     // ---- «Resumen»: cómo estoy hoy y cómo llego al cierre (mismo permiso y mismo límite que el resumen del mes; solo lectura) ----

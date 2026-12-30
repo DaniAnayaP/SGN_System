@@ -62,6 +62,10 @@ module.exports = function endFinanceProjDb(db, deps) {
             created_at   TEXT NOT NULL
         );
         CREATE INDEX IF NOT EXISTS idx_ec_fin_tandas_person ON ec_fin_tandas(person_id);
+        CREATE TABLE IF NOT EXISTS ec_fin_proj_ready (
+            person_id    INTEGER PRIMARY KEY REFERENCES ec_persons(id) ON DELETE CASCADE,
+            ready_at     TEXT NOT NULL
+        );
         CREATE TABLE IF NOT EXISTS ec_fin_tanda_events (
             tanda_id    INTEGER NOT NULL REFERENCES ec_fin_tandas(id) ON DELETE CASCADE,
             person_id   INTEGER NOT NULL REFERENCES ec_persons(id) ON DELETE CASCADE,
@@ -357,6 +361,23 @@ module.exports = function endFinanceProjDb(db, deps) {
         return { ...view, openingSet: cfg.opening[month] !== undefined, items, config: cfg, spentOk: hasStart(personId), actual: actualByDist(personId, month, cfg), template: { dists: template.dists, classes: template.classes } };
     }
 
+    // ---- ¿ya cargó su proyección? (Daniel, 2026-12-30: sin ella completa no se opera Finanzas) ----
+    // Está completa cuando hay algo que entra y algo que sale (también cuenta una tanda, una deuda con fecha o el pago de una tarjeta) y la persona lo confirma.
+    function planState(personId, today) {
+        const items = listPlan(personId);
+        const hasIn = items.some((i) => i.dir === 'in');
+        const hasOut = items.some((i) => i.dir === 'out') || listTandas(personId).length > 0
+            || listItems(pid(personId)).some((i) => !i.closed && i.kind !== 'invest' && i.kind !== 'loan_out' && !!i.due) || cards.dueList(pid(personId), today).length > 0;
+        const ready = !!db.prepare('SELECT 1 FROM ec_fin_proj_ready WHERE person_id = ?').get(pid(personId));
+        return { ready, hasIn, hasOut };
+    }
+    function markReady(personId, today) {
+        const state = planState(personId, today);
+        if (!state.hasIn || !state.hasOut) return { error: 'PJ_INCOMPLETE' };
+        db.prepare('INSERT OR IGNORE INTO ec_fin_proj_ready (person_id, ready_at) VALUES (?, ?)').run(pid(personId), nowIso());
+        return { plan: { ...state, ready: true } };
+    }
+
     // ---- para Mis movimientos y para borrar ----
     // Los movimientos que vienen de una tanda (o de «Ya pasó» como ahorro) se cambian donde se anotaron, no con «Editar»
     function movementMarks(ids) {
@@ -372,8 +393,8 @@ module.exports = function endFinanceProjDb(db, deps) {
     }
     const count = (personId) => db.prepare('SELECT (SELECT COUNT(*) FROM ec_fin_proj_items WHERE person_id = ?) + (SELECT COUNT(*) FROM ec_fin_tandas WHERE person_id = ?) + (SELECT COUNT(*) FROM ec_fin_proj_cfg WHERE person_id = ?) AS n').get(pid(personId), pid(personId), pid(personId)).n;
     function deleteAll(personId) {
-        for (const table of ['ec_fin_tanda_events', 'ec_fin_tandas', 'ec_fin_proj_valid', 'ec_fin_proj_marks', 'ec_fin_proj_items', 'ec_fin_proj_cfg']) db.prepare(`DELETE FROM ${table} WHERE person_id = ?`).run(pid(personId));
+        for (const table of ['ec_fin_tanda_events', 'ec_fin_tandas', 'ec_fin_proj_valid', 'ec_fin_proj_marks', 'ec_fin_proj_items', 'ec_fin_proj_cfg', 'ec_fin_proj_ready']) db.prepare(`DELETE FROM ${table} WHERE person_id = ?`).run(pid(personId));
     }
 
-    return { planMonth, getConfig, saveConfig, setOpening, listPlan, getPlan, createPlan, updatePlan, deletePlan, setDay, markDone, undoDone, moveDay, listTandas, getTanda, createTanda, deleteTanda, tandaEvent, monthView, movementMarks, dropMovement, count, deleteAll, setMonth, validOf, validate, firstMonth, shotOf };
+    return { planState, markReady, planMonth, getConfig, saveConfig, setOpening, listPlan, getPlan, createPlan, updatePlan, deletePlan, setDay, markDone, undoDone, moveDay, listTandas, getTanda, createTanda, deleteTanda, tandaEvent, monthView, movementMarks, dropMovement, count, deleteAll, setMonth, validOf, validate, firstMonth, shotOf };
 };

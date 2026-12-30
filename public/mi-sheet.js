@@ -144,12 +144,15 @@ window.MiSheet = function MiSheet(C) {
             + dup + (Q.error ? `<p class="mi-err" role="alert">${esc(Q.error)}</p>` : '') + (n ? line(T(n === 1 ? 'sh_pend1' : 'sh_pend', { n })) : '') + '</form>';
     }
     const leftLine = (f) => `<p class="sh-line sh-left">${esc(T('sh_left_in', { month: C.monthName(`${f.month}-01`) }))}: <b>${C.amt(f.balance, f.cur)}</b></p>`;
+    // sin la proyección completa no hay registro rápido ni pagos desde aquí (candado de mi-fin.js)
+    const finShut = () => !!(HM.fin && HM.fin.plan && !HM.fin.plan.ready);
     function finance(d, u) {
         const f = HM.fin; const paused = !!(S.me.finance && S.me.finance.paused);
         if (!f || !f.ok || paused || !H.fin) { // leyendo, sin aceptar el aviso, con error o en pausa: lo que se sepa y, arriba, «Ir»
             const msg = f === undefined ? T('hm_f_loading') : f && f.consent === false ? T('hm_f_consent') : !f || !f.ok ? T('hm_f_err') : '';
             return shell(d, u, f && f.ok ? kpis([finKpis(f)]) : line(msg));
         }
+        if (finShut()) return shell(d, u, `<div class="sh-conf"><p class="sh-det">${esc(T('fpj_lock_sheet'))}</p>${btn('home-sh-do', esc(T('fpj_lock_go')), 'sh-main', ' data-go="fin-plan"')}</div>`);
         return shell(d, u, finForm(f) + leftLine(f), T('sh_quick'));
     }
 
@@ -345,7 +348,8 @@ window.MiSheet = function MiSheet(C) {
             if (typing()) { Q.refocus = document.activeElement.id; Q.caret = document.activeElement.selectionStart; }
             Q.scroll = [...document.querySelectorAll('.hm-sheet.sh .sh-chips')].map((x) => x.scrollLeft);
         }
-        return m.todo ? todoSheet(d, u) : build(d, u);
+        const onlyShut = d.id === 'finance' && finShut(); // con candado no se paga ni se valida desde aquí
+        return m.todo && !onlyShut ? todoSheet(d, u) : build(d, u);
     }
 
     // después de pintar: las filas vuelven a donde estaban y, si se estaba escribiendo, el cursor regresa al monto. true = el foco ya quedó puesto
@@ -383,6 +387,7 @@ window.MiSheet = function MiSheet(C) {
     const press = (open, then, data) => { H.press(open); if (then) H.press(then, data); };
     const GO = {
         'fin-pay': () => H.fin.open({ sec: 'add', tab: 'pay' }),
+        'fin-plan': () => H.fin.open({ sec: 'add', mode: 'plan' }),
         ...Object.fromEntries(MORE_KINDS.map((k) => [`fin-add-${k}`, () => H.fin.open({ sec: 'add', tab: k })])), // lo demás de «Anotar» (mi-proj.js)
         'inv-main': () => press('inv-open'), 'inv-alerts': () => press('inv-open', 'inv-alerts'), 'inv-biz': () => press('inv-open', 'inv-biz'), 'inv-add': () => H.inv.quickAdd(),
         'cal-month': () => press('cal-open', 'cal-tab', { screen: 'month' }), 'cal-agenda': () => press('cal-open', 'cal-tab', { screen: 'agenda' }), 'cal-layers': () => press('cal-open', 'cal-tab', { screen: 'layers' }), 'cal-new': () => press('cal-open', 'cal-new'),

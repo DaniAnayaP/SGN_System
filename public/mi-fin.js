@@ -434,7 +434,7 @@ window.MiFin = function MiFin(H) {
         } catch { F.queue = { items: [], failed: [] }; }
     }
     const saveQueue = () => { if (!phoneKey()) return; if (!F.queue.items.length && !F.queue.failed.length) H.store.del(qKey()); else H.store.set(qKey(), JSON.stringify(F.queue)); };
-    function cacheStatus(st) { try { H.store.set(sKey(), JSON.stringify({ books: st.books || [], cards: st.cards || [], consent: !!st.consent, currency: st.currency, paused: !!st.paused, active: !!st.active, provider: st.provider || null, daysLeft: st.daysLeft })); } catch { /* sin caché */ } }
+    function cacheStatus(st) { try { H.store.set(sKey(), JSON.stringify({ books: st.books || [], cards: st.cards || [], consent: !!st.consent, currency: st.currency, paused: !!st.paused, active: !!st.active, provider: st.provider || null, daysLeft: st.daysLeft, plan: st.plan || null })); } catch { /* sin caché */ } }
     function cachedStatus() { try { const c = JSON.parse(H.store.get(sKey(), '') || 'null'); return c && typeof c === 'object' ? c : null; } catch { return null; } }
 
     // ---- formato ----
@@ -509,6 +509,7 @@ window.MiFin = function MiFin(H) {
         const items = () => list.push(['items', 'all', '/fin/items']);
         if (F.page === 'pay') { if (F.pay && F.pay.type === 'goal') goals(); return list; }
         if (F.page !== 'main') return list;
+        if (locked() && LOCK_SECS.includes(F.sec)) return list;
         if (PJ && PJ.wants(list)) return list;
         if (F.sec === 'ana') {
             if (F.ana === 'gen') { const r = resAsk(p); if (r) list.push(['res', r.key, r.url, true]); per(); const t = trendAsk(p); list.push(['trend', t.key, t.url, true]); if (p.range === 'm') bookSum(p.month); statements(true); }
@@ -543,7 +544,7 @@ window.MiFin = function MiFin(H) {
         if (!todo.length) return;
         await Promise.all(todo.map(async ([name, key, url, optional]) => {
             const tag = `${name}|${key}`; const ver = F.ver; busy[tag] = true;
-            try { const value = await H.api('GET', url); if (seq === F.seq) F.data[name] = { key, value, stale: ver !== F.ver }; }
+            try { const value = await H.api('GET', url); if (seq === F.seq) { F.data[name] = { key, value, stale: ver !== F.ver }; if (name === 'proj' && value.plan && F.status) F.status.plan = value.plan; } }
             catch (e) { if (seq === F.seq && (optional || !bad(e, true))) F.data[name] = { key, value: dget(name, key), err: e.code === 'OFFLINE' ? T('f_loading_err') : H.errText(e) }; }
             finally { delete busy[tag]; }
         }));
@@ -569,6 +570,7 @@ window.MiFin = function MiFin(H) {
             }
             if (seq !== F.seq) return;
             F.status = st; F.currency = st.currency || 'MXN';
+            toPlanIfLocked(); F.autoPlan = false;
         } catch (e) {
             if (seq !== F.seq) return;
             if (!bad(e, true)) F.error = e.code === 'OFFLINE' ? T('f_loading_err') : H.errText(e);
@@ -585,7 +587,7 @@ window.MiFin = function MiFin(H) {
             if (on && (on.offsetLeft < row.scrollLeft || on.offsetLeft + on.offsetWidth > row.scrollLeft + row.clientWidth)) { row.scrollLeft = Math.max(0, on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2); keptX[row.dataset.keepx] = row.scrollLeft; }
         });
         if (!here()) return;
-        if (F.sec === 'buy') { if (H.buy && H.buy() && F.status && F.status.consent) H.buy().after(); } else load();
+        if (F.sec === 'buy') { if (H.buy && H.buy() && F.status && F.status.consent && !locked()) H.buy().after(); } else load();
     }
 
     // Deja la pantalla como al entrar. opts = { sec, tab, part } cuando se llega directo (Inicio: «Gasto» o «Ingreso»; Cuenta: «Mi perfil»).
@@ -603,6 +605,7 @@ window.MiFin = function MiFin(H) {
         const c = cachedStatus();
         if (c && !F.status) F.status = { ...c, offlineCache: true };
         if (F.status) F.currency = F.status.currency || 'MXN';
+        F.autoPlan = !o.sec && !o.tab; toPlanIfLocked();
         H.render(); window.scrollTo(0, 0);
         return refresh().then(() => sync());
     }
@@ -684,7 +687,7 @@ window.MiFin = function MiFin(H) {
     const headRow = (title, tools) => `<div class="fin-head"><h1>${esc(title)}</h1>${tools || ''}</div>`;
     // Con el apartado arriba (Daniel, 2026-12-29: «Me gusta, hazlo»), los iconos de cada apartado van en la barra de arriba (topTools) y su renglón de título ya no ocupa lugar
     const lifted = () => !!(H.lifted && H.lifted());
-    const toolsOf = (sec) => (sec === 'ana' ? `${H.spaceEntry ? H.spaceEntry() : ''}${repBtn()}${profBtn()}` : sec === 'mov' ? `${repBtn()}${profBtn()}` : sec === 'add' && !(F.form && F.form.id) ? profBtn() : '');
+    const toolsOf = (sec) => (locked() && LOCK_SECS.includes(sec) ? profBtn() : sec === 'ana' ? `${H.spaceEntry ? H.spaceEntry() : ''}${repBtn()}${profBtn()}` : sec === 'mov' ? `${repBtn()}${profBtn()}` : sec === 'add' && !(F.form && F.form.id) ? profBtn() : '');
     const topTools = () => toolsOf(F.sec);
     const titleRow = (title, tools) => (lifted() ? `<h1 class="mi-sr">${esc(title)}</h1>` : headRow(title, tools));
     const backRow = (act, label, title) => `<div class="fin-head"><button type="button" class="mi-btn ghost small" data-act="${act}">‹ ${esc(label)}</button>${title ? `<h1>${esc(title)}</h1>` : ''}</div>`;
@@ -1070,6 +1073,19 @@ window.MiFin = function MiFin(H) {
         } catch (e) { if (bad(e, true)) return; v.busy = false; v.error = H.errText(e); H.render(); }
         return undefined;
     }
+    // ---- el candado (Daniel, 2026-12-30): sin la proyección completa no se opera Finanzas. Se ve bloqueado, no se esconde ----
+    const locked = () => !!(PJ && F.status && F.status.consent && F.status.plan && !F.status.plan.ready);
+    const LOCK_OPEN = ['card', 'debt', 'tanda']; // lo que es parte de sus ingresos y egresos sí se puede anotar
+    const LOCK_SECS = ['ana', 'mov', 'buy'];
+    const LOCK_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+    function lockView() {
+        const p = F.status.plan;
+        const li = (ok, key) => `<li${ok ? ' class="ok"' : ''}><i aria-hidden="true">${ok ? '✓' : ''}</i>${esc(T(key))}</li>`;
+        return `<section class="mi-card fin-lock"><span class="fin-lock-ic">${LOCK_IC}</span><h2>${esc(T('fpj_lock_t'))}</h2><p>${esc(T('fpj_lock_b'))}</p><ul>${li(p.hasIn, 'fpj_lock_in')}${li(p.hasOut, 'fpj_lock_out')}${li(false, 'fpj_lock_ok')}</ul><button type="button" class="mi-btn block" data-act="fin-plan-go">${esc(T('fpj_lock_go'))}</button></section>`;
+    }
+    // al entrar al servicio con el candado puesto se cae directo en la proyección
+    function toPlanIfLocked() { if (F.autoPlan && locked() && F.sec === 'ana' && F.page === 'main') Object.assign(F, { sec: 'add', addMode: 'plan' }); }
+
     // En «Anotar» la fila empieza con «Proyección» (el plan) y sigue con lo que ya pasó. Se recuerda cuál de las dos cosas hizo al último; la primera vez, el plan
     const addModeKey = () => `fin.addmode.${phoneKey()}`;
     const addMode = () => (!PJ ? 'done' : F.addMode || (H.store.get(addModeKey(), '') === 'done' ? 'done' : 'plan'));
@@ -1083,8 +1099,10 @@ window.MiFin = function MiFin(H) {
         const tab = editing ? F.form.kind : F.addTab;
         const tabs = [['expense', 'f_kind_exp'], ['income', 'f_kind_inc']].concat(editing ? [] : [['pay', 'f_kind_pay']], !editing && books().length ? [['move', 'f_kind_move']] : [], PJ && !editing ? PJ.tabs() : []);
         const first = PJ && !editing ? `<button type="button" data-act="fin-mode" data-value="plan" aria-pressed="${mode === 'plan'}">${esc(T('fpj_mode_plan'))}</button>` : '';
-        const seg = `<div class="fin-seg n${tabs.length + (first ? 1 : 0)}${first ? ' fpj-seg" data-keepx="kind' : ''}" role="group" aria-label="${esc(T('f_kind_label'))}">${first}${tabs.map(([id, key]) => `<button type="button" data-act="fin-kind" data-value="${id}" aria-pressed="${mode === 'done' && tab === id}">${esc(T(key))}</button>`).join('')}</div>`;
+        const shut = (id) => !editing && locked() && !LOCK_OPEN.includes(id);
+        const seg = `<div class="fin-seg n${tabs.length + (first ? 1 : 0)}${first ? ' fpj-seg" data-keepx="kind' : ''}" role="group" aria-label="${esc(T('f_kind_label'))}">${first}${tabs.map(([id, key]) => `<button type="button" data-act="fin-kind" data-value="${id}" aria-pressed="${mode === 'done' && tab === id}"${shut(id) ? ` class="fin-shut" aria-label="${esc(`${T(key)} (${T('fpj_lock_aria')})`)}"` : ''}>${shut(id) ? LOCK_IC : ''}${esc(T(key))}</button>`).join('')}</div>`;
         if (mode === 'plan') return `${head}${pendingBox()}${seg}${PJ.planView()}`;
+        if (shut(tab)) return `${head}${seg}${lockView()}`;
         if (PJ && PJ.has(tab)) return `${head}${seg}${PJ.addView(tab)}`;
         if (tab === 'pay') return `${head}${seg}${payList()}`;
         if (tab === 'move') return `${head}${seg}${moveForm()}`;
@@ -1305,8 +1323,9 @@ window.MiFin = function MiFin(H) {
         const banner = st.paused ? `<div class="fin-banner" role="status"><b>${esc(T('f_paused_title'))}</b> ${esc(T('f_paused_body', { n: st.daysLeft == null ? KEEP_DAYS : st.daysLeft }))}</div>` : '';
         const off = offline() ? `<p class="mi-note" role="status">${esc(T('f_offline'))}</p>` : '';
         if (!st.consent) return `<main class="mi-main">${up}<h1 class="mi-sr">${esc(T('f_title'))}</h1>${pill}${banner}${off}${consentView()}</main>`;
-        const buy = F.sec === 'buy' && H.buy ? H.buy() : null; // «Por comprar» vive en mi-buy.js
-        const body = buy ? buy.view() : F.sec === 'add' ? addView() : F.sec === 'mov' ? movView() : F.sec === 'prof' ? profView() : anaView();
+        const shut = locked() && LOCK_SECS.includes(F.sec);
+        const buy = !shut && F.sec === 'buy' && H.buy ? H.buy() : null; // «Por comprar» vive en mi-buy.js
+        const body = shut ? lockView() : buy ? buy.view() : F.sec === 'add' ? addView() : F.sec === 'mov' ? movView() : F.sec === 'prof' ? profView() : anaView();
         return `<main class="mi-main">${pill}${banner}${off}${F.error ? `<p class="mi-err" role="alert">${esc(F.error)}</p>` : ''}${body}</main>`;
     }
 
@@ -1647,7 +1666,7 @@ window.MiFin = function MiFin(H) {
         const err = document.getElementById('mi-fin-consent-err'); const go = document.getElementById('mi-fin-consent-go');
         if (!F.consentChecked) { err.textContent = T('e_CONSENT'); err.hidden = false; return; }
         go.disabled = true;
-        try { const st = await H.api('POST', '/fin/consent', { accept: true }); cacheStatus(st); F.status = st; F.currency = st.currency || 'MXN'; H.render(); window.scrollTo(0, 0); } catch (e) { go.disabled = false; if (!bad(e, true)) { err.textContent = H.errText(e); err.hidden = false; } }
+        try { const st = await H.api('POST', '/fin/consent', { accept: true }); cacheStatus(st); F.status = st; F.currency = st.currency || 'MXN'; F.autoPlan = true; toPlanIfLocked(); F.autoPlan = false; H.render(); window.scrollTo(0, 0); } catch (e) { go.disabled = false; if (!bad(e, true)) { err.textContent = H.errText(e); err.hidden = false; } }
     }
     // «Mi presupuesto»: todos los topes con un solo «Guardar»
     async function submitBudget() {
@@ -1735,11 +1754,12 @@ window.MiFin = function MiFin(H) {
 
     // ---- eventos que mi-app.js nos pasa (devuelven true si los atendieron) ----
     // Para la barra de abajo del servicio (mi-svcnav.js): si ya aceptó el aviso y en qué parte está
-    const navState = () => ({ ready: !!(F.status && F.status.consent), main: F.page === 'main', sec: F.sec, tab: F.sec === 'buy' && H.buy && H.buy() && H.buy().inTodo() ? 'add' : F.sec }); // completar un gasto se abre desde «Anotar»: abajo sigue marcado «Anotar»
+    const navState = () => ({ ready: !!(F.status && F.status.consent), locked: locked(), main: F.page === 'main', sec: F.sec, tab: F.sec === 'buy' && H.buy && H.buy() && H.buy().inTodo() ? 'add' : F.sec }); // completar un gasto se abre desde «Anotar»: abajo sigue marcado «Anotar»
     async function click(act, el) {
         const v = el.dataset.value; const id = el.dataset.id;
         switch (act) {
             case 'fin-open': open(); break;
+            case 'fin-plan-go': openPlan(''); break;
             case 'fin-retry': F.error = ''; F.status = null; H.render(); refresh(); break;
             case 'fin-data-retry': delete F.data[v]; H.render(); break;
             case 'fin-sec': goSec(v); if (el.dataset.ana) { F.ana = el.dataset.ana; H.render(); } break;
@@ -1933,7 +1953,7 @@ window.MiFin = function MiFin(H) {
     window.addEventListener('online', () => { if (S.token && visible()) { loadQueue(); sync(); if (here()) { if (F.status && F.status.offlineCache) refresh(); else H.render(); } } });
     window.addEventListener('offline', () => { if (here()) H.render(); });
     // lo que mi-proj.js usa de Finanzas (el mismo dinero, las mismas pantallas)
-    if (window.MiProj) PJ = window.MiProj({ S, T, esc, H, F, MORE, curMonth, localDate, money, monthShift, monthLabel, monthName, dateLabel, catName, accName, shortText, parseAmount, normAmount, looksLikeCard, dget, waiting, paused, offline, bad, invalidate, backRow, openPart, leaveProfile, leavePart, goSec, openPlan, addMode, markPlan: () => { if (F.setup === false) F.setup = null; }, blankForm, blankItemForm, itemFormHtml, blankCardUi, moreCtx });
+    if (window.MiProj) PJ = window.MiProj({ S, T, esc, H, F, MORE, curMonth, localDate, money, monthShift, monthLabel, monthName, dateLabel, catName, accName, shortText, parseAmount, normAmount, looksLikeCard, dget, waiting, paused, offline, bad, invalidate, backRow, openPart, leaveProfile, leavePart, goSec, openPlan, addMode, markPlan: () => { if (F.setup === false) F.setup = null; }, setPlan: (plan) => { if (F.status && plan) { F.status.plan = plan; cacheStatus(F.status); } }, blankForm, blankItemForm, itemFormHtml, blankCardUi, moreCtx });
     // lo que «Por comprar» (mi-buy.js) usa de Finanzas: el mismo dinero, las mismas categorías y cuentas; `touched` = algo cambió (lo cargado se vuelve a pedir)
     const kit = { money, accName, dateLabel, dayLabel, monthName, monthShort, catIcon: (c) => CAT_IC[c] || '', expenseCats: () => EXPENSE.slice(), accounts: () => ACCOUNTS.slice(), shortAmount: (cents) => shortText(cents), parseAmount, normAmount, newUid: () => newUid(), goSec, touched: invalidate };
     return { visible, tile, logo, view, modal, click, submit, after, catName, input: (event) => (event.target.tagName === 'SELECT' && event.target.dataset.ff ? true : field(event.target)), change: (event) => field(event.target), afterMe, reset, purgeLocal, open, openProfile, quickAdd, quickSave, quickKit, payItem, undoPay, validateNext, openAdjust, sync, pendingCount, dataCard, navState, topTools, setupState, setupLoad, ...kit };
