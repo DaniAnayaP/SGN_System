@@ -2028,6 +2028,11 @@ const SEEDS = [
         what: { es: 'En Umbral, Finanzas personales › Anotar › Proyección: los ingresos se ven en verde y los gastos en rojo, en el calendario, en el gráfico y en las listas. Lo fijo va relleno y lo variable punteado.', en: 'In Umbral, Personal finances › Add › Plan: income shows in green and expenses in red, on the calendar, the chart and the lists. Fixed is filled and variable is dashed.' },
         benefits: { es: ['Distingues de un vistazo lo que entra de lo que sale.', 'El color dice la dirección y el relleno dice si es fijo o variable.'], en: ['Tell money in from money out at a glance.', 'Colour shows the direction and the fill shows whether it is fixed or variable.'] },
     },
+    { key: 'umbral-proyeccion-validar-y-comparar-2026-12-29', authorizedAt: '2026-12-30T01:52:44Z', liveAt: '2026-12-30T02:12:57Z', scopes: ['app2'],
+        title: { es: 'Valida el mes que viene y compáralo', en: 'Validate next month and compare it' },
+        what: { es: 'En Umbral, Finanzas personales: los últimos 3 días del mes, en Anotar › Proyección, te pregunta si el mes que viene queda igual. Contestas «Sí, queda igual» o tocas «Ajustar» para cambiar solo ese mes. En Análisis › Proyección comparas mes contra mes y lo planeado contra lo real. Además, «1 Entra» empieza con botones para escoger qué te entra, y el mes se cambia con un selector chico.', en: 'In Umbral, Personal finances: on the last 3 days of the month, Add › Plan asks whether next month stays the same. Answer “Yes, same” or tap “Adjust” to change that month only. In Analysis › Projection you compare month against month, and plan against actual. Also, “1 Income” starts with buttons to pick what comes in, and the month is changed with a small picker.' },
+        benefits: { es: ['Revisas tu mes en un toque antes de que empiece.', 'Un cambio de un solo mes no mueve los demás.', 'Ves qué cambió de un mes a otro y si cumpliste lo planeado.'], en: ['Check your month in one tap before it starts.', 'A change for one month leaves the others alone.', 'See what changed between months and whether you kept to the plan.'] },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
