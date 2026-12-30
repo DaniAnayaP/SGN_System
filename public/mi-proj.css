@@ -9,7 +9,11 @@
 .fpj-sum { display: flex; justify-content: space-between; align-items: baseline; gap: .6rem; margin: 0; padding: .4rem 0; border-top: 1px solid var(--mi-line); font-size: .9rem; }
 .fpj-sum span { min-width: 0; color: var(--mi-muted); font-weight: 700; }
 .fpj-sum strong { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.fpj-inc { color: var(--fc-in-ink); font-weight: 800; }
+/* Daniel, 2026-12-29: lo que entra en VERDE y lo que sale en ROJO; fijo relleno y variable punteado */
+:root { --pj-in: #23744a; --pj-in-line: #23744a; --pj-in-ink: #1d6a42; --pj-out: #c0362c; --pj-out-line: #c0362c; --pj-out-ink: #b3261e; }
+:root[data-theme="dark"] { --pj-in-line: #3fbc7c; --pj-in-ink: #5ed49a; --pj-out-line: #ff6b60; --pj-out-ink: #ff8a80; }
+.fpj-inc { color: var(--pj-in-ink); font-weight: 800; }
+.fpj-exp { color: var(--pj-out-ink); font-weight: 800; }
 .fpj-neg { color: var(--mi-bad) !important; }
 .fpj-auto { width: auto; justify-self: start; text-align: start; padding-inline: 0; }
 .fpj-link { padding: 0; border: 0; background: transparent; color: var(--fc-in-ink); font: inherit; font-weight: 800; cursor: pointer; }
@@ -102,9 +106,8 @@ button.fpj-li { cursor: pointer; }
 @media (max-width: 22rem) { .fpj-hero b { font-size: 2rem; } .fpj-steps button { font-size: .72rem; } .fpj-part { padding-inline: .65rem; column-gap: .35rem; } .fpj-pct input { width: 2.8rem; } .fpj-part > strong { min-width: 3.8rem; font-size: .9rem; } }
 
 /* ---- agregar en tres pasos y el calendario del mes (2026-12-29): fijo relleno, variable punteado ---- */
-.fpj-tone { --cal: #1a5fa8; --cal-line: var(--fc-in); --cal-ink: var(--fc-in-ink); }
-.fpj-tone.out { --cal: #b0500f; --cal-line: var(--fc-out); --cal-ink: #b0500f; }
-:root[data-theme="dark"] .fpj-tone.out { --cal-ink: #ff9a5c; }
+.fpj-tone { --cal: var(--pj-in); --cal-line: var(--pj-in-line); --cal-ink: var(--pj-in-ink); }
+.fpj-tone.out { --cal: var(--pj-out); --cal-line: var(--pj-out-line); --cal-ink: var(--pj-out-ink); }
 .fpj-calcard { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; min-width: 0; padding: .6rem .5rem; background: var(--mi-card); border: 1px solid var(--mi-line); border-radius: var(--mi-radius); box-shadow: var(--mi-shadow); }
 .fpj-cal { display: grid; gap: .25rem; min-width: 0; }
 .fpj-cal-h, .fpj-cal-g { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .22rem; }

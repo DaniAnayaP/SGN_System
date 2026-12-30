@@ -437,7 +437,7 @@ window.MiProj = function MiProj(K) {
             const m = ofItem(d, it); const c = classMap(cfg).get(it.classId);
             const sub = [c && className(c) !== it.name ? className(c) : '', m.n ? itemSub(it) : `${T('fpj_not_month')} · ${itemSub(it)}`].filter(Boolean).join(' · ');
             const nu = isFresh(it);
-            return li(off ? '' : `data-act="fin-pj-edit" data-id="${it.id}"`, it.name, sub, esc(money(m.cents)), '', [m.n ? '' : 'off', nu ? 'fresh' : ''].join(' ').trim(), nu ? T('fpj_new_tag') : '');
+            return li(off ? '' : `data-act="fin-pj-edit" data-id="${it.id}"`, it.name, sub, `<span class="fpj-exp">${esc(money(m.cents))}</span>`, '', [m.n ? '' : 'off', nu ? 'fresh' : ''].join(' ').trim(), nu ? T('fpj_new_tag') : '');
         };
         const parts = cfg.dists.map((x) => {
             const mine = byPart(x.id);
@@ -450,7 +450,7 @@ window.MiProj = function MiProj(K) {
         const loose = items.filter((it) => !distOfClass(cfg, it.classId));
         const auto = d.entries.filter((e) => e.dir === 'out' && e.src !== 'item' && !e.skipped);
         const looseHtml = loose.length ? `<p class="fin-lbl">${esc(T('fpj_noclass'))}</p><div class="fpj-box">${loose.map(itemRow).join('')}</div>` : '';
-        const autoHtml = auto.length ? `<p class="fin-lbl">${esc(T('fpj_auto_h'))}</p><div class="fpj-box">${auto.map((e) => li('', e.name || T('fpj_from_card'), `${T(`fpj_from_${e.src}`)} · ${shortDay(e.date)}`, esc(money(e.mineCents)), '', '')).join('')}</div>` : '';
+        const autoHtml = auto.length ? `<p class="fin-lbl">${esc(T('fpj_auto_h'))}</p><div class="fpj-box">${auto.map((e) => li('', e.name || T('fpj_from_card'), `${T(`fpj_from_${e.src}`)} · ${shortDay(e.date)}`, `<span class="fpj-exp">${esc(money(e.mineCents))}</span>`, '', '')).join('')}</div>` : '';
         const goes = sumOf(d.entries.filter((e) => e.dir === 'out' && !e.skipped));
         const top = income ? heroLine(T(income < goes ? 'fpj_h_missing' : 'fpj_h_left'), money(Math.abs(income - goes)), '', income < goes) : heroLine(T('fpj_h_out'), money(goes));
         return `${top}${plusLine(d, 'out')}${calCard(d, 'out')}<div class="fpj-box">${parts}</div>${looseHtml}${autoHtml}${off ? '' : bigBtn('fin-pj-new-out', T('fpj_add_out'), '', true)}<button type="button" class="fc-link" data-act="fin-pf" data-value="bud">${esc(T('fpj_caps'))} ›</button>${bigBtn('fin-pj-go', T('fpj_see_mine'), 'mine')}`;
@@ -470,9 +470,9 @@ window.MiProj = function MiProj(K) {
         const opening = P.opening && canEdit
             ? `<form class="fin-panel" id="mi-fin-pj-open-form" novalidate>${fieldInput('mi-fin-pj-open', 'pjOpening', T('fpj_start_l'), P.opening.value, 'inputmode="decimal" data-money maxlength="20"', T('fpj_start_h'))}${err(P.opening.error)}<div class="fpj-acts"><button type="submit" class="mi-btn small">${esc(T('f_save'))}</button><button type="button" class="mi-btn small ghost" data-act="fin-pj-opening-cancel">${esc(T('cancel'))}</button></div></form>`
             : r ? '' : `<p class="fpj-small">${esc(T('fpj_start', { v: money(d.openingCents) }))}${off ? '' : ` · <button type="button" class="fpj-link" data-act="fin-pj-opening">${esc(T('fpj_start_edit'))}</button>`}</p>`;
-        const line = (label, cents, sign, extra) => `<p class="fpj-sum"><span>${esc(T(label))}${extra || ''}</span><strong${sign === '+' ? ' class="fpj-inc"' : ''}>${sign || ''}${esc(money(cents))}</strong></p>`;
+        const line = (label, cents, sign, extra) => `<p class="fpj-sum"><span>${esc(T(label))}${extra || ''}</span><strong${sign === '+' ? ' class="fpj-inc"' : sign ? ' class="fpj-exp"' : ''}>${sign || ''}${esc(money(cents))}</strong></p>`;
         const editStart = canEdit && !P.opening ? ` · <button type="button" class="fpj-link" data-act="fin-pj-opening">${esc(T('fpj_start_edit'))}</button>` : '';
-        const sums = !r ? `<p class="fpj-small">${inc(T('fpj_in', { v: money(d.totals.inCents) }))} · ${esc(T('fpj_out', { v: money(d.totals.outCents) }))}</p>`
+        const sums = !r ? `<p class="fpj-small">${inc(T('fpj_in', { v: money(d.totals.inCents) }))} · <span class="fpj-exp">${esc(T('fpj_out', { v: money(d.totals.outCents) }))}</span></p>`
             : r.kind === 'now' ? `${line('fpj_r_now', r.nowCents)}${line('fpj_r_toin', r.toInCents, '+')}${line('fpj_r_toout', r.toOutCents, '−')}${r.dailyCents ? line('fpj_r_daily', r.dailyCents, '−') : ''}`
                 : past ? `${line('fpj_r_started', r.openingCents)}${line('fpj_r_came', r.inCents, '+')}${line('fpj_r_went', r.outCents, '−')}`
                     : `${line('fpj_r_start', r.openingCents, '', editStart)}${line('fpj_r_in', r.toInCents, '+')}${line('fpj_r_out', r.toOutCents, '−')}${r.dailyCents ? line('fpj_r_daily', r.dailyCents, '−') : ''}`;
@@ -521,7 +521,7 @@ window.MiProj = function MiProj(K) {
             const cents = view === 'all' ? e.amountCents : e.mineCents;
             const inn = e.dir === 'in';
             const left = d.real ? e.afterCents : e.balanceCents; // «queda»: solo en lo que todavía falta
-            html += `<div class="fpj-row${e.skipped ? ' off' : ''}"><button type="button" class="fpj-line" data-act="fin-pj-row" data-value="${esc(e.key)}" aria-expanded="${open}"><span class="fpj-main"><b>${esc(e.name || T('fpj_from_card'))}</b><small>${esc(tagsOf(e, d, partner))}</small></span><span class="fpj-amt"><strong class="${inn ? 'fpj-inc' : ''}">${inn ? '+' : '−'}${e.estimate ? '≈' : ''}${esc(money(cents))}</strong>${view === 'mine' && left !== null ? `<small class="${left < 0 ? 'fpj-neg' : ''}">${esc(T('fpj_saldo', { v: money(left) }))}</small>` : ''}</span></button>${askBox(e)}${open ? actions(e) : ''}</div>`;
+            html += `<div class="fpj-row${e.skipped ? ' off' : ''}"><button type="button" class="fpj-line" data-act="fin-pj-row" data-value="${esc(e.key)}" aria-expanded="${open}"><span class="fpj-main"><b>${esc(e.name || T('fpj_from_card'))}</b><small>${esc(tagsOf(e, d, partner))}</small></span><span class="fpj-amt"><strong class="${inn ? 'fpj-inc' : 'fpj-exp'}">${inn ? '+' : '−'}${e.estimate ? '≈' : ''}${esc(money(cents))}</strong>${view === 'mine' && left !== null ? `<small class="${left < 0 ? 'fpj-neg' : ''}">${esc(T('fpj_saldo', { v: money(left) }))}</small>` : ''}</span></button>${askBox(e)}${open ? actions(e) : ''}</div>`;
         }
         return `<div class="fpj-list">${html}</div>`;
     }
