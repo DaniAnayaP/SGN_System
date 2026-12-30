@@ -2008,6 +2008,11 @@ const SEEDS = [
         what: { es: 'En Umbral, Finanzas personales › Anotar: quedó una sola fila de opciones y la primera es «Proyección», seguida de Gasto, Ingreso, Abonar y las demás. Ya no hay que escoger antes entre «Proyección» y «Ya pasó».', en: 'In Umbral, Personal finances › Add: there is now a single row of options and the first one is “Plan”, followed by Expense, Income, Pay or add and the rest. You no longer choose between “Plan” and “Happened” first.' },
         benefits: { es: ['Todo lo que anotas está en la misma fila.', 'Ves antes tu información: se quitó un renglón.'], en: ['Everything you note is in the same row.', 'Your information shows sooner: one row was removed.'] },
     },
+    { key: 'umbral-cantidades-como-dinero-2026-12-29', authorizedAt: '2026-12-30T00:19:00Z', liveAt: '2026-12-30T00:21:00Z', scopes: ['app2'],
+        title: { es: 'Las cantidades se ven como dinero al escribirlas', en: 'Amounts look like money as you type' },
+        what: { es: 'En Umbral, Finanzas personales y Compras: al teclear una cantidad ya se ve con el signo de pesos y las comas, por ejemplo $24,000.', en: 'In Umbral, Personal finances and Shopping: as you type an amount it now shows the currency sign and commas, for example $24,000.' },
+        benefits: { es: ['Se lee de un vistazo cuánto estás anotando.', 'Menos errores con los ceros.'], en: ['You read at a glance how much you are noting.', 'Fewer mistakes with zeros.'] },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
