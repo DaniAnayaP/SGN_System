@@ -19,7 +19,41 @@ module.exports = function endFinanceProjRoutes(app, { fin, read, gate, mid, midW
         const now = today(req.query.today);
         const month = pj.isMonth(req.query.month) ? req.query.month : now.slice(0, 7);
         if (month > pj.monthShift(now.slice(0, 7), pj.AHEAD_MONTHS) || month < pj.monthShift(now.slice(0, 7), -24)) return bad(res, 'DATE');
-        res.json({ ...fin.projView(personId(req), month, now), today: now, currency: req.fin.state.currency, holidays: pj.holidaysAround(month) });
+        const id = personId(req);
+        const win = pj.validationWindow(now);
+        const done = (m) => { const v = proj.validOf(id, m); return v ? v.validatedAt : null; };
+        // en los últimos 3 días del mes va también el resumen del que viene, para preguntar si queda igual
+        let next = null;
+        if (win.open) { const shot = proj.shotOf(id, win.month, now); next = { month: win.month, daysLeft: win.daysLeft, validatedAt: done(win.month), inCents: shot.inCents, outCents: shot.outCents }; }
+        res.json({ ...fin.projView(id, month, now), today: now, currency: req.fin.state.currency, holidays: pj.holidaysAround(month), validatedAt: done(month), next });
+    });
+    // Validar el mes que viene: solo en los últimos 3 días del mes
+    app.post(`${BASE}/proj/validate`, ...midWrite(), (req, res) => {
+        const b = body(req); const now = today(b.today); const win = pj.validationWindow(now);
+        if (!win.open || b.month !== win.month) return bad(res, 'DATE');
+        const out = proj.validate(personId(req), win.month, now);
+        if (out.error) return bad(res, out.error, 409);
+        res.json(out);
+    });
+    // Dos meses lado a lado y, para los que ya empezaron, lo que de veras entró y salió
+    app.get(`${BASE}/proj/compare`, ...mid(), (req, res) => {
+        const now = today(req.query.today); const nowMonth = now.slice(0, 7); const id = personId(req);
+        const real = req.query.mode === 'real';
+        const next = pj.monthShift(nowMonth, 1);
+        const max = real ? nowMonth : next;
+        const first = proj.firstMonth(id, now);
+        // sin mes pedido: el que viene si ya toca validarlo (o ya se validó); si no, este. «Mes contra mes» siempre necesita uno anterior.
+        const asked = pj.isMonth(req.query.month) ? req.query.month : real || !(pj.validationWindow(now).open || proj.validOf(id, next)) ? nowMonth : next;
+        const lo = real ? first : pj.monthShift(first, 1);
+        const month = asked > max ? max : asked < lo ? lo : asked;
+        const prev = pj.monthShift(month, -1);
+        const withReal = (m) => {
+            const shot = proj.shotOf(id, m, now);
+            if (m > nowMonth) return { ...shot, real: null };
+            const o = fin.outlook(id, { month: m, today: now });
+            return { ...shot, real: o ? { inCents: o.past ? o.inCents : o.doneInCents, outCents: o.past ? o.outCents : o.doneOutCents } : null };
+        };
+        res.json({ month, first, max, current: withReal(month), previous: !real && prev >= first ? withReal(prev) : null });
     });
     app.put(`${BASE}/proj/config`, ...midWrite(), (req, res) => {
         const parsed = pj.readConfig(req.body);
@@ -56,6 +90,22 @@ module.exports = function endFinanceProjRoutes(app, { fin, read, gate, mid, midW
     });
     app.delete(`${BASE}/proj/items/:id`, ...read, writeLimiter, gate(), (req, res) => {
         const out = proj.deletePlan(personId(req), idOf(req.params.id));
+        if (out.error) return bad(res, out.error, status(out.error));
+        res.json(out);
+    });
+    // Solo ese mes: otro monto por vez (vacío = el de siempre) o «No este mes»
+    app.put(`${BASE}/proj/items/:id/month`, ...midWrite(), (req, res) => {
+        const b = body(req); const change = {};
+        const now = today(b.today);
+        if (!pj.isMonth(b.month) || b.month < now.slice(0, 7) || b.month > pj.monthShift(now.slice(0, 7), pj.AHEAD_MONTHS)) return bad(res, 'DATE');
+        if (b.amount !== undefined) {
+            const text = String(b.amount === null ? '' : b.amount).trim();
+            change.amountCents = text ? ef.parseAmount(text) : null;
+            if (text && change.amountCents === null) return bad(res, 'AMOUNT');
+        }
+        if (b.skip !== undefined) change.skip = b.skip === true;
+        if (!Object.keys(change).length) return bad(res, 'NOTHING');
+        const out = proj.setMonth(personId(req), idOf(req.params.id), b.month, change);
         if (out.error) return bad(res, out.error, status(out.error));
         res.json(out);
     });

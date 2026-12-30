@@ -136,6 +136,7 @@ const TABLES = {
     ec_fin_proj_cfg: { action: WIPE, group: 'captures' },
     ec_fin_proj_items: { action: WIPE, group: 'captures' },
     ec_fin_proj_marks: { action: WIPE, group: 'captures' },
+    ec_fin_proj_valid: { action: WIPE, group: 'captures' },
     ec_fin_tandas: { action: WIPE, group: 'captures' },
     ec_fin_tanda_events: { action: WIPE, group: 'captures' },
     ec_fin_card_totals: { action: WIPE, group: 'captures' },

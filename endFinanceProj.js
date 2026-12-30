@@ -157,6 +157,26 @@ function buildMonth({ month, items, marks = new Map(), extra = [], openingCents 
     return { month, entries, openingCents, closingCents: balance, totals, short, shared, byClass };
 }
 
+// ---- validar el mes que viene (Daniel, 2026-12-29: «las proyecciones son casi iguales siempre, debe tener la opción de validar en los últimos 3 días») ----
+const VALID_DAYS = 3;
+function validationWindow(today) {
+    const [y, m, d] = parts(today);
+    const left = lastDayOf(y, m) - d + 1;   // hoy cuenta: el último día queda 1
+    return { open: left <= VALID_DAYS, daysLeft: left, month: monthShift(today.slice(0, 7), 1) };
+}
+// Lo que se guarda al validar (y con lo que se compara): un renglón por concepto, con lo mío de todo el mes
+function monthShot(entries) {
+    const items = new Map(); const totals = { inFix: 0, inVar: 0, outFix: 0, outVar: 0 };
+    for (const e of entries) {
+        if (e.skipped || !e.mineCents) continue;
+        const key = `${e.src}:${e.id}`;
+        const row = items.get(key) || { key, name: e.name || '', src: e.src, dir: e.dir, cents: 0 };
+        row.cents += e.mineCents; items.set(key, row);
+        totals[`${e.dir === 'in' ? 'in' : 'out'}${e.type === 'fixed' ? 'Fix' : 'Var'}`] += e.mineCents;
+    }
+    return { ...totals, inCents: totals.inFix + totals.inVar, outCents: totals.outFix + totals.outVar, items: Array.from(items.values()) };
+}
+
 // ---- clasificación ----
 // Lo sugerido, partiendo de «Mi reparto» que la persona ya tenga (no se captura dos veces)
 function defaultConfig(split) {
@@ -305,6 +325,7 @@ function tandaDates(t) {
 }
 
 module.exports = {
+    validationWindow, monthShot, VALID_DAYS,
     TYPES, FREQS, ADJUST, WHO, BASES, TANDA_FREQS, MAX_ITEMS, MAX_DISTS, MAX_CLASSES, MAX_TANDAS, MAX_TURNS, NAME_MAX, CLASS_NAME_MAX, DIST_NAME_MAX, PARTNER_MAX, AHEAD_MONTHS, SUGGESTED, SUGGESTED_IN, TEMPLATE, TEMPLATE_DISTS,
     addDays, dowOf, onDay, monthShift, isDate, isMonth, isOff, holidaysAround, adjustDate, nthOfMonth, occurrences, monthDates, shareOf, buildMonth,
     defaultConfig, splitFrom, reconcile, readConfig, readItem, movementCategory, readTanda, tandaDates,

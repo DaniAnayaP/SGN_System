@@ -188,3 +188,34 @@ button.fpj-col:focus-visible, .fpj-look button:focus-visible { outline: 3px soli
 .fpj-col.today .fpj-day-l b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 @media (max-width: 22rem) { .fpj-bars-in { gap: .1rem; padding-inline: 0; } .fpj-col { flex-basis: 2.3rem; border-width: 1px; } .fpj-stack strong { font-size: .64rem; } }
 @media (prefers-reduced-motion: reduce) { .fpj-stack i.pop { animation: none; } }
+
+/* ---- validar el mes que viene y comparar (2026-12-29) ---- */
+.fpj-monthbar { display: flex; align-items: center; justify-content: space-between; gap: .6rem; min-width: 0; }
+.fpj-msel { position: relative; display: inline-flex; min-width: 0; }
+.fpj-msel select { -webkit-appearance: none; appearance: none; min-height: 2.6rem; padding: .3rem 2.1rem .3rem 1rem; border: 1px solid var(--mi-line); border-radius: 999px; background: var(--mi-card); color: var(--mi-text); font: inherit; font-size: 1rem; font-weight: 800; cursor: pointer; }
+.fpj-msel::after { content: ''; position: absolute; right: .95rem; top: 50%; width: .4rem; height: .4rem; border: solid var(--mi-muted); border-width: 0 2px 2px 0; transform: translateY(-70%) rotate(45deg); pointer-events: none; }
+.fpj-msel select:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 1px; }
+.fpj-state { font-size: .82rem; font-weight: 800; white-space: nowrap; }
+.fpj-state.ok { color: var(--pj-in-ink); }
+.fpj-state.due { color: var(--mi-muted); }
+.fpj-valid { display: grid; grid-template-columns: minmax(0, 1fr); gap: .65rem; padding: .9rem .8rem; border: 2px solid var(--mi-primary); border-radius: var(--mi-radius); background: color-mix(in srgb, var(--mi-primary) 9%, var(--mi-card)); }
+.fpj-days { justify-self: center; padding: .15rem .7rem; border-radius: 999px; background: var(--mi-primary); color: #fff; font-size: .74rem; font-weight: 800; }
+.fpj-vq { margin: 0; font-size: 1.2rem; font-weight: 800; text-align: center; overflow-wrap: anywhere; }
+.fpj-vline { display: flex; align-items: baseline; justify-content: space-between; gap: .6rem; margin: 0; padding: .35rem .1rem; border-top: 1px solid var(--mi-line); }
+.fpj-vline span { min-width: 0; color: var(--mi-muted); font-weight: 700; font-size: .9rem; }
+.fpj-vline strong { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fpj-vline.big strong { font-size: 1.45rem; font-weight: 800; }
+.fpj-first { padding: 1rem .75rem; }
+.fpj-tiles.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.fpj-li.chg { background: color-mix(in srgb, var(--mi-primary) 10%, var(--mi-card)); }
+.fpj-cmpnav { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
+.fpj-cmpnav b { min-width: 0; text-align: center; overflow-wrap: anywhere; }
+.fpj-cmp { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
+.fpj-grp { display: grid; justify-items: center; gap: .1rem; min-width: 0; }
+.fpj-grp > b { margin-top: .25rem; font-size: .9rem; }
+.fpj-grp > small { color: var(--mi-muted); font-size: .7rem; font-weight: 700; min-height: .9rem; }
+.fpj-pair { display: flex; justify-content: center; align-items: flex-end; gap: .5rem; width: 100%; }
+.fpj-pair > .fpj-tone { display: flex; justify-content: center; width: 3.6rem; min-width: 0; }
+.fpj-pair .fpj-stack { --bar-h: 8rem; }
+.fin-chiprow[data-keepx="pj-cmp"] > button { flex: 1 0 auto; padding-inline: .6rem; }
+@media (max-width: 360px) { .fin-chiprow[data-keepx="pj-cmp"] { gap: .3rem; } .fin-chiprow[data-keepx="pj-cmp"] > button { padding-inline: .4rem; font-size: .8rem; } }

@@ -42,6 +42,13 @@ module.exports = function endFinanceProjDb(db, deps) {
             updated_at   TEXT NOT NULL,
             PRIMARY KEY (person_id, item_id, base_on)
         );
+        CREATE TABLE IF NOT EXISTS ec_fin_proj_valid (
+            person_id    INTEGER NOT NULL REFERENCES ec_persons(id) ON DELETE CASCADE,
+            month        TEXT NOT NULL,
+            validated_at TEXT NOT NULL,
+            snapshot     TEXT NOT NULL,
+            PRIMARY KEY (person_id, month)
+        );
         CREATE TABLE IF NOT EXISTS ec_fin_tandas (
             id           INTEGER PRIMARY KEY AUTOINCREMENT,
             person_id    INTEGER NOT NULL REFERENCES ec_persons(id) ON DELETE CASCADE,
@@ -163,6 +170,44 @@ module.exports = function endFinanceProjDb(db, deps) {
         if (!cur.movementId || !getMovement(pid(personId), cur.movementId)) return { error: 'NOT_FOUND' };
         dropOne(pid(personId), cur.movementId); // dropOne también le quita la marca (dropMovement)
         return { ok: true };
+    }
+
+    // ---- validar el mes y comparar ----
+    // Cambiar (o quitar) algo SOLO en ese mes: se marca cada uno de sus días; los demás meses no se mueven
+    const setMonth = db.transaction((personId, itemId, month, change) => {
+        const item = getPlan(personId, itemId);
+        const bases = item ? pj.monthDates(item, month).map((x) => x.base) : [];
+        if (!bases.length) return { error: 'NOT_FOUND' };
+        for (const base of bases) {
+            const cur = markOf(personId, item.id, base);
+            if (!cur.movementId) writeMark(personId, item.id, base, { ...cur, ...change });
+        }
+        return { ok: true };
+    });
+    const validOf = (personId, month) => {
+        const r = db.prepare('SELECT validated_at, snapshot FROM ec_fin_proj_valid WHERE person_id = ? AND month = ?').get(pid(personId), month);
+        return r ? { validatedAt: r.validated_at, shot: json(r.snapshot, null) } : null;
+    };
+    const shotNow = (personId, month, today) => pj.monthShot(planMonth(personId, month, today).entries);
+    function validate(personId, month, today) {
+        if (!listPlan(personId).length) return { error: 'PJ_EMPTY' };
+        const at = nowIso();
+        db.prepare('INSERT INTO ec_fin_proj_valid (person_id, month, validated_at, snapshot) VALUES (?, ?, ?, ?) ON CONFLICT(person_id, month) DO UPDATE SET validated_at = excluded.validated_at, snapshot = excluded.snapshot')
+            .run(pid(personId), month, at, JSON.stringify(shotNow(personId, month, today)));
+        db.prepare('DELETE FROM ec_fin_proj_valid WHERE person_id = ? AND month < ?').run(pid(personId), pj.monthShift(month, -36));
+        return { ok: true, validatedAt: at };
+    }
+    // Desde qué mes hay proyección que comparar: antes de la primera partida no había nada planeado
+    const firstMonth = (personId, today) => {
+        const r = db.prepare('SELECT MIN(created_at) AS a FROM ec_fin_proj_items WHERE person_id = ?').get(pid(personId));
+        const v = db.prepare('SELECT MIN(month) AS a FROM ec_fin_proj_valid WHERE person_id = ?').get(pid(personId));
+        const made = r && r.a ? String(r.a).slice(0, 7) : today.slice(0, 7);
+        return v && v.a && v.a < made ? v.a : made > today.slice(0, 7) ? today.slice(0, 7) : made;
+    };
+    // Un mes para comparar: lo validado tal como quedó; si no se validó, lo que dicen las partidas hoy
+    function shotOf(personId, month, today) {
+        const v = validOf(personId, month);
+        return { month, validatedAt: v && v.shot ? v.validatedAt : null, ...(v && v.shot ? v.shot : shotNow(personId, month, today)) };
     }
 
     // ---- tandas ----
@@ -293,8 +338,8 @@ module.exports = function endFinanceProjDb(db, deps) {
     }
     const count = (personId) => db.prepare('SELECT (SELECT COUNT(*) FROM ec_fin_proj_items WHERE person_id = ?) + (SELECT COUNT(*) FROM ec_fin_tandas WHERE person_id = ?) + (SELECT COUNT(*) FROM ec_fin_proj_cfg WHERE person_id = ?) AS n').get(pid(personId), pid(personId), pid(personId)).n;
     function deleteAll(personId) {
-        for (const table of ['ec_fin_tanda_events', 'ec_fin_tandas', 'ec_fin_proj_marks', 'ec_fin_proj_items', 'ec_fin_proj_cfg']) db.prepare(`DELETE FROM ${table} WHERE person_id = ?`).run(pid(personId));
+        for (const table of ['ec_fin_tanda_events', 'ec_fin_tandas', 'ec_fin_proj_valid', 'ec_fin_proj_marks', 'ec_fin_proj_items', 'ec_fin_proj_cfg']) db.prepare(`DELETE FROM ${table} WHERE person_id = ?`).run(pid(personId));
     }
 
-    return { planMonth, getConfig, saveConfig, setOpening, listPlan, getPlan, createPlan, updatePlan, deletePlan, setDay, markDone, undoDone, listTandas, getTanda, createTanda, deleteTanda, tandaEvent, monthView, movementMarks, dropMovement, count, deleteAll };
+    return { planMonth, getConfig, saveConfig, setOpening, listPlan, getPlan, createPlan, updatePlan, deletePlan, setDay, markDone, undoDone, listTandas, getTanda, createTanda, deleteTanda, tandaEvent, monthView, movementMarks, dropMovement, count, deleteAll, setMonth, validOf, validate, firstMonth, shotOf };
 };
