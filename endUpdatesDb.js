@@ -2061,6 +2061,10 @@ const SEEDS = [
       title: { es: 'Finanzas personales empieza por tu proyección', en: 'Personal finances starts with your plan' },
       what: { es: 'Mientras tu proyección no esté completa, el resto de Finanzas se ve con candado. Anota tus ingresos y tus egresos y toca «Mi proyección ya está completa». Los pasos ahora se llaman «Ingresos» y «Egresos».', en: 'Until your plan is complete, the rest of Finances shows a padlock. Add your income and expenses and tap «My plan is complete». The steps are now called «Income» and «Expenses».' },
       benefits: { es: ['Tus cuentas salen con la información completa', 'Sabes en todo momento qué te falta'], en: ['Your numbers are worked out with complete information', 'You always know what is still missing'] } },
+    { key: 'app2-reparto-para-deslizar-2026-12-30', authorizedAt: '2026-12-30T06:52:47Z', liveAt: '2026-12-30T06:54:23Z', scopes: ['app2'],
+      title: { es: '«Reparto» ahora se llena deslizando', en: 'Fill in your split by sliding' },
+      what: { es: 'En Finanzas personales, cada parte del reparto es un renglón con su barra: deslízalo, usa − ＋ o escribe el número. Arriba ves al momento cuánto falta o cuánto te pasaste.', en: 'In Personal finances, each part of your split is a row with its own bar: slide it, use − ＋ or type the number. At the top you see right away how much is left or over.' },
+      benefits: { es: ['Si te gusta lo sugerido, es un solo toque', 'Ves las partes juntas y comparas de un vistazo'], en: ['If you like the suggestion, it takes a single tap', 'You see the parts together and compare at a glance'] } },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
