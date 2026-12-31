@@ -145,8 +145,10 @@ module.exports = function registerEndFinanceRoutes(app, deps) {
         const parsed = ef.readMovement(req.body, { biz: book > 0 });
         if (parsed.code) return bad(res, parsed.code);
         const f = { ...parsed.fields, book, card: idOf((req.body || {}).card) };
+        // un ingreso personal puede decir de qué día proyectado es: queda ligado a él
+        const plan = book === 0 && f.kind === 'income' && req.body && typeof req.body.plan === 'object' ? req.body.plan : null;
         const already = fin.findByUid(personId(req), f.uid);
-        if (already) return res.json({ movement: movementJson(already), already: true }); // la misma captura enviada otra vez (sin internet): no se duplica
+        if (already) { if (plan) fin.proj.linkIncome(personId(req), already.id, plan); return res.json({ movement: movementJson(already), already: true }); } // la misma captura enviada otra vez (sin internet): no se duplica
         if (!fin.hasBook(personId(req), book)) return bad(res, 'BOOK'); // el libro ya no existe
         if (!(req.body || {}).force) {
             const suspect = fin.findSuspect(personId(req), f);
@@ -154,6 +156,7 @@ module.exports = function registerEndFinanceRoutes(app, deps) {
         }
         const made = fin.createMovement(personId(req), f);
         if (made.error) return bad(res, made.error, 409);
+        if (plan) fin.proj.linkIncome(personId(req), made.movement.id, plan);
         if (f.kind === 'expense' && !made.already) fin.buy.todoAdd(personId(req), made.movement.id); // queda en «Por completar» (sus evidencias y los datos del ticket)
         res.status(made.already ? 200 : 201).json({ movement: movementJson(made.movement), already: !!made.already });
     });
@@ -175,6 +178,7 @@ module.exports = function registerEndFinanceRoutes(app, deps) {
         if (parsed.code) return bad(res, parsed.code);
         const out = fin.updateMovement(personId(req), cur.id, { ...parsed.fields, book, card: b.card === undefined ? cur.card : idOf(b.card) });
         if (out.error) return bad(res, out.error, 404);
+        if (parsed.fields.kind !== cur.kind || book !== cur.book) fin.proj.unlinkMovement(personId(req), cur.id);
         res.json({ movement: movementJson(out.movement) });
     });
     // Borrar un movimiento se permite aun con el servicio en pausa (es SU dato)

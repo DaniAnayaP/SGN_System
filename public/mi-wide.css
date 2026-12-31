@@ -33,6 +33,7 @@
     .fin-add, .cl-fab, .iq-fab, .nt-fab, .tr-fab, .fd-bar, .shop-foot { bottom: calc(.6rem + env(safe-area-inset-bottom)); }
     .cn-comp { bottom: env(safe-area-inset-bottom); }
     .fd-fab, .fpj-fab { right: calc(1rem + env(safe-area-inset-right)); bottom: calc(.8rem + env(safe-area-inset-bottom)); }
+    .fpj-bar { left: calc(var(--mi-rail, 0px) + .8rem); bottom: calc(.6rem + env(safe-area-inset-bottom)); }
     .hm-foot, .hm-dock, .hm-mb { left: var(--mi-rail, 0); }
     .hm-foot, .hm-dock { bottom: calc(.6rem + env(safe-area-inset-bottom)); }
 

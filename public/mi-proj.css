@@ -625,3 +625,60 @@ body:has(input:focus, textarea:focus, select:focus) .fpj-fab { display: none; }
 .fpj-ms-grid button[aria-pressed="true"] small { color: var(--mi-ink); }
 .fpj-ms-grid button:disabled { border-color: transparent; color: var(--mi-muted); opacity: .4; cursor: default; }
 .fpj-ms button:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+
+/* «Editar» como tarjeta (2026-12-31) */
+.fpj-ticket { display: grid; grid-template-columns: minmax(0, 1fr); gap: .8rem; }
+.fpj-tk { --hue: #23734a; border: 1px solid var(--mi-line); border-radius: 20px; background: var(--mi-card); box-shadow: var(--mi-shadow); overflow: hidden; }
+.fpj-tone.out .fpj-tk { --hue: #b4453c; }
+.fpj-tk-head { display: grid; grid-template-columns: minmax(0, 1fr); gap: .7rem; padding: .95rem .9rem; background: var(--hue) linear-gradient(140deg, rgba(255, 255, 255, .16), rgba(0, 0, 0, .14)); color: #fff; }
+.fpj-tk-head button { min-width: 0; padding: 0; border: 0; background: none; color: #fff; font: inherit; text-align: left; cursor: pointer; }
+.fpj-tk-who { display: flex; align-items: center; gap: .7rem; }
+.fpj-tk-logo { display: grid; place-items: center; flex: 0 0 auto; width: 2.8rem; height: 2.8rem; border: 1px solid rgba(255, 255, 255, .32); border-radius: 12px; background: rgba(255, 255, 255, .18); }
+.fpj-tk-logo svg { width: 1.45rem; height: 1.45rem; }
+.fpj-tk-name { display: grid; flex: 1; min-width: 0; }
+.fpj-tk-name b { overflow: hidden; font-size: 1.12rem; text-overflow: ellipsis; white-space: nowrap; }
+.fpj-tk-name small { overflow: hidden; font-size: .78rem; opacity: .92; text-overflow: ellipsis; white-space: nowrap; }
+.fpj-tk-who > svg, .fpj-tk-amt > svg { flex: 0 0 auto; width: 1rem; height: 1rem; opacity: .85; }
+.fpj-tk-amt { display: flex; flex-wrap: wrap; align-items: baseline; gap: .15rem .5rem; }
+.fpj-tk-amt b { font-size: 2.2rem; line-height: 1; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.fpj-tk-amt small { font-size: .82rem; font-weight: 700; opacity: .92; }
+.fpj-tk-cut { position: relative; height: 0; }
+.fpj-tk-cut::before, .fpj-tk-cut::after { content: ""; position: absolute; top: -.55rem; width: 1.1rem; height: 1.1rem; border-radius: 50%; background: var(--mi-bg); }
+.fpj-tk-cut::before { left: -.55rem; }
+.fpj-tk-cut::after { right: -.55rem; }
+.fpj-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: .55rem .35rem .4rem; }
+.fpj-fact { position: relative; min-width: 0; padding: .6rem 1.6rem .6rem .6rem; border: 0; border-radius: .8rem; background: none; color: var(--mi-text); font: inherit; text-align: left; cursor: pointer; }
+.fpj-fact:active { background: var(--mi-soft); }
+.fpj-fact small { display: block; color: var(--mi-muted); font-size: .72rem; font-weight: 700; }
+.fpj-fact b { display: block; font-size: .95rem; line-height: 1.25; }
+.fpj-fact i { display: block; color: var(--mi-muted); font-size: .74rem; font-style: normal; }
+.fpj-fact > svg { position: absolute; top: .65rem; right: .5rem; width: .85rem; height: .85rem; color: var(--mi-muted); }
+.fpj-fact.wide { grid-column: 1 / -1; }
+.fpj-fact.new b { color: var(--mi-ok); }
+.fpj-next h2 { margin: 0 0 .45rem; color: var(--mi-muted); font-size: .85rem; }
+.fpj-dates { display: flex; gap: .45rem; overflow-x: auto; scrollbar-width: none; }
+.fpj-date { flex: 1 0 auto; padding: .45rem .7rem; border: 1.5px solid var(--mi-line); border-radius: .9rem; text-align: center; }
+.fpj-date.first { border-color: var(--mi-ok); }
+.fpj-date small { display: block; color: var(--mi-muted); font-size: .72rem; font-weight: 700; white-space: nowrap; }
+.fpj-date b { font-size: .92rem; font-variant-numeric: tabular-nums; }
+.fpj-apart { margin: 0; color: var(--mi-muted); font-size: .86rem; font-weight: 700; text-align: center; }
+.fpj-alias { justify-self: center; }
+.fpj-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2rem .8rem; }
+.fpj-links button { min-height: 2.4rem; padding: .2rem 0; border: 0; background: none; color: var(--mi-blue); font: inherit; font-size: .86rem; font-weight: 800; cursor: pointer; }
+.fpj-links button.del { color: var(--mi-bad); }
+.fpj-bar-space { height: 4.4rem; }
+.fpj-bar { position: fixed; z-index: 6; right: .8rem; bottom: calc(4.9rem + env(safe-area-inset-bottom) + var(--svn-extra, 0px)); left: .8rem; display: flex; align-items: center; justify-content: space-between; gap: .6rem; max-width: 30rem; margin: 0 auto; padding: .5rem .55rem .5rem 1.1rem; border: 1px solid var(--mi-line); border-radius: 99px; background: var(--mi-card); box-shadow: 0 8px 22px rgba(0, 0, 0, .2); }
+.fpj-bar > div { min-width: 0; }
+.fpj-bar-err { position: absolute; right: .4rem; bottom: calc(100% + .35rem); left: .4rem; margin: 0; padding: .4rem .7rem; border-radius: .7rem; background: var(--mi-card); box-shadow: 0 4px 14px rgba(0, 0, 0, .2); text-align: center; }
+.fpj-bar small { display: block; overflow: hidden; color: var(--mi-muted); font-size: .72rem; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.fpj-bar b { font-size: 1.2rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fpj-bar .mi-btn { flex: 0 0 auto; width: auto; border-radius: 99px; white-space: nowrap; }
+.fpj-bar .mi-btn[disabled] { opacity: .45; }
+body:has(input:focus, textarea:focus, select:focus) .fpj-bar { display: none; }
+.fpj-esheet-bg { position: fixed; inset: 0; z-index: 30; display: grid; grid-template-columns: minmax(0, 1fr); place-items: end center; background: rgba(0, 0, 0, .5); }
+.fpj-esheet-scrim { position: absolute; inset: 0; width: 100%; padding: 0; border: 0; background: transparent; }
+.fpj-ask.fpj-esheet { position: relative; z-index: 1; align-content: start; box-sizing: border-box; width: 100%; max-width: 32rem; max-height: 88dvh; overflow-y: auto; padding: 1rem 1rem calc(1.1rem + env(safe-area-inset-bottom)); border: 0; border-radius: 18px 18px 0 0; animation: none; }
+.fpj-ask.fpj-esheet.in { animation: fpj-ms-up .24s ease-out; }
+.fpj-x { flex: none; width: 2.4rem; height: 2.4rem; border: 0; border-radius: 50%; background: var(--mi-soft); color: var(--mi-text); font: inherit; font-size: 1.3rem; line-height: 1; cursor: pointer; }
+@media (min-width: 40rem) { .fpj-esheet-bg { place-items: center; padding: 1rem; } .fpj-ask.fpj-esheet { border-radius: 18px; } }
+@media (prefers-reduced-motion: reduce) { .fpj-ask.fpj-esheet.in { animation: none; } }

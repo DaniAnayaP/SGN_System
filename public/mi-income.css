@@ -1,0 +1,81 @@
+/* Anotar › Ingreso (2026-12-31): proyectado contra recibido, «Por llegar», «Ya llegó» y la hoja «Nuevo ingreso» */
+.inc, .inc-sheet { --inc-rec: #1f8a55; --inc-ext: #2f74cc; --inc-plan: #7d858e; }
+:root[data-theme="dark"] .inc, :root[data-theme="dark"] .inc-sheet { --inc-rec: #2fa46c; --inc-ext: #4f8fe0; --inc-plan: #8a929c; }
+.inc { display: grid; grid-template-columns: minmax(0, 1fr); gap: .8rem; }
+
+/* la tarjeta del gráfico */
+.inc-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: .45rem; }
+.inc-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem; margin-bottom: .2rem; }
+.inc-month { flex: 0 0 auto; min-height: 2.4rem; padding: 0 .8rem; border: 1px solid var(--mi-line); border-radius: 99px; background: none; color: var(--mi-text); font: inherit; font-size: .85rem; font-weight: 800; white-space: nowrap; cursor: pointer; }
+.inc-views { display: flex; gap: .15rem; margin-left: auto; }
+.inc-views button { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: .35rem; min-width: 2.4rem; min-height: 2.4rem; padding: 0 .55rem; border: 0; border-radius: 99px; background: none; color: var(--mi-muted); font: inherit; font-size: .78rem; font-weight: 800; white-space: nowrap; cursor: pointer; }
+.inc-views button[aria-pressed="true"] { background: var(--mi-soft); color: var(--mi-text); }
+.inc-views svg { width: 1.15rem; height: 1.15rem; flex: 0 0 auto; }
+.inc-cap { color: var(--mi-muted); font-weight: 700; }
+.inc-big { margin-top: -.35rem; font-size: 2rem; font-weight: 800; line-height: 1.1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.inc-row { display: flex; justify-content: space-between; gap: .6rem; margin-top: .25rem; font-size: .82rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.inc-row span { color: var(--mi-muted); }
+.inc-track { display: flex; gap: 2px; height: .8rem; margin-top: -.2rem; border-radius: 4px; background: var(--mi-soft); }
+.inc-track i { display: block; height: 100%; border-radius: 4px; min-width: 0; }
+.inc-track .plan { background: var(--inc-plan); }
+.inc-track .rec { background: var(--inc-rec); }
+.inc-track .ext { background: var(--inc-ext); }
+.inc-foot { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin-top: .25rem; font-size: .82rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.inc-foot i { display: inline-block; width: .65rem; height: .65rem; margin-right: .35rem; border-radius: 3px; }
+.inc-foot i.plan { background: var(--inc-plan); }
+.inc-foot i.rec { background: var(--inc-rec); }
+.inc-foot i.ext { background: var(--inc-ext); }
+.inc-tip { min-height: 2.4em; margin: 0; color: var(--mi-muted); font-size: .78rem; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.inc-svg { display: block; width: 100%; height: auto; max-width: 30rem; margin-inline: auto; touch-action: pan-y; cursor: pointer; }
+.inc-svg text { fill: var(--mi-muted); font-size: 10px; font-weight: 700; }
+.inc-svg .base { fill: none; stroke: var(--mi-line); }
+.inc-svg path.plan { fill: none; stroke: var(--inc-plan); stroke-width: 6; opacity: .55; } /* ancha: se asoma aunque lo recibido vaya encima */
+.inc-svg path.rec { fill: none; stroke: var(--inc-rec); stroke-width: 2.5; }
+.inc-svg .area { fill: var(--inc-rec); opacity: .16; stroke: none; }
+.inc-svg .guide { fill: none; stroke: var(--mi-muted); stroke-dasharray: 3 3; }
+.inc-svg g path.plan { fill: var(--inc-plan); stroke: none; opacity: 1; }
+.inc-svg g path.rec { fill: var(--inc-rec); stroke: none; }
+.inc-svg g.dim path, .inc-svg g.dim path.plan { opacity: .4; }
+
+/* las dos listas */
+.inc-list h2 { margin: 0 0 .15rem; color: var(--mi-muted); font-size: .85rem; }
+.inc-list ul { margin: 0; padding: 0; list-style: none; }
+.inc-list li { display: flex; align-items: center; gap: .6rem; min-height: 3rem; padding: .35rem 0; border-top: 1px solid var(--mi-line); }
+.inc-list li:first-child { border-top: 0; }
+.inc-list li > div { flex: 1; min-width: 0; }
+.inc-list li b { display: block; overflow: hidden; font-size: .92rem; text-overflow: ellipsis; white-space: nowrap; }
+.inc-list li small { display: block; overflow: hidden; color: var(--mi-muted); font-size: .76rem; text-overflow: ellipsis; white-space: nowrap; }
+.inc-list li em { color: var(--inc-ext); font-style: normal; font-weight: 800; }
+.inc-list li strong { flex: 0 0 auto; font-size: .92rem; font-variant-numeric: tabular-nums; }
+.inc-dot { display: grid; place-items: center; flex: 0 0 auto; width: 1.5rem; height: 1.5rem; border: 2px dashed var(--inc-plan); border-radius: 50%; }
+.inc-dot.ok { border: 0; background: var(--inc-rec); color: #fff; }
+.inc-dot svg { width: .95rem; height: .95rem; }
+.inc-go { flex: 0 0 auto; min-height: 2.3rem; padding: 0 .7rem; border: 1px solid var(--inc-rec); border-radius: 99px; background: none; color: var(--mi-ok); font: inherit; font-size: .78rem; font-weight: 800; white-space: nowrap; cursor: pointer; }
+.inc-none { margin: .2rem 0; text-align: center; }
+
+/* la hoja «Nuevo ingreso» */
+.mi-modal.inc-sheet { position: relative; z-index: 1; align-content: start; grid-template-columns: minmax(0, 1fr); gap: .7rem; }
+.mi-modal.inc-sheet.in { animation: fpj-ms-up .24s ease-out; }
+.inc-shead { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
+.inc-shead h2 { margin: 0; font-size: 1.15rem; }
+.inc-x { width: 2.4rem; height: 2.4rem; border: 0; border-radius: 50%; background: var(--mi-soft); color: var(--mi-text); font: inherit; font-size: 1.3rem; line-height: 1; cursor: pointer; }
+.inc-sheet .fin-lbl { margin: 0 0 .35rem; }
+.inc-sheet .fin-picks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; }
+.inc-sheet .fin-chiprow button:disabled { opacity: .45; cursor: default; }
+.inc-step[hidden] { display: none; }
+.inc-step { display: grid; grid-template-columns: minmax(0, 1fr); gap: .45rem; }
+.inc-step.fresh { animation: inc-in .25s ease-out; }
+@keyframes inc-in { from { opacity: .2; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+.inc-same { justify-self: center; min-height: 2.4rem; padding: 0 .9rem; border: 1.5px solid var(--mi-line); border-radius: 99px; background: none; color: var(--mi-text); font: inherit; font-size: .82rem; font-weight: 800; white-space: nowrap; cursor: pointer; }
+.inc-sheet .inc-save { justify-self: center; width: auto; min-width: 12rem; margin-top: .35rem; }
+.inc-sheet .fin-warn, .inc-sheet .fin-thumb { justify-self: center; }
+@media (prefers-reduced-motion: reduce) { .mi-modal.inc-sheet.in, .inc-step.fresh { animation: none; } }
+
+/* acostado y tableta: el gráfico a la izquierda y las listas a la derecha */
+@media (orientation: landscape) and (min-width: 56rem) {
+    .mi-shell:has(~ .mi-nav) .mi-main:has(.inc) { max-width: 62rem; }
+    .inc { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+    .inc > .inc-card { grid-row: span 3; }
+    .inc > .inc-list, .inc > .inc-none, .inc > .fin-also { grid-column: 2; }
+    .inc > .fpj-fab-space { grid-column: 1 / -1; }
+}

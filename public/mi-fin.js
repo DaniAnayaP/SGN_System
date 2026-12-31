@@ -398,6 +398,7 @@ window.MiFin = function MiFin(H) {
     H.addTexts('es', TXT.es); H.addTexts('en', TXT.en);
     const MORE = window.MiFinMore;   // equilibrio, reparto y tarjetas (mi-fin-more.js)
     if (MORE) { H.addTexts('es', MORE.TXT.es); H.addTexts('en', MORE.TXT.en); }
+    let INC = null; // «Anotar › Ingreso» (mi-income.js): se arma al final
     let PJ = null; // proyección, tandas y lo nuevo de «Anotar» (mi-proj.js): se arma al final, con lo de este archivo
     const PF_VIEW = 'me-pf-fin'; // «Mi perfil › Finanzas personales»: se pinta como parte de la cuenta
     const here = () => S.view === 'fin' || S.view === PF_VIEW;
@@ -532,6 +533,7 @@ window.MiFin = function MiFin(H) {
         if (F.page !== 'main') return list;
         if (locked() && LOCK_SECS.includes(F.sec)) return list;
         if (PJ && PJ.wants(list)) return list;
+        if (INC && INC.wants(list)) return list;
         if (F.sec === 'ana') {
             if (F.ana === 'gen') { const r = resAsk(p); if (r) { list.push(['res', r.key, r.url, true]); const c = cmpAsk(p); if (p.range === 'y' || RES.kind() === 'l') list.push(['cmp', c.key, c.url, true]); } per(); const t = trendAsk(p); list.push(['trend', t.key, t.url, true]); if (p.range === 'm') bookSum(p.month); statements(true); }
             else if (F.ana === 'st' || F.ana === 't') statements(false);
@@ -569,7 +571,7 @@ window.MiFin = function MiFin(H) {
             catch (e) { if (seq === F.seq && (optional || !bad(e, true))) F.data[name] = { key, value: dget(name, key), err: e.code === 'OFFLINE' ? T('f_loading_err') : H.errText(e) }; }
             finally { delete busy[tag]; }
         }));
-        if (seq === F.seq && here() && !S.modal) H.render();
+        if (seq === F.seq && here() && (!S.modal || S.modal.type === 'fin-inc-new')) H.render(); // la hoja del ingreso se completa al llegar su proyección
     }
     // Después de guardar o borrar: todo lo cargado quedó viejo (se vuelve a pedir cuando se vea)
     const invalidate = () => { F.ver += 1; Object.values(F.data).forEach((d) => { d.stale = true; d.err = ''; }); if (H.buy && H.buy()) H.buy().stale(); };
@@ -608,6 +610,7 @@ window.MiFin = function MiFin(H) {
             if (on && (on.offsetLeft < row.scrollLeft || on.offsetLeft + on.offsetWidth > row.scrollLeft + row.clientWidth)) { row.scrollLeft = Math.max(0, on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2); keptX[row.dataset.keepx] = row.scrollLeft; }
         });
         if (!here()) return;
+        if (INC) INC.after();
         if (F.sec === 'buy') { if (H.buy && H.buy() && F.status && F.status.consent && !locked()) H.buy().after(); } else load();
     }
 
@@ -620,7 +623,7 @@ window.MiFin = function MiFin(H) {
         if (prof) Object.assign(S, { view: PF_VIEW, tab: 'me', secOpen: false, modal: null }); else S.view = 'fin';
         Object.assign(F, { cardId: 0, cardCut: '', cardForm: null, cardUi: blankCardUi(), sec: o.sec || 'ana', ana: 'gen', anaMore: false, part: (prof && o.part) || '', from: prof ? from : null, direct: !!(prof && o.part), page: 'main', range: 'm', off: 0, catMonth: curMonth(), filter: 'all', openDays: {}, openMonths: {}, form: null, addTab: o.tab || 'expense', addMode: o.tab ? 'done' : o.mode || '', panel: '', item: null, itemForm: null, pay: null, goalNew: null, goalAdd: null, bud: null, split: null, start: null, startBook: 0, error: '', book: 'all', bookForm: null, bookAfter: '', mv: null, stock: null });
         Object.keys(keptX).forEach((k) => delete keptX[k]);
-        if (PJ) PJ.leave();
+        if (PJ) PJ.leave(); if (INC) INC.leave();
         invalidate(); loadQueue();
         if (o.sec === 'buy' && H.buy && H.buy()) H.buy().enter();
         const c = cachedStatus();
@@ -631,7 +634,11 @@ window.MiFin = function MiFin(H) {
         return refresh().then(() => sync());
     }
     // El Inicio (Gasto / Ingreso): abre directo en «Anotar»
-    const quickAdd = (kind) => { open({ sec: 'add', tab: kind === 'income' ? 'income' : 'expense' }); };
+    const quickAdd = (kind) => {
+        const ready = open({ sec: 'add', tab: kind === 'income' ? 'income' : 'expense' });
+        // «Ingreso» desde el Inicio cae en su pantalla con la hoja «Nuevo ingreso» ya abierta
+        if (kind === 'income' && INC) ready.then(() => { if (here() && F.sec === 'add' && F.addTab === 'income' && !locked() && !S.modal && !F.form) INC.start(''); });
+    };
     // Desde Cuenta › Mi perfil: las mismas pantallas de «Mi perfil · Finanzas»; back = '' (Cuenta) o 'me-profile' (la lista de Mi perfil)
     function openProfile(back) { open({ sec: 'prof' }); F.from = { view: back === 'me-profile' ? 'me-profile' : '', tab: 'me', sec: 'ana' }; }
 
@@ -655,7 +662,7 @@ window.MiFin = function MiFin(H) {
             while (F.queue.items.length) {
                 const it = F.queue.items[0];
                 try {
-                    await H.api('POST', '/fin/movements', { uid: it.uid, kind: it.kind, amount: it.amount, category: it.category, account: it.account, note: it.note, date: it.date, book: it.book || 0, ...(it.card ? { card: it.card } : {}), force: true });
+                    await H.api('POST', '/fin/movements', { uid: it.uid, kind: it.kind, amount: it.amount, category: it.category, account: it.account, note: it.note, date: it.date, book: it.book || 0, ...(it.card ? { card: it.card } : {}), ...(it.plan ? { plan: it.plan } : {}), force: true });
                     F.queue.items.shift(); sent += 1; saveQueue();
                 } catch (e) {
                     if (e.code === 'UNAUTHENTICATED') { bad(e, true); break; }
@@ -1032,14 +1039,8 @@ window.MiFin = function MiFin(H) {
     const amountWidth = (text) => Math.max(1, Math.min(13, String(text || '').length || 1));
     const amountBox = (id, ff, value) => `<label class="fin-amount" for="${id}"><span aria-hidden="true">$</span><input id="${id}" class="fin-big" type="text" inputmode="decimal" data-money="bare" data-ff="${ff}" placeholder="0" autocomplete="off" maxlength="20" value="${esc(value)}" aria-label="${esc(T('f_amount'))}" style="width:${amountWidth(value)}ch"></label>`;
     const dayWord = (date) => (date === localDate() ? T('f_today') : date === dayShift(-1) ? T('f_yesterday') : dayLabel(date) || T('f_date'));
-    function formHtml() {
-        const f = F.form; const income = f.kind === 'income'; const biz = f.book > 0;
-        const bookRow = books().length ? bookSelect('fbook', f.book) : '';
-        const cls = !income && biz && BIZ_CLASS[f.category] ? `<p class="mi-muted" style="margin:0">${esc(T('f_class_line', { c: T(`f_class_${BIZ_CLASS[f.category]}`).toLocaleLowerCase(H.locale()) }))}</p>` : '';
-        const picks = `<div class="fin-picks" role="group" aria-label="${esc(T(income ? 'f_from_q' : 'f_in_q'))}" data-keepx="cat-${f.kind}-${biz ? 'b' : 'p'}">${(income ? incomeOf(f.book) : expenseOf(f.book)).map((c) => `<button type="button" class="fin-pick" data-act="fin-cat" data-value="${c}" aria-pressed="${f.category === c}">${CAT_IC[c]}<span>${esc(catName(c))}</span></button>`).join('')}</div>`;
-        const quincena = income && f.category === 'salary' && !f.id ? `<div class="fin-chiprow fin-quin" role="group" aria-label="${esc(T('f_quincena'))}"><span>${esc(T('f_quincena'))}</span><button type="button" data-act="fin-q" data-value="1">${esc(T('f_q1'))}</button><button type="button" data-act="fin-q" data-value="2">${esc(T('f_q2'))}</button></div>${f.qNote ? `<p class="mi-muted" style="margin:0">${esc(f.qNote)}</p>` : ''}` : '';
-        const accounts = chipRow('fin-acc', ACCOUNTS.map((a) => [a, accName(a)]), f.account, T(income ? 'f_went_to' : 'f_paid_with'), 'acc');
-        const cardPick = f.account === 'credit' && cards().length ? `<p class="fin-lbl">${esc(T('fcd_which'))}</p>${chipRow('fin-card-pick', cards().map((c) => [String(c.id), c.name]).concat([['0', T('fcd_other')]]), String(f.card || 0), T('fcd_which'), 'cardpick')}` : '';
+    // fecha · nota · ticket, la foto y el aviso «¿Es el mismo?» (del formulario y de la hoja «Nuevo ingreso»)
+    function extrasOf(f) {
         const hasPhoto = f.receipt || (f.hadReceipt && !f.removeReceipt);
         const tool = (act, value, icon, label, on) => `<button type="button" data-act="${act}"${value ? ` data-value="${value}" aria-expanded="${F.panel === value}"` : ''}${on ? ' class="on"' : ''}${act === 'fin-photo-pick' && offline() ? ' disabled' : ''}>${icon}<span>${esc(label)}</span></button>`;
         const tools = `<div class="fin-three">${tool('fin-panel', 'date', IC.cal, dayWord(f.date), f.date !== localDate())}${tool('fin-panel', 'note', IC.note, f.note ? `${T('f_note_short')} ✓` : T('f_note_short'), !!f.note)}${tool('fin-photo-pick', '', IC.cam, hasPhoto ? `${T('f_ticket')} ✓` : T('f_ticket'), !!hasPhoto)}</div>`;
@@ -1049,11 +1050,22 @@ window.MiFin = function MiFin(H) {
         const photo = f.receipt ? `<img class="fin-thumb" src="${esc(f.receipt)}" alt="${esc(T('f_ticket'))}">` : '';
         const photoOff = hasPhoto ? `<button type="button" class="fc-link" data-act="fin-photo-clear">${esc(T('f_photo_remove'))}</button>` : '';
         const dup = f.dup ? `<div class="fin-warn" role="alert"><b>${esc(T('f_dup_title'))}</b> ${esc(T('f_dup_text', { amount: money(f.dup.amountCents), cat: catName(f.dup.category) }))}<div class="mi-actions"><button type="button" class="mi-btn small ghost" data-act="fin-dup-same">${esc(T('f_dup_same'))}</button><button type="button" class="mi-btn small" data-act="fin-dup-other">${esc(T('f_dup_other'))}</button></div></div>` : '';
+        return `${tools}${panel}${photo}${photoOff}${dup}`;
+    }
+    const sheetEnd = (f) => `${extrasOf(f)}<button type="submit" class="mi-btn inc-save" id="mi-fin-save" ${f.busy ? 'disabled' : ''}>${esc(T(f.busy ? 'f_saving' : 'f_save_inc'))}</button>`;
+    function formHtml() {
+        const f = F.form; const income = f.kind === 'income'; const biz = f.book > 0;
+        const bookRow = books().length ? bookSelect('fbook', f.book) : '';
+        const cls = !income && biz && BIZ_CLASS[f.category] ? `<p class="mi-muted" style="margin:0">${esc(T('f_class_line', { c: T(`f_class_${BIZ_CLASS[f.category]}`).toLocaleLowerCase(H.locale()) }))}</p>` : '';
+        const picks = `<div class="fin-picks" role="group" aria-label="${esc(T(income ? 'f_from_q' : 'f_in_q'))}" data-keepx="cat-${f.kind}-${biz ? 'b' : 'p'}">${(income ? incomeOf(f.book) : expenseOf(f.book)).map((c) => `<button type="button" class="fin-pick" data-act="fin-cat" data-value="${c}" aria-pressed="${f.category === c}">${CAT_IC[c]}<span>${esc(catName(c))}</span></button>`).join('')}</div>`;
+        const quincena = income && f.category === 'salary' && !f.id ? `<div class="fin-chiprow fin-quin" role="group" aria-label="${esc(T('f_quincena'))}"><span>${esc(T('f_quincena'))}</span><button type="button" data-act="fin-q" data-value="1">${esc(T('f_q1'))}</button><button type="button" data-act="fin-q" data-value="2">${esc(T('f_q2'))}</button></div>${f.qNote ? `<p class="mi-muted" style="margin:0">${esc(f.qNote)}</p>` : ''}` : '';
+        const accounts = chipRow('fin-acc', ACCOUNTS.map((a) => [a, accName(a)]), f.account, T(income ? 'f_went_to' : 'f_paid_with'), 'acc');
+        const cardPick = f.account === 'credit' && cards().length ? `<p class="fin-lbl">${esc(T('fcd_which'))}</p>${chipRow('fin-card-pick', cards().map((c) => [String(c.id), c.name]).concat([['0', T('fcd_other')]]), String(f.card || 0), T('fcd_which'), 'cardpick')}` : '';
         const save = f.busy ? 'f_saving' : f.id ? 'f_save' : income ? 'f_save_inc' : 'f_save_exp';
         return `<form class="fin-form" id="mi-fin-form" novalidate>${bookRow}${amountBox('mi-fin-amount', 'amount', f.amount)}
             <p class="fin-lbl">${esc(T(income ? 'f_from_q' : 'f_in_q'))}</p>${picks}${cls}${quincena}
             <p class="fin-lbl">${esc(T(income ? 'f_went_to' : 'f_paid_with'))}</p>${accounts}${cardPick}
-            ${tools}${panel}${photo}${photoOff}${dup}${f.error ? `<p class="mi-err" role="alert">${esc(f.error)}</p>` : ''}
+            ${extrasOf(f)}${f.error ? `<p class="mi-err" role="alert">${esc(f.error)}</p>` : ''}
             <button type="submit" class="mi-btn block" id="mi-fin-save" ${f.busy ? 'disabled' : ''}>${esc(T(save))}</button></form>`;
     }
     // «Abonar»: lo que ya está dado de alta; tocas uno y pones cuánto
@@ -1130,8 +1142,9 @@ window.MiFin = function MiFin(H) {
         if (PJ && PJ.has(tab)) return `${head}${seg}${PJ.addView(tab)}`;
         if (tab === 'pay') return `${head}${seg}${payList()}`;
         if (tab === 'move') return `${head}${seg}${moveForm()}`;
-        if (!F.form) F.form = blankForm(F.addTab === 'income' ? 'income' : 'expense');
         const also = !editing && cards().length ? `<div class="fin-also"><button type="button" class="fc-link" data-act="fin-sec" data-value="ana" data-ana="card">${esc(T('f_add_card'))}</button></div>` : '';
+        if (tab === 'income' && INC && !editing) return `${head}${pendingBox()}${seg}${INC.view(also)}`;
+        if (!F.form) F.form = blankForm(F.addTab === 'income' ? 'income' : 'expense');
         const todo = !editing && tab === 'expense' && H.buy && H.buy() ? H.buy().todoCard() : ''; // «Por completar» (mi-buy.js): lo anotado que aún no tiene sus evidencias
         return `${head}${pendingBox()}${seg}${formHtml()}${todo}${also}`;
     }
@@ -1315,10 +1328,11 @@ window.MiFin = function MiFin(H) {
             F.status.books = out.books; cacheStatus(F.status); delete F.data.books;
             const after = g.id ? '' : F.bookAfter; F.bookForm = null; F.bookAfter = '';
             // si venía de anotar o de mirar, regresa ahí con el libro nuevo ya elegido
-            if (after === 'form') { F.lastBook = out.id; if (F.form) Object.assign(F.form, { book: out.id, category: firstCat(F.form.kind, out.id) }); }
+            if (after === 'form') { F.lastBook = out.id; if (F.form) Object.assign(F.form, F.form.sheet ? { book: out.id, category: '', src: '', plan: null, shown: {} } : { book: out.id, category: firstCat(F.form.kind, out.id) }); }
             if (after === 'view') F.book = out.id;
             H.toast(T('f_b_saved')); invalidate();
             if (after && F.direct) leaveProfile(); else H.render();
+            if (after === 'form' && F.form && F.form.sheet) { S.modal = { type: 'fin-inc-new' }; H.render(); }
             window.scrollTo(0, 0);
         } catch (e) { if (bad(e, true)) return; g.busy = false; g.error = H.errText(e); H.render(); }
         return undefined;
@@ -1513,6 +1527,7 @@ window.MiFin = function MiFin(H) {
     // ---- ventanas ----
     function modal(m) {
         if (PJ && m.type.startsWith('fin-pj')) return PJ.modal(m);
+        if (INC && m.type.startsWith('fin-inc')) return INC.modal(m);
         const shell = (inner) => `<div class="mi-modal-bg" role="presentation"><div class="mi-modal" role="dialog" aria-modal="true">${inner}</div></div>`;
         if (m.type === 'fin-bookdel') return shell(`<h2>${esc(T('f_b_del_ask', { name: m.name }))}</h2><p class="mi-muted" style="margin:0">${esc(m.n ? T('f_b_del_body', { n: m.n }) : T('f_b_del_empty'))}${m.i ? ` ${esc(T('f_b_del_items', { n: m.i }))}` : ''}</p><div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('cancel'))}</button><button type="button" class="mi-btn danger" data-act="fin-book-del-do" data-id="${esc(m.id)}">${esc(T('f_del_yes'))}</button></div>`);
         if (m.type === 'fin-carddel') return shell(`<h2>${esc(T('fcd_del_ask', { n: m.name }))}</h2><p class="mi-muted" style="margin:0">${esc(T('fcd_del_body'))}</p><div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('cancel'))}</button><button type="button" class="mi-btn danger" data-act="fin-card-del-do" data-id="${esc(m.id)}">${esc(T('f_del_yes'))}</button></div>`);
@@ -1530,13 +1545,15 @@ window.MiFin = function MiFin(H) {
     // ---- registrar / editar un movimiento ----
     function validateForm(f) {
         if (parseAmount(f.amount) === null) return 'e_AMOUNT';
+        if (!f.category) return 'e_CATEGORY';
+        if (!f.account) return 'e_ACCOUNT';
         if (!validDate(f.date)) return 'e_DATE';
         if (Array.from(f.note).length > NOTE_MAX) return 'e_NOTE';
         if (looksLikeCard(f.note)) return 'e_CARD_NUMBER';
         return '';
     }
     const sameDay = (a, f) => (a.book || 0) === (f.book || 0) && a.kind === f.kind && a.category === f.category && a.date === f.date && parseAmount(a.amount) === parseAmount(f.amount);
-    const payloadOf = (f, force) => ({ book: f.book || 0, uid: f.uid, kind: f.kind, amount: normAmount(f.amount), category: f.category, account: f.account, note: f.note, date: f.date, ...(f.account === 'credit' && f.card ? { card: f.card } : {}), ...(force ? { force: true } : {}) });
+    const payloadOf = (f, force) => ({ book: f.book || 0, uid: f.uid, kind: f.kind, amount: normAmount(f.amount), category: f.category, account: f.account, note: f.note, date: f.date, ...(f.account === 'credit' && f.card ? { card: f.card } : {}), ...(f.plan && !f.book ? { plan: f.plan } : {}), ...(force ? { force: true } : {}) });
     // pone el ticket (foto) de un movimiento ya guardado; si falla se avisa pero el movimiento queda
     async function uploadReceipt(id, f) {
         try {
@@ -1547,7 +1564,8 @@ window.MiFin = function MiFin(H) {
     // Guardado uno nuevo, se queda en «Anotar» con la hoja limpia (para anotar el siguiente); uno editado regresa a su día en «Mis movimientos»
     function saved(f, toastKey) {
         if (!f.id) F.lastBook = f.book;
-        F.form = null; F.panel = ''; H.toast(T(toastKey));
+        if (f.sheet) S.modal = null;
+        F.form = null; F.panel = ''; H.toast(T(f.sheet && toastKey === 'f_saved' ? 'finc_saved' : toastKey));
         if (f.id) { F.sec = F.editFrom; F.openDays[f.date] = true; F.openMonths[f.date.slice(0, 7)] = true; }
         changed(); window.scrollTo(0, 0);
     }
@@ -1588,10 +1606,10 @@ window.MiFin = function MiFin(H) {
     }
     const pushQueue = (f) => {
         F.lastBook = f.book;
-        if (!F.queue.items.some((it) => it.uid === f.uid)) F.queue.items.push({ book: f.book || 0, uid: f.uid, kind: f.kind, amount: normAmount(f.amount), category: f.category, account: f.account, card: f.account === 'credit' ? f.card || 0 : 0, note: f.note, date: f.date, ts: Date.now() });
+        if (!F.queue.items.some((it) => it.uid === f.uid)) F.queue.items.push({ book: f.book || 0, uid: f.uid, kind: f.kind, amount: normAmount(f.amount), category: f.category, account: f.account, card: f.account === 'credit' ? f.card || 0 : 0, note: f.note, date: f.date, ...(f.plan && !f.book ? { plan: f.plan } : {}), ts: Date.now() });
         saveQueue();
     };
-    function enqueue(f) { pushQueue(f); F.form = null; F.panel = ''; H.toast(T('f_saved_offline')); H.render(); window.scrollTo(0, 0); }
+    function enqueue(f) { pushQueue(f); if (f.sheet) S.modal = null; F.form = null; F.panel = ''; H.toast(T('f_saved_offline')); H.render(); window.scrollTo(0, 0); }
 
     // «Anotar» desde la hoja de Inicio (mi-sheet.js): las MISMAS reglas que el formulario (validación, «¿Es el mismo?», cola sin internet), con la fecha de hoy, sin nota y sin ticket.
     // Devuelve { ok } | { queued } | { dup, uid } | { error } | { gone } (Finanzas ya no está: la página ya regresó a Inicio). El mismo uid en un reintento no duplica.
@@ -1738,7 +1756,7 @@ window.MiFin = function MiFin(H) {
         Object.assign(F, { page: 'main', item: null, itemForm: null, pay: null, goalNew: null, goalAdd: null, bud: null, split: null, start: null, part: '', panel: '', direct: false, bookForm: null, bookAfter: '', stock: null, cardForm: null, cardId: 0, cardCut: '', anaMore: false, sec });
         if (sec === 'mov' && (F.range === 'w' || F.range === 'c')) Object.assign(F, { range: 'm', off: 0 }); // «Movimientos» solo tiene quincena, mes y año
         if (sec === 'buy' && H.buy && H.buy()) H.buy().enter();
-        if (PJ) PJ.leave();
+        if (PJ) PJ.leave(); if (INC) INC.leave();
         H.render(); window.scrollTo(0, 0);
     }
     // Entra a «Mi perfil › Finanzas personales» desde donde se esté (el servicio, un enlace de Compras…), recordando a dónde regresar
@@ -1758,7 +1776,7 @@ window.MiFin = function MiFin(H) {
         if (PJ && (part === 'proj' || part === 'split')) { openPlan(part === 'split' ? 'split' : ''); return; }
         if (S.view !== PF_VIEW) { enterProfile(); F.direct = true; }
         Object.assign(F, { sec: 'prof', part, page: 'main', bud: null, split: null, start: null, goalNew: null, cardForm: null });
-        if (PJ) PJ.leave();
+        if (PJ) PJ.leave(); if (INC) INC.leave();
         H.render(); window.scrollTo(0, 0);
     }
     // Sale de Mi perfil: a la parte del servicio, a la pestaña o a la lista desde donde se entró
@@ -1832,9 +1850,10 @@ window.MiFin = function MiFin(H) {
             case 'fin-pf-back': profileBack(); break;
             case 'fin-mode': F.addMode = v === 'done' ? 'done' : 'plan'; H.store.set(addModeKey(), F.addMode); if (PJ) PJ.tabChanged(); H.render(); window.scrollTo(0, 0); break;
             case 'fin-kind':
+                if (F.form && F.form.sheet) F.form = null;
                 if (PJ && !(F.form && F.form.id)) { F.addMode = 'done'; H.store.set(addModeKey(), 'done'); }
                 F.addTab = v; if (PJ) PJ.tabChanged();
-                if (v === 'expense' || v === 'income') {
+                if (v === 'expense' || (v === 'income' && (!INC || (F.form && F.form.id)))) {
                     if (!F.form) F.form = blankForm(v);
                     else if (F.form.kind !== v) Object.assign(F.form, { kind: v, category: firstCat(v, F.form.book), dup: null, error: '', qNote: '' });
                 }
@@ -1846,7 +1865,7 @@ window.MiFin = function MiFin(H) {
             case 'fin-q': quincena(v); break;
             case 'fin-photo-pick': pickReceipt(); break;
             case 'fin-photo-clear': if (F.form) { F.form.receipt = ''; F.form.removeReceipt = true; H.render(); } break;
-            case 'fin-dup-same': F.form = null; H.render(); break;
+            case 'fin-dup-same': if (F.form && F.form.sheet) S.modal = null; F.form = null; H.render(); break;
             case 'fin-dup-other': await saveForm(true); break;
             case 'fin-add-back': F.form = null; F.panel = ''; F.sec = F.editFrom; H.render(); window.scrollTo(0, 0); break;
             case 'fin-edit': {
@@ -1893,7 +1912,7 @@ window.MiFin = function MiFin(H) {
             case 'fin-queue-discard': S.modal = { type: 'fin-queue' }; H.render(); break;
             case 'fin-queue-discard-do': F.queue.items = []; saveQueue(); S.modal = null; H.render(); break;
             case 'fin-failed-discard': F.queue.failed.splice(Number(id), 1); saveQueue(); H.render(); break;
-            default: if (PJ) await PJ.click(act, el); break;
+            default: if (INC && act.startsWith('fin-inc')) { INC.click(act, el); break; } if (PJ) await PJ.click(act, el); break;
         }
     }
     function submit(form) {
@@ -1914,6 +1933,7 @@ window.MiFin = function MiFin(H) {
         else if (form.id === 'mi-fin-data-form') submitData();
         else if (form.id === 'mi-fin-book-form') submitBook();
         else if (form.id === 'mi-fin-mv-form') submitMove();
+        else if (form.id === 'mi-fin-inc-form') { if (INC) INC.submit(); }
         else if (PJ) PJ.submit(form);
     }
     // Se eligió un libro en un desplegable (o «＋ Agregar libro»)
@@ -1924,8 +1944,9 @@ window.MiFin = function MiFin(H) {
             if (v === 'new') { openBooks('view'); return; }
             F.book = v === 'all' ? 'all' : Number(v); F.openDays = {}; F.openMonths = {};
         } else if (ff === 'fbook' && F.form) {
-            if (v === 'new') { openBooks('form'); return; }
+            if (v === 'new') { if (F.form.sheet) S.modal = null; openBooks('form'); return; }
             Object.assign(F.form, { book: Number(v), category: firstCat(F.form.kind, Number(v)), dup: null, error: '' });
+            if (F.form.sheet) Object.assign(F.form, { category: '', src: '', plan: null, shown: {} }); // en la hoja nada viene marcado
         } else if (ff === 'cdPayBook' && F.cardUi.pay) {
             F.cardUi.pay.book = Number(v);
         } else if (ff === 'stBook') {
@@ -1948,7 +1969,7 @@ window.MiFin = function MiFin(H) {
         const cash = () => { el.value = el.value.replace(/[^\d.,$\s]/g, '').slice(0, 20); return el.value; };
         const big = () => { const text = cash(); if (el.parentElement && el.parentElement.classList.contains('fin-amount')) el.style.width = `${amountWidth(text)}ch`; return text; };
         const f = F.form;
-        if (ff === 'amount' && f) f.amount = big();
+        if (ff === 'amount' && f) { f.amount = big(); if (f.sheet && INC) INC.typed(); }
         else if (ff === 'note' && f) f.note = el.value;
         else if (ff === 'date' && f) { f.date = el.value; f.qNote = ''; }
         else if (ff === 'bud' && F.bud) { F.bud.vals[el.dataset.cat] = cash(); const total = document.getElementById('mi-fin-bud-total'); if (total) total.textContent = money(budTotal()); }
@@ -1982,6 +2003,8 @@ window.MiFin = function MiFin(H) {
     window.addEventListener('offline', () => { if (here()) H.render(); });
     // lo que mi-proj.js usa de Finanzas (el mismo dinero, las mismas pantallas)
     if (window.MiProj) PJ = window.MiProj({ S, T, esc, H, F, MORE, curMonth, localDate, money, monthShift, monthLabel, monthName, dateLabel, catName, accName, shortText, parseAmount, normAmount, looksLikeCard, dget, waiting, paused, offline, bad, invalidate, backRow, openPart, leaveProfile, leavePart, goSec, openPlan, addMode, markPlan: () => { if (F.setup === false) F.setup = null; }, setPlan: (plan) => { if (F.status && plan) { F.status.plan = plan; cacheStatus(F.status); } }, blankForm, blankItemForm, itemFormHtml, blankCardUi, moreCtx });
+    // «Anotar › Ingreso» (mi-income.js): el mismo dinero y el mismo guardado (también sin internet)
+    if (window.MiIncome) INC = window.MiIncome({ S, T, esc, H, F, curMonth, localDate, money, monthShift, monthLabel, monthShort, dayLabel, catName, accName, shortText, parseAmount, lastDay, dget, waiting, paused, books, bookSelect, amountBox, blankForm, cards, chipRow, incomeOf, addMode, NOTE_MAX, catIcon: (c) => CAT_IC[c] || '', accounts: () => ACCOUNTS.slice(), save: () => saveForm(false), extrasHtml: sheetEnd });
     // lo que «Por comprar» (mi-buy.js) usa de Finanzas: el mismo dinero, las mismas categorías y cuentas; `touched` = algo cambió (lo cargado se vuelve a pedir)
     const kit = { money, accName, dateLabel, dayLabel, monthName, monthShort, catIcon: (c) => CAT_IC[c] || '', expenseCats: () => EXPENSE.slice(), accounts: () => ACCOUNTS.slice(), shortAmount: (cents) => shortText(cents), parseAmount, normAmount, newUid: () => newUid(), goSec, touched: invalidate };
     return { visible, tile, logo, view, modal, click, submit, after, catName, input: (event) => (event.target.tagName === 'SELECT' && event.target.dataset.ff ? true : field(event.target)), change: (event) => field(event.target), afterMe, reset, purgeLocal, open, openProfile, quickAdd, quickSave, quickKit, payItem, undoPay, validateNext, openAdjust, sync, pendingCount, dataCard, navState, topTools, setupState, setupLoad, ...kit };

@@ -27,6 +27,13 @@ module.exports = function endFinanceProjRoutes(app, { fin, read, gate, mid, midW
         if (win.open) { const shot = proj.shotOf(id, win.month, now); next = { month: win.month, daysLeft: win.daysLeft, validatedAt: done(win.month), inCents: shot.inCents, outCents: shot.outCents }; }
         res.json({ ...fin.projView(id, month, now), today: now, currency: req.fin.state.currency, holidays: pj.holidaysAround(month), validatedAt: done(month), next, plan: proj.planState(id, now) });
     });
+    // «Anotar › Ingreso»: lo proyectado contra lo que ya llegó (2026-12-31)
+    app.get(`${BASE}/proj/income`, ...mid(), (req, res) => {
+        const now = today(req.query.today);
+        const month = pj.isMonth(req.query.month) ? req.query.month : now.slice(0, 7);
+        if (month > pj.monthShift(now.slice(0, 7), pj.AHEAD_MONTHS) || month < pj.monthShift(now.slice(0, 7), -24)) return bad(res, 'DATE');
+        res.json({ ...proj.incomeView(personId(req), month, now), today: now, currency: req.fin.state.currency });
+    });
     // Validar el mes que viene: solo en los últimos 3 días del mes
     app.post(`${BASE}/proj/validate`, ...midWrite(), (req, res) => {
         const b = body(req); const now = today(b.today); const win = pj.validationWindow(now);
