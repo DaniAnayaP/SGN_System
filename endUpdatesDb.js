@@ -2117,6 +2117,10 @@ const SEEDS = [
       title: { es: 'Editar un ingreso o egreso, ahora como tarjeta', en: 'Editing an income or expense, now as a card' },
       what: { es: 'Al editar en tu Proyección ves una tarjeta con el nombre, la cantidad y cada dato en su casilla. Tocas solo el que quieres cambiar.', en: 'Editing in your Plan shows a card with the name, the amount and each detail in its own box. Tap only the one you want to change.' },
       benefits: { es: ['Se ve todo de un vistazo, con los próximos pagos.', '«Guardar cambios» queda siempre abajo.'], en: ['See everything at a glance, with the coming payments.', '“Save changes” is always at the bottom.'] } },
+    { key: 'app2-registro-rapido-proyeccion-2026-12-31', authorizedAt: '2026-12-31T20:22:47Z', liveAt: '2026-12-31T20:24:20Z', scopes: ['app2'],
+        title: { es: 'Registro rápido: reconoce lo que ya proyectaste', en: 'Quick record: it knows what you already planned' },
+        what: { es: 'Al anotar desde Inicio te pregunta «¿Es de tu proyección?» y muestra tus pendientes. Tocas uno y se llena solo.', en: 'When you record from Home it asks “Is it from your plan?” and shows what is pending. Tap one and it fills in.' },
+        benefits: { es: ['Ya no queda doble: uno proyectado y otro anotado.', 'Si escribes el mismo monto sin elegirlo, te pregunta una vez.'], en: ['No more doubles: one planned and one recorded.', 'If you type the same amount without picking it, it asks once.'] } },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
