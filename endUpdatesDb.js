@@ -2109,6 +2109,14 @@ const SEEDS = [
       title: { es: 'Voltea tu celular o usa tableta', en: 'Turn your phone, or use a tablet' },
       what: { es: 'Con el celular acostado o en tableta, la pantalla se acomoda: la barra pasa al lado y en «Mi mes» ves tu resultado junto al calendario.', en: 'With your phone sideways or on a tablet the screen rearranges: the bar moves to the side and “My month” shows your result next to the calendar.' },
       benefits: { es: ['Ves más de un vistazo.', 'Los gráficos ya no se estiran.'], en: ['See more at a glance.', 'Charts are no longer stretched.'] } },
+    { key: 'app2-ingreso-grafico-2026-12-31', authorizedAt: '2026-12-31T06:55:00Z', liveAt: '2026-12-31T07:24:54Z', scopes: ['app2'],
+      title: { es: 'Ingreso: lo que te ha entrado contra lo que esperabas', en: 'Income: what has come in against what you expected' },
+      what: { es: 'En Anotar › Ingreso ves un gráfico de lo recibido contra lo proyectado, lo que falta por llegar y lo que ya llegó. Con «Agregar ingreso» se anota en una hoja que avanza de arriba hacia abajo.', en: 'Record › Income now shows a chart of what you received against what you projected, what is still due and what already arrived. “Add income” opens a sheet that moves from top to bottom.' },
+      benefits: { es: ['Sabes cuánto te falta por llegar.', 'Con «Ya llegó» anotas lo proyectado sin volver a escribirlo.'], en: ['You know how much is still due.', '“It arrived” records what you projected without typing it again.'] } },
+    { key: 'app2-editar-proyeccion-tarjeta-2026-12-31', authorizedAt: '2026-12-31T06:55:00Z', liveAt: '2026-12-31T07:24:54Z', scopes: ['app2'],
+      title: { es: 'Editar un ingreso o egreso, ahora como tarjeta', en: 'Editing an income or expense, now as a card' },
+      what: { es: 'Al editar en tu Proyección ves una tarjeta con el nombre, la cantidad y cada dato en su casilla. Tocas solo el que quieres cambiar.', en: 'Editing in your Plan shows a card with the name, the amount and each detail in its own box. Tap only the one you want to change.' },
+      benefits: { es: ['Se ve todo de un vistazo, con los próximos pagos.', '«Guardar cambios» queda siempre abajo.'], en: ['See everything at a glance, with the coming payments.', '“Save changes” is always at the bottom.'] } },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
