@@ -56,6 +56,14 @@
 .sh-chips button svg { width: 1.05rem; height: 1.05rem; flex: 0 0 auto; }
 .sh .sh-chips button[aria-pressed="true"] { border-color: var(--hm-acc); color: var(--hm-acc); background: color-mix(in srgb, var(--mi-primary) 13%, var(--mi-card)); box-shadow: inset 0 0 0 1px var(--hm-acc); }
 .sh .sh-accs button { min-height: 2.1rem; font-size: .8rem; }
+/* «¿Es de tu proyección?»: lo que sigue abierto, con su monto; al escogerlo ocupa el lugar de las categorías */
+.sh-plan-q { margin-bottom: -.25rem; font-weight: 700; font-size: .78rem; }
+.sh .sh-plan button { border-style: dashed; }
+.sh .sh-plan button .hm-amt { font-weight: 800; }
+.sh .sh-plan button small { color: var(--mi-muted); font-size: .74rem; font-weight: 700; }
+.sh .sh-plan button[aria-pressed="true"] { border-style: solid; }
+.sh-plan-on { display: flex; align-items: center; gap: .4rem; min-height: 2.3rem; margin: 0; font-size: .84rem; font-weight: 700; }
+.sh-plan-on svg { width: 1.05rem; height: 1.05rem; flex: 0 0 auto; color: var(--hm-acc); }
 .sh-warn { border: 1px solid var(--mi-warn); border-radius: 13px; padding: .55rem .7rem; display: grid; gap: .45rem; font-size: .84rem; }
 .sh-warn p { margin: 0; }
 .sh-warn div { display: flex; gap: .5rem; justify-content: flex-end; flex-wrap: wrap; }

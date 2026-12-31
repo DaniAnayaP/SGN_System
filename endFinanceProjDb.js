@@ -407,17 +407,44 @@ module.exports = function endFinanceProjDb(db, deps) {
 
     // ---- «Anotar › Ingreso» (2026-12-31): lo proyectado contra lo que ya llegó ----
     // Lo que se anota como ingreso se liga a su día de la proyección (una sola vez): así no se cuenta dos veces ni se dice que falta algo que ya llegó
-    function linkIncome(personId, movementId, plan) {
+    const dirOf = (kind) => (kind === 'income' ? 'in' : 'out');
+    function linkPlan(personId, movementId, plan) {
         const item = getPlan(personId, Number(plan && plan.id) || 0);
         const base = String((plan && plan.base) || '');
-        if (!item || item.dir !== 'in' || !hasDay(item, base)) return false;
+        if (!item || !hasDay(item, base)) return false;
         const m = getMovement(pid(personId), movementId);
-        if (!m || m.kind !== 'income' || m.book) return false;
+        if (!m || m.book || item.dir !== dirOf(m.kind)) return false;
         const cur = markOf(personId, item.id, base);
         if (cur.movementId) return cur.movementId === m.id;
-        if (db.prepare('SELECT 1 FROM ec_fin_proj_marks WHERE person_id = ? AND movement_id = ?').get(pid(personId), m.id)) return false; // ese ingreso ya es de otro día
+        if (db.prepare('SELECT 1 FROM ec_fin_proj_marks WHERE person_id = ? AND movement_id = ?').get(pid(personId), m.id)) return false; // ese movimiento ya es de otro día
         writeMark(personId, item.id, base, { ...cur, skip: false, movementId: m.id });
         return true;
+    }
+    // ---- «Registro rápido» (2026-12-31): lo proyectado que sigue abierto, para no anotarlo dos veces ----
+    const categoryOf = (cfg, item) => { const cls = cfg.classes.find((c) => c.id === item.classId); return pj.movementCategory(item.dir, cls, cls && cfg.dists.find((d) => d.id === cls.dist)); };
+    // El día proyectado que se quiere anotar, si sigue abierto: con qué categoría y nombre queda (lo mismo que «Ya pasó»)
+    function planTarget(personId, kind, plan) {
+        const item = getPlan(personId, Number(plan && plan.id) || 0);
+        const base = String((plan && plan.base) || '');
+        if (!item || item.dir !== dirOf(kind) || !hasDay(item, base) || markOf(personId, item.id, base).movementId) return null;
+        return { category: categoryOf(getConfig(personId), item), name: item.name };
+    }
+    // Pendientes de la proyección: los de este mes y los que caen a 7 días (aunque sean del mes de junto)
+    function openDays(personId, today) {
+        const month = today.slice(0, 7); const cfg = getConfig(personId); const first = firstMonth(personId, today);
+        const near = (date) => Math.abs(pj.daysBetween(today, date)) <= 7;
+        const months = new Set([month, pj.addDays(today, -7).slice(0, 7), pj.addDays(today, 7).slice(0, 7)]);
+        const out = [];
+        for (const m of months) {
+            if (m < first) continue;
+            for (const e of planMonth(personId, m, today).entries) {
+                if (e.src !== 'item' || e.done || e.skipped || !(e.mineCents > 0) || (m !== month && !near(e.date))) continue;
+                const item = getPlan(personId, e.id); if (!item) continue;
+                out.push({ id: e.id, base: e.base, dir: e.dir, name: e.name, cents: e.mineCents, date: e.date, cat: categoryOf(cfg, item) });
+            }
+        }
+        const far = (x) => Math.abs(pj.daysBetween(today, x.date)); // primero lo más cercano a hoy: es lo que más probablemente se esté anotando
+        return out.sort((a, b) => far(a) - far(b) || a.date.localeCompare(b.date) || a.id - b.id);
     }
     // si lo anotado deja de ser ese ingreso (se volvió gasto o se pasó a un negocio), su día vuelve a quedar pendiente
     function unlinkMovement(personId, movementId) {
@@ -500,5 +527,5 @@ module.exports = function endFinanceProjDb(db, deps) {
         for (const table of ['ec_fin_tanda_events', 'ec_fin_tandas', 'ec_fin_proj_valid', 'ec_fin_proj_marks', 'ec_fin_proj_items', 'ec_fin_proj_cfg', 'ec_fin_proj_ready']) db.prepare(`DELETE FROM ${table} WHERE person_id = ?`).run(pid(personId));
     }
 
-    return { planState, markReady, planMonth, linkIncome, unlinkMovement, incomeView, getConfig, saveConfig, setOpening, listPlan, getPlan, createPlan, updatePlan, deletePlan, setDay, markDone, undoDone, moveDay, listTandas, getTanda, createTanda, deleteTanda, tandaEvent, monthView, movementMarks, dropMovement, count, deleteAll, setMonth, validOf, validate, firstMonth, shotOf };
+    return { planState, markReady, planMonth, linkPlan, planTarget, openDays, unlinkMovement, incomeView, getConfig, saveConfig, setOpening, listPlan, getPlan, createPlan, updatePlan, deletePlan, setDay, markDone, undoDone, moveDay, listTandas, getTanda, createTanda, deleteTanda, tandaEvent, monthView, movementMarks, dropMovement, count, deleteAll, setMonth, validOf, validate, firstMonth, shotOf };
 };

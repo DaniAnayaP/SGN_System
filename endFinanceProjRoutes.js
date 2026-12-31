@@ -34,6 +34,8 @@ module.exports = function endFinanceProjRoutes(app, { fin, read, gate, mid, midW
         if (month > pj.monthShift(now.slice(0, 7), pj.AHEAD_MONTHS) || month < pj.monthShift(now.slice(0, 7), -24)) return bad(res, 'DATE');
         res.json({ ...proj.incomeView(personId(req), month, now), today: now, currency: req.fin.state.currency });
     });
+    // «Registro rápido»: lo que sigue abierto de la proyección, para ligarlo al anotarlo
+    app.get(`${BASE}/proj/open`, ...mid(), (req, res) => res.json({ open: proj.openDays(personId(req), today(req.query.today)) }));
     // Validar el mes que viene: solo en los últimos 3 días del mes
     app.post(`${BASE}/proj/validate`, ...midWrite(), (req, res) => {
         const b = body(req); const now = today(b.today); const win = pj.validationWindow(now);

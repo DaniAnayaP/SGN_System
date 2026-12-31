@@ -165,6 +165,7 @@ window.MiHome = function MiHome(H) {
             const s = await H.api('GET', `/fin/summary?month=${today.slice(0, 7)}`);
             HM.fin = { ok: true, month: today.slice(0, 7), income: s.incomeCents, expense: s.expenseCents, balance: s.balanceCents, budgetTotal: s.budgetTotalCents, budgetLeft: s.budgetLeftCents, cur: s.currency || 'MXN', plan: s.plan || null, cats: (s.categories || []).filter((c) => c.spentCents > 0).map((c) => ({ c: c.category, v: c.spentCents })).sort((a, b) => b.v - a.v), moves: (s.movementCount !== undefined ? s.movementCount : s.incomeCents + s.expenseCents), monthCount: Number(s.monthCount) || 0 }; // monthCount y pay: los cuadros de la hoja («N este mes», «1 deuda · 2 metas»)
             try { if (window.MiRes) HM.fin.res = await H.api('GET', `/fin/outlook?today=${today}`); } catch { /* sin el «Resumen»: queda la tarjeta de siempre */ }
+            try { if (s.plan && s.plan.ready) HM.fin.open = (await H.api('GET', `/fin/proj/open?today=${today}`)).open || []; } catch { /* sin esto, el registro rápido anota como siempre */ }
             const pc = (s.position && s.position.counts) || {}; HM.fin.pay = { debt: (Number(pc.debt) || 0) + (Number(pc.loan_in) || 0), owed: Number(pc.loan_out) || 0, invest: Number(pc.invest) || 0, goals: Number(s.openGoals) || 0 };
         } catch (e) {
             if (H.fail(e, true)) return false;

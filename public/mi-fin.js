@@ -1618,6 +1618,7 @@ window.MiFin = function MiFin(H) {
         if (q.uid) f.uid = q.uid;
         if ((f.kind === 'income' ? INCOME : EXPENSE).includes(q.category)) f.category = q.category;
         if (ACCOUNTS.includes(q.account)) f.account = q.account;
+        if (q.plan) f.plan = q.plan; // «es de tu proyección»: queda ligado a ese día (también sin internet)
         const wrong = validateForm(f);
         if (wrong) return { error: T(wrong) };
         loadQueue();
@@ -1638,6 +1639,8 @@ window.MiFin = function MiFin(H) {
             return { error: H.errText(e), uid: f.uid };
         }
     }
+    // los días de la proyección que ya van en algo por enviar: la hoja de Inicio no los vuelve a ofrecer
+    const queuedPlans = () => { loadQueue(); return F.queue.items.filter((x) => x.plan).map((x) => `${x.plan.id}:${x.plan.base}`); };
     // ---- lo que se confirma desde el Inicio (mi-sheet.js): las MISMAS rutas y reglas que las pantallas de Finanzas ----
     // «Sí, ya lo pagué»: un abono como el de «Abonar», con la fecha de hoy y sin nota; solo con internet; el mismo uid en un reintento no duplica. { ok, eventId, cents } | { error } | { gone }
     async function payItem({ id, uid, amount, account }) {
@@ -2007,6 +2010,6 @@ window.MiFin = function MiFin(H) {
     if (window.MiIncome) INC = window.MiIncome({ S, T, esc, H, F, curMonth, localDate, money, monthShift, monthLabel, monthShort, dayLabel, catName, accName, shortText, parseAmount, lastDay, dget, waiting, paused, books, bookSelect, amountBox, blankForm, cards, chipRow, incomeOf, addMode, NOTE_MAX, catIcon: (c) => CAT_IC[c] || '', accounts: () => ACCOUNTS.slice(), save: () => saveForm(false), extrasHtml: sheetEnd });
     // lo que «Por comprar» (mi-buy.js) usa de Finanzas: el mismo dinero, las mismas categorías y cuentas; `touched` = algo cambió (lo cargado se vuelve a pedir)
     const kit = { money, accName, dateLabel, dayLabel, monthName, monthShort, catIcon: (c) => CAT_IC[c] || '', expenseCats: () => EXPENSE.slice(), accounts: () => ACCOUNTS.slice(), shortAmount: (cents) => shortText(cents), parseAmount, normAmount, newUid: () => newUid(), goSec, touched: invalidate };
-    return { visible, tile, logo, view, modal, click, submit, after, catName, input: (event) => (event.target.tagName === 'SELECT' && event.target.dataset.ff ? true : field(event.target)), change: (event) => field(event.target), afterMe, reset, purgeLocal, open, openProfile, quickAdd, quickSave, quickKit, payItem, undoPay, validateNext, openAdjust, sync, pendingCount, dataCard, navState, topTools, setupState, setupLoad, ...kit };
+    return { visible, tile, logo, view, modal, click, submit, after, catName, input: (event) => (event.target.tagName === 'SELECT' && event.target.dataset.ff ? true : field(event.target)), change: (event) => field(event.target), afterMe, reset, purgeLocal, open, openProfile, quickAdd, quickSave, queuedPlans, quickKit, payItem, undoPay, validateNext, openAdjust, sync, pendingCount, dataCard, navState, topTools, setupState, setupLoad, ...kit };
 };
 })();

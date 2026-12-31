@@ -14,7 +14,9 @@ const TXT = {
         sh_in: 'Entró', sh_out: 'Salió', sh_left: 'Me queda', sh_left_in: 'Me queda en {month}',
         sh_kind_q: 'Qué vas a anotar', sh_exp: 'Gasto', sh_inc: 'Ingreso', sh_amount: 'Monto', sh_save: 'Guardar', sh_saving: 'Guardando…', sh_cat_exp: 'En qué', sh_cat_inc: 'De dónde', sh_acc_exp: 'Con qué pagaste', sh_acc_inc: 'Dónde entró',
         sh_saved: 'Guardado: {amt} en {cat}.', sh_saved_h: 'Guardado en {cat}.', sh_pend1: '1 movimiento guardado en este teléfono, falta enviarlo.', sh_pend: '{n} movimientos guardados en este teléfono, falta enviarlos.',
-        sh_pay: 'Abonar',
+        sh_pay: 'Abonar', sh_plan_q: '¿Es de tu proyección?', sh_plan_on: 'Queda como «{name}» de tu proyección.', sh_plan_ask: '¿Es «{name}» de tu proyección?', sh_plan_yes: 'Sí, es ese', sh_plan_no: 'No, es otro',
+        m_home_sh_plan: 'Si lo que anotas ya estaba en tu proyección, tócalo: se llena el monto, queda con su nombre y no se cuenta dos veces.', m_home_sh_plan_e: 'Pagaste la renta: tocas «Renta» y luego «Guardar».',
+        m_home_sh_ask: 'Lo que escribiste es igual a algo de tu proyección: di si es eso mismo para no anotarlo dos veces.', m_home_sh_ask_e: 'Anotas 6,000 y tu renta es de 6,000: «Sí, es ese».',
         sh_i_toask: 'Por pedir', sh_i_late: 'Vencidas', sh_i_done: 'Facturadas', sh_i_next: 'La primera vence el {date}.', sh_i_ok: 'No te falta pedir ninguna factura.', sh_i_add: 'Gasto a facturar',
         sh_c_today: 'Hoy', sh_c_tom: 'Mañana', sh_c_week: '7 días', sh_c_add: 'Evento', sh_c_late1: '1 cosa por atender.', sh_c_late: '{n} cosas por atender.',
         sh_n_add: 'Nota', sh_n_todo: 'Por hacer', sh_n_notes: 'Notas', sh_n_cats: 'Categorías',
@@ -43,7 +45,9 @@ const TXT = {
         sh_in: 'In', sh_out: 'Out', sh_left: 'Left', sh_left_in: 'Left in {month}',
         sh_kind_q: 'What are you adding', sh_exp: 'Expense', sh_inc: 'Income', sh_amount: 'Amount', sh_save: 'Save', sh_saving: 'Saving…', sh_cat_exp: 'On what', sh_cat_inc: 'From', sh_acc_exp: 'Paid with', sh_acc_inc: 'Went to',
         sh_saved: 'Saved: {amt} in {cat}.', sh_saved_h: 'Saved in {cat}.', sh_pend1: '1 entry saved on this phone, not sent yet.', sh_pend: '{n} entries saved on this phone, not sent yet.',
-        sh_pay: 'Pay',
+        sh_pay: 'Pay', sh_plan_q: 'Is it from your projection?', sh_plan_on: 'It stays as “{name}” from your projection.', sh_plan_ask: 'Is it “{name}” from your projection?', sh_plan_yes: 'Yes, that one', sh_plan_no: 'No, another',
+        m_home_sh_plan: 'If what you are adding was already in your projection, tap it: the amount is filled in, it keeps its name and is not counted twice.', m_home_sh_plan_e: 'You paid the rent: tap “Rent”, then “Save”.',
+        m_home_sh_ask: 'What you typed matches something in your projection: say whether it is that one so it is not added twice.', m_home_sh_ask_e: 'You add 6,000 and your rent is 6,000: “Yes, that one”.',
         sh_i_toask: 'To request', sh_i_late: 'Overdue', sh_i_done: 'Invoiced', sh_i_next: 'The first is due {date}.', sh_i_ok: 'You have no invoice left to request.', sh_i_add: 'Expense to invoice',
         sh_c_today: 'Today', sh_c_tom: 'Tomorrow', sh_c_week: '7 days', sh_c_add: 'Event', sh_c_late1: '1 thing to handle.', sh_c_late: '{n} things to handle.',
         sh_n_add: 'Note', sh_n_todo: 'To do', sh_n_notes: 'Notes', sh_n_cats: 'Categories',
@@ -97,7 +101,7 @@ window.MiSheet = function MiSheet(C) {
     const { H, S, T, esc, HM } = C;
     H.addTexts('es', TXT.es); H.addTexts('en', TXT.en);
     // lo que se lleva escrito en la hoja abierta (se reinicia al abrir otra); la cuenta elegida se queda mientras la app está abierta
-    const Q = { modal: null, kind: 'expense', cat: { expense: 'food', income: 'salary' }, account: 'cash', amount: '', uid: '', busy: false, dup: null, error: '', refocus: false, caret: null, wantAmount: false, drawn: false, scroll: [] };
+    const Q = { modal: null, kind: 'expense', cat: { expense: 'food', income: 'salary' }, account: 'cash', amount: '', plan: '', auto: '', said: false, ask: '', uid: '', busy: false, dup: null, error: '', refocus: false, caret: null, wantAmount: false, drawn: false, scroll: {} };
 
     const dialog = () => document.querySelector('.hm-sheet.sh');
     const amountEl = () => document.getElementById('mi-sh-amt');
@@ -130,17 +134,32 @@ window.MiSheet = function MiSheet(C) {
     const cash = (cents, cur) => C.amt(cents, cur, short(cents));
     const MORE_KINDS = ['loan_in', 'loan_out', 'invest', 'card', 'debt', 'tanda'];
     const finKpis = (f) => [kpi(T('sh_in'), cash(f.income, f.cur), 'in'), kpi(T('sh_out'), cash(f.expense, f.cur), 'out'), kpi(T('sh_left'), cash(f.balance, f.cur))].join('');
+    // ---------- «¿Es de tu proyección?»: lo abierto de este tipo, sin lo que ya va por enviar ----------
+    const keyOf = (x) => `${x.id}:${x.base}`;
+    function openOf(f) {
+        const queued = new Set(H.fin.queuedPlans()); const dir = Q.kind === 'income' ? 'in' : 'out';
+        return ((f && f.open) || []).filter((x) => x.dir === dir && !queued.has(keyOf(x)));
+    }
+    const pickedOf = (f) => (Q.plan ? openOf(f).find((x) => keyOf(x) === Q.plan) || null : null);
+    const centsOf = (raw) => Math.round(Number(String(raw || '').replace(/[\s$,]/g, '')) * 100);
+    function planRow(f) {
+        const list = openOf(f); if (!list.length) return '';
+        const asked = Q.ask ? list.find((x) => keyOf(x) === Q.ask) : null;
+        if (asked) return `<div class="sh-warn" role="alert"><p><b>${esc(T('sh_plan_ask', { name: asked.name }))}</b></p><div><button type="button" data-act="home-sh-ask" data-v="no">${esc(T('sh_plan_no'))}</button><button type="button" class="on" data-act="home-sh-ask" data-v="yes">${esc(T('sh_plan_yes'))}</button></div></div>`;
+        const chips = list.map((x) => `<button type="button" data-act="home-sh-plan" data-v="${esc(keyOf(x))}" aria-pressed="${Q.plan === keyOf(x)}"><span>${esc(x.name)}</span>${C.amt(x.cents, f.cur)}<small>${esc(C.shortDate(x.date))}</small></button>`).join('');
+        return `<p class="sh-lbl sh-plan-q">${esc(T('sh_plan_q'))}</p><div class="sh-chips sh-plan" role="group" aria-label="${esc(T('sh_plan_q'))}">${chips}</div>`;
+    }
     function finForm(f) {
         const kit = H.fin.quickKit; const income = Q.kind === 'income'; const cat = Q.cat[Q.kind];
         const seg = (v, key) => `<button type="button" data-act="home-sh-kind" data-v="${v}" aria-pressed="${Q.kind === v}">${esc(T(key))}</button>`;
         const cats = kit.cats(Q.kind).map((c) => `<button type="button" data-act="home-sh-cat" data-v="${c}" aria-pressed="${cat === c}">${kit.icon(c)}<span>${esc(H.fin.catName(c))}</span></button>`).join('');
         const accounts = kit.accounts().map((a) => `<button type="button" data-act="home-sh-acc" data-v="${a}" aria-pressed="${Q.account === a}">${esc(kit.accName(a))}</button>`).join('');
         const dup = Q.dup ? `<div class="sh-warn" role="alert"><p><b>${esc(T('f_dup_title'))}</b> ${esc(T('f_dup_text', { amount: C.money(Q.dup.amountCents, f.cur), cat: H.fin.catName(Q.dup.category) }))}</p><div><button type="button" data-act="home-sh-dup" data-v="same">${esc(T('f_dup_same'))}</button><button type="button" class="on" data-act="home-sh-dup" data-v="other">${esc(T('f_dup_other'))}</button></div></div>` : '';
-        const n = H.fin.pendingCount();
+        const n = H.fin.pendingCount(); const picked = pickedOf(f);
         return `<form class="sh-form" id="mi-sh-form" novalidate><div class="sh-seg many" role="group" aria-label="${esc(T('sh_kind_q'))}">${seg('expense', 'sh_exp')}${seg('income', 'sh_inc')}<button type="button" data-act="home-sh-go" data-go="fin-pay">${esc(T('sh_pay'))}</button>${MORE_KINDS.map((k) => `<button type="button" data-act="home-sh-go" data-go="fin-add-${k}">${esc(T(`fpj_t_${k}`))}</button>`).join('')}</div>`
             + `<div class="sh-amt"><label for="mi-sh-amt"><span aria-hidden="true">$</span><input id="mi-sh-amt" type="text" inputmode="decimal" data-money="bare" enterkeyhint="done" autocomplete="off" maxlength="20" placeholder="0" value="${esc(Q.amount)}" aria-label="${esc(T('sh_amount'))}"></label>`
             + `<button type="submit" class="sh-save" data-act="home-sh-save"${!Q.busy && okAmount(Q.amount) ? '' : ' disabled'}>${IC.check}<span>${esc(T(Q.busy ? 'sh_saving' : 'sh_save'))}</span></button></div>`
-            + `<div class="sh-chips" role="group" aria-label="${esc(T(income ? 'sh_cat_inc' : 'sh_cat_exp'))}">${cats}</div><div class="sh-chips sh-accs" role="group" aria-label="${esc(T(income ? 'sh_acc_inc' : 'sh_acc_exp'))}">${accounts}</div>`
+            + planRow(f) + (picked ? `<p class="sh-plan-on">${IC.check}<span>${esc(T('sh_plan_on', { name: picked.name }))}</span></p>` : `<div class="sh-chips" role="group" aria-label="${esc(T(income ? 'sh_cat_inc' : 'sh_cat_exp'))}">${cats}</div>`) + `<div class="sh-chips sh-accs" role="group" aria-label="${esc(T(income ? 'sh_acc_inc' : 'sh_acc_exp'))}">${accounts}</div>`
             + dup + (Q.error ? `<p class="mi-err" role="alert">${esc(Q.error)}</p>` : '') + (n ? line(T(n === 1 ? 'sh_pend1' : 'sh_pend', { n })) : '') + '</form>';
     }
     const leftLine = (f) => `<p class="sh-line sh-left">${esc(T('sh_left_in', { month: C.monthName(`${f.month}-01`) }))}: <b>${C.amt(f.balance, f.cur)}</b></p>`;
@@ -343,10 +362,10 @@ window.MiSheet = function MiSheet(C) {
     }
 
     function modal(m, d, u) {
-        if (Q.modal !== m) Object.assign(Q, { modal: m, kind: 'expense', cat: { expense: 'food', income: 'salary' }, amount: '', uid: '', busy: false, dup: null, error: '', refocus: false, wantAmount: !!m.amount, drawn: false, scroll: [], gone: new Set(), skip: new Set(), done: null, edit: false, wantPay: false, item: null, shown: '' });
+        if (Q.modal !== m) Object.assign(Q, { modal: m, kind: 'expense', cat: { expense: 'food', income: 'salary' }, amount: '', plan: '', auto: '', said: false, ask: '', uid: '', busy: false, dup: null, error: '', refocus: false, wantAmount: !!m.amount, drawn: false, scroll: {}, gone: new Set(), skip: new Set(), done: null, edit: false, wantPay: false, item: null, shown: '' });
         else { // se vuelve a pintar la misma hoja: se recuerda dónde iba el cursor y cuánto se habían deslizado las filas (la hoja vieja todavía está en la página)
             if (typing()) { Q.refocus = document.activeElement.id; Q.caret = document.activeElement.selectionStart; }
-            Q.scroll = [...document.querySelectorAll('.hm-sheet.sh .sh-chips')].map((x) => x.scrollLeft);
+            Q.scroll = Object.fromEntries([...document.querySelectorAll('.hm-sheet.sh .sh-chips')].map((x) => [x.getAttribute('aria-label'), x.scrollLeft])); // por nombre: la fila de categorías puede quitarse
         }
         const onlyShut = d.id === 'finance' && finShut(); // con candado no se paga ni se valida desde aquí
         return m.todo && !onlyShut ? todoSheet(d, u) : build(d, u);
@@ -355,8 +374,8 @@ window.MiSheet = function MiSheet(C) {
     // después de pintar: las filas vuelven a donde estaban y, si se estaba escribiendo, el cursor regresa al monto. true = el foco ya quedó puesto
     function focus() {
         const dlg = dialog(); if (!dlg) return false;
-        dlg.querySelectorAll('.sh-chips').forEach((x, i) => {
-            x.scrollLeft = Q.scroll[i] || 0;
+        dlg.querySelectorAll('.sh-chips').forEach((x) => {
+            x.scrollLeft = Q.scroll[x.getAttribute('aria-label')] || 0;
             const on = x.querySelector('[aria-pressed="true"]'); if (!on) return; // la elegida siempre se ve completa
             const box = x.getBoundingClientRect(); const chip = on.getBoundingClientRect();
             if (chip.right > box.right - 2) x.scrollLeft += chip.right - box.right + 12; else if (chip.left < box.left) x.scrollLeft -= box.left - chip.left + 12;
@@ -402,16 +421,26 @@ window.MiSheet = function MiSheet(C) {
     // ---------- «Anotar» desde la hoja ----------
     async function save(force) {
         const m = Q.modal; if (Q.busy || !H.fin || !okAmount(Q.amount)) return;
+        const picked = pickedOf(HM.fin);
+        if (!picked && !Q.said) { // el monto es igual a algo abierto de la proyección y no dijo si es eso: se pregunta una vez, para no anotarlo dos veces
+            const same = openOf(HM.fin).find((x) => x.cents === centsOf(Q.amount));
+            if (same) { Q.ask = keyOf(same); const el = amountEl(); if (el) el.blur(); H.render(); return; }
+        }
         if (!Q.uid) Q.uid = H.fin.quickKit.newUid();
         const sent = { kind: Q.kind, category: Q.cat[Q.kind], account: Q.account, amount: Q.amount, uid: Q.uid, force };
+        if (picked) { // con la clasificación de la proyección (el servidor pone la exacta)
+            sent.category = H.fin.quickKit.cats(Q.kind).includes(picked.cat) ? picked.cat : Q.kind === 'income' ? 'other_inc' : 'other_exp';
+            sent.plan = { id: picked.id, base: picked.base, take: true };
+        }
         const input = amountEl(); if (input) input.blur(); // se cierra el teclado: así se ven las cifras nuevas
         Q.busy = true; Q.error = ''; Q.dup = null; H.render();
         const r = await H.fin.quickSave(sent);
         if (Q.modal === m) Q.busy = false;
         if (r.gone) return;
         if (r.ok || r.queued) {
-            if (Q.modal === m) { Q.amount = ''; Q.uid = ''; }
-            const cat = H.fin.catName(sent.category);
+            if (Q.modal === m) { Q.amount = ''; Q.uid = ''; Q.plan = ''; Q.auto = ''; Q.said = false; Q.ask = ''; }
+            if (picked && r.ok && HM.fin && HM.fin.open) HM.fin.open = HM.fin.open.filter((x) => keyOf(x) !== keyOf(picked));
+            const cat = picked ? picked.name : H.fin.catName(sent.category);
             H.toast(r.queued ? T('f_saved_offline') : C.hidden() || !HM.fin ? T('sh_saved_h', { cat }) : T('sh_saved', { amt: C.money(r.cents, HM.fin.cur), cat }));
         } else if (Q.modal === m) { Q.dup = r.dup || null; Q.error = r.error || ''; }
         if (S.modal === m) H.render();
@@ -421,10 +450,17 @@ window.MiSheet = function MiSheet(C) {
     function click(act_, el) {
         const v = el.dataset.v;
         switch (act_) {
-            case 'home-sh-kind': if ((v === 'expense' || v === 'income') && v !== Q.kind) { Q.kind = v; Q.dup = null; Q.error = ''; Q.uid = ''; H.render(); const b = document.querySelector(`.sh-seg [data-v="${v}"]`); if (b) b.focus({ preventScroll: true }); } break;
+            case 'home-sh-kind': if ((v === 'expense' || v === 'income') && v !== Q.kind) { Q.kind = v; if (Q.auto && Q.amount === Q.auto) Q.amount = ''; Q.plan = ''; Q.auto = ''; Q.said = false; Q.ask = ''; Q.dup = null; Q.error = ''; Q.uid = ''; H.render(); const b = document.querySelector(`.sh-seg [data-v="${v}"]`); if (b) b.focus({ preventScroll: true }); } break;
             case 'home-sh-cat': Q.cat[Q.kind] = v; Q.dup = null; Q.uid = ''; el.parentNode.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === el))); break;
             case 'home-sh-acc': Q.account = v; el.parentNode.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === el))); break;
-            case 'home-sh-dup': if (v === 'other') save(true); else { Q.dup = null; Q.amount = ''; Q.uid = ''; H.render(); } break;
+            case 'home-sh-dup': if (v === 'other') save(true); else { Q.dup = null; Q.amount = ''; Q.plan = ''; Q.auto = ''; Q.uid = ''; H.render(); } break;
+            case 'home-sh-plan': { // tocar uno llena su monto (si no escribió otro); tocarlo otra vez lo suelta
+                const off = Q.plan === v; const it = openOf(HM.fin).find((x) => keyOf(x) === v); const own = Q.amount && Q.amount !== Q.auto;
+                Q.plan = off || !it ? '' : v;
+                if (!own) { Q.amount = Q.plan && !C.hidden() ? plain(it.cents) : ''; Q.auto = Q.amount; }
+                Q.dup = null; Q.error = ''; Q.ask = ''; Q.uid = ''; H.render(); break;
+            }
+            case 'home-sh-ask': if (!Q.ask) break; if (v === 'yes') Q.plan = Q.ask; else Q.said = true; Q.ask = ''; save(false); break;
             case 'home-sh-go': case 'home-sh-do': { const go = GO[el.dataset.go]; if (!go) break; S.modal = null; H.render(); go(); break; }
             case 'home-sh-edit': if (Q.item && !Q.busy) { Q.edit = true; Q.amount = C.hidden() ? '' : plain(Q.item.cents); Q.uid = ''; Q.error = ''; Q.wantPay = true; H.render(); } break;
             case 'home-sh-skip': if (v === 'again') { if (!Q.busy) { Q.skip.clear(); Q.shown = ''; Q.done = null; H.render(); } } else if (Q.item && !Q.busy) { if (v === 'next' && C.todo(Q.modal.svc).filter((x) => !Q.gone.has(x.key) && !Q.skip.has(x.key)).length < 2) break; Q.skip.add(Q.item.key); Q.done = null; Q.edit = false; Q.amount = ''; Q.uid = ''; Q.error = ''; if (!C.todo(Q.modal.svc).some((x) => !Q.gone.has(x.key) && !Q.skip.has(x.key))) { S.modal = null; } H.render(); } break;
@@ -443,7 +479,9 @@ window.MiSheet = function MiSheet(C) {
         const t = event.target;
         if (t && t.id === 'mi-sh-pamt') { Q.amount = t.value; Q.uid = ''; if (Q.error) { Q.error = ''; document.querySelectorAll('.sh-conf .mi-err').forEach((x) => x.remove()); } const b = document.querySelector('.sh-yes'); if (b) b.disabled = Q.busy || !okPay(); return true; }
         if (!t || t.id !== 'mi-sh-amt') return false;
-        Q.amount = t.value; Q.uid = ''; if (Q.dup || Q.error) { Q.dup = null; Q.error = ''; document.querySelectorAll('.sh-form .sh-warn, .sh-form .mi-err').forEach((x) => x.remove()); }
+        Q.amount = t.value; Q.uid = ''; Q.said = false;
+        if (Q.ask) { Q.ask = ''; Q.refocus = 'mi-sh-amt'; Q.caret = t.selectionStart; H.render(); return true; } // la pregunta se quita y vuelven los de la proyección
+        if (Q.dup || Q.error) { Q.dup = null; Q.error = ''; document.querySelectorAll('.sh-form .sh-warn, .sh-form .mi-err').forEach((x) => x.remove()); }
         const b = document.querySelector('.sh-save'); if (b) b.disabled = Q.busy || !okAmount(Q.amount);
         return true;
     }
