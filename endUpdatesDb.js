@@ -2121,6 +2121,10 @@ const SEEDS = [
         title: { es: 'Registro rápido: reconoce lo que ya proyectaste', en: 'Quick record: it knows what you already planned' },
         what: { es: 'Al anotar desde Inicio te pregunta «¿Es de tu proyección?» y muestra tus pendientes. Tocas uno y se llena solo.', en: 'When you record from Home it asks “Is it from your plan?” and shows what is pending. Tap one and it fills in.' },
         benefits: { es: ['Ya no queda doble: uno proyectado y otro anotado.', 'Si escribes el mismo monto sin elegirlo, te pregunta una vez.'], en: ['No more doubles: one planned and one recorded.', 'If you type the same amount without picking it, it asks once.'] } },
+    { key: 'app2-anotar-gasto-2027-01-01', authorizedAt: '2027-01-01T01:13:31Z', liveAt: '2027-01-01T01:15:12Z', scopes: ['app2'],
+        title: { es: 'Anotar › Gasto: nuevo, contra lo que proyectaste', en: 'Record › Expense: new, against your plan' },
+        what: { es: 'Gasto ahora muestra cuánto llevas contra lo proyectado, lo que falta por pagar con su botón «Ya pagué» y lo ya pagado. Al agregar te pregunta en qué, cuál, cuánto y con qué.', en: 'Expense now shows what you have spent against your plan, what is still to pay with its “I paid it” button, and what is already paid. Adding asks what for, which one, how much and how you paid.' },
+        benefits: { es: ['Sabes antes de que termine el mes si vas a gastar de más.', 'Un toque en «Ya pagué» y no queda doble.', 'Nada viene marcado: tú eliges cada paso y lo puedes cambiar.'], en: ['You know before the month ends if you will overspend.', 'One tap on “I paid it” and nothing is doubled.', 'Nothing comes preselected: you choose each step and can change it.'] } },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
