@@ -584,6 +584,8 @@ Object.assign(BY_ACT, { 'fin-card-del-ask': 'fin_card_del', 'fin-card-del-do': '
 ['step', 'view', 'row', 'edit', 'new-in', 'new-out', 'cancel', 'full', 'go', 'part', 'detail', 'plan', 'got-other', 'got-cancel', 'origin', 'class', 'class-ok', 'card-open', 'amount-cancel', 'opening-cancel', 't-new', 't-cancel', 't-ev-cancel', 'wiz', 'what', 'day', 'calm', 'look', 'per', 'mm', 'month', 'year', 'setmonth', 'first', 'adjust', 'adj-row', 'adj-add', 'adj-close', 'cmp', 'cmp-step', 'sec', 'ready', 'fill', 'fs-open', 'redo', 'other', 'fs-done', 'fs-again', 'move', 'move-cancel', 'move-pick', 'first-out', 'parts', 'reg', 'regview', 'regdir', 'regmore', 'regf', 'regclear', 'fab', 'regpick', 'esheet-close'].forEach((a) => NAV.add(`fin-pj-${a}`));
 ['add', 'got', 'view', 'month', 'tip', 'close', 'cat', 'src', 'same', 'year', 'setmonth'].forEach((a) => { BY_ACT[`fin-inc-${a}`] = `fin_inc_${a}`; }); // Anotar › Ingreso (sus textos m_fin_inc_* están en mi-income.js)
 ['add', 'got', 'view', 'month', 'tip', 'close', 'year', 'setmonth'].forEach((a) => NAV.add(`fin-inc-${a}`));
+['add', 'got', 'view', 'month', 'tip', 'close', 'cat', 'src', 'same', 'acc', 'card', 'back', 'more', 'year', 'setmonth'].forEach((a) => { BY_ACT[`fin-exp-${a}`] = `fin_exp_${a}`; }); // Anotar › Gasto (sus textos m_fin_exp_* están en mi-expense.js)
+['add', 'got', 'view', 'month', 'tip', 'close', 'back', 'more', 'year', 'setmonth'].forEach((a) => NAV.add(`fin-exp-${a}`));
 BY_ACT['fin-mode'] = 'fin_mode'; NAV.add('fin-mode'); // Anotar: la opción «Proyección» de la fila
 BY_ACT['fin-plan-go'] = 'fin_plan_go'; NAV.add('fin-plan-go'); // el candado de Finanzas: «Completar mi proyección»
 ['inv-biz', 'inv-biz-open', 'inv-biz-back', 'inv-biz-add', 'inv-biz-exp'].forEach((a) => NAV.add(a));

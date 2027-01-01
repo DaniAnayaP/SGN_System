@@ -34,6 +34,13 @@ module.exports = function endFinanceProjRoutes(app, { fin, read, gate, mid, midW
         if (month > pj.monthShift(now.slice(0, 7), pj.AHEAD_MONTHS) || month < pj.monthShift(now.slice(0, 7), -24)) return bad(res, 'DATE');
         res.json({ ...proj.incomeView(personId(req), month, now), today: now, currency: req.fin.state.currency });
     });
+    // «Anotar › Gasto»: lo proyectado contra lo que ya se gastó (2026-12-31)
+    app.get(`${BASE}/proj/expense`, ...mid(), (req, res) => {
+        const now = today(req.query.today);
+        const month = pj.isMonth(req.query.month) ? req.query.month : now.slice(0, 7);
+        if (month > pj.monthShift(now.slice(0, 7), pj.AHEAD_MONTHS) || month < pj.monthShift(now.slice(0, 7), -24)) return bad(res, 'DATE');
+        res.json({ ...proj.expenseView(personId(req), month, now), today: now, currency: req.fin.state.currency });
+    });
     // «Registro rápido»: lo que sigue abierto de la proyección, para ligarlo al anotarlo
     app.get(`${BASE}/proj/open`, ...mid(), (req, res) => res.json({ open: proj.openDays(personId(req), today(req.query.today)) }));
     // Validar el mes que viene: solo en los últimos 3 días del mes

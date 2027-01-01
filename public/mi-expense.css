@@ -1,0 +1,32 @@
+/* Anotar › Gasto (2026-12-31): usa la forma de «Ingreso» (mi-income.css) y aquí va lo propio: fijo en rojo completo,
+   variable en rojo punteado, lo no proyectado en azul, el cierre del mes y los renglones plegados de la hoja */
+.exp { --exp-red: #c0392b; }
+:root[data-theme="dark"] .exp { --exp-red: #e0685c; }
+
+.exp .inc-track i.planfix, .exp .inc-foot i.plan { background: var(--inc-plan); }
+.exp .inc-track i.planvar { background: repeating-linear-gradient(90deg, var(--inc-plan) 0 5px, transparent 5px 8px); }
+.exp .inc-track i.fix, .exp .inc-foot i.fix { background: var(--exp-red); }
+.exp .inc-track i.var { background: repeating-linear-gradient(90deg, var(--exp-red) 0 5px, transparent 5px 8px); }
+.exp .inc-foot i.var { width: 1.1rem; background: repeating-linear-gradient(90deg, var(--exp-red) 0 4px, transparent 4px 7px); }
+
+.exp .inc-svg path.out { fill: none; stroke: var(--exp-red); stroke-width: 2.5; }
+.exp .inc-svg .area-out { fill: var(--exp-red); opacity: .15; stroke: none; }
+.exp .inc-svg g path.out { fill: var(--exp-red); stroke: none; }
+
+.exp-close { margin: .35rem 0 0; padding: .5rem .65rem; border-radius: .7rem; background: var(--mi-soft); font-size: .8rem; font-weight: 800; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.exp-close.over { color: var(--exp-red); background: color-mix(in srgb, var(--exp-red) 13%, transparent); }
+.exp .inc-list li small.exp-late { color: var(--exp-red); font-weight: 800; }
+.exp .inc-list > .fc-link { display: block; margin: .25rem auto 0; }
+
+@media (orientation: landscape) and (min-width: 56rem) {
+    .inc.exp > #mi-buy-todo { grid-column: 2; }
+    .inc.exp > #mi-buy-todo:empty { display: none; }
+}
+
+/* la hoja: cada paso contestado queda en un renglón */
+.exp-sum { display: flex; align-items: center; gap: .6rem; width: 100%; min-height: 2.6rem; padding: .35rem .1rem; border: 0; border-bottom: 1px solid var(--mi-line); background: none; color: var(--mi-text); font: inherit; text-align: left; cursor: pointer; }
+.exp-sum small { flex: 0 0 min(4.6rem, 23vw); color: var(--mi-muted); font-size: .76rem; font-weight: 700; }
+.exp-sum b { flex: 1; min-width: 0; overflow: hidden; font-size: .9rem; text-overflow: ellipsis; white-space: nowrap; }
+.exp-sum em { color: var(--mi-muted); font-size: .76rem; font-style: normal; font-weight: 700; }
+.exp-sum span { flex: 0 0 auto; color: var(--mi-ok); font-size: .76rem; font-weight: 800; }
+.exp-after { margin: .15rem 0 0; color: var(--mi-muted); font-size: .76rem; font-weight: 700; text-align: center; }

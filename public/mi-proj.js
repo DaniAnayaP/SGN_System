@@ -2046,7 +2046,7 @@ window.MiProj = function MiProj(K) {
                 P.partOpen = ''; P.partDetail = ''; H.render();
             } break;
             case 'fin-pj-card-new': F.cardForm = { id: 0, name: '', bank: '', last4: '', cutDay: '', payDay: '', error: '', busy: false }; H.render(); break;
-            case 'fin-pj-card-buy': F.addMode = 'done'; F.form = K.blankForm('expense'); Object.assign(F.form, { account: 'credit', card: id }); F.addTab = 'expense'; F.cardForm = null; H.render(); window.scrollTo(0, 0); break;
+            case 'fin-pj-card-buy': K.newExpense({ account: 'credit', card: id }); break;
             case 'fin-pj-card-open': K.goSec('ana'); F.ana = 'card'; F.cardId = id; F.cardCut = ''; F.cardUi = K.blankCardUi(); H.render(); break;
             case 'fin-pj-t-new': P.tanda = blankTanda(); H.render(); break;
             case 'fin-pj-t-cancel': P.tanda = null; H.render(); break;

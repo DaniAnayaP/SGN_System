@@ -509,6 +509,65 @@ module.exports = function endFinanceProjDb(db, deps) {
         return { month, first, planFirst, ...view, months };
     }
 
+    // ---- «Anotar › Gasto» (2026-12-31): lo proyectado contra lo que ya se gastó, igual que el ingreso ----
+    // El pago de una tarjeta NO suma: lo que se compró con ella ya cuenta como gasto (va aparte, solo para que no se le olvide pagarla)
+    const isFix = (type) => type === 'fixed' || type === 'partial';
+    function expenseOfMonth(personId, month, today) {
+        const who = pid(personId);
+        const cfg = getConfig(personId);
+        const marks = marksOf(personId);
+        const linked = new Map(); // movimiento → renglón proyectado de ESTE mes
+        const planned = [];
+        for (const e of planMonth(personId, month, today).entries) {
+            if (e.dir !== 'out' || e.skipped || !(e.mineCents > 0)) continue;
+            planned.push({ key: e.key, src: e.src, id: e.id, base: e.base, date: e.date, name: e.name, cents: e.mineCents, done: !!e.done, late: !!e.late, fix: isFix(e.type), noSum: e.src === 'card', cat: e.src === 'item' ? categoryOf(cfg, e) : '' });
+            if (e.src === 'item') { const mark = marks.get(`${e.id}|${e.base}`); if (mark && mark.movementId) linked.set(mark.movementId, e.key); }
+            else if (e.src === 'tanda') { const turn = Number(e.key.split(':')[1]); db.prepare("SELECT movement_id AS id FROM ec_fin_tanda_events WHERE tanda_id = ? AND person_id = ? AND kind = 'put' AND turn = ?").all(e.id, who, turn).forEach((r) => linked.set(r.id, e.key)); }
+        }
+        // lo que debía (con fecha) y ya abonó este mes: también estaba proyectado
+        const paid = db.prepare(`SELECT i.id, i.name, i.due_on AS due, m.id AS movement, m.amount_cents AS cents FROM ec_fin_item_events e
+            JOIN ec_fin_items i ON i.id = e.item_id JOIN ec_fin_movements m ON m.id = e.movement_id
+            WHERE e.person_id = ? AND e.role = 'pay' AND i.kind NOT IN ('loan_out', 'invest') AND m.book_id = 0 AND substr(m.occurred_on, 1, 7) = ? AND i.due_on <> '' AND substr(i.due_on, 1, 7) <= ?`).all(who, month, month);
+        for (const r of paid) {
+            const key = `o${r.id}:${r.movement}`;
+            planned.push({ key, src: 'debt', id: r.id, base: r.due, date: r.due, name: r.name, cents: r.cents, done: true, late: false, fix: true, noSum: false, cat: '' });
+            linked.set(r.movement, key);
+        }
+        // los que son de un día proyectado de OTRO mes no se cuentan aquí
+        const elsewhere = new Set();
+        marks.forEach((mark) => { if (mark.movementId && !linked.has(mark.movementId)) elsewhere.add(mark.movementId); });
+        db.prepare("SELECT movement_id AS id FROM ec_fin_tanda_events WHERE person_id = ? AND kind = 'put'").all(who).forEach((r) => { if (!linked.has(r.id)) elsewhere.add(r.id); });
+        const out = ef.NOT_FLOW_CATEGORIES;
+        const cols = 'id, occurred_on AS date, amount_cents AS cents, category, account, card_id AS card, note';
+        const flow = `person_id = ? AND space_id IS NULL AND book_id = 0 AND kind = 'expense' AND category NOT IN (${out.map(() => '?').join(',')})`;
+        const rows = db.prepare(`SELECT ${cols} FROM ec_fin_movements WHERE ${flow} AND substr(occurred_on, 1, 7) = ?`).all(who, ...out, month).filter((r) => !elsewhere.has(r.id));
+        const have = new Set(rows.map((r) => r.id));
+        for (const id of linked.keys()) if (!have.has(id)) { const r = db.prepare(`SELECT ${cols} FROM ec_fin_movements WHERE ${flow} AND id = ?`).get(who, ...out, id); if (r) rows.push(r); }
+        rows.sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id);
+        const byKey = new Map(planned.map((p) => [p.key, p]));
+        const spent = rows.map((r) => { const p = byKey.get(linked.get(r.id)); return { ...r, planKey: p ? p.key : '', name: p ? p.name : '', fix: p ? p.fix : false }; });
+        return { planned, spent };
+    }
+    function expenseView(personId, month, today) {
+        const planFirst = firstMonth(personId, today);
+        const out = ef.NOT_FLOW_CATEGORIES;
+        const r = db.prepare(`SELECT MIN(occurred_on) AS a FROM ec_fin_movements WHERE person_id = ? AND space_id IS NULL AND book_id = 0 AND kind = 'expense' AND category NOT IN (${out.map(() => '?').join(',')})`).get(pid(personId), ...out);
+        const moved = r && r.a ? String(r.a).slice(0, 7) : planFirst;
+        const first = moved < planFirst ? moved : planFirst;
+        // antes de que tuviera su proyección no hay «proyectado» que enseñar: solo lo que salió
+        const of = (m) => { const x = expenseOfMonth(personId, m, today); return m < planFirst ? { planned: [], spent: x.spent.map((y) => ({ ...y, planKey: '', name: '', fix: false })) } : x; };
+        const view = of(month);
+        const sum = (list) => list.reduce((n, x) => n + (x.noSum ? 0 : x.cents), 0);
+        const months = [];
+        for (let i = 5; i >= 0; i -= 1) {
+            const m = pj.monthShift(month, -i);
+            if (i && m < first) continue;
+            const x = i ? of(m) : view;
+            months.push({ month: m, plannedCents: sum(x.planned), spentCents: sum(x.spent) });
+        }
+        return { month, first, planFirst, ...view, months };
+    }
+
     // ---- para Mis movimientos y para borrar ----
     // Los movimientos que vienen de una tanda (o de «Ya pasó» como ahorro) se cambian donde se anotaron, no con «Editar»
     function movementMarks(ids) {
@@ -527,5 +586,5 @@ module.exports = function endFinanceProjDb(db, deps) {
         for (const table of ['ec_fin_tanda_events', 'ec_fin_tandas', 'ec_fin_proj_valid', 'ec_fin_proj_marks', 'ec_fin_proj_items', 'ec_fin_proj_cfg', 'ec_fin_proj_ready']) db.prepare(`DELETE FROM ${table} WHERE person_id = ?`).run(pid(personId));
     }
 
-    return { planState, markReady, planMonth, linkPlan, planTarget, openDays, unlinkMovement, incomeView, getConfig, saveConfig, setOpening, listPlan, getPlan, createPlan, updatePlan, deletePlan, setDay, markDone, undoDone, moveDay, listTandas, getTanda, createTanda, deleteTanda, tandaEvent, monthView, movementMarks, dropMovement, count, deleteAll, setMonth, validOf, validate, firstMonth, shotOf };
+    return { planState, markReady, planMonth, linkPlan, planTarget, openDays, unlinkMovement, incomeView, expenseView, getConfig, saveConfig, setOpening, listPlan, getPlan, createPlan, updatePlan, deletePlan, setDay, markDone, undoDone, moveDay, listTandas, getTanda, createTanda, deleteTanda, tandaEvent, monthView, movementMarks, dropMovement, count, deleteAll, setMonth, validOf, validate, firstMonth, shotOf };
 };

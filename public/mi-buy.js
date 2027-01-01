@@ -948,6 +948,6 @@ window.MiBuy = function MiBuy(H) {
         return true;
     }
 
-    return { view, after, enter, stale, reset, click, submit, input, change: input, modal, todoCard, inTodo: () => B.page === 'todo' };
+    return { view, after, enter, stale, reset, click, submit, input, change: input, modal, todoCard, todoOn: () => !!(B.todo.data && B.todo.data.docsReady), inTodo: () => B.page === 'todo' };
 };
 })();
