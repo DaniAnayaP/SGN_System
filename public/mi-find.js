@@ -51,7 +51,7 @@ const TXT = {
         e_FD_NAME: 'Escribe qué es (hasta 80 letras).', e_FD_CARD: 'No escribas números de tarjeta ni de cuenta.',
         m_buy_f_new: 'Empieza una compra paso a paso: para qué es, qué, dónde y decidir.', m_buy_f_new_e: 'Quieres una bocina y no sabes en qué categoría entra.',
         m_buy_f_cat: 'Empieza una compra en esa categoría.', m_buy_f_cat_e: 'Tocas «Transporte» para comprar llantas.',
-        m_buy_f_tab: 'Cambia lo que se ve abajo: categorías, posibles compras, historial o facturas.', m_buy_f_tab_e: 'Tocas el carrito y ves lo que tienes pendiente.',
+        m_buy_f_tab: 'Cambia lo que se ve abajo: Mi súper, categorías, posibles compras, historial o facturas.', m_buy_f_tab_e: 'Tocas el carrito y ves lo que tienes pendiente.',
         m_buy_f_next: 'Pasa al siguiente paso. Todavía no se guarda nada.', m_buy_f_next_e: 'Ya escribiste qué es: sigues a dónde comprarlo.',
         m_buy_f_photo: 'Toma una foto: si trae código de barras, lo lee en tu teléfono; si no, la foto se queda con el artículo.', m_buy_f_photo_e: 'Fotografías el código de la caja de cereal.',
         m_buy_f_image: 'Elige una imagen que ya tienes en tu teléfono.', m_buy_f_image_e: 'La captura de unos tenis que viste.',
@@ -113,7 +113,7 @@ const TXT = {
         e_FD_NAME: 'Write what it is (up to 80 letters).', e_FD_CARD: 'Do not type card or account numbers.',
         m_buy_f_new: 'Starts a purchase step by step: why, what, where and decide.', m_buy_f_new_e: 'You want a speaker and do not know its category.',
         m_buy_f_cat: 'Starts a purchase in that category.', m_buy_f_cat_e: 'You tap “Transport” to buy tires.',
-        m_buy_f_tab: 'Changes what you see below: categories, maybe list, history or invoices.', m_buy_f_tab_e: 'You tap the cart and see what is pending.',
+        m_buy_f_tab: 'Changes what you see below: groceries, categories, maybe list, history or invoices.', m_buy_f_tab_e: 'You tap the cart and see what is pending.',
         m_buy_f_next: 'Goes to the next step. Nothing is saved yet.', m_buy_f_next_e: 'You typed what it is: now where to buy it.',
         m_buy_f_photo: 'Take a photo: if it has a barcode, your phone reads it; if not, the photo stays with the item.', m_buy_f_photo_e: 'You photograph the code on a cereal box.',
         m_buy_f_image: 'Choose an image you already have on your phone.', m_buy_f_image_e: 'The screenshot of some sneakers you saw.',
@@ -150,6 +150,7 @@ const IC = {
     plus: svg('<path d="M12 5v14M5 12h14"/>'),
     grid: svg('<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>'),
     cart: svg('<path d="M3 4h2l2 11h11l2-8H6"/><circle cx="9" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/>'),
+    basket: svg('<path d="M4 9h16l-1.5 10h-13z"/><path d="M8.5 9 12 4l3.5 5"/><path d="M10 13v3M14 13v3"/>'),
     chart: svg('<path d="M5 20V10M12 20V4M19 20v-7"/>'),
     bill: svg('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>'),
     cam: svg('<path d="M4 8h3l1.5-2.5h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.2"/>'),
@@ -324,7 +325,7 @@ window.MiFind = function MiFind(H, K) {
     // ---- la barra: qué se ve debajo del presupuesto ----
     const cartCount = () => (SH() ? SH().groups().reduce((n, g) => n + g.lines.length, 0) : 0) + netItems().length + K.cartWants().length;
     function tabs(on) {
-        const list = [['cats', 'grid', 'fd_t_cats', 0], ['cart', 'cart', 'fd_list', cartCount()], ['hist', 'chart', 'fd_hist', 0], ['docs', 'bill', 'fd_t_docs', K.missing()]];
+        const list = [...(window.MiSuper ? [['super', 'basket', 'sm_tab', 0]] : []), ['cats', 'grid', 'fd_t_cats', 0], ['cart', 'cart', 'fd_list', cartCount()], ['hist', 'chart', 'fd_hist', 0], ['docs', 'bill', 'fd_t_docs', K.missing()]];
         const news = SH() && SH().hasNews();
         return `<div class="fin-views fd-tabs" role="group" aria-label="${esc(T('fd_tabs'))}">${list.map(([id, icon, key, n]) => {
             const sel = id === on; const dot = id === 'cart' && news ? `<u class="fd-dot"><span class="mi-sr">${esc(T('fd_news'))}</span></u>` : '';
@@ -805,7 +806,7 @@ window.MiFind = function MiFind(H, K) {
         others: (linkId) => cartByCat(`${linkId}:`),
         hasCart: () => Object.keys(cartByCat()).length > 0,
         view: (page) => (page === 'wiz' ? wizView() : home()),
-        top, fab, cartTop, cartExtra, storeUrl, reasonPill,
+        top, tabs, fab, cartTop, cartExtra, storeUrl, reasonPill,
         wordCat,
         start(cat) { X.wiz = newWiz(cat); photoRun += 1; },
         load, input, next, back, pick, seen, paste, pickPhoto, clearPhoto, saveData, buyData, goalData, done, setNeed, setCategory,

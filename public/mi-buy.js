@@ -184,7 +184,7 @@ window.MiBuy = function MiBuy(H) {
     const onScreen = () => S.view === 'fin' && F().navState().sec === 'buy';
     const typing = () => { const el = document.activeElement; return B.page === 'form' && el && (el.id === 'mi-buy-what' || el.id === 'mi-buy-amount'); };
     // escribiendo en los pasos de una compra: no se repinta (se pone al día solo lo que cambia), para no perder el cursor
-    const holding = () => { const el = document.activeElement; const bf = (el && el.dataset && el.dataset.bf) || ''; return bf.startsWith('fw_') || bf.startsWith('td_'); };
+    const holding = () => { const el = document.activeElement; const bf = (el && el.dataset && el.dataset.bf) || ''; return bf.startsWith('fw_') || bf.startsWith('td_') || bf.startsWith('sm_'); };
     const paint = () => { if (!onScreen() || S.modal) return; if (typing()) refreshForm(); else if (holding()) return; else if (SH && SH.typing()) SH.refresh(); else H.render(); };
     const offline = () => navigator.onLine === false;
     // «Tiendas · Carrito · Mi pedido» (mi-shop.js): comprar directo a los aliados. Solo se ve cuando alguno publicó productos.
@@ -200,6 +200,8 @@ window.MiBuy = function MiBuy(H) {
         pending: () => (offline() ? `<p class="mi-note" role="status">${esc(T('by_offline'))}</p>` : '') + errLine(B.error) + (B.error ? `<button type="button" class="mi-btn small ghost" data-act="buy-retry">${esc(T('by_retry'))}</button>` : ''),
         // «Comprar otra vez»: los nombres de lo último que compró
         past: () => { const seen = new Set(); return A.hist().map((e) => String(e.name || '').trim()).filter((n) => n && !seen.has(n.toLowerCase()) && seen.add(n.toLowerCase())).slice(0, 10); } });
+    // «Mi súper» (mi-super.js): el menú de la semana y la lista para la tienda
+    const G = window.MiSuper ? window.MiSuper(H, { sum: () => B.sum, tabs: () => X.tabs('super'), onScreen: () => onScreen() && B.page === 'super', stale: () => { B.stale = true; } }) : null;
 
     // ---- datos ----
     async function load(force) {
@@ -216,8 +218,8 @@ window.MiBuy = function MiBuy(H) {
     }
     const stale = () => { B.stale = true; B.todo.stale = true; };
     function enter() { Object.assign(B, { page: 'home', base: 'home', netId: '', netMerchant: '', netNeed: '', form: null, wantId: 0, docs: {}, review: null, dup: null, buy: null, buyId: 0, reading: '', stale: true, error: '', from: 'list', mvId: 0, tk: null, fromWiz: false }); X.enter(); if (SH) SH.enter(); }
-    function reset() { B = fresh(); X.reset(); if (SH) SH.reset(); }
-    function after() { if (onScreen() && B.stale && !B.loading) load(); if (SH) SH.after(); }
+    function reset() { B = fresh(); X.reset(); if (SH) SH.reset(); if (G) G.reset(); }
+    function after() { if (onScreen() && B.stale && !B.loading) load(); if (SH) SH.after(); if (G && onScreen() && B.page === 'super') G.after(); }
 
     const wants = () => (B.data && B.data.wants) || [];
     const want = () => wants().find((w) => w.id === B.wantId) || null;
@@ -557,6 +559,7 @@ window.MiBuy = function MiBuy(H) {
         if (B.page === 'hist') return histView();
         if (B.page === 'mv') return mvView();
         if (B.page === 'wiz') return X.view('wiz');
+        if (B.page === 'super' && G) return G.view();
         if (B.page === 'list') return listView();
         return homeView();
     }
@@ -566,6 +569,7 @@ window.MiBuy = function MiBuy(H) {
         const shell = (inner) => `<div class="mi-modal-bg" role="presentation"><div class="mi-modal" role="dialog" aria-modal="true">${inner}</div></div>`;
         const two = (yesAct, yesText, attrs) => `<div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('cancel'))}</button><button type="button" class="mi-btn danger" data-act="${yesAct}"${attrs || ''}>${esc(yesText)}</button></div>`;
         if (SH && /^buy-s-/.test(m.type)) return SH.modal(m);
+        if (G && /^buy-sm-/.test(m.type)) return G.modal(m);
         if (m.type === 'buy-del') return shell(`<h2>${esc(T('by_remove_ask', { n: m.name }))}</h2>${two('buy-del-do', T('by_remove_yes'))}`);
         if (m.type === 'buy-docdel') return shell(`<h2>${esc(T('by_del_doc_ask', { d: T(`by_d_${m.kind}`) }))}</h2>${two('buy-doc-del-do', T('by_del_doc_yes'), ` data-value="${m.kind}"`)}`);
         if (m.type === 'buy-dup') return shell(`<h2>${esc(T('by_dup_h'))}</h2><p class="mi-muted" style="margin:0">${esc(T('by_dup', { v: money(m.existing.amountCents), cat: catName(m.existing.category) }))}</p><button type="button" class="mi-btn block" data-act="buy-same">${esc(T('by_dup_same'))}</button><button type="button" class="mi-btn ghost block" data-act="buy-other">${esc(T('by_dup_other'))}</button>`);
@@ -686,6 +690,7 @@ window.MiBuy = function MiBuy(H) {
         release();
         if (v === 'cart') { showCart(); paint(); return; }
         if (SH) SH.close();
+        if (v === 'super' && G) { B.page = 'super'; B.base = 'home'; B.error = ''; G.open(); paint(); if (B.stale) load(); return; }
         if (v === 'hist') Object.assign(B, { histFrom: 'list', from: 'list', hist: { months: 6, filter: 'all', q: '', month: '', shown: 30 }, page: 'hist' });
         else B.page = v === 'docs' ? 'list' : 'home';
         B.base = 'home'; B.error = ''; paint(); if (B.stale) load();
@@ -792,6 +797,7 @@ window.MiBuy = function MiBuy(H) {
         const v = el.dataset.value; const id = Number(el.dataset.id) || 0;
         if (SH && act === 'buy-s-open') { F().open({ sec: 'buy' }); SH.openOrder(id); return; } // desde la campana
         if (SH && /^buy-s-/.test(act)) { SH.click(act, el); return; }
+        if (G && /^buy-sm-/.test(act)) { G.click(act, el); return; }
         const top = () => window.scrollTo(0, 0);
         const toPage = (page) => { const a = document.activeElement; if (a && a.blur) a.blur(); if (SH) SH.close(); B.page = page; paint(); top(); }; // sin soltar la caja donde se escribe no se cambiaría de pantalla
         if (act === 'buy-back') {
@@ -915,6 +921,7 @@ window.MiBuy = function MiBuy(H) {
         });
     }
     function submit(form) {
+        if (G && form.id.startsWith('mi-buy-sm-')) { G.submit(form); return; }
         if (form.id === 'mi-buy-form') submitForm(); else if (form.id === 'mi-buy-review') submitBuy(); else if (form.id === 'mi-buy-todo-form') saveTodo(); else if (SH && form.id === 'mi-buy-shop-recv') SH.save();
         else if (form.id === 'mi-buy-wiz') { // «siguiente» en el teclado: del nombre pasa al precio; de ahí, al otro paso
             const price = document.getElementById('mi-find-price'); if (document.activeElement && document.activeElement.id === 'mi-find-q' && price && !price.value.trim()) { price.focus(); return; }
@@ -926,6 +933,7 @@ window.MiBuy = function MiBuy(H) {
         const el = event.target; const bf = el.dataset && el.dataset.bf; if (!bf) return false;
         if (SH && (bf === 'sq' || bf === 'spaid' || bf === 'saddr' || bf === 'sclear')) { SH.input(el); return true; }
         if (bf.startsWith('fw_')) { X.input(el); return true; }
+        if (G && bf.startsWith('sm_')) { G.input(el); return true; }
         if (bf.startsWith('td_')) {
             const t = B.tk; if (!t || !t.form) return true;
             if (bf === 'td_last4') el.value = el.value.replace(/\D+/g, '').slice(0, 4);

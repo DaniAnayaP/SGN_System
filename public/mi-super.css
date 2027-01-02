@@ -1,0 +1,97 @@
+/* «Mi súper» dentro de Compras (mi-super.js). Usa los colores de la app (claro y oscuro); el verde es el de «te alcanza». */
+.sm { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; min-width: 0; align-content: start; }
+.sm p { margin: 0; }
+.sm .mi-card { margin: 0; }
+.sm-cap { color: var(--mi-muted); font-size: .8rem; font-weight: 700; }
+.sm-cap.bad { color: var(--mi-bad); }
+.sm-lbl { font-size: .9rem; font-weight: 800; }
+.sm-big { font-size: 1.9rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.12; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.sm-big.sm-none { font-size: 1.15rem; }
+.sm .bad { color: var(--mi-bad); }
+.sm .sm-money, .sm .sm-sum { gap: .35rem; }
+.sm .sm-q { gap: .55rem; scroll-margin-bottom: 7rem; }
+.sm-q.new, .sm-main.new { animation: sm-in .25s ease; }
+@keyframes sm-in { from { opacity: .15; transform: translateY(-6px); } }
+
+/* opciones: nada viene marcado hasta que la persona lo toca; una sola fila que se desliza */
+.sm-chips { display: flex; gap: .35rem; min-width: 0; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; padding: 2px; }
+.sm-chips::-webkit-scrollbar { display: none; }
+.sm-chips button { flex: 1 0 auto; min-height: 2.6rem; padding: 0 .75rem; border: 1.5px solid var(--mi-line); border-radius: 99px; background: none; color: var(--mi-text); font: inherit; font-size: .86rem; font-weight: 800; white-space: nowrap; cursor: pointer; }
+.sm-chips button[aria-pressed="true"] { border-color: var(--mi-ok); background: color-mix(in srgb, var(--mi-ok) 16%, transparent); color: var(--mi-ok); }
+.sm-chips[data-keepx="sm-days"] { gap: .25rem; }
+.sm-chips[data-keepx="sm-days"] button { flex: 1 1 0; min-width: 0; max-width: 2.9rem; padding: 0; }
+.sm-chips.wrap { display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); overflow: visible; }
+.sm-chips.wrap button { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+.sm .sm-main { justify-self: center; width: auto; min-width: 11rem; max-width: 100%; padding-inline: 1.8rem; border-radius: 99px; font-weight: 800; scroll-margin-bottom: 7rem; }
+.sm-link { min-height: 2rem; padding: .25rem .15rem; border: 0; background: none; color: var(--fin-on); font: inherit; font-size: .8rem; font-weight: 800; white-space: nowrap; cursor: pointer; }
+.sm-center { justify-self: center; text-align: center; }
+
+.sm-bar { height: .7rem; border-radius: 99px; background: var(--mi-soft); overflow: hidden; margin: .15rem 0; }
+.sm-bar i { display: block; height: 100%; border-radius: 99px; background: var(--mi-ok); }
+.sm-bar.over i { background: var(--mi-bad); }
+.sm-note { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .1rem .6rem; margin: 0; padding: .55rem .65rem; border-radius: 12px; background: var(--mi-soft); font-size: .84rem; font-weight: 700; }
+.sm-note.good { color: var(--mi-ok); background: color-mix(in srgb, var(--mi-ok) 13%, transparent); }
+.sm-note.bad, .sm .sm-note.bad { color: var(--mi-bad); background: color-mix(in srgb, var(--mi-bad) 12%, transparent); }
+
+/* renglones */
+.sm-li { display: flex; align-items: center; gap: .6rem; min-width: 0; padding: .55rem 0; border-top: 1px solid var(--mi-line); }
+.sm-li:first-child { border-top: 0; padding-top: 0; }
+.sm-li:last-child { padding-bottom: 0; }
+.sm .mi-card > .sm-li + .sm-li { margin-top: -.7rem; }
+.sm-t { display: grid; flex: 1 1 auto; min-width: 0; }
+.sm-t > b { overflow: hidden; font-size: .93rem; white-space: nowrap; text-overflow: ellipsis; }
+.sm-t > small, .sm-sub small { overflow: hidden; color: var(--mi-muted); font-size: .76rem; white-space: nowrap; text-overflow: ellipsis; }
+.sm-sub { display: flex; align-items: center; gap: .7rem; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.sm-sub::-webkit-scrollbar { display: none; }
+.sm-sub small { flex: 0 1 auto; min-width: 0; }
+.sm-sub small:empty { display: none; }
+.sm-sub small.want { color: var(--mi-warn); font-weight: 800; }
+.sm-sub .sm-link { flex: 0 0 auto; }
+.sm-day { flex: 0 0 2.4rem; color: var(--mi-muted); font-size: .76rem; font-weight: 800; }
+.sm-li.today .sm-day { color: var(--fin-on); }
+.sm-amt { flex: 0 0 auto; font-size: .88rem; font-style: normal; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sm-amt.none { color: var(--mi-muted); font-size: .76rem; font-weight: 700; }
+.sm-li > .sm-link { flex: 0 0 auto; }
+.sm-li.off .sm-t > b { color: var(--mi-muted); text-decoration: line-through; }
+
+.sm-check { display: grid; place-items: center; flex: 0 0 auto; width: 2.3rem; height: 2.3rem; padding: 0; border: 2px dashed var(--mi-muted); border-radius: 50%; background: none; color: var(--mi-card); font: inherit; font-size: 1.1rem; font-weight: 900; cursor: pointer; }
+.sm-check[aria-pressed="true"] { border: 0; background: var(--mi-ok); }
+.sm-check:disabled { opacity: .35; cursor: default; }
+.sm-price { display: inline-flex; align-items: baseline; flex: 0 0 auto; gap: .15rem; color: var(--mi-muted); font-weight: 800; cursor: text; }
+.sm-price input { width: 4.8rem; min-height: 2.4rem; padding: 0; border: 0; border-bottom: 2px solid var(--mi-line); border-radius: 0; background: none; color: var(--mi-text); font: inherit; font-size: 1rem; font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; }
+.sm-price input:focus { outline: 0; border-bottom-color: var(--fin-on); }
+
+/* lo que llevas, siempre a la vista en la tienda */
+.sm-stick { position: sticky; top: var(--sm-top, 3.7rem); z-index: 4; box-shadow: 0 8px 18px rgba(0, 0, 0, .16); }
+@media (max-height: 520px) { .sm-stick { position: static; box-shadow: var(--mi-shadow); } }
+.sm-two { display: flex; align-items: flex-end; justify-content: space-between; gap: .6rem; min-width: 0; }
+.sm-two > span { display: grid; min-width: 0; }
+.sm-two .sm-right { text-align: right; }
+.sm-right b { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+
+/* las hojas */
+.sm-sheet .sm-chips button { background: none; }
+.sm-sheet .sm-main { justify-self: center; }
+.sm-sheet .fin-amount { margin: 0; }
+.sm-add { display: grid; gap: .35rem; margin: 0; }
+.sm-row { display: flex; gap: .45rem; min-width: 0; }
+.sm-row input { flex: 1 1 auto; }
+.sm-row .mi-btn { flex: 0 0 auto; }
+.sm-sheet input[type="text"]:not(.fin-big), .sm-cmp input { box-sizing: border-box; width: 100%; min-width: 0; min-height: 3rem; padding: .5rem .75rem; border: 1px solid var(--mi-line); border-radius: 12px; background: var(--mi-bg); color: var(--mi-text); font: inherit; font-size: 1rem; }
+.sm-sheet input:focus-visible, .sm button:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+.sm-dish { display: grid; flex: 1 1 auto; min-width: 0; min-height: 2.8rem; padding: .25rem .55rem; border: 1.5px solid transparent; border-radius: 12px; background: none; color: var(--mi-text); font: inherit; text-align: left; cursor: pointer; }
+.sm-dish[aria-pressed="true"] { border-color: var(--mi-ok); background: color-mix(in srgb, var(--mi-ok) 13%, transparent); }
+.sm-dish b { overflow: hidden; font-size: .93rem; white-space: nowrap; text-overflow: ellipsis; }
+.sm-dish small { color: var(--mi-muted); font-size: .76rem; }
+.sm-scroll { min-width: 0; }
+.sm-scroll .sm-li:first-child { padding-top: .25rem; }
+.sm-cmp { display: grid; grid-template-columns: 4.6rem minmax(0, 1fr) minmax(0, 1fr); gap: .45rem; align-items: center; font-size: .84rem; }
+.sm-cmp input { font-weight: 800; }
+.sm-take { display: flex; gap: .45rem; }
+#sm-cmp-out { display: grid; gap: .6rem; }
+#sm-cmp-out p { margin: 0; }
+.sm-take .mi-btn { flex: 1 1 0; min-width: 0; }
+@media (prefers-reduced-motion: reduce) { .sm-q.new, .sm-main.new { animation: none; } }
+/* teléfono chico: todo un poco más junto para que el renglón se lea sin deslizar */
+@media (max-width: 360px) { .sm-li { gap: .45rem; } .sm-sub { gap: .45rem; } .sm-check { width: 2rem; height: 2rem; } .sm-chips button { padding: 0 .55rem; font-size: .8rem; } .sm-price input { width: 4.2rem; } }

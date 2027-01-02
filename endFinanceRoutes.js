@@ -401,6 +401,8 @@ module.exports = function registerEndFinanceRoutes(app, deps) {
 
     // «Por comprar» (2026-12-26): la lista de compras, leer el ticket y «Ya lo compré» (endFinanceBuyRoutes.js), con la misma puerta de Finanzas
     require('./endFinanceBuyRoutes')(app, { fin, read, gate, mid, midWrite, limiter, bad, idOf, personId, reader: require('./endConstanciaReader') });
+    // «Mi súper» (2027-01-01): el menú de la semana y la lista para la tienda (endFinanceSuperRoutes.js), con la misma puerta
+    require('./endFinanceSuperRoutes')(app, { fin, mid, midWrite, bad, personId });
     // Punto de equilibrio y tarjetas con su cuadre (partes 3 y 5 de «Finanzas completas»; endFinancePlanRoutes.js), con la misma puerta
     require('./endFinancePlanRoutes')(app, { fin, read, gate, mid, midWrite, writeLimiter, bad, idOf, personId });
     // «Mi reparto y clasificaciones», proyección del mes y tandas (endFinanceProjRoutes.js), con la misma puerta

@@ -1629,6 +1629,8 @@ window.MiFin = function MiFin(H) {
         if ((f.kind === 'income' ? INCOME : EXPENSE).includes(q.category)) f.category = q.category;
         if (ACCOUNTS.includes(q.account)) f.account = q.account;
         if (q.plan) f.plan = q.plan; // «es de tu proyección»: queda ligado a ese día (también sin internet)
+        if (q.note) f.note = String(q.note).slice(0, NOTE_MAX);
+        if (f.account === 'credit' && q.card) f.card = Number(q.card) || 0;
         const wrong = validateForm(f);
         if (wrong) return { error: T(wrong) };
         loadQueue();
@@ -2022,7 +2024,7 @@ window.MiFin = function MiFin(H) {
     // «Anotar › Gasto» (mi-expense.js): lo mismo, con sus categorías y «Por completar»
     if (window.MiExpense) EXP = window.MiExpense({ S, T, esc, H, F, curMonth, localDate, money, monthShift, monthLabel, monthShort, dayLabel, catName, accName, shortText, parseAmount, lastDay, dget, waiting, paused, locked, books, bookSelect, amountBox, blankForm, cards, chipRow, expenseOf, addMode, catIcon: (c) => CAT_IC[c] || '', accounts: () => ACCOUNTS.slice(), classWord: (c) => (BIZ_CLASS[c] ? T(`f_class_${BIZ_CLASS[c]}`) : ''), todoOn: () => !!(H.buy && H.buy() && H.buy().todoOn()), save: () => saveForm(false), extrasHtml: sheetEnd });
     // lo que «Por comprar» (mi-buy.js) usa de Finanzas: el mismo dinero, las mismas categorías y cuentas; `touched` = algo cambió (lo cargado se vuelve a pedir)
-    const kit = { money, accName, dateLabel, dayLabel, monthName, monthShort, catIcon: (c) => CAT_IC[c] || '', expenseCats: () => EXPENSE.slice(), accounts: () => ACCOUNTS.slice(), shortAmount: (cents) => shortText(cents), parseAmount, normAmount, newUid: () => newUid(), goSec, touched: invalidate };
+    const kit = { money, accName, dateLabel, dayLabel, monthName, monthShort, catIcon: (c) => CAT_IC[c] || '', expenseCats: () => EXPENSE.slice(), accounts: () => ACCOUNTS.slice(), cards: () => cards().map((c) => ({ id: c.id, name: c.name })), shortAmount: (cents) => shortText(cents), parseAmount, normAmount, newUid: () => newUid(), goSec, touched: invalidate };
     return { visible, tile, logo, view, modal, click, submit, after, catName, input: (event) => (event.target.tagName === 'SELECT' && event.target.dataset.ff ? true : field(event.target)), change: (event) => field(event.target), afterMe, reset, purgeLocal, open, openProfile, quickAdd, quickSave, queuedPlans, quickKit, payItem, undoPay, validateNext, openAdjust, sync, pendingCount, dataCard, navState, topTools, setupState, setupLoad, ...kit };
 };
 })();

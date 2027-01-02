@@ -194,6 +194,8 @@ module.exports = function createEndFinanceDb(db, { endPersons }) {
     } : null);
     // «Por comprar» (2026-12-26): la lista de compras, lo de cada compra y sus documentos (endFinanceBuyDb.js)
     const buy = require('./endFinanceBuyDb')(db);
+    // «Mi súper» (2027-01-01): el menú, la lista de la tienda y los precios de la persona (endFinanceSuperDb.js)
+    const sup = require('./endFinanceSuperDb')(db);
     // Cada movimiento dice si viene de un registro de deuda / inversión / préstamo: item = { id, name, kind } o null; si fue una compra de «Por comprar», buyDocs = cuántos documentos tiene
     function attachItems(list) {
         const items = list.filter(Boolean);
@@ -818,15 +820,17 @@ module.exports = function createEndFinanceDb(db, { endPersons }) {
         const goals = one('SELECT COUNT(*) AS n FROM ec_fin_goals WHERE person_id = ?');
         const items = one('SELECT COUNT(*) AS n FROM ec_fin_items WHERE person_id = ?');
         const wants = buy.countWants(id);
+        const groceries = sup.count(id);   // «Mi súper»
         const books = one('SELECT COUNT(*) AS n FROM ec_fin_books WHERE person_id = ?');
         const cardCount = cards.count(id);
         const plan = proj.count(id);   // partidas de la proyección, tandas y su reparto propio
-        return { movements, budgets, goals, items, wants, books, cards: cardCount, plan, total: movements + budgets + goals + items + wants + books + cardCount + plan };
+        return { movements, budgets, goals, items, wants, books, cards: cardCount, plan, groceries, total: movements + budgets + goals + items + wants + books + cardCount + plan + groceries };
     }
 
     // ---- borrar todo lo de Finanzas de una persona (movimientos, tickets, topes, metas y su estado) ----
     const deleteAll = db.transaction((personId) => {
         buy.deleteAll(personId);
+        sup.deleteAll(personId);
         cards.deleteAll(personId);
         proj.deleteAll(personId);
         db.prepare('DELETE FROM ec_fin_receipts WHERE person_id = ?').run(personId);
@@ -1016,6 +1020,6 @@ module.exports = function createEndFinanceDb(db, { endPersons }) {
     return {
         outlook, outlookRange, compareLines, projView, proj, listBooks, hasBook, createBook, updateBook, deleteBook, createTransfer, statements, breakEven, cards, getStart, setStart, hasStart, setStock,
         setNeed, spendHistory, getSplit, setSplit, incomeByMonth, aggregate, isEnabled, setEnabled, getState, acceptConsent, syncPause, pauseExpired, listStates, getMovement, findByUid, findSuspect, createMovement, updateMovement, deleteMovement, listMovements, allMovements, countMovements,
-        buy, saveReceipt, removeReceipt, getReceipt, summary, trend, listItems, itemsTotals, getItem, createItem, updateItem, deleteItem, addItemEvent, deleteItemEvent, allItems, listBudgets, setBudget, setBudgets, periodTotals, listGoals, getGoal, createGoal, updateGoal, deleteGoal, deleteAll, dataCounts,
+        buy, sup, saveReceipt, removeReceipt, getReceipt, summary, trend, listItems, itemsTotals, getItem, createItem, updateItem, deleteItem, addItemEvent, deleteItemEvent, allItems, listBudgets, setBudget, setBudgets, periodTotals, listGoals, getGoal, createGoal, updateGoal, deleteGoal, deleteAll, dataCounts,
     };
 };
