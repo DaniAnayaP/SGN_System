@@ -2129,6 +2129,10 @@ const SEEDS = [
         title: { es: 'Compras › Mi súper: del menú a la caja', en: 'Shopping › My groceries: from menu to checkout' },
         what: { es: 'Contestas cuatro preguntas y te arma el menú de la semana y la lista. En la tienda palomeas, anotas precios y ves cuánto te queda; al terminar queda en Gasto.', en: 'Answer four questions and get your week’s menu and list. In the store you check off, note prices and see what is left; when you finish it goes to Expenses.' },
         benefits: { es: ['Mientras palomeas ves si te alcanza.', 'Compara dos presentaciones por kilo o litro.', 'Un solo gasto: no lo anotas dos veces.'], en: ['See if it fits while you check off.', 'Compare two sizes per kilo or liter.', 'One expense only: no double entry.'] } },
+    { key: 'web-ticket-casilla-2027-01-01', authorizedAt: '2027-01-02T04:21:09Z', liveAt: '2027-01-02T04:24:33Z', scopes: ['web'],
+        title: { es: 'Factura de ticket: casilla más clara', en: 'Receipt invoice: clearer checkbox' },
+        what: { es: 'En la página para pedir la factura de un ticket, la casilla de aceptación ya no muestra una nota interna pendiente.', en: 'On the page to request a receipt’s invoice, the consent checkbox no longer shows an internal pending note.' },
+        benefits: { es: ['Tus clientes leen solo lo que van a aceptar.'], en: ['Your customers read only what they are accepting.'] } },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
