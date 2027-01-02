@@ -2125,6 +2125,10 @@ const SEEDS = [
         title: { es: 'Anotar › Gasto: nuevo, contra lo que proyectaste', en: 'Record › Expense: new, against your plan' },
         what: { es: 'Gasto ahora muestra cuánto llevas contra lo proyectado, lo que falta por pagar con su botón «Ya pagué» y lo ya pagado. Al agregar te pregunta en qué, cuál, cuánto y con qué.', en: 'Expense now shows what you have spent against your plan, what is still to pay with its “I paid it” button, and what is already paid. Adding asks what for, which one, how much and how you paid.' },
         benefits: { es: ['Sabes antes de que termine el mes si vas a gastar de más.', 'Un toque en «Ya pagué» y no queda doble.', 'Nada viene marcado: tú eliges cada paso y lo puedes cambiar.'], en: ['You know before the month ends if you will overspend.', 'One tap on “I paid it” and nothing is doubled.', 'Nothing comes preselected: you choose each step and can change it.'] } },
+    { key: 'app2-mi-super-2027-01-01', authorizedAt: '2027-01-02T02:14:45Z', liveAt: '2027-01-02T02:39:23Z', scopes: ['app2'],
+        title: { es: 'Compras › Mi súper: del menú a la caja', en: 'Shopping › My groceries: from menu to checkout' },
+        what: { es: 'Contestas cuatro preguntas y te arma el menú de la semana y la lista. En la tienda palomeas, anotas precios y ves cuánto te queda; al terminar queda en Gasto.', en: 'Answer four questions and get your week’s menu and list. In the store you check off, note prices and see what is left; when you finish it goes to Expenses.' },
+        benefits: { es: ['Mientras palomeas ves si te alcanza.', 'Compara dos presentaciones por kilo o litro.', 'Un solo gasto: no lo anotas dos veces.'], en: ['See if it fits while you check off.', 'Compare two sizes per kilo or liter.', 'One expense only: no double entry.'] } },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
